@@ -30,6 +30,10 @@ or run in order: `bake.py` (8.1), `smooth.py` (8.2), `layout_table.py` (layout t
 | `grid-elev.npz` | bands `elev_m` (unsmoothed metres), masks `land`, `main`, `xiao` |
 | `grid-meta.json` | shape, cell size (u and m), bbox, origin, source, island stats |
 
+| `smooth.py` | 8.2: land-aware Gaussian smoothing (σ 120 m inland, σ 60 m at shore, blended over 300 m) and VE 2×; writes `grid-smooth.npz`, `SMOOTH-REPORT.md`, `figures/hillshade-*.png` |
+| `grid-smooth.npz` | metres bands `m_raw m_s120 m_s60 m_mix` (no VE); game-unit bands `u_raw u_s120 u_s60 u_mix` (VE 2× = m × 0.04704); `coast_dist_m` |
+| `SMOOTH-REPORT.md` | peak heights vs 紅頭山 548 m, key places, walkability numbers |
+
 Grid axes: `array[iz, ix]`, `x = x0_u + ix*cell_u` (+x east), `z = z0_u + iz*cell_u` (+z south).
 
 ## Known data quirks
