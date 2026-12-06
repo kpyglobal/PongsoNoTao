@@ -18,7 +18,7 @@ const STEP = 1.5;
 const MIN_DIST = 7;
 const MIN_SHARE = 0.32;
 /** how far the pitch may be raised on top of the asked pitch */
-const MAX_RAISE = 0.42;
+const MAX_RAISE = 1.1;
 const RAISE_STEP = 0.07;
 const MAX_PITCH = 1.4;
 /** a blocked line costs this much per radian of raised pitch, against 1.0 for losing the whole boom */
@@ -73,26 +73,28 @@ export class CameraArm {
     let mul = 1;
     const t0 = this.firstBlock(tx, ty, tz, yaw, pitch, dist, margin);
     if (t0 >= 0) {
-      // blocked: pick the cheapest mix of "raise the pitch" and "shorten the boom"
+      // blocked: pick the cheapest mix of "raise the pitch" and "shorten the boom". A boom shorter than minLen counts as
+      // a failure (the camera would sit on the hill), so a steep slope is answered by tilting up instead
       const minLen = Math.max(MIN_DIST, dist * MIN_SHARE);
       let bestCost = Infinity;
       for (let a = 0; a <= MAX_RAISE + 1e-6; a += RAISE_STEP) {
         const p = Math.min(MAX_PITCH, pitch + a);
         const t = a === 0 ? t0 : this.firstBlock(tx, ty, tz, yaw, p, dist, margin);
-        const len = t < 0 ? dist : Math.max(minLen, Math.min(dist, t * dist - 1.2));
-        const cost = (1 - len / dist) + (p - pitch) * RAISE_COST;
+        const raw = t < 0 ? dist : Math.min(dist, t * dist - 1.2);
+        const len = Math.max(minLen, raw);
+        const cost = (1 - len / dist) + (p - pitch) * RAISE_COST + (raw < minLen ? 3 : 0);
         if (cost < bestCost) {
           bestCost = cost;
           add = p - pitch;
           mul = len / dist;
         }
-        if (t < 0) break; // raising more only costs more
+        if (t < 0 || p >= MAX_PITCH) break; // raising more only costs more
       }
       this.clearT = 0;
     } else if (adjusted) {
       // the asked orbit is clear again (with margin): wait a moment before easing back out
       this.clearT += dt;
-      if (this.clearT < RELEASE_HOLD) {
+      if (!snap && this.clearT < RELEASE_HOLD) {
         add = this.tAdd;
         mul = this.tMul;
       }
