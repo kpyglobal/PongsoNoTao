@@ -252,7 +252,7 @@ export class Ocean {
   }
 }
 
-/** R = reef roughness, G = packed depth (1 surface, 0 at -8), B = shore ring */
+/** R = reef roughness, G = packed depth (1 surface, 0 at -8), B = shore ring, A = fine height near the waterline */
 function fillLandFieldRows(
   data: Uint8Array<ArrayBuffer>,
   xMin: number, zMin: number, xMax: number, zMax: number,
@@ -272,7 +272,8 @@ function fillLandFieldRows(
       data[idx] = Math.round(reef * 255);
       data[idx + 1] = Math.round(packed * 255);
       data[idx + 2] = Math.round(foam * 255);
-      data[idx + 3] = 255;
+      // A: fine height around the waterline (-0.5 .. +0.5 u, 4 mm steps) for the smooth shore distance / wash bands
+      data[idx + 3] = Math.round(Math.max(0, Math.min(1, s.height + 0.5)) * 255);
     }
   }
 }

@@ -622,7 +622,7 @@ export class Game {
     const landTex = await bakeLandFieldAsync(
       WORLD_BOX.xMin, WORLD_BOX.zMin, WORLD_BOX.xMax, WORLD_BOX.zMax,
       (x, z) => sampleHM(x, z),
-      512,
+      quality().landFieldSize,
       (p) => this.progress(0.90 + p * 0.03, '描上海岸與礁棚……'),
     );
     this.ocean = new Ocean(landTex, WORLD_BOX);
@@ -3763,18 +3763,21 @@ function drawMinimap(ctx: CanvasRenderingContext2D, w: number, h: number, box: {
       const x = xMin + (px / (w - 1)) * (xMax - xMin);
       const s = sample(x, z);
       const i = (py * w + px) * 4;
-      let r = 28, gch = 58, b = 72;
-      if (s.mask > 0.45 && s.height > -0.05) {
-        r = 86; gch = 124; b = 62;
-        if (s.beach > 0.25) { r = 232; gch = 214; b = 160; }
-        if (s.cliff > 0.45) { r = 90; gch = 86; b = 78; }
-        if (s.village > 0.35) { r = 198; gch = 184; b = 140; }
-        if (s.terrace > 0.2) { r = 72; gch = 96; b = 52; }
-        if (s.bund > 0.25) { r = 214; gch = 204; b = 176; }
-        if (s.road > 0.12 || distToRing(x, z) < 1.3) { r = 236; gch = 228; b = 206; }
-        else if (s.path > 0.35) { r = 214; gch = 200; b = 168; }
-      } else if (s.height > -1.4) {
-        r = 62; gch = 110; b = 122;
+      // sea: deep -> shallow shelf, soft edge (no hard height threshold)
+      const shelf = 1 - THREE.MathUtils.smoothstep(s.height, -1.7, -1.1);
+      let r = 28 + (62 - 28) * shelf, gch = 58 + (110 - 58) * shelf, b = 72 + (122 - 72) * shelf;
+      // land weight: a soft coast (the old hard `mask > 0.45 && height > -0.05` test printed the grid's staircase)
+      const lw = THREE.MathUtils.smoothstep(s.mask, 0.3, 0.6) * THREE.MathUtils.smoothstep(s.height, -0.12, 0.03);
+      if (lw > 0.002) {
+        let lr = 86, lg = 124, lb = 62;
+        if (s.beach > 0.25) { lr = 232; lg = 214; lb = 160; }
+        if (s.cliff > 0.45) { lr = 90; lg = 86; lb = 78; }
+        if (s.village > 0.35) { lr = 198; lg = 184; lb = 140; }
+        if (s.terrace > 0.2) { lr = 72; lg = 96; lb = 52; }
+        if (s.bund > 0.25) { lr = 214; lg = 204; lb = 176; }
+        if (s.road > 0.12 || distToRing(x, z) < 1.3) { lr = 236; lg = 228; lb = 206; }
+        else if (s.path > 0.35) { lr = 214; lg = 200; lb = 168; }
+        r += (lr - r) * lw; gch += (lg - gch) * lw; b += (lb - b) * lw;
       }
       d[i] = r; d[i + 1] = gch; d[i + 2] = b; d[i + 3] = 255;
     }

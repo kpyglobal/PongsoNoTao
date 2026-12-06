@@ -482,24 +482,25 @@ function shaped(x: number, z: number): Raw {
   let h = nat.h;
   let land = smoothstep(-0.005, 0.02, nat.s);
 
+  // shoreline smoothing: the village / pad shaping fades in over the first ~2 u inland of the waterline. It used to
+  // switch on at a hard threshold (`h > 0.25 || s > 0.01`), which cut a one-cell cliff along the s = 0.01 contour of the
+  // 1 m coast field: on the 0.5 u mesh that contour is a staircase (the "一階一階的怪角" on beaches in front of villages).
+  const shapeGate = Math.max(smoothstep(0.2, 0.3, nat.h), smoothstep(0.0, 0.03, nat.s));
   let village = 0;
   for (const v of VILLAGE_DEFS) {
     const { dist, w } = villageRectDist(v, x, z);
     if (dist > 3.5) continue;
-    const k = 1 - smoothstep(0, 3.5, dist);
+    const k = (1 - smoothstep(0, 3.5, dist)) * shapeGate;
+    if (k <= 0) continue;
     // stepped village ground: clamp natural slope into a gentle band
     const lo = v.plazaH + Math.max(0, -w) * 0.05;
     const hi = v.plazaH + 0.3 + Math.max(0, -w) * 0.22 + Math.max(0, -w - 5) * 0.5;
     const target = Math.min(hi, Math.max(lo, h));
-    if (h > 0.25 || nat.s > 0.01) {
-      h = lerp(h, target, k * smoothstep(-0.02, 0.03, nat.s));
-      village = Math.max(village, k);
-    }
+    h = lerp(h, target, k * smoothstep(-0.02, 0.03, nat.s));
+    village = Math.max(village, k);
   }
   // 0.1.5: level terraces under the buildings
-  {
-    if (h > 0.25 || nat.s > 0.01) h = padShape(x, z, h);
-  }
+  if (shapeGate > 0) h = lerp(h, padShape(x, z, h), shapeGate);
 
   // sunken underground-house pits (地下屋 vahey)
   let pit = 0;
@@ -522,18 +523,22 @@ function shaped(x: number, z: number): Raw {
   // runway (蘭嶼機場) + Kaiyuan harbour apron
   let runway = 0;
   const R = FACILITIES.runway;
-  if (nat.s > -0.03) {
+  // the runway / apron / harbour flattening also faded in over ~0.5 u instead of switching on at a hard `s > -0.03` /
+  // `s > -0.02` offshore threshold (a cliff that followed the 1 m coast grid)
+  const rwGate = smoothstep(-0.034, -0.026, nat.s);
+  if (rwGate > 0) {
     // 0.1.4: the runway is turned to follow the shore (runway-local across / along)
     const { across, along } = runwayLocal(x, z);
-    const rw = flattenRect(h, across, along, 0, 0, R.hx + 2.4, R.hz + 2.4, 1.05, 0.72, x, z);
-    runway = smoothstep(1, 0.8, Math.max(Math.abs(across) / (R.hx + 0.2), Math.abs(along) / (R.hz + 0.2)));
-    h = rw;
+    let hr = flattenRect(h, across, along, 0, 0, R.hx + 2.4, R.hz + 2.4, 1.05, 0.72, x, z);
+    runway = smoothstep(1, 0.8, Math.max(Math.abs(across) / (R.hx + 0.2), Math.abs(along) / (R.hz + 0.2))) * rwGate;
     // terminal apron (its long side along the runway)
     const T = FACILITIES.terminal;
     const tl = runwayLocal(T.x, T.z);
-    h = flattenRect(h, across, along, tl.across, tl.along, 3.6, 6.0, 1.1, 0.55, x, z);
+    hr = flattenRect(hr, across, along, tl.across, tl.along, 3.6, 6.0, 1.1, 0.55, x, z);
+    h = lerp(h, hr, rwGate);
   }
-  if (nat.s > -0.02) h = flattenRect(h, x, z, FACILITIES.harbor.x + 3.5, FACILITIES.harbor.z + 0.3, 6.5, 3.4, 0.75);
+  const hbGate = smoothstep(-0.024, -0.016, nat.s);
+  if (hbGate > 0) h = lerp(h, flattenRect(h, x, z, FACILITIES.harbor.x + 3.5, FACILITIES.harbor.z + 0.3, 6.5, 3.4, 0.75), hbGate);
   // 0.1.1: reclaimed quay joining the 開元港 apron to the shore (in 0.1.0 a 4–5 m strip of sea
   // separated the apron from the island, so the arriving party could never walk off the dock)
   {
@@ -1025,7 +1030,8 @@ function raw(x: number, z: number): Raw {
     h = j.h;
   }
   land = Math.max(land, j.mask);
-  if (land > 0.5 && h < 0.06 && pit === 0) h = 0.06;
+  // soft instead of `land > 0.5` : the 0.06 floor on land used to switch on along the land = 0.5 contour
+  if (h < 0.06 && pit === 0) h += (0.06 - h) * smoothstep(0.35, 0.65, land);
 
   r.h = h;
   r.land = land;
