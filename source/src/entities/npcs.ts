@@ -12,6 +12,7 @@ import {
 import type { Period, Season } from '../core/timeSeason';
 import { LANDMARKS } from '../world/layout';
 import { fixRoute, separateSpawn, type P } from '../world/standValidator';
+import { leashOf } from './npcRoles';
 
 /** 0.7: two NPCs never start (or take their first stop) closer than this */
 const SPAWN_SEP = 1.0;
@@ -82,6 +83,8 @@ export class NpcActor {
   pace: NpcPace = 'ambient';
   homeX = 0;
   homeZ = 0;
+  /** 4.1 / 4.2: max distance from the work point (m); 0 = stays put, Infinity = free roaming */
+  leash = Infinity;
   interactId: string;
   private synced = { x: NaN, z: NaN, yaw: NaN };
 
@@ -275,7 +278,7 @@ export class NpcActor {
       if (spr) spr.walking = false;
       // 0.5: in view, only wait and pick another waypoint; the snap home is for off-screen NPCs
       if (onScreen && (onScreen(this.x, this.z) || onScreen(this.homeX, this.homeZ))) return;
-      const roam = roamNear(this.homeX, this.homeZ, 5.5);
+      const roam = Number.isFinite(this.leash) ? roamWithin(this.homeX, this.homeZ, this.leash) : roamNear(this.homeX, this.homeZ, 5.5);
       this.x = roam.x;
       this.z = roam.z;
       return;
@@ -307,6 +310,19 @@ function roamNear(hx: number, hz: number, radius: number): { x: number; z: numbe
     const d = 1.2 + Math.random() * radius;
     const p = findSafeStand(hx + Math.cos(a) * d, hz + Math.sin(a) * d, NPC_RADIUS);
     if (canStand(p.x, p.z, NPC_RADIUS) && !hitsSolid(p.x, p.z, NPC_RADIUS + 0.4)) return p;
+  }
+  return findSafeStand(hx, hz, NPC_RADIUS);
+}
+
+/** a standable spot within `radius` of the work point (radius 0 = the work point itself) */
+function roamWithin(hx: number, hz: number, radius: number): { x: number; z: number } {
+  if (radius > 0.3) {
+    for (let i = 0; i < 18; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = Math.random() * radius;
+      const p = findSafeStand(hx + Math.cos(a) * d, hz + Math.sin(a) * d, NPC_RADIUS);
+      if (Math.hypot(p.x - hx, p.z - hz) <= radius + 0.01 && canStand(p.x, p.z, NPC_RADIUS) && !hitsSolid(p.x, p.z, NPC_RADIUS + 0.25)) return p;
+    }
   }
   return findSafeStand(hx, hz, NPC_RADIUS);
 }
@@ -405,6 +421,14 @@ export class NpcSystem {
       }
       const fixed = fixRoute(pts, NPC_RADIUS);
       pts.splice(0, pts.length, ...fixed);
+      // 4.1 / 4.2: leashed NPCs keep to the work point (staff: only the post itself)
+      a.leash = leashOf(a.def);
+      if (a.leash === 0) pts.splice(1);
+      else if (Number.isFinite(a.leash) && pts[0]) {
+        for (let i = 1; i < pts.length; i++) {
+          if (Math.hypot(pts[i].x - pts[0].x, pts[i].z - pts[0].z) > a.leash) pts[i] = roamWithin(pts[0].x, pts[0].z, a.leash);
+        }
+      }
       a.setRoute(pts);
       if (pts[0]) { a.homeX = pts[0].x; a.homeZ = pts[0].z; }
       a.wait = idlePause(a.def.kind) * Math.random();

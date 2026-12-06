@@ -3034,6 +3034,8 @@ export class Game {
         this.streamTick = 0;
       },
       places: this.places,
+      /** S2 checks: the live NPC system (roles, leash, period change, exclusion) */
+      npcSys: this.npcs,
       /** sheet row the controlled character shows (0.1.1 facing check) */
       facing: () => ({ dir: this.player.active.dir, yaw: this.player.yaw, mode: this.player.mode, walking: this.player.active.walking, eight: this.player.active.eight, rows: this.player.active.rows }),
       /** flora billboards within r of a road centreline (0.1.1 road audit; grass / flowers listed separately) */

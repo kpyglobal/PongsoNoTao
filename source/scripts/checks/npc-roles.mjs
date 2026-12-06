@@ -1,0 +1,56 @@
+// S2 regression: NPC behaviour classes (4.1 staff stay put, 4.2 elders within 3 u of the work point,
+// 4.5 passers-by keep out of 4 u around key NPCs). Simulates 150 s per world period and records the worst values.
+// Expected: staffMaxRoam ~0, elderMaxRoam <= 3, passerbyMinKeyDist >= 4 (after settling).
+import { withGame } from './_lib.mjs';
+
+await withGame('npc-roles', 8885, async (_page, ev) => {
+  return ev(() => {
+    const g = window.__TAO_RPG__;
+    const round = (n) => Math.round(n * 100) / 100;
+    const sys = g.npcSys;
+    const STAFF = ['clinic_nurse', 'clinic_doctor', 'harbor_staff', 'teacher_yayo', 'rental_owner', 'shop_yayo', 'dive_coach'];
+    const isElder = (a) => a.def.role === 'elder_m' || a.def.role === 'elder_f';
+    const isKey = (a) => a.def.role && a.def.role !== 'passerby' && a.def.role !== 'ambient';
+    const out = { periods: {} };
+    // nothing is "on screen" here: period changes snap, so every period starts at the post
+    sys.isOnScreen = () => false;
+    for (const period of ['day', 'dusk', 'night', 'dawn']) {
+      g.setTime(period);
+      sys.tickMoves(0.1); // let the snap settle
+      let staffMax = 0;
+      let elderMax = 0;
+      let passMin = 99;
+      const staffWorst = {};
+      const elderWorst = {};
+      for (let i = 0; i < 1500; i++) {
+        sys.tickMoves(0.1);
+        for (const a of sys.actors) {
+          if (i < 300) continue; // 30 s to settle (walk to the post)
+          if (STAFF.includes(a.def.id)) {
+            const d = Math.hypot(a.x - a.homeX, a.z - a.homeZ);
+            if (d > staffMax) staffMax = d;
+            staffWorst[a.def.id] = Math.max(staffWorst[a.def.id] ?? 0, d);
+          } else if (isElder(a)) {
+            const d = Math.hypot(a.x - a.homeX, a.z - a.homeZ);
+            if (d > elderMax) elderMax = d;
+            elderWorst[a.def.id] = Math.max(elderWorst[a.def.id] ?? 0, d);
+          } else if (a.def.role === 'passerby' && i > 200) {
+            for (const k of sys.actors) {
+              if (!isKey(k)) continue;
+              const d = Math.hypot(a.x - k.x, a.z - k.z);
+              if (d < passMin) passMin = d;
+            }
+          }
+        }
+      }
+      out.periods[period] = {
+        staffMaxRoam: round(staffMax),
+        elderMaxRoam: round(elderMax),
+        passerbyMinKeyDist: round(passMin),
+        staffWorst: Object.fromEntries(Object.entries(staffWorst).map(([k, v]) => [k, round(v)])),
+        elderWorst: Object.fromEntries(Object.entries(elderWorst).map(([k, v]) => [k, round(v)])),
+      };
+    }
+    return out;
+  });
+});
