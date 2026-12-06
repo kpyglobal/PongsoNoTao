@@ -63,6 +63,15 @@ void getSlope;
   live.set('harbor', FACILITIES.harbor);
   live.set('clinic', FACILITIES.clinic);
   live.set('airport', FACILITIES.terminal);
+  const places = JSON.parse(fs.readFileSync('content/places.json', 'utf8')).places as Record<string, { x: number; z: number }>;
+  for (const [id, p] of Object.entries(places)) if (!live.has(id)) live.set(id, p);
+  const full = JSON.parse(fs.readFileSync('scripts/map-1.5/layout-table.json', 'utf8')).rows as { id: string; cur_x: number | null; cur_z: number | null }[];
+  console.log('| id | before (1.4x) | after (2.1x) | moved u |\n|---|---|---|---|');
+  for (const r of full) {
+    const p = live.get(r.id);
+    if (!p || r.cur_x == null || r.cur_z == null || r.id.startsWith('ps_')) continue;
+    console.log(`| ${r.id} | ${r.cur_x}, ${r.cur_z} | ${r1(p.x)}, ${r1(p.z)} | ${r1(Math.hypot(p.x - r.cur_x, p.z - r.cur_z))} |`);
+  }
   console.log('layout vs table (|delta| > 0.6 u):');
   for (const r of rows) {
     const p = live.get(r.id);

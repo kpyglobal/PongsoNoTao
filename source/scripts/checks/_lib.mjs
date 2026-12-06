@@ -53,7 +53,8 @@ export async function withGame(name, port, fn) {
         if (g.dialogueLeft() > 0) { g.finishTyping(); g.advanceDialogue(); }
       }
     });
-    await new Promise((r) => setTimeout(r, 1500));
+    // map 1.5: the bigger island boots and streams slower; NPC sprites load asynchronously, so give them a few seconds
+    await new Promise((r) => setTimeout(r, 6000));
     const snapshot = await fn(page, ev);
     if (errors.length) snapshot._pageErrors = errors.slice(0, 5);
     return finish(name, snapshot);
@@ -61,8 +62,11 @@ export async function withGame(name, port, fn) {
     console.error(`FAIL ${name}: harness error`, e);
     process.exitCode = 1;
   } finally {
-    if (browser) await browser.close().catch(() => {});
-    await srv.close();
+    // map 1.5: a browser or server that does not shut down must not keep node alive (it stalled the whole checks chain)
+    if (browser) await Promise.race([browser.close().catch(() => {}), new Promise((r) => setTimeout(r, 15000))]);
+    srv.server.closeAllConnections?.();
+    await Promise.race([srv.close(), new Promise((r) => setTimeout(r, 5000))]);
+    setTimeout(() => process.exit(process.exitCode ?? 0), 3000).unref();
   }
 }
 
