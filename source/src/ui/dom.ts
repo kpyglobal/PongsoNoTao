@@ -27,6 +27,13 @@ import {
 import { buildEncyclopediaPage, type CodexCategoryId } from './encyclopedia';
 import { buildAlbumPage } from './albumView';
 import type { CollectionsSnapshot } from './collectionsContract';
+import {
+  buildSideQuestPage,
+  probeGlobalSideApi,
+  resolveActiveSideId,
+  writeStoredActiveSide,
+  type SideQuestApi,
+} from './sidePicker';
 import { getCapturedAlbumVM } from './phase1b';
 import { onLangPick, syncLangToggles } from './lang';
 import { english, isBi, isEn } from './i18n';
@@ -35,6 +42,7 @@ import { QuestTrackers, trackersHtml, type TrackerSlot, type TrackerVM } from '.
 import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
 export type { TrackerSlot, TrackerVM, TrailMode };
 export type { CollectionsSnapshot, CollectionGroupVM, CollectionItemVM, CollectionRewardVM } from './collectionsContract';
+export type { SideQuestApi } from './sidePicker';
 
 /** Modal layers drawn over the world; Game owns which one is open (at most one at a time). */
 
@@ -180,9 +188,12 @@ export class UI {
   private mainChapter = 'all';
   private mainIncludeAllLines = false;
   private sideGiver = 'all';
+  private sideShowAll = false;
   private codexCat: CodexCategoryId = 'all';
   private albumGroupId = '';
   private collectionsSnap: CollectionsSnapshot | null = null;
+  /** S3 3.4: optional logic hook for single-active side quest (quests/engine.ts post-merge) */
+  sideQuestApi: SideQuestApi | null = null;
   private lastJournalState: GameState | null = null;
   private lastJournalData: {
     glossary: GlossaryEntry[];
@@ -1681,6 +1692,44 @@ export class UI {
     return this.collectionsSnap;
   }
 
+  /** S3 3.4: register logic-side single-active side-quest API (post-merge hook) */
+  setSideQuestApi(api: SideQuestApi | null): void {
+    this.sideQuestApi = api;
+    if (this.overlay === 'journal' && this.journalTab === 'side') this.renderSideQuests(this.lastQuests);
+  }
+
+  /** S3 3.4: pick a single side quest as the active one (hooks logic API if present, else persists locally) */
+  pickSideQuest(id: string): void {
+    const q = this.lastQuests.find((x) => x.id === id && x.line === 'side');
+    const api = this.sideQuestApi ?? probeGlobalSideApi();
+    if (api?.pickSide) api.pickSide(id);
+    else writeStoredActiveSide(id);
+    if (q) {
+      this.setSideTracker({
+        line: '支線',
+        lineKind: 'side',
+        name: q.name,
+        objective: q.objective + (q.progress ? `（${q.progress}）` : ''),
+        warn: q.blocks[0] ?? '',
+      });
+    }
+    this.onTrack?.(id);
+    if (this.overlay === 'journal' && this.journalTab === 'side') this.renderSideQuests(this.lastQuests);
+  }
+
+  /** S3 3.4: pause / clear the current active side quest */
+  clearActiveSideQuest(): void {
+    const api = this.sideQuestApi ?? probeGlobalSideApi();
+    if (api?.clearSide) api.clearSide();
+    else writeStoredActiveSide(null);
+    this.setSideTracker(null);
+    if (this.overlay === 'journal' && this.journalTab === 'side') this.renderSideQuests(this.lastQuests);
+  }
+
+  getActiveSideQuestId(): string | null {
+    return resolveActiveSideId(this.lastQuests.filter((q) => q.line === 'side'), this.sideQuestApi);
+  }
+
   setQuests(list: QuestCardVM[]): void {
     this.lastQuests = list;
     if (this.overlay === 'journal' && this.journalTab === 'main') this.renderMainQuests(list);
@@ -1787,82 +1836,60 @@ export class UI {
     });
   }
 
-  /** S3 3.1 Tab 2: Side quests grouped by giver portraits (6–9 cells/page, <= 1 line/cell) */
+  /** S3 3.1 + 3.4 Tab 2: Single-active side-quest picker grouped by giver portraits */
   private renderSideQuests(list: QuestCardVM[]): void {
-    const sides = list.filter((q) => q.line === 'side');
-    const groups = new Map<string, { id: string; label: string; portrait: string; quests: QuestCardVM[] }>();
-    for (const q of sides) {
-      const g = giverForQuest(q);
-      const rec = groups.get(g.id) ?? { ...g, quests: [] };
-      rec.quests.push(q);
-      groups.set(g.id, rec);
-    }
-    const orderedGroups = [...groups.values()].sort((a, b) => {
-      const aAct = a.quests.filter((q) => q.status === 'active').length;
-      const bAct = b.quests.filter((q) => q.status === 'active').length;
-      return bAct - aAct || b.quests.length - a.quests.length;
-    });
-
-    const chips: NbChip[] = [
-      {
-        id: 'all',
-        label: '全部',
-        count: String(sides.length),
-        active: this.sideGiver === 'all',
-        onClick: () => {
-          this.sideGiver = 'all';
+    this.nb.showGrid(
+      'side',
+      buildSideQuestPage({
+        quests: list,
+        api: this.sideQuestApi,
+        selectedGiver: this.sideGiver,
+        showAllMode: this.sideShowAll,
+        onSelectGiver: (gid) => {
+          this.sideGiver = gid;
           this.nb.resetPage('side');
           this.renderSideQuests(this.lastQuests);
         },
-      },
-      ...orderedGroups.map((g) => ({
-        id: g.id,
-        label: g.label,
-        count: String(g.quests.length),
-        portrait: g.portrait,
-        active: this.sideGiver === g.id,
-        onClick: () => {
-          this.sideGiver = g.id;
+        onToggleShowAll: () => {
+          this.sideShowAll = !this.sideShowAll;
+          if (!this.sideShowAll) this.sideGiver = 'all';
           this.nb.resetPage('side');
           this.renderSideQuests(this.lastQuests);
         },
-      })),
-    ];
-
-    const order = { active: 0, done: 1, locked: 2 } as const;
-    const shown = (this.sideGiver === 'all' ? sides : (groups.get(this.sideGiver)?.quests ?? []))
-      .map((q, i) => ({ q, i }))
-      .sort((a, b) => Number(b.q.tracked) - Number(a.q.tracked) || order[a.q.status] - order[b.q.status] || a.i - b.i)
-      .map((x) => x.q);
-
-    const activeCount = sides.filter((q) => q.status === 'active').length;
-    const doneCount = sides.filter((q) => q.status === 'done').length;
-    const cells: NbCell[] = shown.map((q) => {
-      const gv = giverForQuest(q);
-      return {
-        key: q.id,
-        title: q.name,
-        mark: q.status,
-        art: resolvePortrait(gv.portrait),
-        artStyle: 'portrait',
-        tracked: q.tracked,
-        data: { qid: q.id, line: 'side', giver: gv.id },
-        render: (box) => this.questDetail(box, q, '支線'),
-      };
-    });
-
-    this.nb.showGrid('side', {
-      heading: '支線任務',
-      sub: `可接 ${activeCount}・完成 ${doneCount}`,
-      chips,
-      chipsStyle: 'portraits',
-      cells,
-      preferKey: shown.find((q) => q.tracked)?.id ?? shown.find((q) => q.status === 'active')?.id,
-      empty: '目前沒有支線任務。',
-    });
+        onPick: (q) => this.pickSideQuest(q.id),
+        onClear: () => this.clearActiveSideQuest(),
+        onFocusQuest: (id) => {
+          this.nb.select('side', id);
+          this.renderSideQuests(this.lastQuests);
+          this.nb.flip(true, true);
+        },
+        renderDetail: (box, q, picked, hasOtherActive) => this.sideQuestDetail(box, q, picked, hasOtherActive),
+      }),
+    );
   }
 
-  private questDetail(box: HTMLElement, q: QuestCardVM, lineZh: string): void {
+  private sideQuestDetail(box: HTMLElement, q: QuestCardVM, picked: boolean, hasOtherActive: boolean): void {
+    this.questDetail(box, q, '支線', true);
+    if (q.status !== 'active' || q.placeholder) return;
+    const actions = h('div', 'sp-detail-actions');
+    if (picked) {
+      actions.append(h('span', 'sp-picked-tag', '✓ 目前進行中'));
+      const clearBtn = h('button', 'sp-clear-btn', '換別的支線') as HTMLButtonElement;
+      clearBtn.type = 'button';
+      clearBtn.dataset.sideClear = '1';
+      clearBtn.addEventListener('click', () => this.clearActiveSideQuest());
+      actions.append(clearBtn);
+    } else {
+      const pickBtn = h('button', 'btn-primary sp-pick-btn', hasOtherActive ? '改做這個支線' : '接取這個支線') as HTMLButtonElement;
+      pickBtn.type = 'button';
+      pickBtn.dataset.sidePick = q.id;
+      pickBtn.addEventListener('click', () => this.pickSideQuest(q.id));
+      actions.append(pickBtn);
+    }
+    box.append(actions);
+  }
+
+  private questDetail(box: HTMLElement, q: QuestCardVM, lineZh: string, hideTrackBtn = false): void {
     box.dataset.qid = q.id;
     if (q.status === 'locked') {
       nbTitle(box, lineZh, '？？？');
@@ -1895,7 +1922,7 @@ export class UI {
       box.append(h('p', 'nd-body muted', `已完成：${q.objective}`));
     }
     if (q.song) box.append(songBlock(q.song));
-    if (q.status === 'active' && !q.placeholder) {
+    if (!hideTrackBtn && q.status === 'active' && !q.placeholder) {
       const tb = h('button', `qc-track nd-track${q.tracked ? ' on' : ''}`, q.tracked ? '✓ 追蹤中' : '在畫面上追蹤') as HTMLButtonElement;
       tb.type = 'button';
       tb.addEventListener('click', () => this.onTrack?.(q.id));
