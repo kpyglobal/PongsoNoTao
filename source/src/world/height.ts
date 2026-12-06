@@ -402,6 +402,13 @@ function padAt(x: number, z: number): { h: number; k: number } {
   return ws > 0 ? { h: hs / ws, k: kmax } : { h: 0, k: 0 };
 }
 
+/** the clinic pad level: the natural ground at the clinic (map 1.5: it stands on real slopes), never below 1.3 */
+let CLINIC_PAD: number | null = null;
+function clinicPadH(): number {
+  if (CLINIC_PAD === null) CLINIC_PAD = Math.max(1.3, naturalRaw(FACILITIES.clinic.x, FACILITIES.clinic.z).h);
+  return CLINIC_PAD;
+}
+
 function shaped(x: number, z: number): Raw {
   const nat = naturalRaw(x, z);
   let h = nat.h;
@@ -470,7 +477,7 @@ function shaped(x: number, z: number): Raw {
     }
   }
   // clinic pad (Imorod)
-  h = flattenRect(h, x, z, FACILITIES.clinic.x, FACILITIES.clinic.z, 4.0, 4.0, 1.3, 0.5);
+  h = flattenRect(h, x, z, FACILITIES.clinic.x, FACILITIES.clinic.z, 4.0, 4.0, clinicPadH(), 0.5);
 
   // taro terraces: basin (sunken water / crop) vs stone bund path
   let terrace = 0;
@@ -493,8 +500,8 @@ const ROAD_BED = 1.35;
 const ROAD_SHOULDER = 3.6;
 /** blend width (m) where two road lines meet */
 const ROAD_JOIN = 3.0;
-/** steepest climb on the 中橫公路 (rise per metre) */
-const ROAD_GRADE = 0.2;
+/** steepest climb on the 中橫公路 (rise per metre); 0.3 at the 2x vertical exaggeration of map 1.5 (it was 0.2) */
+const ROAD_GRADE = 0.3;
 
 type RoadProf = { pts: { x: number; z: number; s: number; h: number }[]; closed: boolean; len: number };
 let ROAD_PROF: RoadProf[] | null = null;

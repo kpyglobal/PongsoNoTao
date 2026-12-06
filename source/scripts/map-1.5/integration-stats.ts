@@ -4,8 +4,8 @@
  */
 import fs from 'node:fs';
 import { LANYU_OUTLINE, MAP_SCALE, OUTLINE_SCALE } from '../../src/world/outline';
-import { VILLAGE_DEFS, RING_ROAD, CROSS_ROAD, LANDMARKS, LAKES, FACILITIES, JIMAGAOD } from '../../src/world/layout';
-import { grid, GRID_NX, GRID_NZ, TERRAIN_BOX, getHeight, getSlope, sample } from '../../src/world/height';
+import { VILLAGE_DEFS, villageExtent, GIVE_WAY_LOG, RING_ROAD, CROSS_ROAD, LANDMARKS, LAKES, FACILITIES, JIMAGAOD } from '../../src/world/layout';
+import { grid, GRID_NX, GRID_NZ, TERRAIN_BOX, getHeight, getSlope, sample, distToRing } from '../../src/world/height';
 
 const r1 = (n: number): number => Math.round(n * 10) / 10;
 const polyLen = (pts: readonly (readonly number[])[]): number => { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return s; };
@@ -51,3 +51,48 @@ for (let k = 0; k < GRID_NX * GRID_NZ; k++) {
 console.log(`land cells ${land}; slope > 30deg ${(100 * s30 / land).toFixed(1)}%  > 45deg ${(100 * s45 / land).toFixed(1)}%  > 60deg ${(100 * s60 / land).toFixed(1)}%  max h ${hmax.toFixed(2)}`);
 console.log(`sample at weather station area: ${JSON.stringify(sample(20.2, 17.8))}`);
 void getSlope;
+
+// ---- live layout vs layout-table.json "proposed" (rows the live code positions by the same ids)
+{
+  const rows = JSON.parse(fs.readFileSync('scripts/map-1.5/layout-table.json', 'utf8')).rows as { id: string; kind: string; prop_x: number | null; prop_z: number | null }[];
+  const live = new Map<string, { x: number; z: number }>();
+  for (const v of VILLAGE_DEFS) live.set(v.id, { x: v.cx, z: v.cz });
+  for (const l of LANDMARKS) live.set(l.id, l.build === 'station' && l.at ? l.at : { x: l.x, z: l.z });
+  for (const l of LAKES) live.set(l.id, { x: l.x, z: l.z });
+  live.set('jimagaod', JIMAGAOD);
+  live.set('harbor', FACILITIES.harbor);
+  live.set('clinic', FACILITIES.clinic);
+  live.set('airport', FACILITIES.terminal);
+  console.log('layout vs table (|delta| > 0.6 u):');
+  for (const r of rows) {
+    const p = live.get(r.id);
+    if (!p || r.prop_x == null || r.prop_z == null) continue;
+    const d = Math.hypot(p.x - r.prop_x, p.z - r.prop_z);
+    if (d > 0.6) console.log(`  ${r.id.padEnd(16)} live ${r1(p.x)},${r1(p.z)}  table ${r.prop_x},${r.prop_z}  off ${r1(d)} u`);
+  }
+}
+// ---- rocks / built landmarks vs the road lines (road half width 1.6 = ROAD_CLEARANCE)
+{
+  console.log('rock / landmark vs road (overlap > 0 means they collide):');
+  for (const l of LANDMARKS) {
+    const discs: { x: number; z: number; r: number }[] = [];
+    if (l.rock) {
+      const k = l.rock;
+      if (k.arch) { const c = Math.cos(k.yaw), sn = Math.sin(k.yaw); for (const s of [-1, 1]) discs.push({ x: k.x + c * s * k.len * 0.36, z: k.z + sn * s * k.len * 0.36, r: k.len * 0.2 + 0.4 }); }
+      else discs.push({ x: k.x, z: k.z, r: Math.min(1.6, k.len * 0.32 + 0.4) });
+    }
+    if (l.at) discs.push({ x: l.at.x, z: l.at.z, r: l.build === 'station' ? 1.9 : 1.3 });
+    for (const d of discs) {
+      const ov = d.r + 1.6 - distToRing(d.x, d.z);
+      if (ov > -1) console.log(`  ${l.id.padEnd(16)} disc ${r1(d.x)},${r1(d.z)} r ${r1(d.r)}  road dist ${r1(distToRing(d.x, d.z))}  overlap ${r1(ov)}`);
+    }
+  }
+  for (const l of LAKES) console.log(`  lake ${l.id} road dist ${r1(distToRing(l.x, l.z))} (r ${l.r})`);
+}
+{
+  console.log('give-way log (rock/landmark vs road, half each): ' + JSON.stringify(GIVE_WAY_LOG));
+  console.log('village frames + cross road:');
+  for (const id of ['imorod', 'ivalino', 'iratay']) { const v = VILLAGE_DEFS.find((d) => d.id === id)!; console.log(`  ${id} c ${r1(v.cx)},${r1(v.cz)} f ${v.fx.toFixed(2)},${v.fz.toFixed(2)} ext ${JSON.stringify(villageExtent(v))}`); }
+  console.log('  cross ' + CROSS_ROAD.filter((_, i) => i % 6 === 0).map(([x, z]) => `${r1(x)},${r1(z)}`).join(' | '));
+}
+process.exit(0);
