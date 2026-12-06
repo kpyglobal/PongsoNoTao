@@ -20,7 +20,7 @@
     {
       "label": "on",
       "dist": 10,
-      "actual": 9,
+      "actual": 10,
       "shown": true,
       "prints": 10,
       "poolOk": true
@@ -38,7 +38,7 @@
       "dist": 22,
       "actual": 22,
       "shown": true,
-      "prints": 1,
+      "prints": 2,
       "poolOk": true
     },
     {

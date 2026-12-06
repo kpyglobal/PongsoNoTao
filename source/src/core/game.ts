@@ -224,6 +224,8 @@ export class Game {
   }
   private raf = 0;
   private frameNo = 0;
+  /** debug / checks only: skip simulation (NPCs, time, input) so snapshots stay deterministic; still renders */
+  private debugPaused = false;
   private contextLost = false;
   private resizeRaf = 0;
   /** runs once when the current dialogue queue empties (e.g. 飛魚季 → start the fish mini-game) */
@@ -2601,6 +2603,10 @@ export class Game {
     }
     this.raf = requestAnimationFrame(this.loop);
     this.frameNo++;
+    if (this.debugPaused) {
+      this.clock.getDelta();
+      return;
+    }
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const t = this.clock.elapsedTime;
     this.input.beginFrame();
@@ -3333,6 +3339,7 @@ export class Game {
         a.sync(true);
         return { x: safe.x, z: safe.z };
       },
+      pauseSim: (on = true) => { this.debugPaused = !!on; return this.debugPaused; },
       tickNpcs: (dt: number, steps = 1) => {
         for (let i = 0; i < steps; i++) {
           this.npcs.tickMoves(dt, this.player);

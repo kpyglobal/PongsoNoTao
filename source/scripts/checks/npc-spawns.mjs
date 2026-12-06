@@ -5,7 +5,7 @@ import { withGame } from './_lib.mjs';
 await withGame('npc-spawns', 8884, async (_page, ev) => {
   return ev(() => {
     const g = window.__TAO_RPG__;
-    const all = g.v016.npcsNear(1e9).map((n) => ({ id: n.id, x: n.x, z: n.z }));
+    const all = g.npcSys.actors.map((n) => ({ id: n.def.id, x: n.x, z: n.z }));
     const pairs = [];
     for (let i = 0; i < all.length; i++) {
       for (let j = i + 1; j < all.length; j++) {
