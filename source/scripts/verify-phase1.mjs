@@ -198,14 +198,25 @@ try {
       await drain();
       check(`${T}: C1 blocked without headlamp`, (await q('C1')).status === 'active');
       await ev(() => window.__TAO_RPG__.setTime('day'));
-      // S1 (buy headlamp) is also a side quest; talking to the shop replaces C1 as the active side
+      // S1 (buy headlamp) is also a side quest; with oneSide on it must be picked before the shop talk works
+      await ev(() => {
+        const side = window.__TAO_SIDE_QUESTS__;
+        if (side?.pickSide) return side.pickSide('S1');
+        const qe = window.__TAO_RPG__?.quests;
+        if (qe?.startSide) return qe.startSide('S1');
+        return null;
+      });
       await talk('shop_yayo');
       await ev(() => window.__TAO_RPG__.setTime('night'));
       await ev(() => window.__TAO_RPG__.switchMember('f'));
       await pickC1();
       await ev((p) => { const g = window.__TAO_RPG__; g.closeAll(); g.teleport(p.x, p.z); g.gatherParty(); g.useSpot(); }, c1);
       await drain();
-      check(`${T}: C1 done with headlamp at night`, (await q('C1')).status === 'done');
+      const c1done = await ev(() => {
+        const g = window.__TAO_RPG__;
+        return { q: g.quest('C1'), hasLamp: (g.items?.() ?? {}).headlamp ?? g.questState?.()?.items?.headlamp ?? null, side: g.quests?.sideCurrent?.()?.id ?? window.__TAO_SIDE_QUESTS__?.currentSide?.()?.id ?? null };
+      });
+      check(`${T}: C1 done with headlamp at night`, c1done.q.status === 'done', c1done);
       await ev(() => window.__TAO_RPG__.setTime('day'));
       await ev(() => window.__TAO_RPG__.switchMember('t'));
       await talk('villager_taro');
