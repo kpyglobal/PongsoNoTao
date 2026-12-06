@@ -1542,11 +1542,19 @@ export class UI {
     });
   }
 
-  /** party split banner: who is where, regroup point, and the 放棄出海 button while a solo trip runs */
+  /** party split banner (0.13): concise one-line summary (full details on hover/title) + 放棄出海 while solo */
   setSplit(text: string | null, canAbort: boolean): void {
     const box = this.el('#party-split');
     box.hidden = !text;
-    if (text) this.el('#ps-text').textContent = text;
+    if (text) {
+      box.title = text;
+      const parts = text.split('｜').map((s) => s.trim()).filter(Boolean);
+      const meet = parts.find((p) => p.startsWith('集合點'));
+      const short = parts.length <= 1 ? text : meet ? `${parts[0]}｜${meet}` : `${parts[0]}｜${parts[1].split('；')[0]}`;
+      this.el('#ps-text').textContent = short;
+    } else {
+      box.title = '';
+    }
     this.el('#btn-solo-abort').hidden = !canAbort;
   }
 
