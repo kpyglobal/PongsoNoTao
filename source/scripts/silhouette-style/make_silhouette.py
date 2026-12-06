@@ -649,40 +649,60 @@ def render_wash(rgb: np.ndarray, seg: dict) -> np.ndarray:
     return out
 
 
-def _posterize(rgb: np.ndarray, seg: dict) -> np.ndarray:
-    """Shared posterize (no paper grain). Used by poster and poster-soft."""
+def _posterize(rgb: np.ndarray, seg: dict, *, n_levels: int = 4, region_mix: bool | None = None) -> np.ndarray:
+    """Shared posterize (no paper grain). Used by poster and poster-soft.
+
+    n_levels=4 is the original painter look. n_levels=3 flattens mid-tones
+    toward a shape-and-sky silhouette (album v3.1). Default region_mix is
+    on for 4-level and off for 3-level, so 3-level stays a flat shape.
+    """
     gray = luminance(rgb)
     # gentle blur so poster levels don't pick up film-grain speckles
     g = ndimage.gaussian_filter(gray, 0.8, mode="reflect")
-    levels = np.array([0.28, 0.48, 0.72], dtype=np.float32)
-    colors = np.stack([
-        INK / 255.0,
-        WASH_DARK / 255.0,
-        WASH_MID / 255.0,
-        mix(PAPER / 255.0, WASH_LIGHT / 255.0, 0.35),
-    ], axis=0)
-    width = 0.05
+    if n_levels <= 3:
+        levels = np.array([0.40, 0.68], dtype=np.float32)
+        colors = np.stack([
+            INK / 255.0,
+            mix(INK / 255.0, PAPER / 255.0, 0.45),
+            mix(PAPER / 255.0, INK / 255.0, 0.08),
+        ], axis=0)
+        width = 0.06
+        if region_mix is None:
+            region_mix = False
+    else:
+        levels = np.array([0.28, 0.48, 0.72], dtype=np.float32)
+        colors = np.stack([
+            INK / 255.0,
+            WASH_DARK / 255.0,
+            WASH_MID / 255.0,
+            mix(PAPER / 255.0, WASH_LIGHT / 255.0, 0.35),
+        ], axis=0)
+        width = 0.05
+        if region_mix is None:
+            region_mix = True
+    n = int(colors.shape[0])
     breaks = [0.0, *levels.tolist(), 1.0]
     weights = []
-    for i in range(4):
+    for i in range(n):
         lo, hi = breaks[i], breaks[i + 1]
         if i == 0:
             wt = 1.0 - _smoothstep(g, hi - width, hi + width)
-        elif i == 3:
+        elif i == n - 1:
             wt = _smoothstep(g, lo - width, lo + width)
         else:
             wt = _smoothstep(g, lo - width, lo + width) * (1.0 - _smoothstep(g, hi - width, hi + width))
         weights.append(wt)
     W = np.stack(weights, axis=-1)
     W = W / (W.sum(axis=-1, keepdims=True) + 1e-8)
-    poster = (W[..., None] * colors.reshape(1, 1, 4, 3)).sum(axis=2)
+    poster = (W[..., None] * colors.reshape(1, 1, n, 3)).sum(axis=2)
 
-    sky_a = soft_mask(seg["sky"], edge=5.0, jitter=2.5, seed=21)
-    land_a = soft_mask(seg["land"], edge=4.0, jitter=2.8, seed=22)
-    sea_a = soft_mask(seg["sea"], edge=4.0, jitter=2.2, seed=23)
-    poster = mix(poster, colors[3], sky_a * 0.35)
-    poster = mix(poster, colors[2], sea_a * 0.20)
-    poster = mix(poster, colors[1], land_a * 0.18)
+    if region_mix:
+        sky_a = soft_mask(seg["sky"], edge=5.0, jitter=2.5, seed=21)
+        land_a = soft_mask(seg["land"], edge=4.0, jitter=2.8, seed=22)
+        sea_a = soft_mask(seg["sea"], edge=4.0, jitter=2.2, seed=23)
+        poster = mix(poster, colors[-1], sky_a * 0.35)
+        poster = mix(poster, colors[min(2, n - 1)], sea_a * 0.20)
+        poster = mix(poster, colors[min(1, n - 1)], land_a * 0.18)
     return poster
 
 
@@ -731,18 +751,33 @@ def _box_mosaic(rgb: np.ndarray, block: int) -> np.ndarray:
     return up[:h, :w].astype(np.float32)
 
 
-def render_poster_soft(rgb: np.ndarray, seg: dict, strength: str = "medium") -> np.ndarray:
+def render_poster_soft(
+    rgb: np.ndarray,
+    seg: dict,
+    strength: str = "medium",
+    *,
+    scale: float = 1.0,
+    tone_levels: int = 4,
+    region_mix: bool | None = None,
+    mix_amt: float | None = None,
+) -> np.ndarray:
     """(d) Posterize, then a gaussian blur and a light mosaic.
 
     Paper grain is applied last so the grain stays fine, not blocky.
+    `scale` multiplies the strength's blur sigma and mosaic block (album v3.1
+    uses 1.5 on heavy). `tone_levels=3` flattens mid-tones to a shape and sky.
+    Defaults keep the original painter light/medium/heavy look.
     """
     if strength not in POSTER_SOFT:
         raise ValueError(f"Unknown strength {strength!r}. Use light|medium|heavy.")
     p = POSTER_SOFT[strength]
-    poster = _posterize(rgb, seg)
-    blurred = ndimage.gaussian_filter(poster, sigma=(p["blur"], p["blur"], 0), mode="reflect")
-    mosaicked = _box_mosaic(blurred, p["block"])
-    soft = mix(blurred, mosaicked, p["mix"])
+    blur = p["blur"] * float(scale)
+    block = max(1, int(round(p["block"] * float(scale))))
+    mix_v = p["mix"] if mix_amt is None else float(mix_amt)
+    poster = _posterize(rgb, seg, n_levels=tone_levels, region_mix=region_mix)
+    blurred = ndimage.gaussian_filter(poster, sigma=(blur, blur, 0), mode="reflect")
+    mosaicked = _box_mosaic(blurred, block)
+    soft = mix(blurred, mosaicked, mix_v)
     return _apply_paper_grain(soft)
 
 
@@ -754,12 +789,12 @@ def _smoothstep(x, lo, hi):
 RENDER = {"ink": render_ink, "wash": render_wash, "poster": render_poster}
 
 
-def render(im: Image.Image, variant: str, strength: str = "medium") -> Image.Image:
+def render(im: Image.Image, variant: str, strength: str = "medium", **kwargs) -> Image.Image:
     name = VARIANTS[variant]
     rgb = to_float(im)
     seg = segment_landscape(rgb)
     if name == "poster-soft":
-        out = render_poster_soft(rgb, seg, strength)
+        out = render_poster_soft(rgb, seg, strength, **kwargs)
     else:
         out = RENDER[name](rgb, seg)
     return Image.fromarray(to_uint8(out * 255.0), "RGB")

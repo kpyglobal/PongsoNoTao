@@ -1,7 +1,9 @@
 /**
- * Album photo-slot silhouettes: painter's `poster-soft`, then a warm mid-brown / aged-paper
- * duotone so the place shape is readable but the photo detail is hidden.
- * Look: a faded old photo in a dim drawer — warm and gentle, not near-black.
+ * Album photo-slot silhouettes: painter's `poster-soft` (heavy, scaled blur/mosaic,
+ * 3-tone flatten), then a warm mid-brown / aged-paper duotone so the place shape
+ * is readable but the photo detail is hidden.
+ * Look: a faded old photo in a dim drawer — warm and gentle, not near-black;
+ * v3.1 is less clear and more of a silhouette than v3, with the same tone.
  *
  * Happy path: pre-generated WebP files at `assets/cards/silhouettes/<spot>.webp`, built by
  * `source/scripts/silhouette-style/build_silhouettes.py` using `POSTER_SOFT_STRENGTH` below.
@@ -21,6 +23,12 @@ export const POSTER_SOFT_STRENGTH: PosterSoftStrength = 'heavy';
  * 0.42: halfway from the light v1 sepia toward the darker v2 ink, warm and gentle.
  */
 export const SILHOUETTE_DARKEN = 0.42;
+
+/** Multiplier on heavy blur sigma / mosaic block. 1.5 makes v3.1 less photo-like. */
+export const POSTER_SOFT_SCALE = 1.5;
+
+/** Poster tone count for album silhouettes. 3 = a shape and sky, flatter mid-tones. */
+export const POSTER_TONE_LEVELS = 3;
 
 const SIL_W = 240;
 const SIL_H = 180;
@@ -228,22 +236,31 @@ function renderPosterSoftDataUrl(img: HTMLImageElement, strength: PosterSoftStre
     const frame = ctx.getImageData(0, 0, SIL_W, SIL_H);
     const d = frame.data;
     const poster = new Float32Array(SIL_W * SIL_H * 3);
-    const breaks = [0, 0.28, 0.48, 0.72, 1.0];
-    const width = 0.05;
+    const threeTone = POSTER_TONE_LEVELS <= 3;
+    const posterColors = threeTone
+      ? [
+          [INK[0], INK[1], INK[2]] as [number, number, number],
+          mixRgb(INK, PAPER, 0.45),
+          mixRgb(PAPER, INK, 0.08),
+        ]
+      : POSTER_COLORS;
+    const breaks = threeTone ? [0, 0.40, 0.68, 1.0] : [0, 0.28, 0.48, 0.72, 1.0];
+    const width = threeTone ? 0.06 : 0.05;
+    const nTone = posterColors.length;
 
     for (let i = 0, p = 0; i < d.length; i += 4, p += 3) {
       const lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
       let r = 0, g = 0, b = 0, wSum = 0;
-      for (let k = 0; k < 4; k++) {
+      for (let k = 0; k < nTone; k++) {
         const lo = breaks[k];
         const hi = breaks[k + 1];
         let wt: number;
         if (k === 0) wt = 1 - smoothstep(lum, hi - width, hi + width);
-        else if (k === 3) wt = smoothstep(lum, lo - width, lo + width);
+        else if (k === nTone - 1) wt = smoothstep(lum, lo - width, lo + width);
         else wt = smoothstep(lum, lo - width, lo + width) * (1 - smoothstep(lum, hi - width, hi + width));
-        r += POSTER_COLORS[k][0] * wt;
-        g += POSTER_COLORS[k][1] * wt;
-        b += POSTER_COLORS[k][2] * wt;
+        r += posterColors[k][0] * wt;
+        g += posterColors[k][1] * wt;
+        b += posterColors[k][2] * wt;
         wSum += wt;
       }
       const inv = 1 / (wSum + 1e-8);
@@ -253,8 +270,10 @@ function renderPosterSoftDataUrl(img: HTMLImageElement, strength: PosterSoftStre
     }
 
     const params = CANVAS_POSTER_SOFT[strength];
-    const blurred = gaussianBlurRgb(poster, SIL_W, SIL_H, params.blur);
-    const mosaicked = boxMosaicRgb(blurred, SIL_W, SIL_H, params.block);
+    const blur = params.blur * POSTER_SOFT_SCALE;
+    const block = params.block * POSTER_SOFT_SCALE;
+    const blurred = gaussianBlurRgb(poster, SIL_W, SIL_H, blur);
+    const mosaicked = boxMosaicRgb(blurred, SIL_W, SIL_H, block);
 
     for (let y = 0; y < SIL_H; y++) {
       for (let x = 0; x < SIL_W; x++) {
@@ -284,7 +303,7 @@ function renderPosterSoftDataUrl(img: HTMLImageElement, strength: PosterSoftStre
 
 /** Generate (or retrieve cached) poster-soft fallback silhouette data URL for a source thumbnail URL. */
 export function generateSilhouette(thumbUrl: string, strength: PosterSoftStrength = POSTER_SOFT_STRENGTH): Promise<string | null> {
-  const key = `${strength}|${SILHOUETTE_DARKEN}|${thumbUrl}`;
+  const key = `${strength}|${SILHOUETTE_DARKEN}|${POSTER_SOFT_SCALE}|${POSTER_TONE_LEVELS}|${thumbUrl}`;
   const hit = cache.get(key);
   if (hit) return Promise.resolve(hit);
   const running = inflight.get(key);
@@ -303,7 +322,7 @@ export function generateSilhouette(thumbUrl: string, strength: PosterSoftStrengt
 
 /** Synchronously check if a runtime fallback silhouette is already cached in memory. */
 export function cachedSilhouette(thumbUrl: string, strength: PosterSoftStrength = POSTER_SOFT_STRENGTH): string | null {
-  return cache.get(`${strength}|${SILHOUETTE_DARKEN}|${thumbUrl}`) ?? null;
+  return cache.get(`${strength}|${SILHOUETTE_DARKEN}|${POSTER_SOFT_SCALE}|${POSTER_TONE_LEVELS}|${thumbUrl}`) ?? null;
 }
 
 /** Upgrade an unshot album image via the runtime poster-soft canvas fallback. */
