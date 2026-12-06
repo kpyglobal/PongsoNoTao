@@ -1,9 +1,14 @@
 /**
- * See-through trees and roofs: anything tall that stands between the camera and the party fades to ~30% (screen-door
- * dither, so the instanced forest stays one draw call with no sorting and no per-object materials).
+ * See-through trees and roofs: anything tall that stands between the camera and the party fades to a light veil
+ * (~18% of its pixels stay, 4×4 Bayer screen-door). The instanced forest stays one draw call with no sorting and no
+ * per-object materials. Kept pixels keep their original colour (the dither only discards; it does not darken, tint or
+ * premultiply). The watercolor pass is told about those pixels through the colour target's alpha so its ink / pooling
+ * does not outline every hole and turn the veil into a dark blob (see stylize.ts).
  *
  * `attachOccluderFade(material, 'billboard')` is for the instanced flora sprites: per instance (every vertex of a
- * billboard gets the same value) it asks "does the camera → target line pass through this sprite's quad?" in view space.
+ * billboard gets the same value) it asks "does the camera → target line pass near this sprite?" in view space. The test
+ * is a little larger than the quad so a neighbour tree beside the line also fades; it still falls off quickly so the
+ * rest of the forest stays solid.
  * `attachOccluderFade(material, 'capsule')` is for ordinary meshes (houses, roofs, walls): per fragment, anything inside
  * a capsule around the camera → target segment (and clearly nearer the camera than the party) gets the dither.
  * Both chain onto the material's own onBeforeCompile. `updateOccluderFade(...)` only feeds two vec3 uniforms and eases
@@ -13,11 +18,30 @@ import * as THREE from 'three';
 
 /** sprites shorter than this are never faded (grass, bushes, flowers); trees and palms are ≥ 2 */
 const MIN_SPRITE_H = 1.6;
-/** coverage that is left of an occluding sprite (0.3 = ~30% of its pixels stay) */
-const KEEP = 0.3;
+/** coverage left of an occluding sprite (3 of 16 Bayer cells ≈ 18%) */
+const KEEP = 3 / 16;
 
 /** radius (world units) of the see-through tube around the camera → party line for houses and roofs */
-const TUBE_R = 2.2;
+const TUBE_R = 2.6;
+
+/**
+ * Stable 4×4 Bayer in physical screen pixels (no time, so it never shimmers). Threshold is in (0, 1]; a fragment
+ * stays when the value is below `keep`.
+ */
+const BAYER_GLSL = /* glsl */ `
+float occBayer(vec2 fc) {
+  int x = int(mod(floor(fc.x), 4.0));
+  int y = int(mod(floor(fc.y), 4.0));
+  float m = 0.0;
+  if (y == 0) m = x == 0 ? 0.0 : x == 1 ? 8.0 : x == 2 ? 2.0 : 10.0;
+  else if (y == 1) m = x == 0 ? 12.0 : x == 1 ? 4.0 : x == 2 ? 14.0 : 6.0;
+  else if (y == 2) m = x == 0 ? 3.0 : x == 1 ? 11.0 : x == 2 ? 1.0 : 9.0;
+  else m = x == 0 ? 15.0 : x == 1 ? 7.0 : x == 2 ? 13.0 : 5.0;
+  return (m + 0.5) / 16.0;
+}
+// 0.07 flags a kept fade pixel in tColor.a so the paint pass can skip ink / pooling on the veil (not a real opacity)
+const float OCC_ALPHA_FLAG = 0.07;
+`;
 
 const U = {
   uOccCam: { value: new THREE.Vector3() },
@@ -45,17 +69,21 @@ export function attachOccluderFade(mat: THREE.Material, mode: 'billboard' | 'cap
             vOccW = (modelMatrix * ow).xyz; }`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          uniform vec3 uOccCam; uniform vec3 uOccTarget; uniform float uOccOn; varying vec3 vOccW;`)
+          uniform vec3 uOccCam; uniform vec3 uOccTarget; uniform float uOccOn; varying vec3 vOccW;
+          ${BAYER_GLSL}`)
         .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
           if (uOccOn > 0.001) {
             vec3 ab = uOccTarget - uOccCam;
             float len = length(ab);
             float tt = clamp(dot(vOccW - uOccCam, ab) / (len * len), 0.0, 1.0);
             float dd = distance(vOccW, uOccCam + ab * tt);
-            float beam = (1.0 - smoothstep(${(TUBE_R * 0.6).toFixed(2)}, ${TUBE_R.toFixed(2)}, dd)) * smoothstep(1.8, 3.4, (1.0 - tt) * len) * smoothstep(0.5, 2.0, tt * len)
+            float beam = (1.0 - smoothstep(${(TUBE_R * 0.55).toFixed(2)}, ${TUBE_R.toFixed(2)}, dd)) * smoothstep(1.8, 3.4, (1.0 - tt) * len) * smoothstep(0.5, 2.0, tt * len)
               * smoothstep(-0.7, -0.2, vOccW.y - uOccTarget.y); // floors and plaza slabs at the party's feet stay solid
-            float keep = mix(1.0, ${KEEP.toFixed(2)}, beam * uOccOn);
-            if (keep < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > keep) discard;
+            float keep = mix(1.0, ${KEEP.toFixed(4)}, beam * uOccOn);
+            if (keep < 0.999) {
+              if (occBayer(gl_FragCoord.xy) > keep) discard;
+              diffuseColor.a = OCC_ALPHA_FLAG; // original rgb stays; paint uses this so ink does not darken the veil
+            }
           }`);
       return;
     }
@@ -75,24 +103,28 @@ export function attachOccluderFade(mat: THREE.Material, mode: 'billboard' | 'cap
             if (gap > 0.3 && oc.z < -0.5 && ot.z < -0.5) {
               float k = oc.z / ot.z;                      // slide the target onto the sprite's plane
               vec2 d = abs(ot.xy * k - oc.xy);
-              float n = max(d.x / (oSx * 0.36 + 0.9 * k), d.y / (oSy * 0.5 + 1.3 * k));
-              float occ = (1.0 - smoothstep(0.75, 1.0, n)) * smoothstep(0.3, 1.8, gap);
-              vOccKeep = mix(1.0, ${KEEP.toFixed(2)}, occ * uOccOn);
+              // a little larger than the quad: the tree on the line and its immediate neighbour fade, not the whole stand
+              float rx = oSx * 0.55 + 1.35 + 0.9 * k;
+              float ry = oSy * 0.62 + 1.55 + 0.9 * k;
+              float n = max(d.x / rx, d.y / ry);
+              float occ = (1.0 - smoothstep(0.62, 1.12, n)) * smoothstep(0.3, 1.8, gap);
+              vOccKeep = mix(1.0, ${KEEP.toFixed(4)}, occ * uOccOn);
             }
           }
         }
         #endif`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying float vOccKeep;`)
+        varying float vOccKeep;
+        ${BAYER_GLSL}`)
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
         if (vOccKeep < 0.999) {
-          float dth = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-          if (dth > vOccKeep) discard;
+          if (occBayer(gl_FragCoord.xy) > vOccKeep) discard;
+          diffuseColor.a = OCC_ALPHA_FLAG; // kept pixels keep their colour; only coverage changes
         }`);
   };
   const key = mat.customProgramCacheKey?.bind(mat);
-  mat.customProgramCacheKey = () => `${key ? key() : ''}|occ-fade-${mode}-v1`;
+  mat.customProgramCacheKey = () => `${key ? key() : ''}|occ-fade-${mode}-v2`;
 }
 
 /** per frame: where the party is (look target, world space) and whether the fade applies (normal play only) */
@@ -107,4 +139,9 @@ export function updateOccluderFade(dt: number, cam: THREE.Vector3, tx: number, t
 
 export function occluderFadeState(): { on: number } {
   return { on: U.uOccOn.value };
+}
+
+/** test hook: snap the fade fully on or off (screenshots / checks) */
+export function snapOccluderFade(on: boolean): void {
+  U.uOccOn.value = on ? 1 : 0;
 }

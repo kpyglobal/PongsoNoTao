@@ -6,7 +6,7 @@ import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { Assets } from './assets';
 import { CAM_DEFAULT } from './camera';
 import { CameraArm } from './cameraArm';
-import { occluderFadeState, updateOccluderFade } from '../render/occluderFade';
+import { occluderFadeState, snapOccluderFade, updateOccluderFade } from '../render/occluderFade';
 import { partyGhostCount, updatePartyOutline } from '../render/partyOutline';
 import { Input, type InputAction } from './input';
 import { GameState, isLangMode, readStoredLang, writeStoredLang, type ArrivalWay, type Gender, type LangMode } from './state';
@@ -3130,6 +3130,7 @@ export class Game {
       playerPos: () => ({ x: this.player.x, z: this.player.z, yaw: this.player.yaw, scooter: this.player.scooter, mode: this.player.mode }),
       cam: () => ({ yaw: this.camYaw, pitch: this.camPitch, dist: this.camDist }),
       /** spring-arm state: the asked orbit vs the one the camera really uses, and what the last resolve cost */
+      camArmReset: () => { this.arm.reset(); snapOccluderFade(this.armOn); },
       camArm: () => {
         const passes = this.arm.passes; // read before the clear test below adds its own pass
         const c = this.camCur;

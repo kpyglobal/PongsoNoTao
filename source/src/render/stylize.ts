@@ -185,7 +185,7 @@ const PaintShader = {
       vec2 wob = (Pl.ba - 0.5) * 2.0 * uWobble * uPr * px;
       vec3 c = texture2D(tColor, vUv + wob).rgb;
       // simplify: soften fine texture detail (small 4-tap blur, rotated by the paper so it never looks like a filter)
-      if (uSimplify > 0.0) {
+      if (uSimplify > 0.0 && texture2D(tColor, vUv).a >= 0.95) {
         vec2 so = 1.6 * uPr * px * (0.8 + 0.4 * P.g);
         vec3 sb = texture2D(tColor, vUv + wob + vec2(so.x, so.y * 0.5)).rgb + texture2D(tColor, vUv + wob - vec2(so.x, so.y * 0.5)).rgb
                 + texture2D(tColor, vUv + wob + vec2(-so.x * 0.5, so.y)).rgb + texture2D(tColor, vUv + wob + vec2(so.x * 0.5, -so.y)).rgb;
@@ -203,6 +203,15 @@ const PaintShader = {
       vec3 avg = (texture2D(tColor, vUv + wob + vec2(o.x, 0.0)).rgb + texture2D(tColor, vUv + wob - vec2(o.x, 0.0)).rgb
                 + texture2D(tColor, vUv + wob + vec2(0.0, o.y)).rgb + texture2D(tColor, vUv + wob - vec2(0.0, o.y)).rgb) * 0.25;
       float pool = smoothstep(0.015, 0.12, length(c0 - avg) / (lum(avg) + 0.08));
+      // occluder veil (render/occluderFade.ts): kept pixels write a small alpha flag; holes show what is behind.
+      // pooling would mix those hole colours into the kept pixels and turn the veil into a darker blob — skip it there.
+      float occFlag = texture2D(tColor, vUv).a;
+      float occNear = occFlag;
+      occNear = min(occNear, texture2D(tColor, vUv + wob + vec2(o.x, 0.0)).a);
+      occNear = min(occNear, texture2D(tColor, vUv + wob - vec2(o.x, 0.0)).a);
+      occNear = min(occNear, texture2D(tColor, vUv + wob + vec2(0.0, o.y)).a);
+      occNear = min(occNear, texture2D(tColor, vUv + wob - vec2(0.0, o.y)).a);
+      if (occFlag < 0.95 || occNear < 0.95) pool = 0.0;
       c *= 1.0 - uPool * 0.35 * pool;
 #endif
       // translucent washes: lift towards the paper, a bit less saturated
@@ -249,6 +258,11 @@ const PaintShader = {
         float sil = smoothstep(uSil.x, uSil.y, jump);
         float lap = abs(dl + dr + du + dd - 4.0 * d0) / d0;
         float crease = smoothstep(uCrease.x, uCrease.y, lap) * uCreaseK;
+        // veil holes are 1-pixel depth gaps; ink would outline every Bayer cell. Skip ink on the flag and its neighbours.
+        float ia = texture2D(tColor, vUv).a;
+        float ine = min(min(texture2D(tColor, vUv - vec2(w * px.x, 0.0)).a, texture2D(tColor, vUv + vec2(w * px.x, 0.0)).a),
+                        min(texture2D(tColor, vUv + vec2(0.0, w * px.y)).a, texture2D(tColor, vUv - vec2(0.0, w * px.y)).a));
+        if (ia < 0.95 || ine < 0.95) { sil = 0.0; crease = 0.0; }
         float fade = 1.0 - smoothstep(uFade.x, uFade.y, d0); // far contours dissolve into the wash
         ink = max(sil, crease) * fade * uLine * (0.75 + 0.5 * Pl.r);
 #if HATCH
