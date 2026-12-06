@@ -228,7 +228,9 @@ export class StoryPaper {
 
   open(storyOrId: StoryEntry | string): boolean {
     this.syncSubscription();
-    const story = typeof storyOrId === 'string' ? this.get(storyOrId) : storyOrId;
+    const id = typeof storyOrId === 'string' ? storyOrId : storyOrId.id;
+    const fetched = id ? this.get(id) : null;
+    const story = fetched ?? (typeof storyOrId === 'string' ? null : storyOrId);
     if (!story) return false;
 
     this.stopAnimation();

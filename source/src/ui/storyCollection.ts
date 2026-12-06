@@ -77,7 +77,7 @@ function renderStoryDetail(box: HTMLElement, story: StoryEntry, onOpenStory: (s:
     const img = document.createElement('img');
     img.className = 'sc-detail-img';
     img.src = illSrc;
-    img.alt = firstIllus.alt || title;
+    img.alt = pickStoryText(firstIllus.alt) || title;
     img.decoding = 'async';
     img.draggable = false;
     img.onerror = () => fig.remove();

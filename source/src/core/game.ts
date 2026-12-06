@@ -658,6 +658,21 @@ export class Game {
     this.collections.onClaim = (r) => this.quests.flags.add(`reward:${r.id}`);
     // S4 0: publish the side-quest picker API, turn quests.oneSide on, keep the UI's collections snapshot fresh
     this.pushCollections = wireS3(this.quests, this.collections, this.ui, () => { this.questDirty = true; }).pushCollections;
+    // S4 7.1 / 7.4: let the story paper subscribe to stories.onOpen (logic hook is a property, UI expects a subscribe fn)
+    this.ui.setStoriesApi({
+      list: () => this.stories.list(),
+      get: (id) => this.stories.get(id),
+      onOpen: (cb) => {
+        const prev = this.stories.onOpen;
+        this.stories.onOpen = (story) => {
+          prev?.(story);
+          cb(story);
+        };
+        return () => {
+          this.stories.onOpen = prev;
+        };
+      },
+    });
     this.outfits = new Outfits(this.db.outfits, () => this.quests);
     this.ui.codexVM = () => ({
       inv: this.inv,
@@ -667,6 +682,7 @@ export class Game {
       card: this.cardCtx(),
       recipesKnown: this.state.recipes,
     });
+    this.pushCollections();
     // 0.1.5 cards: every first unlock (word, item, recipe) → a card
     GameState.setFreshHook((kind, ids) => {
       if (kind === 'glossary') this.discover(ids.map((i) => `w:${i}`));

@@ -116,8 +116,8 @@ interface LogicCollectionGroup {
   reward?: LogicCollectionReward | null;
 }
 
-function adaptLogicSnapshot(
-  raw: { groups?: LogicCollectionGroup[] } | null | undefined,
+export function adaptLogicSnapshot(
+  raw: { groups?: LogicCollectionGroup[] | unknown[] } | null | undefined,
   spots?: PhotoSpotDef[],
 ): CollectionsSnapshot | null {
   if (!raw || !Array.isArray(raw.groups) || raw.groups.length === 0) return null;
@@ -126,7 +126,7 @@ function adaptLogicSnapshot(
     for (const sp of spots) spotById.set(sp.id, sp);
   }
   const groups: CollectionGroupVM[] = [];
-  for (const g of raw.groups) {
+  for (const g of raw.groups as LogicCollectionGroup[]) {
     const rawItems = Array.isArray(g.items) ? g.items : [];
     const title =
       typeof g.title === 'string' && g.title

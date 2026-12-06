@@ -26,7 +26,7 @@ import {
 } from './notebookV2';
 import { buildEncyclopediaPage, type CodexCategoryId } from './encyclopedia';
 import { buildAlbumPage } from './albumView';
-import type { CollectionsSnapshot } from './collectionsContract';
+import { adaptLogicSnapshot, type CollectionsSnapshot } from './collectionsContract';
 import {
   buildSideQuestPage,
   probeGlobalSideApi,
@@ -1649,7 +1649,7 @@ export class UI {
             if (this.lastJournalState && this.lastJournalData) this.renderJournal(this.lastJournalState, this.lastJournalData);
           },
           onOpenStory: (story) => {
-            this.openStory(story);
+            this.openStory(story.id || story);
           },
         }),
       );
@@ -1739,8 +1739,9 @@ export class UI {
   }
 
   /** S3 5.7: push a grouped collections snapshot (from systems/collections.ts post-merge) into the Album UI */
-  setCollectionsSnapshot(snap: CollectionsSnapshot | null): void {
-    this.collectionsSnap = snap;
+  setCollectionsSnapshot(snap: CollectionsSnapshot | { groups?: unknown[] } | null): void {
+    const spots = this.codexVM?.().card.spots ?? [];
+    this.collectionsSnap = snap ? adaptLogicSnapshot(snap, spots) : null;
     if (this.overlay === 'journal' && this.journalTab === 'album' && this.lastJournalState && this.lastJournalData) {
       this.renderJournal(this.lastJournalState, this.lastJournalData);
     }

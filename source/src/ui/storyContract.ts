@@ -20,8 +20,12 @@ export interface StoryIllustration {
   src?: string;
   /** Existing photo spot id (e.g. 'ps_p01') resolved via CARD_ART.photo(spot). */
   spot?: string;
+  /** Logic-side asset path (same role as src). */
+  art?: string;
+  /** Paragraph index the picture follows (logic stories.json). */
+  after?: number;
   caption?: string | StoryText;
-  alt?: string;
+  alt?: string | StoryText;
 }
 
 export interface StoryEntry {
@@ -35,11 +39,11 @@ export interface StoryEntry {
   /** Optional portrait key or URL override. */
   portrait?: string;
   /** Story paragraphs (any of body / paragraphs / text accepted from logic layer). */
-  body?: Array<string | StoryText>;
+  body?: Array<string | StoryText> | { zh?: string[]; en?: string[]; tao?: string[] };
   paragraphs?: Array<string | StoryText>;
   text?: string | StoryText;
-  /** Illustrations placed in the paper's illustration slots. */
-  illustrations?: StoryIllustration[];
+  /** Illustrations placed in the paper's illustration slots. Logic may pass a count or { art, alt, after }. */
+  illustrations?: StoryIllustration[] | number | Array<StoryIllustration & { art?: string; after?: number; alt?: string | StoryText }>;
   illustration?: string | StoryIllustration;
   /** Defaults to true when omitted. */
   unlocked?: boolean;
@@ -93,7 +97,19 @@ export function normalizeIllustrations(story: StoryEntry): StoryIllustration[] {
   }
   if (Array.isArray(story.illustrations)) {
     for (const ill of story.illustrations) {
-      if (ill) out.push(ill);
+      if (!ill) continue;
+      if (ill.art && !ill.src && !ill.spot) {
+        out.push({
+          ...ill,
+          src: ill.art,
+          alt: typeof ill.alt === 'string' ? ill.alt : pickStoryText(ill.alt) || pickStoryText(ill.caption),
+          caption: ill.caption ?? (typeof ill.alt === 'string' ? undefined : ill.alt),
+        });
+      } else if (ill.alt && typeof ill.alt !== 'string') {
+        out.push({ ...ill, alt: pickStoryText(ill.alt) || pickStoryText(ill.caption) });
+      } else {
+        out.push(ill);
+      }
     }
   }
   return out;
@@ -104,6 +120,14 @@ export function buildStoryBlocks(story: StoryEntry): StoryBlock[] {
   const rawParas: Array<string | StoryText> = [];
   if (Array.isArray(story.body) && story.body.length) {
     rawParas.push(...story.body);
+  } else if (story.body && typeof story.body === 'object' && !Array.isArray(story.body)) {
+    const b = story.body;
+    if (Array.isArray(b.zh) || Array.isArray(b.en) || Array.isArray(b.tao)) {
+      const n = Math.max(b.zh?.length ?? 0, b.en?.length ?? 0, b.tao?.length ?? 0);
+      for (let i = 0; i < n; i++) {
+        rawParas.push({ zh: b.zh?.[i] ?? '', en: b.en?.[i], tao: b.tao?.[i] });
+      }
+    }
   } else if (Array.isArray(story.paragraphs) && story.paragraphs.length) {
     rawParas.push(...story.paragraphs);
   } else if (story.text) {
@@ -138,7 +162,7 @@ export function buildStoryBlocks(story: StoryEntry): StoryBlock[] {
     kind: 'illus',
     src: resolveIllustrationSrc(ill) ?? undefined,
     caption: pickStoryText(ill.caption),
-    alt: ill.alt || pickStoryText(ill.caption) || pickStoryText(story.title),
+    alt: pickStoryText(ill.alt) || pickStoryText(ill.caption) || pickStoryText(story.title),
   }));
 
   if (!paraBlocks.length) return illusBlocks;
