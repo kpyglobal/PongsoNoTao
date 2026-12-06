@@ -9,6 +9,9 @@ import { sfxShutter } from './audio/sfx';
 /** 0.1.5: small camera icon for a scenic spot already in the album (drawn, no emoji font needed) */
 export const CAMERA_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="3" y="9" width="26" height="18" rx="4" fill="#fffaf0" stroke="#2c2118" stroke-width="2"/><path d="M11 9l2-4h6l2 4" fill="#fffaf0" stroke="#2c2118" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="18" r="5.5" fill="#1f6f70" stroke="#2c2118" stroke-width="2"/><circle cx="24.5" cy="13" r="1.4" fill="#b33a32"/></svg>')}`;
 
+/** S1.F: walking into a scenic spot no longer takes the photo by itself (the real viewfinder comes in S5); flip to restore */
+export const AUTO_PHOTO = false;
+
 /** flash (no flash for the owl) + shutter, the printed photo flies into the album, then the traveller's 📸 line */
 export function snapEffects(g: Game, spot: string | null, lines: DlgLine[]): void {
   const def = spot ? g.db.photoSpots.find((p) => p.id === spot) : undefined;
@@ -28,7 +31,7 @@ export function snapEffects(g: Game, spot: string | null, lines: DlgLine[]): voi
     after();
     return;
   }
-  g.cards.push({ el: photoEl(d), kind: 'photo', key: d.key, front: true, auto: 2.4, after, hint: '收進相簿' });
+  g.cards.push({ el: photoEl(d), kind: 'photo', key: d.key, front: true, after, hint: '收進相簿' });
 }
 
 /** a photo step (scenic spot): the traveller has to be in the party */
@@ -90,11 +93,16 @@ export function scenicTick(g: Game, force: boolean): void {
     const step = g.quests.active.has(q.id) ? g.quests.openSteps(q).find((o) => o.st.kind === 'photo') : undefined;
     if (step) {
       if (!g.questWindow(q).ok) continue;
-      g.takePhoto(q, step.st, step.sub);
-      return;
+      if (AUTO_PHOTO) {
+        g.takePhoto(q, step.st, step.sub);
+        return;
+      }
+      // S1.F: no auto-shot; show the camera icon, the player presses interact (one-tap quick snap → takePhoto)
+      g.ui.popLoot('', x, z, CAMERA_ICON);
+      continue;
     }
     // a photo quest finished before 0.1.5 (album empty): the first visit with the traveller prints it now
-    if (g.quests.done.has(q.id) && g.quests.windowOk(def).ok) {
+    if (AUTO_PHOTO && g.quests.done.has(q.id) && g.quests.windowOk(def).ok) {
       if (!g.travellerHere()) {
         g.photoNoTraveller();
         return;
