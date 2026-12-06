@@ -20,6 +20,7 @@ import {
   type CollectionsSnapshot,
 } from './collectionsContract';
 import { h, nbTitle, resolvePortrait, type NbCell, type NbChip, type NbGridPage } from './notebookV2';
+import { applySilhouetteToImg, cachedSilhouette } from './silhouette';
 
 export interface AlbumViewInput {
   state: GameState;
@@ -120,14 +121,21 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
     const kind = it.uwKind;
     const imgId = diveImageIds(kind)[0];
     const thumbUrl = it.thumb ?? diveUrl(imgId, true);
+    const silHit = !it.collected ? cachedSilhouette(thumbUrl) : null;
     return {
       key: `${group.id}:${it.id}`,
       title: it.name,
       mark: it.collected ? 'done' : 'none',
-      art: thumbUrl,
+      art: it.collected ? thumbUrl : (silHit ?? thumbUrl),
       artStyle: it.collected ? 'thumb' : 'silhouette',
       crestText: '海',
       data: { group: group.id, item: it.id, spot: `uw_${kind}`, shot: it.collected ? '1' : '0' },
+      onMount: !it.collected
+        ? (artBox) => {
+            const img = artBox.querySelector<HTMLImageElement>('.nb-cell-img');
+            if (img) applySilhouetteToImg(img, thumbUrl);
+          }
+        : undefined,
       render: (box) => {
         nbTitle(box, `${group.title}｜水下`, it.name);
         if (it.collected) {
@@ -142,7 +150,14 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
           btn.addEventListener('click', () => void showImagePopup([imgId], it.uwTitle ?? it.name, it.name, '關閉'));
           box.append(btn);
         } else {
-          box.append(h('p', 'nd-body muted', '還沒見過這處水下風景。'));
+          const fig = h('figure', 'alb-sil-preview');
+          const img = document.createElement('img');
+          img.className = 'alb-sil-img';
+          img.src = silHit ?? thumbUrl;
+          img.alt = it.name;
+          applySilhouetteToImg(img, thumbUrl);
+          fig.append(img);
+          box.append(fig, h('p', 'nd-body muted', '還沒見過這處水下風景。'));
         }
       },
     };
@@ -150,14 +165,22 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
 
   const spotId = it.spot;
   const thumbUrl = it.thumb ?? (spotId ? CARD_ART.thumb(spotId) : undefined);
+  const silHit = !it.collected && thumbUrl ? cachedSilhouette(thumbUrl) : null;
   return {
     key: `${group.id}:${it.id}`,
     title: it.name,
     mark: it.collected ? 'done' : 'none',
-    art: thumbUrl,
+    art: it.collected ? thumbUrl : (silHit ?? thumbUrl),
     artStyle: it.collected ? 'thumb' : 'silhouette',
     crestText: '景',
     data: { group: group.id, item: it.id, ...(spotId ? { spot: spotId } : {}), shot: it.collected ? '1' : '0' },
+    onMount:
+      !it.collected && thumbUrl
+        ? (artBox) => {
+            const img = artBox.querySelector<HTMLImageElement>('.nb-cell-img');
+            if (img) applySilhouetteToImg(img, thumbUrl);
+          }
+        : undefined,
     render: (box) => {
       if (it.collected && spotId) {
         box.append(photoEl({ key: `p:${spotId}`, spot: spotId, caption: it.name }));
@@ -167,6 +190,16 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
         if (it.note) box.append(h('p', 'nd-body', it.note));
       } else {
         nbTitle(box, `${group.title}｜未拍景點`, it.name);
+        if (thumbUrl) {
+          const fig = h('figure', 'alb-sil-preview');
+          const img = document.createElement('img');
+          img.className = 'alb-sil-img';
+          img.src = silHit ?? thumbUrl;
+          img.alt = it.name;
+          applySilhouetteToImg(img, thumbUrl);
+          fig.append(img);
+          box.append(fig);
+        }
         box.append(h('p', 'nd-body muted', '還沒拍下這裡。帶著旅人來到這個景點，就能收入相簿。'));
       }
     },
