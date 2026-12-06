@@ -46,7 +46,7 @@ import { separateSpawn } from '../world/standValidator';
 import { initCollision, canStand, findSafeStand, PLAYER_RADIUS, NPC_RADIUS } from '../world/collision';
 import { buildShade, shadeAt, shadeStats } from '../world/shade';
 import type { SpriteBillboard } from '../entities/billboard';
-import { LANDMARKS, facilityBoxes, remapSavePos, remapSavePos014, remapSavePos015, useWorldLang, VILLAGE_DEFS, FACILITIES } from '../world/layout';
+import { LANDMARKS, facilityBoxes, useWorldLang, VILLAGE_DEFS, FACILITIES } from '../world/layout';
 import { LANYU_OUTLINE, MAP_SCALE } from '../world/outline';
 import { WORLD_REV } from '../world/legacy';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -963,14 +963,10 @@ export class Game {
       this.seedCards();
       const c: Role = ROLES.includes(sv.party.controlled) ? sv.party.controlled : 't';
       const pos0 = sv.party.pos ?? ({} as SaveJSON['party']['pos']);
-      // 0.1.4: a save from the old oval island keeps each member near the same village on the new map
-      // 0.1.5: a 0.1.4 save (world 2) keeps each member near the same village / facility on the bigger island
+      // map 1.5 (world revision 5): the island is 1.5x bigger and re-laid-out, so a save from an older world has no
+      // usable party position: everyone restarts at the normal spawn (the harbour). Everything else in the save loads as usual.
       const rev = sv.world ?? 1;
-      // 0.1.6: a 0.1.5 save (world 3) follows 紅頭 / 漁人 to their new spots
-      const remap = rev < 2 ? remapSavePos : rev < 3 ? remapSavePos014 : rev < WORLD_REV ? remapSavePos015 : null;
-      const pos = remap
-        ? (Object.fromEntries(Object.entries(pos0).map(([r, p]) => [r, p ? remap(p.x, p.z) : p])) as SaveJSON['party']['pos'])
-        : pos0;
+      const pos = rev < WORLD_REV ? ({} as SaveJSON['party']['pos']) : pos0;
       const me = pos[c] ?? { x: this.places.harbor.x, z: this.places.harbor.z };
       this.player.group.visible = true;
       this.player.setScooter(false);
