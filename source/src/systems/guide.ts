@@ -59,10 +59,15 @@ export function updateGuideArrow(g: Game, w: number, h: number): void {
     g.ui.setGuideArrow({ ...guideClear(g, sx, sy - 34), deg: 180, dist: label, near: dist < 14 });
     return;
   }
-  // off screen: on an ellipse around the middle of the screen, pointing the way
-  const cv = g.gv.set(t.x, ty, t.z).applyMatrix4(g.camera.matrixWorldInverse);
-  const a = Math.atan2(cv.x, -cv.z);
+  // off screen: on an ellipse around the middle of the screen, pointing the way.
+  // Direction is taken in screen space (sx - cx, sy - cy). A target behind the camera projects
+  // mirrored, so flip it first; then "up" on screen really is the way to walk.
   const cx = w / 2, cy = h / 2 + 10;
   const rx = w / 2 - mx, ry = h / 2 - (myTop + myBot) / 2;
-  g.ui.setGuideArrow({ ...guideClear(g, cx + Math.sin(a) * rx, cy - Math.cos(a) * ry), deg: (a * 180) / Math.PI, dist: label, near: false });
+  let dx = sx - cx, dy = sy - cy;
+  if (!inFront) { dx = -dx; dy = -dy; }
+  if (Math.hypot(dx, dy) < 1) { dx = 0; dy = inFront ? -1 : 1; } // dead centre: any edge point will do
+  const k = 1 / Math.max(1e-6, Math.hypot(dx / rx, dy / ry));
+  const deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+  g.ui.setGuideArrow({ ...guideClear(g, cx + dx * k, cy + dy * k), deg, dist: label, near: false });
 }
