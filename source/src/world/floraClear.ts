@@ -3,7 +3,7 @@
  * and the entrance path, so each building stays visible from the default camera.
  */
 import { ALL_STRUCTURES, TERRAIN_BOX, distToRing, distToPath, getHeight, sample } from './height';
-import { CLINIC_FOOT, FACILITIES, JIMAGAOD, LANDMARKS, TERMINAL_FOOT } from './layout';
+import { CLINIC_FOOT, FACILITIES, JIMAGAOD, LAKES, LANDMARKS, TERMINAL_FOOT } from './layout';
 import { ISLAND_BOX as IB } from './coast';
 import { rng } from './textures';
 import { CAM_DEFAULT } from '../core/camera';
@@ -93,6 +93,18 @@ export function plantHitsBuilding(kind: string, x: number, z: number): FloraHit 
   return null;
 }
 
+/** map 1.5: plants keep this far (u) beyond a crater lake's radius */
+const LAKE_PLANT_MARGIN = 0.6;
+
+/**
+ * True when (x, z) is open water for planting purposes: inside any lake's radius plus a small margin,
+ * or off the land (sea / lagoon surface). Shared keep-out for every plant scatter.
+ */
+export function plantOnWater(x: number, z: number): boolean {
+  for (const lk of LAKES) if (Math.hypot(x - lk.x, z - lk.z) <= lk.r + LAKE_PLANT_MARGIN) return true;
+  return sample(x, z).mask < 0.5;
+}
+
 export interface TallPlant { kind: 'bush' | 'tree_a' | 'tree_b' | 'palm' | 'pandanus'; x: number; z: number; h: number; tint?: number; tree?: boolean }
 
 /**
@@ -171,7 +183,8 @@ export function tallFloraScatter(): TallPlant[] {
     if (h < 0.4 || h > 5) continue;
     out.push({ kind: i % 2 ? 'palm' : 'pandanus', x, z, h: i % 2 ? 3.8 : 1.9 });
   }
-  return out;
+  // filter last so the random sequence above is unchanged for every other plant
+  return out.filter((p) => !plantOnWater(p.x, p.z));
 }
 
 // ---- 0.1.5 view check: from the default camera, a plant must not stand between the camera and a building ----
