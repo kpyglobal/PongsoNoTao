@@ -13,6 +13,8 @@
       "kid_tourist_girl",
       "pb_family_dad",
       "pb_family_mom",
+      "pb_middle_f",
+      "pb_middle_m",
       "tourist_b",
       "villager_harbor",
       "villager_yayo_a",
@@ -35,6 +37,8 @@
       "kid_tourist_girl",
       "pb_family_dad",
       "pb_family_mom",
+      "pb_middle_f",
+      "pb_middle_m",
       "tourist_b",
       "villager_harbor",
       "villager_yayo_a",
@@ -47,7 +51,7 @@
   "at12": {
     "arrowHidden": false,
     "near": false,
-    "label": "13 m",
+    "label": "12 m",
     "dimmedBystanders": [],
     "trackedDimmed": false,
     "farBystanderDimmed": false
@@ -55,7 +59,7 @@
   "at1": {
     "arrowHidden": true,
     "near": false,
-    "label": "13 m",
+    "label": "12 m",
     "dimmedBystanders": [
       "dive_coach",
       "elder_f_yayo",
@@ -65,6 +69,8 @@
       "kid_tourist_girl",
       "pb_family_dad",
       "pb_family_mom",
+      "pb_middle_f",
+      "pb_middle_m",
       "tourist_b",
       "villager_harbor",
       "villager_yayo_a",

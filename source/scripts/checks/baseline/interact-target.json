@@ -14,11 +14,11 @@
         "kind": "npc",
         "id": "pb_backpacker"
       },
-      "east3": null,
-      "north3": {
+      "east3": {
         "kind": "npc",
         "id": "pb_backpacker"
-      }
+      },
+      "north3": null
     },
     "badai_view": {
       "at": null,
@@ -36,48 +36,39 @@
     "clinic": {
       "at": {
         "kind": "npc",
-        "id": "clinic_doctor"
-      },
-      "east3": {
-        "kind": "npc",
-        "id": "nutritionist"
-      },
-      "north3": {
-        "kind": "npc",
         "id": "clinic_nurse"
-      }
+      },
+      "east3": null,
+      "north3": null
     },
     "clinic_yard": {
       "at": {
         "kind": "npc",
         "id": "clinic_doctor"
       },
-      "east3": {
-        "kind": "npc",
-        "id": "nutritionist"
-      },
+      "east3": null,
       "north3": null
     },
     "dive_shop": {
-      "at": {
+      "at": null,
+      "east3": {
         "kind": "npc",
-        "id": "dive_coach"
+        "id": "kid_tourist_girl"
       },
-      "east3": null,
       "north3": null
     },
     "fishzone_east": {
       "at": null,
       "east3": null,
-      "north3": {
-        "kind": "npc",
-        "id": "pb_couple_m"
-      }
+      "north3": null
     },
     "fishzone_west": {
       "at": null,
       "east3": null,
-      "north3": null
+      "north3": {
+        "kind": "npc",
+        "id": "pb_middle_f"
+      }
     },
     "five_caves_view": {
       "at": null,
@@ -87,15 +78,15 @@
     "harbor": {
       "at": {
         "kind": "npc",
-        "id": "harbor_staff"
+        "id": "villager_harbor"
       },
       "east3": {
         "kind": "npc",
-        "id": "rental_owner"
+        "id": "harbor_staff"
       },
       "north3": {
-        "kind": "npc",
-        "id": "harbor_staff"
+        "kind": "decor",
+        "id": "fish"
       }
     },
     "hen_rock_bay": {
@@ -106,12 +97,21 @@
     "host_fishrack": {
       "at": null,
       "east3": null,
-      "north3": null
+      "north3": {
+        "kind": "npc",
+        "id": "kid_tourist_girl"
+      }
     },
     "host_fishrack@imorod": {
-      "at": null,
+      "at": {
+        "kind": "npc",
+        "id": "pb_retiree_m"
+      },
       "east3": null,
-      "north3": null
+      "north3": {
+        "kind": "npc",
+        "id": "pb_retiree_m"
+      }
     },
     "host_fishrack@iranmeylek": {
       "at": null,
@@ -127,12 +127,12 @@
       "north3": null
     },
     "host_fishrack@iratay": {
-      "at": {
-        "kind": "npc",
-        "id": "kid_quest_local"
-      },
+      "at": null,
       "east3": null,
-      "north3": null
+      "north3": {
+        "kind": "npc",
+        "id": "elder_f_iratay"
+      }
     },
     "host_fishrack@ivalino": {
       "at": null,
@@ -142,7 +142,10 @@
     "host_fishrack@yayo": {
       "at": null,
       "east3": null,
-      "north3": null
+      "north3": {
+        "kind": "npc",
+        "id": "kid_tourist_girl"
+      }
     },
     "host_home": {
       "at": {
@@ -160,7 +163,10 @@
         "kind": "npc",
         "id": "pb_retiree_m"
       },
-      "east3": null,
+      "east3": {
+        "kind": "npc",
+        "id": "pb_retiree_f"
+      },
       "north3": {
         "kind": "npc",
         "id": "weaver_elder"
@@ -168,8 +174,8 @@
     },
     "host_home@iranmeylek": {
       "at": {
-        "kind": "decor",
-        "id": "place"
+        "kind": "npc",
+        "id": "elder_f_iranmeylek"
       },
       "east3": null,
       "north3": {
@@ -184,14 +190,14 @@
       },
       "east3": null,
       "north3": {
-        "kind": "decor",
-        "id": "place"
+        "kind": "npc",
+        "id": "kid_local_ball"
       }
     },
     "host_home@iratay": {
       "at": {
         "kind": "npc",
-        "id": "kid_quest_local"
+        "id": "elder_iratay"
       },
       "east3": null,
       "north3": {
@@ -206,8 +212,8 @@
       },
       "east3": null,
       "north3": {
-        "kind": "npc",
-        "id": "elder_ivalino"
+        "kind": "decor",
+        "id": "place"
       }
     },
     "host_home@yayo": {
@@ -224,7 +230,7 @@
     "host_tagakal": {
       "at": {
         "kind": "npc",
-        "id": "elder_yayo"
+        "id": "elder_f_yayo"
       },
       "east3": {
         "kind": "npc",
@@ -238,9 +244,12 @@
     "host_tagakal@imorod": {
       "at": {
         "kind": "npc",
-        "id": "weaver_elder"
+        "id": "pb_retiree_m"
       },
-      "east3": null,
+      "east3": {
+        "kind": "npc",
+        "id": "pb_retiree_f"
+      },
       "north3": {
         "kind": "npc",
         "id": "weaver_elder"
@@ -249,18 +258,18 @@
     "host_tagakal@iranmeylek": {
       "at": {
         "kind": "npc",
-        "id": "kid_quest_tourist"
+        "id": "villager_iranmeylek"
       },
-      "east3": {
+      "east3": null,
+      "north3": {
         "kind": "npc",
-        "id": "pb_couple_m"
-      },
-      "north3": null
+        "id": "elder_iranmeylek"
+      }
     },
     "host_tagakal@iraraley": {
       "at": {
         "kind": "npc",
-        "id": "kid_local_ball"
+        "id": "elder_iraraley"
       },
       "east3": {
         "kind": "npc",
@@ -271,18 +280,18 @@
     "host_tagakal@iratay": {
       "at": {
         "kind": "npc",
-        "id": "kid_quest_local"
+        "id": "elder_iratay"
       },
       "east3": null,
       "north3": {
         "kind": "npc",
-        "id": "elder_iratay"
+        "id": "villager_iratay"
       }
     },
     "host_tagakal@ivalino": {
       "at": {
-        "kind": "npc",
-        "id": "elder_ivalino"
+        "kind": "decor",
+        "id": "place"
       },
       "east3": null,
       "north3": {
@@ -345,13 +354,13 @@
     },
     "host_taro@iraraley": {
       "at": {
-        "kind": "decor",
-        "id": "taro"
+        "kind": "npc",
+        "id": "culture_worker"
       },
       "east3": null,
       "north3": {
-        "kind": "npc",
-        "id": "elder_f_iraraley"
+        "kind": "decor",
+        "id": "taro"
       }
     },
     "host_taro@iratay": {
@@ -411,7 +420,7 @@
       },
       "east3": {
         "kind": "npc",
-        "id": "weaver_elder"
+        "id": "pb_retiree_f"
       },
       "north3": {
         "kind": "npc",
@@ -421,29 +430,29 @@
     "host_weave@iranmeylek": {
       "at": {
         "kind": "npc",
-        "id": "villager_iranmeylek"
+        "id": "elder_f_iranmeylek"
       },
       "east3": {
         "kind": "npc",
-        "id": "kid_quest_tourist"
+        "id": "elder_f_iranmeylek"
       },
       "north3": {
         "kind": "npc",
-        "id": "elder_iranmeylek"
+        "id": "kid_quest_tourist"
       }
     },
     "host_weave@iraraley": {
       "at": {
-        "kind": "decor",
-        "id": "place"
+        "kind": "npc",
+        "id": "elder_iraraley"
       },
       "east3": {
-        "kind": "decor",
-        "id": "place"
+        "kind": "npc",
+        "id": "elder_f_iraraley"
       },
       "north3": {
         "kind": "npc",
-        "id": "kid_local_ball"
+        "id": "elder_iraraley"
       }
     },
     "host_weave@iratay": {
@@ -453,11 +462,11 @@
       },
       "east3": {
         "kind": "npc",
-        "id": "kid_quest_local"
+        "id": "elder_iratay"
       },
       "north3": {
-        "kind": "npc",
-        "id": "villager_iratay"
+        "kind": "decor",
+        "id": "place"
       }
     },
     "host_weave@ivalino": {
@@ -466,8 +475,8 @@
         "id": "place"
       },
       "east3": {
-        "kind": "decor",
-        "id": "place"
+        "kind": "npc",
+        "id": "elder_ivalino"
       },
       "north3": {
         "kind": "decor",
@@ -481,7 +490,7 @@
       },
       "east3": {
         "kind": "npc",
-        "id": "elder_f_yayo"
+        "id": "elder_yayo"
       },
       "north3": {
         "kind": "decor",
@@ -503,7 +512,7 @@
       },
       "east3": {
         "kind": "npc",
-        "id": "pb_retiree_m"
+        "id": "pb_retiree_f"
       },
       "north3": {
         "kind": "npc",
@@ -516,40 +525,43 @@
         "id": "kid_quest_tourist"
       },
       "east3": {
-        "kind": "npc",
-        "id": "pb_couple_m"
-      },
-      "north3": {
         "kind": "decor",
         "id": "place"
+      },
+      "north3": {
+        "kind": "npc",
+        "id": "elder_iranmeylek"
       }
     },
     "iranmeylek_beach": {
       "at": {
         "kind": "npc",
-        "id": "pb_couple_f"
+        "id": "pb_couple_m"
       },
-      "east3": null,
+      "east3": {
+        "kind": "npc",
+        "id": "pb_couple_m"
+      },
       "north3": null
     },
     "iraraley": {
       "at": {
         "kind": "npc",
-        "id": "culture_worker"
+        "id": "elder_f_iraraley"
       },
       "east3": {
         "kind": "decor",
         "id": "place"
       },
       "north3": {
-        "kind": "decor",
-        "id": "place"
+        "kind": "npc",
+        "id": "kid_local_ball"
       }
     },
     "iratay": {
       "at": {
         "kind": "npc",
-        "id": "kid_quest_local"
+        "id": "villager_iratay"
       },
       "east3": {
         "kind": "npc",
@@ -563,12 +575,12 @@
     "iratay_school": {
       "at": {
         "kind": "npc",
-        "id": "elder_iratay"
+        "id": "kid_quest_local"
       },
       "east3": null,
       "north3": {
         "kind": "npc",
-        "id": "kid_quest_local"
+        "id": "elder_f_iratay"
       }
     },
     "iratay_shore": {
@@ -582,8 +594,8 @@
         "id": "place"
       },
       "east3": {
-        "kind": "decor",
-        "id": "place"
+        "kind": "npc",
+        "id": "elder_ivalino"
       },
       "north3": {
         "kind": "decor",
@@ -611,12 +623,12 @@
         "id": "rental_owner"
       },
       "east3": {
-        "kind": "npc",
-        "id": "dive_coach"
+        "kind": "decor",
+        "id": "place"
       },
       "north3": {
         "kind": "npc",
-        "id": "kid_tourist_girl"
+        "id": "dive_coach"
       }
     },
     "small_lake_view": {
@@ -655,7 +667,7 @@
     "taro_iraraley": {
       "at": {
         "kind": "npc",
-        "id": "elder_f_iraraley"
+        "id": "culture_worker"
       },
       "east3": null,
       "north3": {
@@ -705,9 +717,15 @@
       "north3": null
     },
     "tide_iranmeylek": {
-      "at": null,
+      "at": {
+        "kind": "npc",
+        "id": "pb_couple_f"
+      },
       "east3": null,
-      "north3": null
+      "north3": {
+        "kind": "npc",
+        "id": "pb_couple_f"
+      }
     },
     "wakay_iratay": {
       "at": null,
@@ -724,8 +742,8 @@
         "id": "elder_f_yayo"
       },
       "north3": {
-        "kind": "npc",
-        "id": "pb_middle_f"
+        "kind": "decor",
+        "id": "place"
       }
     },
     "yayo_dive": {
