@@ -1,0 +1,50 @@
+{
+  "s3WiringLeftovers": {
+    "noPhotoPQuestInLog": true,
+    "adaptedLogicCollections": true
+  },
+  "storyPaper": {
+    "openStub": {
+      "opened": true,
+      "backdropOpen": true,
+      "dimmed": true,
+      "phase": "scrolling",
+      "motion": "scroll",
+      "blockCount": 4,
+      "paras": 3,
+      "illus": 1,
+      "initiallyPartial": true,
+      "elderId": "elder_yayo",
+      "portraitKey": "elder_yayo",
+      "portraitMatches": true,
+      "tellerNameNonEmpty": true
+    },
+    "tapReveal": {
+      "stillOpen": true,
+      "phaseAfterTap": "revealed",
+      "skipUsed": "1",
+      "allBlocksRevealed": true
+    },
+    "reducedOpen": {
+      "motion": "reduced",
+      "phase": "revealed",
+      "skipUsed": "0",
+      "allBlocksImmediate": true,
+      "elderSwitched": true
+    }
+  },
+  "liveStoriesApi": {
+    "openedViaOnOpen": true,
+    "titleMatched": true,
+    "elderMatched": true,
+    "listHookCount": 1
+  },
+  "notebookStories": {
+    "tab": "stories",
+    "cellsOnPage": 6,
+    "inRange": true,
+    "singleLine": true,
+    "detailHasOpenBtn": true,
+    "reopenMatchesCell": true
+  }
+}

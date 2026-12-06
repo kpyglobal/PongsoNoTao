@@ -16,6 +16,7 @@
     "peek": "node scripts/dev/peek.mjs",
     "sprites:chars": "python3 scripts/generate_octo.py walk ride canoe",
     "verify": "node scripts/verify-phase1.mjs",
+    "check:s4-ui": "node scripts/checks/s4-ui.mjs",
     "checks": "node scripts/checks/npc-teleports.mjs && node scripts/checks/guide-arrow.mjs && node scripts/checks/interact-target.mjs && node scripts/checks/quest-unlock-batches.mjs"
   },
   "dependencies": {

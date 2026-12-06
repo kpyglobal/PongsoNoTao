@@ -294,7 +294,7 @@ export class StoryPaper {
 
   /** S4 7.3: Immediately reveal all paragraphs and illustrations, stopping the slow scroll. */
   revealAll(fromUserTap = true): boolean {
-    if (!this.isOpen) return false;
+    if (!this.activeStory) return false;
     const wasScrolling = this.phase === 'scrolling';
     this.stopAnimation();
     for (const b of this.blocks) {
