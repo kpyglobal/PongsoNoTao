@@ -5,6 +5,7 @@
 import type { GameStateJSON } from './state';
 import type { QuestSaveJSON } from '../quests/engine';
 import type { Role } from '../quests/types';
+import type { CollectionsSaveJSON } from '../systems/collections';
 
 export const SAVE_KEY = 'tao-rpg:save:v1';
 export const SAVE_BACKUP_KEY = 'tao-rpg:save:backup';
@@ -20,6 +21,8 @@ export interface SaveJSON {
   state: GameStateJSON;
   party: { controlled: Role; pos: Record<Role, { x: number; z: number }>; scooter: boolean };
   quests: QuestSaveJSON;
+  /** S3 5.4 grouped collections; missing in older saves (their finished photo quests are migrated on load) */
+  collections?: CollectionsSaveJSON;
 }
 
 const isObj = (o: unknown): o is Record<string, unknown> => !!o && typeof o === 'object' && !Array.isArray(o);

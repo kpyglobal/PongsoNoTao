@@ -1,0 +1,325 @@
+{
+ "notes": "S3 5.4 / 5.7 collection groups (src/systems/collections.ts). Item ids: photos = photo spot ids; ingredients / recipes / words = the journal ids; marine = quest engine collect keys (uw:*, pov:*). Rewards are placeholders until the elder stories / cards / lookouts are written. No Tao-language text here.",
+ "groups": [
+  {
+   "id": "photos-north",
+   "kind": "photos",
+   "name": {
+    "zh": "北岸奇岩",
+    "en": "North coast rocks"
+   },
+   "items": [
+    "ps_p01",
+    "ps_p02",
+    "ps_p03",
+    "ps_p04",
+    "ps_p05",
+    "ps_p06",
+    "ps_p08",
+    "ps_p09"
+   ],
+   "reward": {
+    "kind": "elder-story",
+    "id": "story:photos-north",
+    "placeholder": true,
+    "name": {
+     "zh": "北岸的長輩故事",
+     "en": "An elder story of the north coast"
+    }
+   }
+  },
+  {
+   "id": "photos-east",
+   "kind": "photos",
+   "name": {
+    "zh": "東岸",
+    "en": "East coast"
+   },
+   "items": [
+    "ps_p10",
+    "ps_p11",
+    "ps_p12",
+    "ps_p13",
+    "ps_p14",
+    "ps_p15"
+   ],
+   "reward": {
+    "kind": "card",
+    "id": "card:photos-east",
+    "placeholder": true,
+    "name": {
+     "zh": "東岸風景卡",
+     "en": "East coast scenery card"
+    }
+   }
+  },
+  {
+   "id": "photos-south",
+   "kind": "photos",
+   "name": {
+    "zh": "南岸",
+    "en": "South coast"
+   },
+   "items": [
+    "ps_p16",
+    "ps_p17",
+    "ps_p19",
+    "ps_p20",
+    "ps_p21"
+   ],
+   "reward": {
+    "kind": "card",
+    "id": "card:photos-south",
+    "placeholder": true,
+    "name": {
+     "zh": "南岸風景卡",
+     "en": "South coast scenery card"
+    }
+   }
+  },
+  {
+   "id": "photos-west",
+   "kind": "photos",
+   "name": {
+    "zh": "西岸與港口",
+    "en": "West coast and harbour"
+   },
+   "items": [
+    "ps_p22",
+    "ps_p23",
+    "ps_p24"
+   ],
+   "reward": {
+    "kind": "lookout",
+    "id": "lookout:photos-west",
+    "placeholder": true,
+    "name": {
+     "zh": "西岸觀景台",
+     "en": "West coast lookout"
+    }
+   }
+  },
+  {
+   "id": "photos-lakes",
+   "kind": "photos",
+   "name": {
+    "zh": "湖泊與高地",
+    "en": "Lakes and highlands"
+   },
+   "items": [
+    "ps_p07",
+    "ps_p18",
+    "ps_p25"
+   ],
+   "reward": {
+    "kind": "lookout",
+    "id": "lookout:photos-lakes",
+    "placeholder": true,
+    "name": {
+     "zh": "高地觀景台",
+     "en": "Highland lookout"
+    }
+   }
+  },
+  {
+   "id": "photos-villages",
+   "kind": "photos",
+   "name": {
+    "zh": "部落與傳統",
+    "en": "Villages and tradition"
+   },
+   "items": [
+    "ps_p26",
+    "ps_p27"
+   ],
+   "reward": {
+    "kind": "elder-story",
+    "id": "story:photos-villages",
+    "placeholder": true,
+    "name": {
+     "zh": "部落的長輩故事",
+     "en": "An elder story of the villages"
+    }
+   }
+  },
+  {
+   "id": "photos-night",
+   "kind": "photos",
+   "name": {
+    "zh": "夜晚與星空",
+    "en": "Night scenes"
+   },
+   "items": [
+    "ps_p28",
+    "ps_p29",
+    "ps_p30",
+    "ps_nt3"
+   ],
+   "reward": {
+    "kind": "card",
+    "id": "card:photos-night",
+    "placeholder": true,
+    "name": {
+     "zh": "夜景卡",
+     "en": "Night scenery card"
+    }
+   }
+  },
+  {
+   "id": "ingredients",
+   "kind": "ingredients",
+   "name": {
+    "zh": "食材",
+    "en": "Ingredients"
+   },
+   "items": [
+    "alibangbang",
+    "soli",
+    "ovi",
+    "shellfish",
+    "seaweed",
+    "wakay"
+   ],
+   "reward": {
+    "kind": "card",
+    "id": "card:ingredients",
+    "placeholder": true,
+    "name": {
+     "zh": "食材圖鑑卡",
+     "en": "Ingredients card"
+    }
+   }
+  },
+  {
+   "id": "recipes",
+   "kind": "recipes",
+   "name": {
+    "zh": "食譜",
+    "en": "Recipes"
+   },
+   "items": [
+    "fish-and-taro",
+    "rc-boiled-taro",
+    "rc-boiled-flyingfish",
+    "rc-dried-flyingfish",
+    "rc-boiled-yam",
+    "rc-shellfish-seaweed",
+    "rc-taro-sweetpotato"
+   ],
+   "reward": {
+    "kind": "elder-story",
+    "id": "story:recipes",
+    "placeholder": true,
+    "name": {
+     "zh": "餐桌上的長輩故事",
+     "en": "An elder story from the table"
+    }
+   }
+  },
+  {
+   "id": "words-places",
+   "kind": "words",
+   "name": {
+    "zh": "地方的詞",
+    "en": "Words for places"
+   },
+   "items": [
+    "pongso-no-tao",
+    "alibaong",
+    "jimagaod",
+    "v_yayo",
+    "v_iraraley",
+    "v_iranmeylek",
+    "v_ivalino",
+    "v_imorod",
+    "v_iratay"
+   ],
+   "reward": {
+    "kind": "card",
+    "id": "card:words-places",
+    "placeholder": true,
+    "name": {
+     "zh": "地名詞卡",
+     "en": "Place words card"
+    }
+   }
+  },
+  {
+   "id": "words-nature",
+   "kind": "words",
+   "name": {
+    "zh": "自然與季節的詞",
+    "en": "Words for nature and seasons"
+   },
+   "items": [
+    "rayon",
+    "alibangbang",
+    "wawa",
+    "kois",
+    "kagling"
+   ],
+   "reward": {
+    "kind": "card",
+    "id": "card:words-nature",
+    "placeholder": true,
+    "name": {
+     "zh": "自然詞卡",
+     "en": "Nature words card"
+    }
+   }
+  },
+  {
+   "id": "words-life",
+   "kind": "words",
+   "name": {
+    "zh": "生活與文化的詞",
+    "en": "Words for daily life and culture"
+   },
+   "items": [
+    "meyvanwa",
+    "manoyotoyon",
+    "tatala",
+    "cinedkeran",
+    "soli",
+    "tagakal",
+    "ciriciring",
+    "orthography",
+    "akokey",
+    "kalang"
+   ],
+   "reward": {
+    "kind": "elder-story",
+    "id": "story:words-life",
+    "placeholder": true,
+    "name": {
+     "zh": "生活的長輩故事",
+     "en": "An elder story of daily life"
+    }
+   }
+  },
+  {
+   "id": "marine",
+   "kind": "marine",
+   "name": {
+    "zh": "水下世界",
+    "en": "Underwater"
+   },
+   "items": [
+    "uw:A",
+    "uw:B",
+    "pov:1",
+    "pov:2",
+    "pov:3"
+   ],
+   "reward": {
+    "kind": "card",
+    "id": "card:marine",
+    "placeholder": true,
+    "name": {
+     "zh": "水下風景卡",
+     "en": "Underwater scenery card"
+    }
+   }
+  }
+ ]
+}

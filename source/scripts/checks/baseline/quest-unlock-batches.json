@@ -84,8 +84,8 @@
     8,
     0,
     0,
-    0,
     1,
+    0,
     0,
     0,
     0,
@@ -447,14 +447,14 @@
     },
     {
       "completed": "P05",
-      "newlyActive": 0
-    },
-    {
-      "completed": "P07",
       "newlyActive": 1
     },
     {
       "completed": "H4",
+      "newlyActive": 0
+    },
+    {
+      "completed": "P07",
       "newlyActive": 0
     },
     {

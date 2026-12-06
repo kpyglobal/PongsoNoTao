@@ -7,6 +7,7 @@ import type { Period, Season } from '../core/timeSeason';
 import type { Windowed } from '../content/types';
 import { PartySplit, type MemberState, type PartySplitJSON } from '../systems/partySplit';
 import { windowOk } from '../systems/timeWindow';
+import type { CollectionQuestHost } from '../systems/collections';
 import type { MemberTask, QuestDef, QuestFile, QuestStep, Req, RespectId, Role, SplitTask, StepGives } from './types';
 
 export { ROLES_ALL, type MemberState } from '../systems/partySplit';
@@ -71,6 +72,14 @@ export class QuestEngine {
   heard = new Set<string>();
   translated = new Set<string>();
   tracked: string | null = null;
+  /**
+   * S3 5.4: photo quests are collection items, not quests. With a host set, finishing one records the photo instead of
+   * adding it to `done`, no unlock / done event is sent for it, it never becomes the tracked quest, and a req naming it
+   * (`"P01"`) reads the collection. Without a host (checks, old call sites) nothing changes.
+   */
+  collectionHost: CollectionQuestHost | null = null;
+  /** photo quest ids an old save listed in `done`; Game hands them to Collections.migrateQuests() after load() */
+  legacyCollected: string[] = [];
   /** batch 1b collections: underwater pictures (uw:A, uw:B), traveller POV set (pov:1–3), songs (song:s01) */
   collect = new Set<string>();
   /** unlocked outfit ids and what each member wears (src/systems/outfits.ts) */
@@ -102,8 +111,17 @@ export class QuestEngine {
     return this.byId.get(id);
   }
 
+  /** S3 5.4: is this quest really a collection item? */
+  isCollectionItem(q: QuestDef): boolean {
+    return !!this.collectionHost?.isItem(q);
+  }
+
+  private collected(q: QuestDef): boolean {
+    return !!this.collectionHost?.isItem(q) && this.collectionHost.has(q);
+  }
+
   status(q: QuestDef): QuestStatus {
-    if (this.done.has(q.id)) return 'done';
+    if (this.done.has(q.id) || this.collected(q)) return 'done';
     if (this.active.has(q.id)) return 'active';
     return q.hidden ? 'hidden' : 'locked';
   }
@@ -114,12 +132,16 @@ export class QuestEngine {
 
   counter(key: string): number {
     if (key === 'words') return this.ctx.words;
+    if (key === 'photos' && this.collectionHost) return this.collectionHost.count();
     if (key === 'photos') return this.defs.filter((q) => q.group === 'photo' && q.id.startsWith('P') && this.done.has(q.id)).length;
     return this.counters[key] ?? 0;
   }
 
   evalReq(r: Req): boolean {
-    if (typeof r === 'string') return this.done.has(r);
+    if (typeof r === 'string') {
+      const rq = this.collectionHost ? this.byId.get(r) : undefined;
+      return rq && this.collectionHost!.isItem(rq) ? this.collectionHost!.has(rq) : this.done.has(r);
+    }
     if ('all' in r) return r.all.every((x) => this.evalReq(x));
     if ('any' in r) return r.any.filter((x) => this.evalReq(x)).length >= (r.n ?? 1);
     if ('flag' in r) return this.flags.has(r.flag);
@@ -271,10 +293,10 @@ export class QuestEngine {
     for (let guard = 0; guard < 8; guard++) {
       let changed = false;
       for (const q of this.defs) {
-        if (this.done.has(q.id) || this.active.has(q.id)) continue;
+        if (this.done.has(q.id) || this.active.has(q.id) || this.collected(q)) continue;
         if (this.evalReq(q.req)) {
           this.active.set(q.id, 0);
-          ev.push({ type: 'unlock', q });
+          if (!this.isCollectionItem(q)) ev.push({ type: 'unlock', q });
           changed = true;
         }
       }
@@ -319,6 +341,11 @@ export class QuestEngine {
       return [];
     }
     this.active.delete(q.id);
+    if (this.collectionHost?.isItem(q)) {
+      // S3 5.4: a collection item, not a quest completion
+      this.collectionHost.add(q);
+      return this.refresh();
+    }
     this.done.add(q.id);
     return [{ type: 'done', q }, ...this.refresh()];
   }
@@ -345,7 +372,7 @@ export class QuestEngine {
   track(id: string | null): void {
     if (id === null) { this.tracked = null; this.trackedSide = null; return; }
     const q = this.byId.get(id);
-    if (!q) return;
+    if (!q || this.isCollectionItem(q)) return;
     if (q.line === 'main') this.tracked = id;
     else this.trackedSide = id;
   }
@@ -374,7 +401,7 @@ export class QuestEngine {
   /** the quest the HUD tracker shows: the tracked one, else the first active playable main quest */
   current(): QuestDef | null {
     if (this.tracked && this.active.has(this.tracked) && !this.byId.get(this.tracked)?.silent) return this.byId.get(this.tracked)!;
-    const act = this.defs.filter((q) => this.active.has(q.id) && q.playable && !q.silent);
+    const act = this.defs.filter((q) => this.active.has(q.id) && q.playable && !q.silent && !this.isCollectionItem(q));
     return act.find((q) => q.line === 'main') ?? act[0] ?? null;
   }
 
@@ -408,6 +435,9 @@ export class QuestEngine {
       return out;
     };
     this.done = new Set(strs(j.done).filter((id) => this.byId.has(id)));
+    // S3 5.4: finished photo quests of an older save become found photos (Game passes them to Collections)
+    this.legacyCollected = [...this.done].filter((id) => this.isCollectionItem(this.byId.get(id)!));
+    for (const id of this.legacyCollected) this.done.delete(id);
     this.active = new Map();
     const act = j.active && typeof j.active === 'object' ? j.active : {};
     for (const [id, i] of Object.entries(act)) {

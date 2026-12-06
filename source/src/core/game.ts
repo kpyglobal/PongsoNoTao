@@ -34,6 +34,7 @@ import { Dialogue } from '../systems/dialogue';
 import { Inventory } from '../systems/inventory';
 import { Gathering, type LiveNode } from '../systems/gathering';
 import { PhotoSpots } from '../systems/photoSpots';
+import { Collections } from '../systems/collections';
 import { Recipes } from '../systems/recipes';
 import { Outfits } from '../systems/outfits';
 import { fitClock, seasonTag } from '../systems/timeWindow';
@@ -181,6 +182,8 @@ export class Game {
   inv!: Inventory;
   private gathering!: Gathering;
   photos!: PhotoSpots;
+  /** S3 5.4 / 5.7: grouped collections (photos, ingredients, recipes, words, marine) and their group rewards */
+  collections!: Collections;
   private recipeSys!: Recipes;
   private outfits!: Outfits;
   /** per-NPC talk counter (rotates chat lines) */
@@ -633,6 +636,17 @@ export class Game {
     this.inv = new Inventory(this.db.items, () => this.quests);
     this.gathering = new Gathering(this.db.gatherNodes);
     this.photos = new PhotoSpots(this.db.photoSpots);
+    this.collections = new Collections(
+      {
+        album: () => this.state.album,
+        ingredients: () => this.state.ingredients,
+        recipes: () => this.state.recipes,
+        words: () => this.state.glossary,
+        marine: () => this.quests.collect,
+      },
+      this.db.photoSpots,
+    );
+    this.quests.collectionHost = this.collections.questHost();
     this.outfits = new Outfits(this.db.outfits, () => this.quests);
     this.ui.codexVM = () => ({
       inv: this.inv,
@@ -881,6 +895,7 @@ export class Game {
       this.activity = 'explore';
       this.ui.hideOverlaysStart();
       this.quests.reset();
+      this.collections.reset();
       this.quests.flags.add('party_created');
       this.quests.flags.add(`arrived_${this.state.arrival}`); // Q01's lines (StepLine.if) follow the choice
       this.memberKey = {};
@@ -913,6 +928,8 @@ export class Game {
       this.state.started = true;
       this.setHostPlaces();
       this.quests.load(sv.quests);
+      this.collections.load(sv.collections);
+      this.collections.migrateQuests(this.quests.legacyCollected);
       this.seedCards();
       const c: Role = ROLES.includes(sv.party.controlled) ? sv.party.controlled : 't';
       const pos0 = sv.party.pos ?? ({} as SaveJSON['party']['pos']);
@@ -961,6 +978,7 @@ export class Game {
       // S3: do not leave a half-loaded journal behind
       Object.assign(this.state, new GameState(), { lang: this.state.lang });
       this.quests.reset();
+      this.collections.reset();
       this.state.started = false;
       this.activity = 'cover';
       this.ui.showOrigin();
@@ -2438,6 +2456,7 @@ export class Game {
       state: this.state.toJSON(),
       party: { controlled: this.party.controlled, pos: this.party.positions(this.player), scooter: this.player.scooter },
       quests: this.quests.toJSON(),
+      collections: this.collections.toJSON(),
     };
   }
 
@@ -3425,6 +3444,7 @@ export class Game {
       /** unlock a quest now (prerequisites skipped), optionally at step k */
       /** S2 3.2 check: the quest engine (separate main / side tracker state) */
       questEngine: this.quests,
+      collections: this.collections,
       /** S2 check: track a quest like the HUD tracker button does */
       trackQuest: (id: string) => {
         this.quests.tracked = id;
