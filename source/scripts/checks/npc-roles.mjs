@@ -20,6 +20,9 @@ await withGame('npc-roles', 8885, async (_page, ev) => {
       let staffMax = 0;
       let elderMax = 0;
       let passMin = 99;
+      let worst = '';
+      let samples = 0;
+      let inside = 0;
       const staffWorst = {};
       const elderWorst = {};
       for (let i = 0; i < 1500; i++) {
@@ -35,11 +38,15 @@ await withGame('npc-roles', 8885, async (_page, ev) => {
             if (d > elderMax) elderMax = d;
             elderWorst[a.def.id] = Math.max(elderWorst[a.def.id] ?? 0, d);
           } else if (a.def.role === 'passerby' && i > 200) {
+            let near = 99;
             for (const k of sys.actors) {
               if (!isKey(k)) continue;
               const d = Math.hypot(a.x - k.x, a.z - k.z);
-              if (d < passMin) passMin = d;
+              if (d < near) near = d;
+              if (d < passMin) { passMin = d; worst = `${a.def.id}|${k.def.id}|t${i}|${a.x.toFixed(1)},${a.z.toFixed(1)}|${k.x.toFixed(1)},${k.z.toFixed(1)}`; }
             }
+            samples++;
+            if (near < 4) inside++;
           }
         }
       }
@@ -47,6 +54,9 @@ await withGame('npc-roles', 8885, async (_page, ev) => {
         staffMaxRoam: round(staffMax),
         elderMaxRoam: round(elderMax),
         passerbyMinKeyDist: round(passMin),
+        passerbyWorstPair: worst,
+        // share of passer-by samples inside 4 u of a key NPC (a key walking up gives a brief overlap; expected ~0)
+        passerbyInsideShare: Math.round((inside / Math.max(1, samples)) * 1000) / 1000,
         staffWorst: Object.fromEntries(Object.entries(staffWorst).map(([k, v]) => [k, round(v)])),
         elderWorst: Object.fromEntries(Object.entries(elderWorst).map(([k, v]) => [k, round(v)])),
       };

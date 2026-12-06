@@ -12,7 +12,7 @@ import {
 import type { Period, Season } from '../core/timeSeason';
 import { LANDMARKS } from '../world/layout';
 import { fixRoute, separateSpawn, type P } from '../world/standValidator';
-import { isPeriodMover, leashOf } from './npcRoles';
+import { isKeyNpc, isPasserby, isPeriodMover, KEY_NPC_EXCLUSION, leashOf } from './npcRoles';
 
 const PERIOD_ORDER: Period[] = ['dawn', 'day', 'dusk', 'night'];
 
@@ -95,6 +95,8 @@ export class NpcActor {
   alpha = 1;
   /** 4.3: true while this NPC is the tracked quest target and a period mover: it does not walk */
   held = false;
+  /** 4.5: key NPCs a passer-by keeps KEY_NPC_EXCLUSION away from (null for everyone else) */
+  keepOut: NpcActor[] | null = null;
   private fade: { phase: 'out' | 'in'; to: { x: number; z: number } } | null = null;
   interactId: string;
   private synced = { x: NaN, z: NaN, yaw: NaN };
@@ -255,6 +257,35 @@ export class NpcActor {
       return;
     }
 
+    // 4.5: a passer-by that finds itself within the exclusion radius of a key NPC (the key walked up) walks out of it
+    if (this.keepOut) {
+      const k = nearestKey(this.keepOut, this.x, this.z);
+      if (k && k.d < KEY_NPC_EXCLUSION) {
+        const sp = npcWalkSpeed(this.pace);
+        const base = Math.atan2(this.x - k.a.x, this.z - k.a.z);
+        // straight away first; when a wall is in the way, 60 / 120 degrees to either side
+        for (const turn of [0, 1, -1, 2, -2]) {
+          const yaw = base + (turn * Math.PI) / 3;
+          const out = slideMove(this.x, this.z, Math.sin(yaw) * sp * dt, Math.cos(yaw) * sp * dt, NPC_RADIUS);
+          if (Math.hypot(out.x - this.x, out.z - this.z) < sp * dt * 0.5 && turn !== 2 && turn !== -2) continue;
+          this.x = out.x;
+          this.z = out.z;
+          this.yaw = yaw;
+          break;
+        }
+        // cornered for a while and nobody is looking: step out of the radius
+        this.stuck += dt;
+        if (this.stuck > 2 && !(onScreen && onScreen(this.x, this.z))) {
+          const free = clearOfKeys({ x: this.x, z: this.z }, this.keepOut, this);
+          this.x = free.x;
+          this.z = free.z;
+          this.stuck = 0;
+        }
+        if (spr) spr.walking = true;
+        return;
+      }
+    }
+
     if (this.wait > 0) {
       this.wait -= dt;
       if (spr) spr.walking = false;
@@ -289,6 +320,18 @@ export class NpcActor {
     }
     const sp = npcWalkSpeed(this.pace);
     const step = slideMove(this.x, this.z, (dx / dist) * sp * dt, (dz / dist) * sp * dt, NPC_RADIUS);
+    // 4.5: a passer-by never steps into the exclusion radius of a key NPC; it gives up that stop and picks the next
+    if (this.keepOut) {
+      const here = nearestKey(this.keepOut, this.x, this.z);
+      const there = nearestKey(this.keepOut, step.x, step.z);
+      if (there && there.d < KEY_NPC_EXCLUSION && (!here || there.d < here.d)) {
+        this.wpIndex = (this.wpIndex + 1) % Math.max(1, this.waypoints.length);
+        this.wait = 1 + Math.random() * 2;
+        this.stuck = 0;
+        if (spr) spr.walking = false;
+        return;
+      }
+    }
     const moved = Math.hypot(step.x - this.x, step.z - this.z);
     this.stuck = moved < sp * dt * 0.25 ? this.stuck + dt : 0;
     if (this.stuck > 1.2) {
@@ -298,7 +341,8 @@ export class NpcActor {
       if (spr) spr.walking = false;
       // 0.5: in view, only wait and pick another waypoint; the snap home is for off-screen NPCs
       if (onScreen && (onScreen(this.x, this.z) || onScreen(this.homeX, this.homeZ))) return;
-      const roam = Number.isFinite(this.leash) ? roamWithin(this.homeX, this.homeZ, this.leash) : roamNear(this.homeX, this.homeZ, 5.5);
+      let roam = Number.isFinite(this.leash) ? roamWithin(this.homeX, this.homeZ, this.leash) : roamNear(this.homeX, this.homeZ, 5.5);
+      if (this.keepOut) roam = clearOfKeys(roam, this.keepOut, this);
       this.x = roam.x;
       this.z = roam.z;
       return;
@@ -398,6 +442,34 @@ function roamNear(hx: number, hz: number, radius: number): { x: number; z: numbe
   return findSafeStand(hx, hz, NPC_RADIUS);
 }
 
+function nearestKey(keys: NpcActor[], x: number, z: number): { a: NpcActor; d: number } | null {
+  let best: { a: NpcActor; d: number } | null = null;
+  for (const k of keys) {
+    const d = Math.hypot(k.x - x, k.z - z);
+    if (!best || d < best.d) best = { a: k, d };
+  }
+  return best;
+}
+
+/** 4.5: `p`, or the nearest standable spot outside the exclusion radius of every key NPC's post (rings of 12 angles) */
+export function clearOfKeys(p: P, keys: NpcActor[], self: NpcActor): P {
+  const bad = (q: P): boolean =>
+    keys.some((k) => {
+      if (k === self) return false;
+      const post = k.waypoints[0] ?? k;
+      return Math.hypot(q.x - post.x, q.z - post.z) < KEY_NPC_EXCLUSION + 0.3 || Math.hypot(q.x - k.x, q.z - k.z) < KEY_NPC_EXCLUSION + 0.3;
+    });
+  if (!bad(p)) return p;
+  for (let r = 1.5; r <= 14; r += 1.5) {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const q = findSafeStand(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, NPC_RADIUS);
+      if (canStand(q.x, q.z, NPC_RADIUS) && !hitsSolid(q.x, q.z, NPC_RADIUS + 0.25) && !bad(q)) return q;
+    }
+  }
+  return p;
+}
+
 /** a standable spot within `radius` of the work point (radius 0 = the work point itself) */
 function roamWithin(hx: number, hz: number, radius: number): { x: number; z: number } {
   if (radius > 0.3) {
@@ -432,6 +504,9 @@ export class NpcSystem {
       claimed.push(s);
       this.actors.push(a);
     }
+    // 4.5: passers-by keep out of a 4 u radius around key NPCs (only them; nobody else steps aside for anybody)
+    const keys = this.actors.filter((a) => isKeyNpc(a.def));
+    for (const a of this.actors) if (isPasserby(a.def)) a.keepOut = keys;
   }
 
   /**
@@ -502,6 +577,8 @@ export class NpcSystem {
       for (let i = 1; i < pts.length; i++) {
         if (p0 && Math.hypot(pts[i].x - p0.x, pts[i].z - p0.z) > span) pts[i] = roamNear(p0.x, p0.z, span * 0.45);
       }
+      // 4.5: no stop of a passer-by lies inside a key NPC's exclusion radius
+      if (a.keepOut) for (let i = 0; i < pts.length; i++) pts[i] = clearOfKeys(pts[i], a.keepOut, a);
       // 0.6 / 0.7: first stops do not overlap; every other stop must be walkable from the first (auto-corrected)
       if (pts[0]) {
         pts[0] = separateSpawn(pts[0], claimed, SPAWN_SEP, NPC_RADIUS);
@@ -523,6 +600,29 @@ export class NpcSystem {
       // 4.4: how the NPC gets to its new post depends on who can see it (also gates the old start-snap)
       const start = pts[0];
       if (start && a.pace !== 'escort') this.moveToPost(a, start, snap || !this.scheduled);
+    }
+    // 4.5 second pass: key NPCs listed after a passer-by only have their new posts now
+    for (const a of this.actors) {
+      const keys = a.keepOut;
+      if (!keys) continue;
+      let changed = false;
+      const wps = a.waypoints.map((p) => {
+        const q = clearOfKeys(p, keys, a);
+        if (q !== p) changed = true;
+        return q;
+      });
+      if (changed && wps[0]) {
+        a.setRoute(wps);
+        a.homeX = wps[0].x;
+        a.homeZ = wps[0].z;
+      }
+      const k = nearestKey(keys, a.x, a.z);
+      if (k && k.d < KEY_NPC_EXCLUSION && !a.fading && !(this.isOnScreen && this.isOnScreen(a.x, a.z))) {
+        const free = clearOfKeys({ x: a.x, z: a.z }, keys, a);
+        a.x = free.x;
+        a.z = free.z;
+        a.sync();
+      }
     }
     this.scheduled = true;
   }
