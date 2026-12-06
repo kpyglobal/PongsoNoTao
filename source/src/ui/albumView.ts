@@ -5,7 +5,8 @@
  */
 import type { PhotoSpotDef } from '../content/types';
 import type { GameState } from '../core/state';
-import { CARD_ART, photoEl } from './cards';
+import { CARD_ART, mountShot, photoEl } from './cards';
+import type { VfShot } from './viewfinder/data';
 import { diveImageIds, diveUrl } from './dive';
 import { showImagePopup, type AlbumVM } from './phase1b';
 import { songBlock } from './dom';
@@ -191,6 +192,8 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
   const spotId = it.spot;
   const thumbUrl = it.thumb ?? (spotId ? CARD_ART.thumb(spotId) : undefined);
   const silHit = !it.collected && thumbUrl ? cachedSilhouette(thumbUrl) : null;
+  // S5: a viewfinder photo is re-cropped from the painting by its saved parameters (layers load lazily)
+  const vfShot = it.collected && spotId ? curShots[spotId] : undefined;
   return {
     key: `${group.id}:${it.id}`,
     title: it.name,
@@ -198,17 +201,19 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
     art: it.collected ? thumbUrl : (silHit ?? thumbUrl),
     artStyle: it.collected ? 'thumb' : 'silhouette',
     crestText: '景',
-    data: { group: group.id, item: it.id, ...(spotId ? { spot: spotId } : {}), shot: it.collected ? '1' : '0' },
+    data: { group: group.id, item: it.id, ...(spotId ? { spot: spotId } : {}), shot: it.collected ? '1' : '0', ...(vfShot ? { vf: '1' } : {}) },
     onMount:
       !it.collected && thumbUrl
         ? (artBox) => {
             const img = artBox.querySelector<HTMLImageElement>('.nb-cell-img');
             if (img) applySilhouetteToImg(img, thumbUrl);
           }
-        : undefined,
+        : vfShot && spotId
+          ? (artBox) => mountShot(artBox, spotId, vfShot, it.name, 'nb-cell-img')
+          : undefined,
     render: (box) => {
       if (it.collected && spotId) {
-        box.append(photoEl({ key: `p:${spotId}`, spot: spotId, caption: it.name }));
+        box.append(photoEl({ key: `p:${spotId}`, spot: spotId, caption: it.name, ...(vfShot ? { shot: vfShot } : {}) }));
         if (it.note) box.append(h('p', 'nd-body muted', it.note));
       } else if (it.collected) {
         nbTitle(box, group.title, it.name);
@@ -231,7 +236,11 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
   };
 }
 
+/** S5: crop parameters of the viewfinder photos for the page being built */
+let curShots: Record<string, VfShot> = {};
+
 export function buildAlbumPage(inp: AlbumViewInput): NbGridPage {
+  curShots = inp.state.shots ?? {};
   const snap = inp.snapshot ?? probeGlobalCollections(inp.spots) ?? buildFallbackAlbumSnapshot(inp.state, inp.spots, inp.albumVM);
   const groups = snap.groups;
   const activeGroup = groups.find((g) => g.id === inp.activeGroupId) ?? groups[0] ?? null;

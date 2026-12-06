@@ -24,6 +24,8 @@ export function prefetchViewfinder(g: Game, spot: string): void {
   void import('../ui/viewfinder/render').then((m) => m.prefetchSpot(spot, mode)).catch(() => undefined);
 }
 
+let opening = false;
+
 /**
  * open the viewfinder at a spot. `done(shot)` runs once the overlay is gone after the shutter (shot = crop params),
  * `done(null)` when it was closed without a photo. Resolves false when the overlay could not be loaded.
@@ -33,15 +35,18 @@ export async function openViewfinderFor(
   spot: string,
   done: (shot: VfShot | null) => void,
   want?: VfMode,
-): Promise<boolean> {
-  if (g.vf) return false;
+): Promise<'opened' | 'busy' | 'failed'> {
+  if (g.vf || opening) return 'busy';
+  opening = true;
   let mod: typeof import('../ui/viewfinder/overlay');
   try {
     mod = await import('../ui/viewfinder/overlay');
   } catch {
-    return false;
+    return 'failed';
+  } finally {
+    opening = false;
   }
-  if (g.vf) return false;
+  if (g.vf) return 'busy';
   const name = g.db.photoSpots.find((p) => p.id === spot)?.name.zh ?? spot;
   let shot: VfShot | null = null;
   g.vf = mod.openViewfinder({
@@ -56,7 +61,7 @@ export async function openViewfinderFor(
       done(shot);
     },
   });
-  return true;
+  return 'opened';
 }
 
 /** ?debug hook (window.__TAO_RPG__.viewfinder): lets screenshots and checks drive the viewfinder */
@@ -75,8 +80,8 @@ export function debugViewfinderApi(g: Game) {
         },
         mode,
       );
-      if (ok) await g.vf?.ready;
-      return ok;
+      if (ok === 'opened') await g.vf?.ready;
+      return ok === 'opened';
     },
     state: () => g.vf?.state() ?? null,
     setOffset: (o: [number, number]) => g.vf?.setOffset(o),

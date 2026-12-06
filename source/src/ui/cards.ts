@@ -13,6 +13,7 @@
  */
 import { assetUrl } from '../core/paths';
 import { english, isBi } from './i18n';
+import type { VfShot } from './viewfinder/data';
 import { fxOn, reducedMotion, zoomButton } from './fly';
 
 export const CARD_ART = {
@@ -196,6 +197,29 @@ export interface PhotoData {
   key: string;
   spot: string;
   caption: string;
+  /** S5: crop parameters of a viewfinder photo; the picture is then re-cropped from the painting (lazy chunk) */
+  shot?: VfShot;
+}
+
+/** S5: swap a polaroid picture for the crop of the painting it was taken from; the old picture stays if that fails */
+export function mountShot(win: HTMLElement, spot: string, shot: VfShot, alt: string, cls = 'tc-photo-img'): void {
+  void import('./viewfinder/render').then((m) => {
+    const cv = m.shotCanvas(spot, shot, 640);
+    cv.className = cls;
+    cv.setAttribute('role', 'img');
+    cv.setAttribute('aria-label', alt);
+    const done = (): void => {
+      if (cv.dataset.drawn !== '1') return;
+      win.querySelector('img')?.replaceWith(cv);
+    };
+    // swap once the layers are painted (the card art shows meanwhile)
+    const t = window.setInterval(() => {
+      if (cv.dataset.drawn === '0') return;
+      window.clearInterval(t);
+      done();
+    }, 60);
+    window.setTimeout(() => window.clearInterval(t), 15000);
+  }).catch(() => undefined);
 }
 
 export function photoEl(d: PhotoData): HTMLElement {
@@ -203,6 +227,7 @@ export function photoEl(d: PhotoData): HTMLElement {
   c.style.setProperty('--frame', cssUrl(CARD_ART.frame()));
   const win = el('div', 'tc-photo-win');
   win.append(img(CARD_ART.photo(d.spot), 'tc-photo-img', d.caption));
+  if (d.shot) mountShot(win, d.spot, d.shot, d.caption);
   c.append(win, el('div', 'tc-photo-frame'), el('div', 'tc-caption', d.caption));
   return c;
 }
