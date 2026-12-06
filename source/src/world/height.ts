@@ -1137,8 +1137,15 @@ export function getSlope(x: number, z: number): number {
 
 export const WATER_LEVEL = 0;
 export const WALK_WATER_MARGIN = 0.16;
-export const WALK_MAX_HEIGHT = 12.5;
-export const WALK_MAX_SLOPE = 2.6;
+/**
+ * map 1.5: there is no height cap any more (the 氣象站 and 大天池 are high up). The ground gradient (rise / run) above
+ * which off-road ground is not walkable: 1.0 = 45 degrees. Roads and trails are exempt (collision.ts canStand).
+ */
+export const WALK_MAX_SLOPE = 1.0;
+/** slope speed curve: walking speed factor is 1 on flat ground and falls to this at WALK_MAX_SLOPE (45 degrees) */
+export const SLOPE_SPEED_MIN = 0.35;
+/** on a road or trail the slope slows you only this fraction as much */
+export const SLOPE_SPEED_ROAD_SHARE = 0.3;
 
 /** Sunken 水芋田 basin (not the surrounding stone bund). */
 export function inTaroBasin(x: number, z: number): boolean {

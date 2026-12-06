@@ -16,7 +16,7 @@ export interface P { x: number; z: number }
 export const STAND_ROOM = 0.25;
 const CELL = 0.7;
 /** flood-fill budget: bigger windows are skipped (reachability unknown = trusted) */
-const MAX_CELLS = 9000;
+const MAX_CELLS = 16000; // map 1.5: the island is 1.5x wider, so routes span more ground (was 9000)
 
 /** standing here is allowed and not squeezed against a wall */
 export function canStandAt(x: number, z: number, r: number): boolean {
