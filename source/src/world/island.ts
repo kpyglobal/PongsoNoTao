@@ -639,7 +639,13 @@ export class Island {
       const s = sample(x, z);
       if (s.mask < 0.9 || s.height < 0.6 || s.slope > 1.0 || s.road > 0.1 || s.path > 0.05 || s.village > 0.3 || s.terrace > 0.05 || s.forest > 0.5) continue;
       if (s.beach > 0.5) continue;
-      this.flora.add('grass', x, z, 0.32 + r() * 0.3, { tint: 0.85 + r() * 0.25 });
+      // map 1.5 zoom polish: on steep ground, grass tufts read oversized at close zoom
+      let th = 0.32 + r() * 0.3;
+      if (s.slope > 0.45) {
+        if (r() < 0.40) continue;
+        th *= 0.65;
+      }
+      this.flora.add('grass', x, z, th, { tint: 0.85 + r() * 0.25 });
       n++;
     }
   }

@@ -120,9 +120,26 @@ export function tallFloraScatter(): TallPlant[] {
       if (distToRing(jx, jz) < ROAD_PLANT_CLEAR) continue;
       // 0.1.5: and off the footpaths
       if (distToPath(jx, jz) < PATH_PLANT_CLEAR) continue;
+      // map 1.5 zoom polish: thin highland forest (大天池, east/鉤盔岩, other high ground)
+      // and leave grass clearings; mix scale/tint and existing shrub/tree kinds. Density/variation
+      // only — instancing and materials stay in flora.ts.
+      const highland = h >= 8;
+      if (highland) {
+        const clearing = Math.sin(jx * 0.13 + 1.7) * Math.cos(jz * 0.11 + 0.4) + 0.45 * Math.sin(jx * 0.05 - jz * 0.07);
+        if (clearing > 0.55) continue;
+        if (r() < 0.22) continue;
+      }
       const pick = r();
-      const sc = 0.75 + dens * 0.55 + r() * 0.35;
-      if (pick < 0.16) out.push({ kind: 'bush', x: jx, z: jz, h: 0.9 * sc, tint: 0.8 + r() * 0.25, tree: true });
+      let sc = 0.75 + dens * 0.55 + r() * 0.35;
+      if (highland) sc *= 0.72 + r() * 0.7;
+      const tintW = highland ? 0.45 : 0.3;
+      const tint0 = highland ? 0.7 : 0.8;
+      if (highland) {
+        if (pick < 0.26) out.push({ kind: 'bush', x: jx, z: jz, h: 0.9 * sc, tint: 0.7 + r() * 0.45, tree: true });
+        else if (pick < 0.38) out.push({ kind: 'pandanus', x: jx, z: jz, h: 1.7 * sc, tint: 0.72 + r() * 0.4, tree: true });
+        else if (pick < 0.64) out.push({ kind: 'tree_b', x: jx, z: jz, h: 3.0 * sc, tint: tint0 + r() * tintW, tree: true });
+        else out.push({ kind: 'tree_a', x: jx, z: jz, h: 2.6 * sc, tint: tint0 + r() * tintW, tree: true });
+      } else if (pick < 0.16) out.push({ kind: 'bush', x: jx, z: jz, h: 0.9 * sc, tint: 0.8 + r() * 0.25, tree: true });
       else if (pick < 0.42) out.push({ kind: 'tree_b', x: jx, z: jz, h: 3.0 * sc, tint: 0.78 + r() * 0.3, tree: true });
       else out.push({ kind: 'tree_a', x: jx, z: jz, h: 2.6 * sc, tint: 0.8 + r() * 0.3, tree: true });
       // understory bush on forest margins
