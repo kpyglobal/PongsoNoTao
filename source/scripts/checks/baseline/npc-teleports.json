@@ -1,0 +1,11 @@
+{
+  "simulatedSeconds": 120,
+  "dt": 0.1,
+  "snapThresholdUnits": 1.74,
+  "npcsSeen": 0,
+  "teleports": 0,
+  "teleportsOnScreen": 0,
+  "teleportsPerMinute": 0,
+  "perNpc": {},
+  "camDist": 19
+}
