@@ -59,6 +59,40 @@ await withGame('s4-ui', 4194, async (page, ev) => {
   await ev(() => window.__TAO_RPG__.closeJournal());
   await sleep(200);
 
+  // ---- Story art wiring: open real story:island-rules, verify painted webp loads & honors `after` positions ----
+  const realStoryArt = await ev(async () => {
+    const g = window.__TAO_RPG__;
+    const opened = !!g.stories.open('story:island-rules');
+    window.__TAO_UI__.revealStoryAll?.();
+    const imgs = [...document.querySelectorAll('#sp-flow .sp-illus-img')];
+    await Promise.all(imgs.map((img) => {
+      if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+      return new Promise((resolve) => {
+        const done = () => resolve();
+        img.addEventListener('load', done, { once: true });
+        img.addEventListener('error', done, { once: true });
+        setTimeout(done, 4000);
+      });
+    }));
+    const blocks = [...document.querySelectorAll('#sp-flow .sp-block')];
+    const order = blocks.map((b) => (b.classList.contains('sp-illus-slot') ? 'illus' : 'para'));
+    const srcs = imgs.map((i) => i.getAttribute('src') ?? '');
+    const allLoaded = imgs.length === 2 && imgs.every((i) => i.complete && i.naturalWidth > 0);
+    const res = {
+      opened,
+      storyId: document.getElementById('story-paper')?.dataset.storyId ?? '',
+      illusCount: imgs.length,
+      allLoaded,
+      srcsMatch: srcs[0]?.includes('assets/stories/island-rules/island-rules_01.webp')
+        && srcs[1]?.includes('assets/stories/island-rules/island-rules_02.webp'),
+      orderMatchesAfter: order.join(',') === 'para,para,illus,para,para,illus,para',
+    };
+    window.__TAO_UI__.closeStory();
+    g.stories.reset();
+    return res;
+  });
+  out.storyArt = realStoryArt;
+
   // ---- 7.1 + 7.2 + 7.3: Story paper UI, storyteller portrait, dimmed backdrop, tap-to-reveal, reduced-motion ----
 
   // After logic+UI merge, Game wires the live stories API (list may be empty).
