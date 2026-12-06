@@ -89,13 +89,13 @@ html[data-ui="zhen"] .tc-ing-name { font-size: 4cqw; }
 /* Notebook detail: keep the slightly tilted polaroid inside the page content box
    (the full-screen unlock card above is unchanged). */
 .nb-detail:has(.tc-photo) {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  display: flex; flex-direction: column; align-items: stretch; justify-content: center;
   min-width: 0; box-sizing: border-box;
   padding: 18px 20px 22px;
   overflow-x: hidden; overflow-y: auto;
 }
 .nb-detail .tc-photo {
-  width: min(100%, 520px);
+  width: 100%;
   max-width: 100%;
   box-sizing: border-box;
   margin: 0 auto;

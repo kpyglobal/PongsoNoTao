@@ -116,12 +116,17 @@ try {
     await drawn('#nb-detail canvas');
     await sleep(600);
     await shot('album');
-    // the album detail page (the saved polaroid) on its own
-    const detail = await page.$('#nb-detail canvas');
+    // the album detail polaroid on its own
+    const detail = await page.$('#nb-detail .tc-photo') ?? await page.$('#nb-detail');
     if (detail) {
       const file = path.join(OUT, `${dev}-album-polaroid.png`);
-      await detail.screenshot({ path: file }).then(() => report.push(file), () => undefined);
-    }
+      try {
+        await detail.screenshot({ path: file });
+        report.push(file);
+      } catch (err) {
+        report.push(`polaroid shot failed (${dev}): ${err}`);
+      }
+    } else report.push(`polaroid shot missing (${dev}): no #nb-detail .tc-photo`);
     if (errors.length) report.push(`page errors (${dev}): ${errors.slice(0, 3).join(' | ')}`);
     await page.close();
   }
