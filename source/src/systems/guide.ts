@@ -1,0 +1,68 @@
+import type { Game } from '../core/game';
+
+/** where the tracked quest goes next: its first open step the controlled member can do (NPC / spot / regroup point) */
+export function guidePoint(g: Game): { x: number; z: number } | null {
+  const E = g.quests;
+  if (E.meet && g.places[E.meet]) return { x: g.places[E.meet].x, z: g.places[E.meet].z };
+  const q = E.current();
+  if (!q) return null;
+  const me = g.party.controlled;
+  const steps = E.openSteps(q);
+  const pick = steps.find(({ st }) => (st.actor ?? q.roles).includes(me)) ?? steps[0];
+  if (!pick) return null;
+  const st = pick.st;
+  if (st.kind === 'talk') {
+    const a = g.npcs.byId(g.npcFor(st.npc, q));
+    return a ? { x: a.x, z: a.z } : null;
+  }
+  if (st.kind === 'spot' || st.kind === 'photo') return g.spotPos(st);
+  return null;
+}
+
+/** keep the guide arrow (and its distance line) off the quest tracker card at the top left */
+export function guideClear(g: Game, x: number, y: number): { x: number; y: number } {
+  const now = performance.now();
+  if (now - g.guideAvoidAt > 500) {
+    g.guideAvoidAt = now;
+    const el = document.getElementById('quest-tracker');
+    g.guideAvoid = el && !el.hidden ? el.getBoundingClientRect() : null;
+  }
+  const r = g.guideAvoid;
+  const pad = 30;
+  if (r && r.width > 0 && x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad + 12) {
+    const h = g.renderer.domElement.clientHeight;
+    // below the card when there is room, otherwise just right of it
+    if (r.bottom + pad + 12 < h - 140) return { x, y: r.bottom + pad + 12 };
+    return { x: r.right + pad, y };
+  }
+  return { x, y };
+}
+
+/** per frame: pick the tracked target (refreshed twice a second) and place the on-screen / edge guide arrow */
+export function updateGuideArrow(g: Game, w: number, h: number): void {
+  const pl = g.player;
+  if (g.questTick === 0.5 || !g.guideTarget) g.guideTarget = g.guideOn ? guidePoint(g) : null;
+  const t = g.guideOn && !g.isModalOpen() && g.mode === 'explore' ? g.guideTarget : null;
+  if (!t) { g.ui.setGuideArrow(null); return; }
+  const dist = Math.hypot(t.x - pl.x, t.z - pl.z);
+  if (dist < 6) { g.ui.setGuideArrow(null); return; }
+  const ty = Math.max(0, g.island.heightAt(t.x, t.z)) + 2.2;
+  const view = g.gv.set(t.x, ty, t.z).applyMatrix4(g.camera.matrixWorldInverse);
+  const inFront = view.z < -0.5;
+  const v = g.gv.set(t.x, ty, t.z).project(g.camera);
+  const sx = (v.x * 0.5 + 0.5) * w;
+  const sy = (-v.y * 0.5 + 0.5) * h;
+  const mx = 46, myTop = 96, myBot = 120;
+  const label = `${Math.round(dist)} m`;
+  if (inFront && sx > mx && sx < w - mx && sy > myTop && sy < h - myBot) {
+    // on screen: a small arrow just above the place, pointing down at it
+    g.ui.setGuideArrow({ ...guideClear(g, sx, sy - 34), deg: 180, dist: label, near: dist < 14 });
+    return;
+  }
+  // off screen: on an ellipse around the middle of the screen, pointing the way
+  const cv = g.gv.set(t.x, ty, t.z).applyMatrix4(g.camera.matrixWorldInverse);
+  const a = Math.atan2(cv.x, -cv.z);
+  const cx = w / 2, cy = h / 2 + 10;
+  const rx = w / 2 - mx, ry = h / 2 - (myTop + myBot) / 2;
+  g.ui.setGuideArrow({ ...guideClear(g, cx + Math.sin(a) * rx, cy - Math.cos(a) * ry), deg: (a * 180) / Math.PI, dist: label, near: false });
+}
