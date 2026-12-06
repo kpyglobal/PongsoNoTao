@@ -177,7 +177,7 @@ export class NpcActor {
   }
 
   /** Headless wander / escort step (sprites optional). `follow` is the player when escorting. */
-  tickMove(dt: number, follow?: { x: number; z: number } | null): void {
+  tickMove(dt: number, follow?: { x: number; z: number } | null, onScreen?: ((x: number, z: number) => boolean) | null): void {
     const spr = this.sprite;
     const rate = npcWalkRate(this.pace);
     if (spr) spr.walkRate = rate;
@@ -208,6 +208,12 @@ export class NpcActor {
       const moved = Math.hypot(step.x - this.x, step.z - this.z);
       this.stuck = moved < want * 0.25 && dist > 2.5 ? this.stuck + dt : 0;
       if (this.stuck > 1.4) {
+        this.stuck = 0;
+        // 0.5: never pop in front of the player; wait and try again (the walk is retried next tick)
+        if (onScreen && (onScreen(this.x, this.z) || onScreen(follow.x - Math.sin(this.yaw) * gap, follow.z - Math.cos(this.yaw) * gap))) {
+          if (spr) spr.walking = false;
+          return;
+        }
         const safe = findSafeStand(follow.x - Math.sin(this.yaw) * gap, follow.z - Math.cos(this.yaw) * gap, NPC_RADIUS);
         this.x = safe.x;
         this.z = safe.z;
@@ -259,13 +265,15 @@ export class NpcActor {
     const moved = Math.hypot(step.x - this.x, step.z - this.z);
     this.stuck = moved < sp * dt * 0.25 ? this.stuck + dt : 0;
     if (this.stuck > 1.2) {
-      const roam = roamNear(this.homeX, this.homeZ, 5.5);
-      this.x = roam.x;
-      this.z = roam.z;
       this.stuck = 0;
       this.wpIndex = (this.wpIndex + 1) % Math.max(1, this.waypoints.length);
       this.wait = idlePause(this.def.kind);
       if (spr) spr.walking = false;
+      // 0.5: in view, only wait and pick another waypoint; the snap home is for off-screen NPCs
+      if (onScreen && (onScreen(this.x, this.z) || onScreen(this.homeX, this.homeZ))) return;
+      const roam = roamNear(this.homeX, this.homeZ, 5.5);
+      this.x = roam.x;
+      this.z = roam.z;
       return;
     }
     this.x = step.x;
@@ -274,8 +282,8 @@ export class NpcActor {
     if (spr) spr.walking = true;
   }
 
-  update(dt: number, camera: THREE.Camera, follow?: { x: number; z: number } | null): void {
-    this.tickMove(dt, follow);
+  update(dt: number, camera: THREE.Camera, follow?: { x: number; z: number } | null, onScreen?: ((x: number, z: number) => boolean) | null): void {
+    this.tickMove(dt, follow, onScreen);
     const spr = this.sprite;
     if (!spr) return;
     this.sync();
@@ -391,13 +399,16 @@ export class NpcSystem {
     }
   }
 
+  /** set by Game: is this ground point inside the camera view? Stuck NPCs only snap when it says no (0.5) */
+  isOnScreen: ((x: number, z: number) => boolean) | null = null;
+
   update(dt: number, camera: THREE.Camera, follow?: { x: number; z: number } | null): void {
-    for (const a of this.actors) a.update(dt, camera, a.pace === 'escort' ? follow : null);
+    for (const a of this.actors) a.update(dt, camera, a.pace === 'escort' ? follow : null, this.isOnScreen);
   }
 
   /** Advance movement only (tests / audit), no billboards required. */
   tickMoves(dt: number, follow?: { x: number; z: number } | null): void {
-    for (const a of this.actors) a.tickMove(dt, a.pace === 'escort' ? follow : null);
+    for (const a of this.actors) a.tickMove(dt, a.pace === 'escort' ? follow : null, this.isOnScreen);
   }
 
   byId(id: string): NpcActor | undefined {

@@ -237,6 +237,13 @@ export class Game {
   private autoGoal: { kind: 'npc'; npc: NpcActor } | { kind: 'gather'; node: LiveNode } | null = null;
   private walkMark: HTMLElement | null = null;
   readonly gv = new THREE.Vector3();
+  private readonly sv = new THREE.Vector3();
+
+  /** ground point (x, z) is inside the camera view (with a small margin); false when behind the camera */
+  isOnScreen(x: number, z: number): boolean {
+    const v = this.sv.set(x, Math.max(0, this.island.heightAt(x, z)) + 1, z).project(this.camera);
+    return v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+  }
   /** 0.1.5 unlock cards / quest pages / photos (src/ui/cards.ts) */
   cards!: CardQueue;
   /** cards, quest pages and arrival photos run on their own (off in automated runs unless ?cards=1; tests can switch) */
@@ -665,6 +672,7 @@ export class Game {
 
     this.addQuestPlaces();
     this.npcs = new NpcSystem(this.assets, this.db.npcs, this.places);
+    this.npcs.isOnScreen = (x, z) => this.isOnScreen(x, z);
     this.npcs.applySchedule(this.state.period, this.state.season);
     this.scene.add(this.npcs.group);
 
