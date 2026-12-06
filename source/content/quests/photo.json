@@ -376,7 +376,22 @@
         "unlockEn": "Album +1 (North coast rocks)",
         "kind": ""
       },
-      "req": "Q04",
+      "req": {
+        "all": [
+          "Q04",
+          {
+            "any": [
+              "P14",
+              "P15",
+              "P16",
+              "P17",
+              "P19",
+              "P20"
+            ],
+            "n": 3
+          }
+        ]
+      },
       "steps": [
         {
           "kind": "photo",
@@ -1697,22 +1712,7 @@
         "unlockEn": "Album +1 (West coast and harbour)",
         "kind": ""
       },
-      "req": {
-        "all": [
-          "Q04",
-          {
-            "any": [
-              "P14",
-              "P15",
-              "P16",
-              "P17",
-              "P19",
-              "P20"
-            ],
-            "n": 3
-          }
-        ]
-      },
+      "req": "Q04",
       "steps": [
         {
           "kind": "photo",
