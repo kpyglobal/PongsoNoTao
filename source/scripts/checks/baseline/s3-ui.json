@@ -30,8 +30,10 @@
     "cellsOnPage": 6,
     "inRange": true,
     "unshotCount": 6,
-    "generatedCount": 6,
-    "allGenerated": true,
+    "readyCount": 6,
+    "allReady": true,
+    "usesAssetFiles": true,
+    "strength": "medium",
     "noDataUrlInStorage": true
   },
   "albumGroupsAndRewards": {

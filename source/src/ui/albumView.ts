@@ -20,7 +20,7 @@ import {
   type CollectionsSnapshot,
 } from './collectionsContract';
 import { h, nbTitle, resolvePortrait, type NbCell, type NbChip, type NbGridPage } from './notebookV2';
-import { applySilhouetteToImg, cachedSilhouette } from './silhouette';
+import { bindSilhouetteImg, cachedSilhouette } from './silhouette';
 import type { StoryEntry } from './storyContract';
 
 export interface AlbumViewInput {
@@ -158,7 +158,7 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
       onMount: !it.collected
         ? (artBox) => {
             const img = artBox.querySelector<HTMLImageElement>('.nb-cell-img');
-            if (img) applySilhouetteToImg(img, thumbUrl);
+            if (img) bindSilhouetteImg(img, { fallbackThumbUrl: thumbUrl });
           }
         : undefined,
       render: (box) => {
@@ -180,7 +180,7 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
           img.className = 'alb-sil-img';
           img.src = silHit ?? thumbUrl;
           img.alt = it.name;
-          applySilhouetteToImg(img, thumbUrl);
+          bindSilhouetteImg(img, { fallbackThumbUrl: thumbUrl });
           fig.append(img);
           box.append(fig, h('p', 'nd-body muted', '還沒見過這處水下風景。'));
         }
@@ -190,20 +190,21 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
 
   const spotId = it.spot;
   const thumbUrl = it.thumb ?? (spotId ? CARD_ART.thumb(spotId) : undefined);
-  const silHit = !it.collected && thumbUrl ? cachedSilhouette(thumbUrl) : null;
+  const silAssetUrl = spotId ? CARD_ART.silhouette(spotId) : undefined;
+  const silHit = !it.collected && !silAssetUrl && thumbUrl ? cachedSilhouette(thumbUrl) : null;
   return {
     key: `${group.id}:${it.id}`,
     title: it.name,
     mark: it.collected ? 'done' : 'none',
-    art: it.collected ? thumbUrl : (silHit ?? thumbUrl),
+    art: it.collected ? thumbUrl : (silAssetUrl ?? silHit ?? thumbUrl),
     artStyle: it.collected ? 'thumb' : 'silhouette',
     crestText: '景',
     data: { group: group.id, item: it.id, ...(spotId ? { spot: spotId } : {}), shot: it.collected ? '1' : '0' },
     onMount:
-      !it.collected && thumbUrl
+      !it.collected && (silAssetUrl || thumbUrl)
         ? (artBox) => {
             const img = artBox.querySelector<HTMLImageElement>('.nb-cell-img');
-            if (img) applySilhouetteToImg(img, thumbUrl);
+            if (img) bindSilhouetteImg(img, { assetUrl: silAssetUrl, fallbackThumbUrl: thumbUrl });
           }
         : undefined,
     render: (box) => {
@@ -215,13 +216,13 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
         if (it.note) box.append(h('p', 'nd-body', it.note));
       } else {
         nbTitle(box, `${group.title}｜未拍景點`, it.name);
-        if (thumbUrl) {
+        if (silAssetUrl || thumbUrl) {
           const fig = h('figure', 'alb-sil-preview');
           const img = document.createElement('img');
           img.className = 'alb-sil-img';
-          img.src = silHit ?? thumbUrl;
+          img.src = silAssetUrl ?? silHit ?? thumbUrl ?? '';
           img.alt = it.name;
-          applySilhouetteToImg(img, thumbUrl);
+          bindSilhouetteImg(img, { assetUrl: silAssetUrl, fallbackThumbUrl: thumbUrl });
           fig.append(img);
           box.append(fig);
         }

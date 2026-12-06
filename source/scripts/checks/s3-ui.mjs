@@ -111,20 +111,37 @@ await withGame('s3-ui', 4192, async (page, ev) => {
     reopenRemembered: reopenRemembered.tab === 'codex' && reopenRemembered.detailKey === 'dish:rc-boiled-taro',
   };
 
-  // ---- 6.5: Unshot album spots generate silhouettes in code from existing thumbnails ----
+  // ---- 6.5: Unshot album spots show poster-soft silhouettes (pre-generated WebP files, with canvas fallback) ----
   await ev(() => document.querySelector('#journal-tabs [data-tab="album"]')?.click());
   await sleep(700);
-  const silhouettes = await ev(() => {
-    const silImgs = [...document.querySelectorAll('#nb-list .nb-cell-art.is-silhouette .nb-cell-img')];
-    const generated = silImgs.filter((img) => img.dataset.silhouette === 'generated' && img.src.startsWith('data:image/png;base64,'));
+  const silhouettes = await ev(async () => {
+    const silImgs = [...document.querySelectorAll('#nb-list .nb-cell-art.is-silhouette:not(.is-person) .nb-cell-img')];
+    await Promise.all(silImgs.map((img) => {
+      if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+      return new Promise((resolve) => {
+        const done = () => resolve();
+        img.addEventListener('load', done, { once: true });
+        img.addEventListener('error', done, { once: true });
+        setTimeout(done, 4000);
+      });
+    }));
+    const ready = silImgs.filter((img) =>
+      img.classList.contains('is-sil-ready')
+      && img.complete && img.naturalWidth > 0
+      && (
+        (img.dataset.silhouette === 'asset' && img.src.includes('assets/cards/silhouettes/'))
+        || (img.dataset.silhouette === 'generated' && img.src.startsWith('data:image/png;base64,'))
+      ));
     const cellsOnPage = document.querySelectorAll('#nb-list .nb-cell').length;
     const noDataUrlInStorage = Object.keys(localStorage).every((k) => !(localStorage.getItem(k) ?? '').includes('data:image/'));
     return {
       cellsOnPage,
       inRange: cellsOnPage >= 6 && cellsOnPage <= 9,
       unshotCount: silImgs.length,
-      generatedCount: generated.length,
-      allGenerated: silImgs.length > 0 && generated.length === silImgs.length,
+      readyCount: ready.length,
+      allReady: silImgs.length > 0 && ready.length === silImgs.length,
+      usesAssetFiles: ready.some((img) => img.dataset.silhouette === 'asset' && img.src.includes('assets/cards/silhouettes/')),
+      strength: silImgs[0]?.dataset.silhouetteStrength ?? '',
       noDataUrlInStorage,
     };
   });

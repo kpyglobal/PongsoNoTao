@@ -24,6 +24,8 @@ export const CARD_ART = {
   sketch: (recipe: string) => assetUrl(`assets/cards/sketch/${recipe}.webp`),
   photo: (spot: string) => assetUrl(`assets/cards/photos/${spot}.webp`),
   thumb: (spot: string) => assetUrl(`assets/cards/thumbs/${spot}.webp`),
+  /** Pre-generated poster-soft album silhouette for uncollected photo spots */
+  silhouette: (spot: string) => assetUrl(`assets/cards/silhouettes/${spot}.webp`),
   /** S3 3.7: glossary / village watercolor (detail + unlock cards) */
   illus: (id: string) => assetUrl(`assets/items/illus_${id}.webp`),
   /** S3 3.7 HUD icons (not the scenic-spot camera, which stays a drawn SVG) */

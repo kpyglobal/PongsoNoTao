@@ -1496,11 +1496,11 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .nb-giver-chip.is-locked .nb-giver-ava { filter: brightness(0); opacity: 0.42; }
 .nb-cell-art.is-icon .nb-cell-img { width: 82%; height: 82%; object-fit: contain; }
 .nb-cell-art.is-thumb .nb-cell-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.nb-cell-art.is-silhouette { background: #e8dec5; }
-.nb-cell-art.is-silhouette .nb-cell-img {
+.nb-cell-art.is-silhouette { background: #fdfbf7; }
+.nb-cell-art.is-silhouette:not(.is-person) .nb-cell-img {
   width: 100%; height: 100%; object-fit: cover; display: block;
-  filter: grayscale(1) contrast(2) brightness(0.48) sepia(0.35) hue-rotate(140deg);
-  opacity: 0.78;
+  filter: grayscale(1) sepia(0.55) contrast(1.15) brightness(0.88) blur(1.2px);
+  opacity: 0.92;
 }
 .nb-cell-art.is-crest { background: radial-gradient(circle at 50% 45%, rgba(255, 250, 238, 0.9), rgba(214, 200, 168, 0.5)); }
 .nb-cell-crest { font: 600 calc(16px * var(--ts, 1)) var(--latin); color: var(--teal-deep); padding: 0 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1574,16 +1574,16 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 }
 .alb-rew-portrait img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
 
-/* ===== S3 6.5: Code-generated album silhouettes ===== */
-.nb-cell-art.is-silhouette .nb-cell-img.is-sil-ready { filter: none; opacity: 1; }
+/* ===== S3 6.5 / poster-soft album silhouettes ===== */
+.nb-cell-art.is-silhouette:not(.is-person) .nb-cell-img.is-sil-ready { filter: none; opacity: 1; }
 .alb-sil-preview {
   margin: 10px 0 12px; border-radius: 8px; overflow: hidden; max-width: 280px;
-  border: 1px solid rgba(45, 70, 69, 0.28); background: #efe5cc;
+  border: 1px solid rgba(59, 42, 32, 0.28); background: #fdfbf7;
   box-shadow: 0 3px 10px rgba(40, 28, 16, 0.14);
 }
 .alb-sil-img {
   display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover;
-  filter: grayscale(1) contrast(2) brightness(0.48) sepia(0.35) hue-rotate(140deg);
+  filter: grayscale(1) sepia(0.55) contrast(1.15) brightness(0.88) blur(1.2px);
 }
 .alb-sil-img.is-sil-ready { filter: none; }
 
