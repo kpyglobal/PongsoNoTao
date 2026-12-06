@@ -8,6 +8,7 @@ import { songBlock } from './dom';
 import { soundControls } from '../systems/audio/panel';
 import { langToggleHtml } from './lang';
 import { uiLangToggleHtml } from './i18n';
+import { trailModeToggleHtml } from './trailPref';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -228,7 +229,10 @@ export function renderSaveTab(pages: HTMLElement, h: SaveTabHooks): void {
   gb.type = 'button';
   gb.dataset.guideToggle = '';
   guideRow.append(el('span', 'nb-set-label', '導引'), gb);
-  box.append(uiRow, langRow, guideRow, soundControls('nb-ap'), el('p', 'muted nb-ver', `版本 ${__APP_VERSION__}`));
+  // S2 2.4: three-way ground-trail mode (auto / always on / off); never turns off edge guide arrow
+  const trailRow = el('div', 'nb-set-row nb-set-trail');
+  trailRow.append(el('span', 'nb-set-label', '地面'), ...htmlToNodes(trailModeToggleHtml()));
+  box.append(uiRow, langRow, guideRow, trailRow, soundControls('nb-ap'), el('p', 'muted nb-ver', `版本 ${__APP_VERSION__}`));
   st.append(box);
   root.append(st);
 

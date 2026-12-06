@@ -16,7 +16,8 @@ import { onLangPick, syncLangToggles } from './lang';
 import { english, isBi, isEn } from './i18n';
 import { CARD_ART, cardTapGuard } from './cards';
 import { QuestTrackers, trackersHtml, type TrackerSlot, type TrackerVM } from './trackers';
-export type { TrackerSlot, TrackerVM };
+import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
+export type { TrackerSlot, TrackerVM, TrailMode };
 
 /** Modal layers drawn over the world; Game owns which one is open (at most one at a time). */
 
@@ -54,6 +55,8 @@ export interface UiHooks {
   onScooter: () => void;
   /** 0.1.6: the guide arrow on / off (menu + notebook settings) */
   onGuide?: (on: boolean) => void;
+  /** S2 2.4: three-way ground-trail mode ('auto' | 'on' | 'off'); independent from edge guide arrow */
+  onTrailMode?: (mode: TrailMode) => void;
   /** 0.1.6: title screen 繼續上次的旅程 (straight to the island) */
   onTitleContinue?: () => void;
   onFastTravel: (id: string) => void;
@@ -329,6 +332,12 @@ export class UI {
             <button type="button" data-ts="m" role="radio" aria-checked="true">中</button>
             <button type="button" data-ts="l" role="radio" aria-checked="false">大</button>
           </div>
+          <div class="text-size trail-setting" id="help-trail-mode" role="radiogroup" aria-label="地面導引">
+            <span class="ts-label">地面導引</span>
+            <button type="button" data-trail-mode="auto" role="radio" aria-checked="true" class="on">自動</button>
+            <button type="button" data-trail-mode="on" role="radio" aria-checked="false">永遠開</button>
+            <button type="button" data-trail-mode="off" role="radio" aria-checked="false">關</button>
+          </div>
         </div>
       </div>
       <button type="button" class="interact-prompt" id="interact-prompt"><kbd>E</kbd><span id="interact-label">交談</span><span class="prompt-go" aria-hidden="true">›</span></button>
@@ -572,6 +581,7 @@ export class UI {
       if (ts === 's' || ts === 'm' || ts === 'l') this.setTextSize(ts, true);
     });
     this.setTextSize(readTextSize(), false);
+    this.setTrailMode(readTrailMode(), false);
     onLangPick((m) => this.hooks.onLang(m));
     this.root.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest?.('.lang-toggle [data-lang]') as HTMLElement | null;
@@ -609,6 +619,8 @@ export class UI {
     this.root.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest?.('[data-guide-toggle]');
       if (b) this.hooks.onGuide?.(!this.guideOn);
+      const t = (e.target as HTMLElement).closest?.('[data-trail-mode]') as HTMLElement | null;
+      if (t && isTrailMode(t.dataset.trailMode)) this.setTrailMode(t.dataset.trailMode, true);
     });
     // a tap on the island folds the menu again
     document.getElementById('game-canvas')?.addEventListener('pointerdown', () => { if (this.camDrawerOpen) this.setCamDrawer(false); });
@@ -901,6 +913,23 @@ export class UI {
     for (const b of this.root.querySelectorAll<HTMLElement>('#btn-guide, [data-guide-toggle]')) {
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  /** S2 2.4: ground-trail mode ('auto' | 'on' | 'off'); persisted in localStorage['tao-trail-mode'], never disables edge guide arrow */
+  trailMode: TrailMode = readTrailMode();
+  setTrailMode(mode: TrailMode, save = true): void {
+    this.trailMode = mode;
+    document.documentElement.dataset.trailMode = mode;
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-trail-mode]')) {
+      const on = b.dataset.trailMode === mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+    if (save) {
+      writeTrailMode(mode);
+      this.hooks?.onTrailMode?.(mode);
+      window.dispatchEvent(new CustomEvent('tao:trail-mode', { detail: mode }));
     }
   }
 

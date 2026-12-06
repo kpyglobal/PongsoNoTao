@@ -1319,6 +1319,8 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 
 .nb-guide-btn { appearance: none; border: 1px solid rgba(44,33,24,0.2); border-radius: 999px; padding: 4px 12px; background: rgba(255,252,243,0.6); font: inherit; cursor: pointer; justify-self: start; }
 .nb-guide-btn.on { background: var(--teal-deep); color: var(--foam); }
+.trail-setting { margin-top: 8px; flex-wrap: wrap; }
+.trail-setting button { white-space: nowrap; }
 
 /* S1 0.14: in-game confirmation modal (replaces native window.confirm) */
 .confirm-backdrop {

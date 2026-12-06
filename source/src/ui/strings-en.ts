@@ -390,4 +390,8 @@ export const EN: Record<string, string> = {
   '顯示支線追蹤': 'Show side quest tracker',
   '主線 +': 'Main +',
   '支線 +': 'Side +',
+  '地面導引': 'Ground trail',
+  '地面': 'Trail',
+  '自動': 'Auto',
+  '永遠開': 'Always on',
 };
