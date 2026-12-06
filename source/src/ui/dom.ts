@@ -490,11 +490,42 @@ export class UI {
     this.el('#help-sheet').addEventListener('click', (e) => {
       if (e.target === this.el('#help-sheet')) this.hooks.onOverlay('help', false);
     });
-    this.el('#dlg-next').addEventListener('click', (e) => {
+    let lastDlgPointerAt = -Infinity;
+    const advanceDialogueUi = (): void => {
       if (cardTapGuard()) return; // 0.9: card tap must not fire 繼續
+      if (!this.el('#dialogue').classList.contains('open')) return;
+      if (!this.typer.finish()) this.hooks.onDialogueNext(); // 1.1: first tap finishes typing, next tap advances
+    };
+    const dlgEl = this.el('#dialogue');
+    dlgEl.addEventListener('pointerdown', (e: PointerEvent) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if ((e.target as HTMLElement | null)?.closest?.('#dlg-lang-toggle')) return;
+      if (cardTapGuard()) return;
       e.stopPropagation();
-      if (!this.typer.finish()) this.hooks.onDialogueNext(); // 0.1.4: first tap shows the rest of a typing line
+      lastDlgPointerAt = performance.now();
+      advanceDialogueUi();
     });
+    this.el('#dlg-next').addEventListener('click', (e) => {
+      if (cardTapGuard()) return;
+      e.stopPropagation();
+      if (performance.now() - lastDlgPointerAt < 400) return; // already handled on pointerdown
+      advanceDialogueUi();
+    });
+    // 1.1: handle dialogue advance directly on keydown (instead of waiting for per-frame input polling)
+    window.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      if (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'KeyE' && e.code !== 'KeyF') return;
+      if (!dlgEl.classList.contains('open') || this.overlay || cardTapGuard()) return;
+      if (this.el('#minigame').classList.contains('open')) return;
+      if (document.querySelector('.confirm-backdrop.open')) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA') return;
+      if (target?.closest?.('#dlg-lang-toggle')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (this.helpTimer !== null) this.dismissHelpToast();
+      advanceDialogueUi();
+    }, true);
     const dlgLangToggle = this.el('#dlg-lang-toggle');
     for (const ev of ['pointerdown', 'pointerup'] as const) {
       dlgLangToggle.addEventListener(ev, (e) => e.stopPropagation());
