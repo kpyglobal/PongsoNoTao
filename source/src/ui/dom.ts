@@ -440,6 +440,7 @@ export class UI {
     `;
     this.bindStatic();
     this.setOverlayOpen(true);
+    if (new URLSearchParams(location.search).has('debug')) (window as { __TAO_UI__?: UI }).__TAO_UI__ = this;
   }
 
   private bindStatic(): void {
