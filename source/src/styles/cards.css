@@ -86,6 +86,23 @@ html[data-ui="zhen"] .tc-ing-name { font-size: 4cqw; }
   width: min(520px, 86vw, calc((100dvh - 90px - var(--safe-t) - var(--safe-b)) * 1.2));
   aspect-ratio: 1264 / 1052; transform: rotate(-1.6deg);
 }
+/* Notebook detail: keep the slightly tilted polaroid inside the page content box
+   (the full-screen unlock card above is unchanged). */
+.nb-detail:has(.tc-photo) {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 0; box-sizing: border-box;
+  padding: 18px 20px 22px;
+  overflow-x: hidden; overflow-y: auto;
+}
+.nb-detail .tc-photo {
+  width: min(100%, 520px);
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0 auto;
+  display: block;
+  transform: rotate(-1.6deg);
+  transform-origin: center center;
+}
 .tc-photo-win { position: absolute; left: 4.43%; top: 4.94%; width: 91.1%; height: 82.1%; overflow: hidden; background: #ddd; }
 .tc-photo-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tc-photo-frame { position: absolute; inset: 0; background: var(--frame) center / 100% 100% no-repeat; pointer-events: none; }

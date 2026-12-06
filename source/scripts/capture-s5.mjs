@@ -1,6 +1,6 @@
 // S5 viewfinder screenshots. Run `npm run build` first (serves dist/). Usage: node scripts/capture-s5.mjs [outDir]
 // Saves desktop (1280x800) and mobile (390x844, touch) shots of the viewfinder at shuangshi day, shuangshi night
-// (ps_p09 night pair), ps_u1 underwater, plus the album showing the saved polaroid.
+// (ps_p09 night pair), ps_u1 underwater, plus the album (desktop spread, mobile grid with chips, polaroid detail).
 // Default outDir: ~/agent-worktrees/s5-shots/
 import fs from 'node:fs';
 import os from 'node:os';
@@ -106,6 +106,9 @@ try {
     await page.evaluate(() => document.querySelector('#journal-tabs [data-tab="album"]')?.click());
     const drawn = (sel) => page.waitForFunction((s) => document.querySelector(s)?.dataset.drawn === '1', { timeout: 20000, polling: 100 }, sel).catch(() => null);
     await drawn('#nb-list canvas.nb-cell-img');
+    await sleep(400);
+    // mobile: the album grid with the group-chip strip, before opening a polaroid
+    if (dev === 'mobile') await shot('album-grid');
     await page.evaluate(() => {
       const cell = document.querySelector('#nb-list .nb-cell[data-vf="1"][data-spot="ps_p01"]') ?? document.querySelector('#nb-list .nb-cell[data-vf="1"]');
       cell?.click();
@@ -113,7 +116,7 @@ try {
     await drawn('#nb-detail canvas');
     await sleep(600);
     await shot('album');
-    // the album detail page (the saved polaroid) on its own: the two-page spread can run past a short desktop window
+    // the album detail page (the saved polaroid) on its own
     const detail = await page.$('#nb-detail canvas');
     if (detail) {
       const file = path.join(OUT, `${dev}-album-polaroid.png`);

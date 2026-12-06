@@ -987,7 +987,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .nb-pg { appearance: none; border: 0; background: none; cursor: pointer; font: 400 26px/1 var(--latin); color: var(--teal-deep); padding: 0 10px; min-width: 40px; min-height: 30px; }
 .nb-pg:disabled { opacity: 0.25; cursor: default; }
 .nb-pg-n { font: 400 calc(13px * var(--ts, 1)) var(--latin); color: var(--ink-soft); }
-.nb-detail { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-right: 4px; }
+.nb-detail { flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-right: 4px; }
 .nb-back { display: none; }
 .nb-close { position: absolute; z-index: 3; right: 12px; top: 10px; }
 .nd-kicker { font-size: calc(13px * var(--ts, 1)); color: var(--teal); letter-spacing: 0.06em; }
