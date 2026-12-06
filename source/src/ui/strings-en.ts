@@ -443,4 +443,5 @@ export const EN: Record<string, string> = {
   '已展開全文': 'Full story revealed',
   '收起故事紙': 'Close story',
   '這篇故事正在整理中。': 'This story is being prepared.',
+  '說書人': 'Storyteller',
 };

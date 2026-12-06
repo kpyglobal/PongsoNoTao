@@ -13,6 +13,7 @@ import {
   type StoryBlock,
   type StoryEntry,
 } from './storyContract';
+import { resolveStoryteller } from './storyteller';
 
 export interface StoryPaperHost {
   root: HTMLElement;
@@ -30,6 +31,9 @@ const SCROLL_PX_PER_SEC = 22;
 export class StoryPaper {
   private backdrop: HTMLElement;
   private sheet: HTMLElement;
+  private tellerEl: HTMLElement;
+  private tellerImg: HTMLImageElement;
+  private tellerNameEl: HTMLElement;
   private kickerEl: HTMLElement;
   private titleEl: HTMLElement;
   private viewport: HTMLElement;
@@ -56,11 +60,20 @@ export class StoryPaper {
   constructor(private readonly host: StoryPaperHost) {
     const bd = document.createElement('div');
     bd.id = 'story-paper-backdrop';
-    bd.className = 'story-paper-backdrop';
+    bd.className = 'story-paper-backdrop is-dimmed';
     bd.hidden = true;
 
     bd.innerHTML = `
       <div class="story-paper-stage" id="story-paper-stage">
+        <figure class="story-teller" id="story-teller" aria-label="說書人">
+          <div class="st-frame">
+            <img class="st-img" id="sp-teller-img" alt="" decoding="async" draggable="false" />
+          </div>
+          <figcaption class="st-plate">
+            <span class="st-role">說書人</span>
+            <span class="st-name" id="sp-teller-name"></span>
+          </figcaption>
+        </figure>
         <article class="story-paper" id="story-paper" role="dialog" aria-modal="true" aria-labelledby="sp-title" data-story-phase="closed">
           <header class="sp-head">
             <div class="sp-head-text">
@@ -84,6 +97,9 @@ export class StoryPaper {
     this.host.root.append(bd);
     this.backdrop = bd;
     this.sheet = bd.querySelector('#story-paper') as HTMLElement;
+    this.tellerEl = bd.querySelector('#story-teller') as HTMLElement;
+    this.tellerImg = bd.querySelector('#sp-teller-img') as HTMLImageElement;
+    this.tellerNameEl = bd.querySelector('#sp-teller-name') as HTMLElement;
     this.kickerEl = bd.querySelector('#sp-kicker') as HTMLElement;
     this.titleEl = bd.querySelector('#sp-title') as HTMLElement;
     this.viewport = bd.querySelector('#sp-viewport') as HTMLElement;
@@ -200,6 +216,18 @@ export class StoryPaper {
     this.kickerEl.textContent = kicker;
     this.titleEl.textContent = title;
     this.sheet.dataset.storyId = story.id;
+
+    // S4 7.2: Storyteller corner portrait (from existing 12 elder portraits)
+    const teller = resolveStoryteller(story);
+    this.tellerEl.dataset.elderId = teller.id;
+    this.tellerEl.dataset.portraitKey = teller.portraitKey;
+    this.tellerNameEl.textContent = teller.name;
+    this.tellerImg.alt = teller.name;
+    this.tellerImg.hidden = false;
+    this.tellerImg.onerror = () => {
+      this.tellerImg.hidden = true;
+    };
+    this.tellerImg.src = teller.portraitUrl;
 
     if (story.source) {
       this.sourceEl.textContent = `來源：${story.source}`;
