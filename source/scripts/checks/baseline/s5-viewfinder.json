@@ -128,11 +128,37 @@
     "album": true,
     "shot": null
   },
+  "dive": {
+    "went": true,
+    "used": true,
+    "opened": true,
+    "kind": "single",
+    "layers": [
+      "single"
+    ],
+    "noOldPopup": true,
+    "albumBefore": false,
+    "albumAfter": true,
+    "shot": {
+      "o": [
+        0,
+        0
+      ],
+      "m": "day"
+    },
+    "closed": true,
+    "collectedUwA": true,
+    "saveHasDataUrl": false
+  },
   "album": {
     "vfCell": true,
     "canvasDrawn": "1",
     "quickCellHasCanvas": false,
     "detailCanvas": "1"
+  },
+  "diveAlbum": {
+    "vfCell": true,
+    "canvasDrawn": "1"
   },
   "static": {
     "spots": 35,

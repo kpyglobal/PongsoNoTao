@@ -59,7 +59,7 @@ import { CHAR_WORLD_H, WALK_ANIM_RATE } from '../entities/billboard';
 import type { QuestCardVM } from '../ui/dom';
 import { startBgm, isCultureQuest, segueToTitle, titleIntroSeconds } from '../systems/audio/bgm';
 import { sfxSting } from '../systems/audio/sfx';
-import { closeImagePopup, showDive, showSongCard, renderAlbum, renderSaveTab, type AlbumVM, type SongVM } from '../ui/phase1b';
+import { closeImagePopup, showSongCard, renderAlbum, renderSaveTab, type AlbumVM, type SongVM } from '../ui/phase1b';
 import { tr, uiLang } from '../ui/i18n';
 import { CardQueue, CARD_ART, postcardEl, recipeEl, type CardJob } from '../ui/cards';
 import { itemCard, itemIcon, needRows, outfitCard, recipeCard, recipeRows, wordCard, type CardCtx } from '../ui/cardData';
@@ -69,9 +69,10 @@ import { onWarmProgress, warmBackground, warmVillage, warmStats } from '../syste
 import { villageTrackPath } from '../systems/audio/bgm';
 import { findWalkPath } from '../systems/autoWalk';
 import { nearestTarget, tryInteract, nearestQuestSpot } from '../systems/interact';
-import { snapEffects, takePhoto, scenicHere, scenicTick } from '../systems/photo';
+import { snapEffects, takePhoto, scenicHere, scenicTick, diveSpotId } from '../systems/photo';
 import type { VfHandle } from '../ui/viewfinder/overlay';
-import { debugViewfinderApi } from '../systems/viewfinder';
+import { debugViewfinderApi, viewfinderWanted, openViewfinderFor } from '../systems/viewfinder';
+import type { VfShot } from '../ui/viewfinder/data';
 import { guidePoint, guideWaiting, updateGuideArrow } from '../systems/guide';
 import { Footprints } from '../systems/footprints';
 import { getTrailMode, setTrailMode, TrailAuto, type TrailMode } from '../systems/trailMode';
@@ -1914,9 +1915,12 @@ export class Game {
       return;
     }
     if (st.dive) {
-      void this.playDive(st.dive).then(() => {
-        this.runStep(q, st, null, [], undefined, sub);
-      });
+      const whyDive = this.stepBlock(q, st);
+      if (whyDive) {
+        this.ui.toast(q.name.zh, whyDive);
+        return;
+      }
+      void this.playDive(st.dive, q, st, sub);
       return;
     }
     if (st.minigame) {
@@ -2435,15 +2439,23 @@ export class Game {
    * U1 / U2 / U3: one illustration per spot pops up (same picture for everyone, 2026-11) and is collected.
    * U3 (hidden, traveller POV) opens once U1 was done with the traveller there.
    */
-  private async playDive(kind: 'A' | 'B' | 'POV'): Promise<void> {
-    this.diveOpen = true;
-    try {
+  /**
+   * U1 / U2 / U3: the dive photo goes through the painted viewfinder (single layer) when that mode
+   * is on, or the one-tap snap otherwise. Same traveller gate as land photos. Closing the
+   * viewfinder without a shutter leaves the step unfinished. The old image popup is no longer used.
+   */
+  private playDive(kind: 'A' | 'B' | 'POV', q: QuestDef, st: QuestStep, sub: number): Promise<boolean> {
+    if (!this.travellerHere()) {
+      this.photoNoTraveller();
+      return Promise.resolve(false);
+    }
+    const spot = diveSpotId(kind);
+    const finish = (shot: VfShot | null): void => {
+      this.state.album.add(spot);
+      if (shot) this.state.shots[spot] = shot;
       if (kind === 'POV') {
-        await showDive({ kind, title: '旅人的水下視角', caption: '旅人在水下拍的一組 3 張照片（收藏）' });
         for (let i = 1; i <= 3; i++) this.quests.collect.add(`pov:${i}`);
       } else {
-        const title = kind === 'A' ? '水下美景 A｜母雞岩下方海灣（浮潛）' : '水下美景 B｜椰油港外的平台邊緣（淺水氣瓶）';
-        await showDive({ kind, title, caption: '點一下畫面就收進相簿' });
         this.quests.collect.add(`uw:${kind}`);
         if (kind === 'A') {
           const pos = this.party.positions(this.player);
@@ -2451,13 +2463,20 @@ export class Game {
           if (tHere) this.quests.flags.add('u1_by_t');
         }
       }
-    } finally {
-      this.diveOpen = false;
+      const lines = this.cardsAuto ? this.toDlg(st.lines ?? [], null) : [];
+      this.completeStep(q, sub);
+      this.snapEffects(spot, lines);
+    };
+    if (viewfinderWanted(spot)) {
+      return openViewfinderFor(this, spot, (shot) => {
+        if (shot) finish(shot);
+      }).then((r) => {
+        if (r === 'failed') finish(null);
+        return r === 'opened' || r === 'failed';
+      });
     }
-    this.syncQuestCtx();
-    this.handleQuestEvents(this.quests.refresh()); // e.g. hidden U3 right after U1
-    this.questDirty = true;
-    this.saveNow();
+    finish(null);
+    return Promise.resolve(true);
   }
 
   private songVM(id: string): SongVM | null {

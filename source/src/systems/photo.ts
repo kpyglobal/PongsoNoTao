@@ -8,6 +8,12 @@ import { sfxShutter } from './audio/sfx';
 import { openViewfinderFor, prefetchViewfinder, viewfinderWanted } from './viewfinder';
 import type { VfShot } from '../ui/viewfinder/data';
 
+/** U1 / U2 / U3 (dive kinds A / B / POV) map onto these painted viewfinder spots */
+export type DiveKind = 'A' | 'B' | 'POV';
+export function diveSpotId(kind: DiveKind): 'ps_u1' | 'ps_u2' | 'ps_u3' {
+  return kind === 'A' ? 'ps_u1' : kind === 'B' ? 'ps_u2' : 'ps_u3';
+}
+
 /** 0.1.5: small camera icon for a scenic spot already in the album (drawn, no emoji font needed) */
 export const CAMERA_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="3" y="9" width="26" height="18" rx="4" fill="#fffaf0" stroke="#2c2118" stroke-width="2"/><path d="M11 9l2-4h6l2 4" fill="#fffaf0" stroke="#2c2118" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="18" r="5.5" fill="#1f6f70" stroke="#2c2118" stroke-width="2"/><circle cx="24.5" cy="13" r="1.4" fill="#b33a32"/></svg>')}`;
 

@@ -4,6 +4,7 @@
 // shift); every photo spot has art or falls back to the one-tap snap.
 // Part 2 (headless browser): open shuangshi (day + night) and ps_u1, align -> gold corners + second cue, 3D paused,
 // Esc closes, a snap stores crop params (no dataURL in the save), the album re-crops the polaroid, quick-snap setting.
+// A live dive (U1 at hen_rock_bay) also opens the viewfinder, saves crop params, and the album re-crops that polaroid.
 // Hard failures set exit code 1; the browser snapshot is compared with scripts/checks/baseline/s5-viewfinder.json.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -317,6 +318,54 @@ const out = await withGame('s5-viewfinder', 4205, async (page, ev) => {
   r.quick = quick;
   must(quick.used && !quick.open && quick.album && !quick.shot, 'quick-snap setting should snap at once with no viewfinder');
 
+  // ---- live dive photo: U1 at hen_rock_bay goes through the viewfinder (not the old image popup)
+  const dive = await V(async () => {
+    const g = window.__TAO_RPG__;
+    const out = {};
+    localStorage.removeItem('tao-snap-mode');
+    g.closeAll();
+    g.fitWhen('U1');
+    g.gatherParty?.();
+    g.giveItem?.('lifejacket', 1);
+    g.startQuest('U1');
+    out.went = g.goto('hen_rock_bay');
+    await new Promise((r) => setTimeout(r, 400));
+    out.used = g.useSpot();
+    await new Promise((r) => setTimeout(r, 800));
+    out.open = g.viewfinder.isOpen();
+    out.kind = g.viewfinder.state()?.kind ?? null;
+    out.layers = g.viewfinder.state()?.layers ?? null;
+    out.popup = !!document.getElementById('dive-scene');
+    out.albumBefore = g.album().includes('ps_u1');
+    if (out.open) {
+      g.viewfinder.setOffset([0, 0]);
+      g.viewfinder.shutter();
+      await new Promise((r) => setTimeout(r, 800));
+    }
+    out.albumAfter = g.album().includes('ps_u1');
+    out.shot = g.viewfinder.shots().ps_u1 ?? null;
+    out.closed = !g.viewfinder.isOpen();
+    out.collect = (g.collect?.() ?? []).includes('uw:A');
+    const raw = JSON.stringify(g.readSave());
+    out.saveHasDataUrl = /data:image|base64/.test(raw);
+    return out;
+  });
+  r.dive = {
+    went: dive.went,
+    used: dive.used,
+    opened: dive.open,
+    kind: dive.kind,
+    layers: dive.layers,
+    noOldPopup: !dive.popup,
+    albumBefore: dive.albumBefore,
+    albumAfter: dive.albumAfter,
+    shot: dive.shot,
+    closed: dive.closed,
+    collectedUwA: dive.collect,
+    saveHasDataUrl: dive.saveHasDataUrl,
+  };
+  must(dive.used && dive.open && dive.kind === 'single' && !dive.popup && !dive.albumBefore && dive.albumAfter && dive.shot && dive.closed && dive.collect && !dive.saveHasDataUrl, 'live dive U1 should open the viewfinder, skip the old popup, and save crop params only');
+
   // ---- album: the saved shots are rebuilt from crop params (canvas), lazily
   await V(() => {
     window.__TAO_RPG__.closeAll();
@@ -337,6 +386,15 @@ const out = await withGame('s5-viewfinder', 4205, async (page, ev) => {
   await sleep(700);
   r.album.detailCanvas = await V(() => document.querySelector('#nb-detail canvas')?.dataset.drawn ?? null);
   must(r.album.vfCell && r.album.canvasDrawn === '1' && !r.album.quickCellHasCanvas, 'album polaroid should be re-cropped from the saved params');
+  await V(() => document.querySelector('.nb-chip[data-chip="marine"]')?.click());
+  await sleep(800);
+  await until(() => document.querySelector('#nb-list .nb-cell[data-spot="ps_u1"][data-vf="1"] canvas.nb-cell-img')?.dataset.drawn === '1');
+  r.diveAlbum = await V(() => {
+    const cell = document.querySelector('#nb-list .nb-cell[data-spot="ps_u1"][data-vf="1"]');
+    const cv = cell?.querySelector('canvas.nb-cell-img');
+    return { vfCell: !!cell, canvasDrawn: cv?.dataset.drawn ?? null };
+  });
+  must(r.diveAlbum.vfCell && r.diveAlbum.canvasDrawn === '1', 'album should re-crop the U1 dive polaroid from the saved params');
   await V(() => window.__TAO_RPG__.closeJournal());
 
   r.static = {

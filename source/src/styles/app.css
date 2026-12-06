@@ -931,13 +931,13 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 }
 .nb-spread {
   position: relative; z-index: 1; height: 100%;
-  display: grid; grid-template-columns: 1fr 26px 1fr;
+  display: grid; grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr);
   border-radius: 6px 10px 10px 6px;
   box-shadow: 0 0 0 7px #2d4d48, 0 0 0 8px #1d3531, 0 22px 50px rgba(8, 12, 16, 0.5);
   background: #2d4d48;
 }
 .nb-page {
-  position: relative; min-height: 0; display: flex; flex-direction: column;
+  position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column;
   padding: 30px 36px 20px;
   background-color: var(--nb-paper);
   /* paper: soft fibres + warm edge vignette (cheap gradients, no images) */
@@ -959,7 +959,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .nb-heading { margin: 0; font: 400 calc(20px * var(--ts, 1)) var(--hand); color: var(--teal-deep); border-bottom: 2px solid rgba(179, 58, 50, 0.55); display: inline-block; padding-bottom: 1px; }
 .nb-sub { margin-top: 6px; font-size: calc(13px * var(--ts, 1)); color: var(--ink-soft); }
 .nb-head .save-warn { margin-top: 10px; font-size: calc(13px * var(--ts, 1)); line-height: 1.6; }
-.nb-list { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.nb-list { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .nb-items {
   list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0;
   background-image: repeating-linear-gradient(180deg, transparent 0 calc(var(--nb-row) - 1px), var(--nb-rule) calc(var(--nb-row) - 1px) var(--nb-row));
@@ -1042,7 +1042,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .nb-ribbons button.on:hover { transform: translateX(4px); }
 @media (max-width: 720px), (max-height: 460px) and (max-width: 940px) {
   .notebook { width: calc(100vw - 16px); height: calc(100dvh - 16px - var(--safe-t) - var(--safe-b)); top: calc(50% + (var(--safe-t) - var(--safe-b)) / 2); --nb-row: 44px; }
-  .nb-spread { grid-template-columns: 1fr; border-radius: 8px; box-shadow: 0 0 0 5px #2d4d48, 0 16px 34px rgba(8, 12, 16, 0.5); }
+  .nb-spread { grid-template-columns: minmax(0, 1fr); border-radius: 8px; box-shadow: 0 0 0 5px #2d4d48, 0 16px 34px rgba(8, 12, 16, 0.5); }
   .nb-binding { display: none; }
   .nb-page { padding: 54px 20px 14px; border-radius: 8px; box-shadow: inset 18px 0 18px -14px rgba(70, 45, 15, 0.22); }
   .nb-right { display: none; padding-top: 54px; }

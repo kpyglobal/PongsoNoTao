@@ -146,8 +146,25 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
   if (it.uwKind) {
     const kind = it.uwKind;
     const imgId = diveImageIds(kind)[0];
+    const spotId = it.spot ?? (kind === 'A' ? 'ps_u1' : 'ps_u2');
+    const vfShot = it.collected && spotId ? curShots[spotId] : undefined;
     const thumbUrl = it.thumb ?? diveUrl(imgId, true);
     const silHit = !it.collected ? cachedSilhouette(thumbUrl) : null;
+    if (vfShot) {
+      return {
+        key: `${group.id}:${it.id}`,
+        title: it.name,
+        mark: 'done',
+        art: thumbUrl,
+        artStyle: 'thumb',
+        crestText: '海',
+        data: { group: group.id, item: it.id, spot: spotId, shot: '1', vf: '1' },
+        onMount: (artBox) => mountShot(artBox, spotId, vfShot, it.name, 'nb-cell-img'),
+        render: (box) => {
+          box.append(photoEl({ key: `p:${spotId}`, spot: spotId, caption: it.name, shot: vfShot }));
+        },
+      };
+    }
     return {
       key: `${group.id}:${it.id}`,
       title: it.name,
