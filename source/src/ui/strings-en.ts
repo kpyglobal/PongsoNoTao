@@ -437,4 +437,10 @@ export const EN: Record<string, string> = {
   '接取這個支線': 'Start this quest',
   '可選': 'Pick',
   '目前沒有可接的支線。': 'No side quests available right now.',
+  // --- S4 UI
+  '關閉故事紙': 'Close story paper',
+  '慢慢展開中……': 'Unrolling slowly…',
+  '已展開全文': 'Full story revealed',
+  '收起故事紙': 'Close story',
+  '這篇故事正在整理中。': 'This story is being prepared.',
 };

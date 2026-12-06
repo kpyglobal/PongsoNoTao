@@ -41,9 +41,12 @@ import { english, isBi, isEn } from './i18n';
 import { cardTapGuard } from './cards';
 import { QuestTrackers, trackersHtml, type TrackerSlot, type TrackerVM } from './trackers';
 import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
+import { StoryPaper } from './storyPaper';
+import type { StoriesApi, StoryEntry } from './storyContract';
 export type { TrackerSlot, TrackerVM, TrailMode };
 export type { CollectionsSnapshot, CollectionGroupVM, CollectionItemVM, CollectionRewardVM } from './collectionsContract';
 export type { SideQuestApi } from './sidePicker';
+export type { StoriesApi, StoryEntry, StoryIllustration, StoryText } from './storyContract';
 
 /** Modal layers drawn over the world; Game owns which one is open (at most one at a time). */
 
@@ -214,6 +217,7 @@ export class UI {
   private promptText: string | null | undefined = undefined;
   private mmLast = { x: NaN, z: NaN, yaw: NaN };
   private elCache = new Map<string, HTMLElement>();
+  private storyPaper!: StoryPaper;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -483,6 +487,12 @@ export class UI {
         </div>
       </div>
     `;
+    this.storyPaper = new StoryPaper({
+      root: this.root,
+      taoText,
+      rememberFocus: () => this.rememberFocus(),
+      restoreFocus: () => this.restoreFocus(),
+    });
     this.bindStatic();
     this.setOverlayOpen(true);
     if (new URLSearchParams(location.search).has('debug')) (window as { __TAO_UI__?: UI }).__TAO_UI__ = this;
@@ -606,6 +616,7 @@ export class UI {
       if (e.repeat) return;
       if (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'KeyE' && e.code !== 'KeyF') return;
       if (!dlgEl.classList.contains('open') || this.overlay || cardTapGuard()) return;
+      if (this.storyPaper?.isOpen) return;
       if (this.el('#minigame').classList.contains('open')) return;
       if (document.querySelector('.confirm-backdrop.open')) return;
       const target = e.target as HTMLElement | null;
@@ -1244,7 +1255,7 @@ export class UI {
   private rememberFocus(): void {
     const a = document.activeElement as HTMLElement | null;
     // never "return" focus into a layer that is about to close
-    this.returnFocus = a && a !== document.body && !a.closest?.('#dialogue, #minigame, #journal-backdrop, #travel-sheet, #help-sheet, #confirm-backdrop') ? a : null;
+    this.returnFocus = a && a !== document.body && !a.closest?.('#dialogue, #minigame, #journal-backdrop, #travel-sheet, #help-sheet, #confirm-backdrop, #story-paper-backdrop') ? a : null;
   }
 
   private focusIn(sel: string): void {
@@ -1734,6 +1745,32 @@ export class UI {
 
   getActiveSideQuestId(): string | null {
     return resolveActiveSideId(this.lastQuests.filter((q) => q.line === 'side'), this.sideQuestApi);
+  }
+
+  /** S4 7.1: register logic-side stories API (list / get / onOpen); falls back to window globals or UI stub */
+  setStoriesApi(api: StoriesApi | null): void {
+    this.storyPaper.setApi(api);
+  }
+
+  /** S4 7.1: open the story paper view for a StoryEntry or story id */
+  openStory(storyOrId: StoryEntry | string): boolean {
+    return this.storyPaper.open(storyOrId);
+  }
+
+  closeStory(): void {
+    this.storyPaper.close();
+  }
+
+  isStoryOpen(): boolean {
+    return this.storyPaper.isOpen;
+  }
+
+  getStoriesList(): StoryEntry[] {
+    return this.storyPaper.list();
+  }
+
+  syncStoriesSubscription(): void {
+    this.storyPaper.syncSubscription();
   }
 
   private isCollectionQuestCard(q: QuestCardVM): boolean {
