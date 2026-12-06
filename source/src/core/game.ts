@@ -68,6 +68,7 @@ import { findWalkPath } from '../systems/autoWalk';
 import { nearestTarget, tryInteract, nearestQuestSpot } from '../systems/interact';
 import { snapEffects, takePhoto, scenicHere, scenicTick } from '../systems/photo';
 import { guidePoint, updateGuideArrow } from '../systems/guide';
+import { roadGraphInfo, roadRoute } from '../systems/roadRoute';
 
 const ROLE_ZH: Record<Role, string> = { m: '族男', f: '族女', t: '旅人' };
 export type DlgLine = { who: string; zh: string; tao: string; portrait?: string; unlocks?: DialogueUnlocks };
@@ -3036,6 +3037,9 @@ export class Game {
       places: this.places,
       /** S2 checks: the live NPC system (roles, leash, period change, exclusion) */
       npcSys: this.npcs,
+      /** S2 2.1 check: road / footpath route between two points */
+      roadRoute: (x0: number, z0: number, x1: number, z1: number) => roadRoute({ x: x0, z: z0 }, { x: x1, z: z1 }),
+      roadGraphInfo: () => roadGraphInfo(),
       /** sheet row the controlled character shows (0.1.1 facing check) */
       facing: () => ({ dir: this.player.active.dir, yaw: this.player.yaw, mode: this.player.mode, walking: this.player.active.walking, eight: this.player.active.eight, rows: this.player.active.rows }),
       /** flora billboards within r of a road centreline (0.1.1 road audit; grass / flowers listed separately) */

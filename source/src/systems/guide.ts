@@ -2,6 +2,12 @@ import type { Game } from '../core/game';
 import type { QuestStep } from '../quests/types';
 import { Recipes } from './recipes';
 import { trackedNpcIds } from './interact';
+import { guideRoute, pointAlong } from './roadRoute';
+
+/** beyond this distance (m) the edge arrow follows the road route and is always shown (2.1) */
+export const FAR_GUIDE = 24;
+/** how far along the route (m) the edge arrow aims */
+const ROUTE_LOOKAHEAD = 14;
 
 /** where the tracked quest goes next: its first open step the controlled member can do (NPC / spot / regroup point) */
 export function guidePoint(g: Game): { x: number; z: number } | null {
@@ -65,15 +71,22 @@ export function updateGuideArrow(g: Game, w: number, h: number): void {
   if (!t) { g.ui.setGuideArrow(null); return; }
   const dist = Math.hypot(t.x - pl.x, t.z - pl.z);
   if (dist < 6) { g.ui.setGuideArrow(null); return; }
-  const ty = Math.max(0, g.island.heightAt(t.x, t.z)) + 2.2;
-  const view = g.gv.set(t.x, ty, t.z).applyMatrix4(g.camera.matrixWorldInverse);
+  // 2.1: far away the edge arrow is always shown and points along the road / path, not straight at the target
+  const far = dist >= FAR_GUIDE;
+  let aim = t;
+  if (far) {
+    const route = guideRoute(pl, t);
+    if (route) aim = pointAlong(route, ROUTE_LOOKAHEAD);
+  }
+  const ty = Math.max(0, g.island.heightAt(aim.x, aim.z)) + 2.2;
+  const view = g.gv.set(aim.x, ty, aim.z).applyMatrix4(g.camera.matrixWorldInverse);
   const inFront = view.z < -0.5;
-  const v = g.gv.set(t.x, ty, t.z).project(g.camera);
+  const v = g.gv.set(aim.x, ty, aim.z).project(g.camera);
   const sx = (v.x * 0.5 + 0.5) * w;
   const sy = (-v.y * 0.5 + 0.5) * h;
   const mx = 46, myTop = 96, myBot = 120;
   const label = `${Math.round(dist)} m`;
-  if (inFront && sx > mx && sx < w - mx && sy > myTop && sy < h - myBot) {
+  if (!far && inFront && sx > mx && sx < w - mx && sy > myTop && sy < h - myBot) {
     // on screen: a small arrow just above the place, pointing down at it
     g.ui.setGuideArrow({ ...guideClear(g, sx, sy - 34), deg: 180, dist: label, near: dist < 14 });
     return;
