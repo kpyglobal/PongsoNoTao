@@ -112,6 +112,18 @@ export function pandanusOk(x: number, z: number, h: number): boolean {
   return h <= PANDANUS_H_MAX && coastSdf(x, z) <= PANDANUS_COAST_MAX;
 }
 
+const PANDANUS_STANDS = 12;
+const PANDANUS_STAND_GAP = 14;
+/** a coastal stand member: low, near the shore, dry, off roads / paths / buildings */
+function pandanusSpotOk(x: number, z: number): boolean {
+  const s = sample(x, z);
+  if (s.mask < 0.8 || s.slope > 0.5 || s.road > 0.1 || s.cliff > 0.4 || s.village > 0.5) return false;
+  if (!pandanusOk(x, z, s.height) || s.height < 0.4) return false;
+  if (distToRing(x, z) < ROAD_PLANT_CLEAR || distToPath(x, z) < PATH_PLANT_CLEAR) return false;
+  if (plantOnWater(x, z) || plantHitsBuilding('pandanus', x, z)) return false;
+  return true;
+}
+
 export interface TallPlant { kind: 'bush' | 'tree_a' | 'tree_b' | 'palm' | 'pandanus'; x: number; z: number; h: number; tint?: number; tree?: boolean }
 
 /**
@@ -199,6 +211,32 @@ export function tallFloraScatter(): TallPlant[] {
     const h = getHeight(x, z);
     if (h < 0.4 || h > 5) continue;
     out.push({ kind: i % 2 || !pandanusOk(x, z, h) ? 'palm' : 'pandanus', x, z, h: i % 2 || !pandanusOk(x, z, h) ? 3.8 : 1.9 });
+  }
+  // map 1.5: visible coastal pandanus stands. Own random stream, drawn after every other plant, so no other
+  // plant moves. Stands of 2-6 on low coast ground, off roads / paths / buildings / water.
+  const rs = rng(4242);
+  const stands: { x: number; z: number }[] = [];
+  let standTries = 0;
+  while (stands.length < PANDANUS_STANDS && standTries++ < 60000) {
+    const sx = IB.xMin + rs() * (IB.xMax - IB.xMin);
+    const sz = IB.zMin + rs() * (IB.zMax - IB.zMin);
+    const n = 2 + Math.floor(rs() * 5); // 2..6
+    if (!pandanusSpotOk(sx, sz)) continue;
+    if (stands.some((q) => Math.hypot(q.x - sx, q.z - sz) < PANDANUS_STAND_GAP)) continue;
+    const mine: TallPlant[] = [];
+    for (let k = 0, t = 0; k < n && t < 40; t++) {
+      const a = rs() * Math.PI * 2;
+      const d = k === 0 ? 0 : 0.9 + rs() * 2.4;
+      const x = sx + Math.cos(a) * d;
+      const z = sz + Math.sin(a) * d;
+      if (!pandanusSpotOk(x, z)) continue;
+      if (mine.some((q) => Math.hypot(q.x - x, q.z - z) < 1.1)) continue;
+      mine.push({ kind: 'pandanus', x, z, h: 1.7 + rs() * 0.7 });
+      k++;
+    }
+    if (mine.length < 2) continue;
+    stands.push({ x: sx, z: sz });
+    out.push(...mine);
   }
   // filter last so the random sequence above is unchanged for every other plant
   return out.filter((p) => !plantOnWater(p.x, p.z));
