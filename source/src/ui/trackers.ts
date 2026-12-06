@@ -58,6 +58,7 @@ export function trackersHtml(): string {
           <span class="qt-head">
             <span class="qt-line" id="qt-line"></span>
             <span class="qt-name" id="qt-name"></span>
+            <span class="qt-dist" id="qt-dist" hidden></span>
           </span>
           <span class="qt-obj" id="qt-obj"></span>
           <span class="qt-warn" id="qt-warn" hidden></span>
@@ -69,6 +70,7 @@ export function trackersHtml(): string {
           <span class="qt-head">
             <span class="qt-line is-side" id="qt-side-line"></span>
             <span class="qt-name" id="qt-side-name"></span>
+            <span class="qt-dist" id="qt-side-dist" hidden></span>
           </span>
           <span class="qt-obj" id="qt-side-obj"></span>
           <span class="qt-warn" id="qt-side-warn" hidden></span>
@@ -93,6 +95,10 @@ export class QuestTrackers {
   private vms: Record<TrackerSlot, TrackerVM | null> = { main: null, side: null };
   private keys: Record<TrackerSlot, string> = { main: '', side: '' };
   private lastMainSig = '';
+  private lastLegacySlot: TrackerSlot = 'main';
+  private distMeters: number | null = null;
+  private distSlot: TrackerSlot | null = null;
+  private distLastText = '';
   private hiddenPref: Record<TrackerSlot, boolean> = {
     main: readHidden('main'),
     side: readHidden('side'),
@@ -167,7 +173,47 @@ export class QuestTrackers {
       this.setBoth({ main: null, side: null });
       return;
     }
-    this.setSlot(isMainLine(vm) ? 'main' : 'side', vm);
+    const slot: TrackerSlot = isMainLine(vm) ? 'main' : 'side';
+    this.lastLegacySlot = slot;
+    this.setSlot(slot, vm);
+    this.renderDistance();
+  }
+
+  /** S2 2.2: show a short distance label on the active tracker (null hides it) */
+  setDistance(meters: number | null, slot?: TrackerSlot): void {
+    const clean = meters !== null && Number.isFinite(meters) && meters >= 0 ? meters : null;
+    const targetSlot = slot ?? null;
+    if (clean === this.distMeters && targetSlot === this.distSlot) return;
+    this.distMeters = clean;
+    this.distSlot = targetSlot;
+    this.renderDistance();
+  }
+
+  private renderDistance(): void {
+    const mEl = this.host.el('#qt-dist');
+    const sEl = this.host.el('#qt-side-dist');
+    if (this.distMeters === null) {
+      if (!mEl.hidden) mEl.hidden = true;
+      if (!sEl.hidden) sEl.hidden = true;
+      this.distLastText = '';
+      return;
+    }
+    const rounded = Math.round(this.distMeters);
+    const label = `${rounded} m`;
+    const slot: TrackerSlot =
+      this.distSlot ??
+      (this.vms[this.lastLegacySlot] ? this.lastLegacySlot : this.vms.main ? 'main' : 'side');
+    const active = slot === 'main' ? mEl : sEl;
+    const other = slot === 'main' ? sEl : mEl;
+    if (!other.hidden) other.hidden = true;
+    active.hidden = false;
+    const key = `${slot}|${label}`;
+    if (key !== this.distLastText) {
+      this.distLastText = key;
+      active.textContent = label;
+    }
+    active.classList.toggle('is-near', rounded < 8);
+    active.classList.toggle('is-mid', rounded >= 8 && rounded <= 60);
   }
 
   getSlot(slot: TrackerSlot): TrackerVM | null {

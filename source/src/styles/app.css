@@ -709,6 +709,15 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .quest-tracker .qt-line { flex: none; font: 700 calc(10.5px * var(--ts, 1)) var(--font); color: var(--foam); background: var(--red); border-radius: 4px; padding: 0 5px; }
 .quest-tracker .qt-line.is-side { background: var(--teal-deep); }
 .quest-tracker .qt-name { font: 700 calc(12.5px * var(--ts, 1)) var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.quest-tracker .qt-dist {
+  margin-left: auto; flex: none; white-space: nowrap;
+  font: 700 calc(10.5px * var(--ts, 1)) var(--font);
+  color: var(--teal-deep); background: rgba(31, 111, 112, 0.12);
+  border: 1px solid rgba(31, 111, 112, 0.28); border-radius: 999px; padding: 0 6px;
+}
+.quest-tracker .qt-dist.is-mid { color: #8c311f; background: rgba(163, 64, 47, 0.12); border-color: rgba(163, 64, 47, 0.32); }
+.quest-tracker .qt-dist.is-near { color: var(--foam); background: var(--teal-deep); border-color: transparent; }
+.quest-tracker .qt-dist[hidden] { display: none; }
 .quest-tracker .qt-obj { font-size: calc(11.5px * var(--ts, 1)); color: var(--ink-soft); line-height: 1.45; }
 .quest-tracker .qt-warn { font-size: calc(11px * var(--ts, 1)); color: #9a3b1e; line-height: 1.4; }
 .quest-tracker .qt-hide {

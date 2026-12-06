@@ -940,16 +940,32 @@ export class UI {
     if (!el.hidden) this.el('#bg-load-label').textContent = `背景下載 ${Math.round((done / total) * 100)}%`;
   }
 
+  private explicitGuideDist = false;
+
+  /** S2 2.2: show mid-range distance (in meters) on the tracked quest card; null hides it */
+  setGuideDistance(meters: number | null, slot?: TrackerSlot): void {
+    this.explicitGuideDist = meters !== null;
+    this.trackers.setDistance(meters, slot);
+  }
+
   /** 0.1.6 guide arrow: screen position (px), angle (deg, 0 = up), distance text; null hides it */
   setGuideArrow(p: { x: number; y: number; deg: number; dist: string; near: boolean } | null): void {
     const el = this.el('#guide-arrow');
-    if (!p) { el.hidden = true; return; }
+    if (!p) {
+      el.hidden = true;
+      if (!this.explicitGuideDist) this.trackers.setDistance(null);
+      return;
+    }
     el.hidden = false;
     el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
     el.style.setProperty('--ga', `${p.deg.toFixed(1)}deg`);
     el.classList.toggle('near', p.near);
     const d = this.el('#guide-dist');
     if (d.textContent !== p.dist) d.textContent = p.dist;
+    if (!this.explicitGuideDist) {
+      const m = Number.parseFloat(p.dist);
+      this.trackers.setDistance(Number.isFinite(m) ? m : null);
+    }
   }
 
   setCamDrawer(open: boolean): void {
