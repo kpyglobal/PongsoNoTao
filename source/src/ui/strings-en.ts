@@ -367,4 +367,6 @@ export const EN: Record<string, string> = {
   '拍照（旅人要在隊伍裡）': 'Photo (the traveller needs to be in the party)',
   '物品＋{0}': 'Item +{0}',
   '還沒有拍過照片。帶著旅人走到景點，就會拍下來。': "No photos yet. Walk to a scenic spot with the traveller and one gets taken.",
+  // --- S1 UI
+  '這一句沒有族語': 'No Tao line for this sentence',
 };

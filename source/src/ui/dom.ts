@@ -1,5 +1,5 @@
 import type { Typewriter } from './typewriter';
-import { DialogueBox } from './dialogueBox';
+import { DialogueBox, type DlgViewLang } from './dialogueBox';
 import { sfxShutter } from '../systems/audio/sfx';
 import { menuSfx } from './menuSound';
 import { assetUrl } from '../core/paths';
@@ -13,7 +13,7 @@ import { fxOn, zoomButton } from './fly';
 import { TERRAIN_BOX } from '../world/height';
 import { Notebook, h, nbTitle, nbMore, nbSource, type NbItem } from './notebook';
 import { onLangPick, syncLangToggles } from './lang';
-import { english, isBi } from './i18n';
+import { english, isBi, isEn } from './i18n';
 import { cardTapGuard } from './cards';
 
 /** Modal layers drawn over the world; Game owns which one is open (at most one at a time). */
@@ -349,6 +349,11 @@ export class UI {
         <div class="line-en hidden" id="dlg-en" lang="en"></div>
         <div class="line-tao" id="dlg-tao" lang="tao"></div>
         <div class="dialogue-bar">
+          <div class="dlg-lang-toggle" id="dlg-lang-toggle" role="radiogroup" aria-label="對話語言" data-keep-lang>
+            <button type="button" data-dlg-lang="tao" role="radio" aria-checked="false" lang="tao">${isEn() ? 'Tao' : '族語'}</button>
+            <button type="button" data-dlg-lang="zh" role="radio" aria-checked="true" lang="zh-Hant">繁中</button>
+            <button type="button" data-dlg-lang="en" role="radio" aria-checked="false" lang="en">EN</button>
+          </div>
           <button type="button" class="next" id="dlg-next">繼續</button>
         </div>
         </div>
@@ -489,6 +494,17 @@ export class UI {
       if (cardTapGuard()) return; // 0.9: card tap must not fire 繼續
       e.stopPropagation();
       if (!this.typer.finish()) this.hooks.onDialogueNext(); // 0.1.4: first tap shows the rest of a typing line
+    });
+    const dlgLangToggle = this.el('#dlg-lang-toggle');
+    for (const ev of ['pointerdown', 'pointerup'] as const) {
+      dlgLangToggle.addEventListener(ev, (e) => e.stopPropagation());
+    }
+    dlgLangToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const b = (e.target as HTMLElement).closest?.('button[data-dlg-lang]') as HTMLButtonElement | null;
+      if (!b || b.disabled) return;
+      const v = b.dataset.dlgLang as DlgViewLang | undefined;
+      if (v === 'tao' || v === 'zh' || v === 'en') this.dlg.setViewLang(v);
     });
     this.el('#text-size').addEventListener('click', (e) => {
       const ts = (e.target as HTMLElement).dataset.ts;
@@ -1012,6 +1028,7 @@ export class UI {
 
   syncLang(lang: LangMode): void {
     syncLangToggles(this.root, lang);
+    this.dlg.onHostLang(lang);
   }
 
   setPrompt(text: string | null): void {
