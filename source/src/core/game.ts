@@ -3089,6 +3089,15 @@ export class Game {
         warm: () => warmStats(),
         guide: () => ({ on: this.guideOn, target: this.guidePoint() }),
         setGuide: (on: boolean) => this.setGuide(on),
+        /** S0 regression hook: which target the interact prompt / key would pick right now (no side effects) */
+        nearestTarget: () => {
+          const n = this.nearestTarget();
+          if (!n) return null;
+          if ('npc' in n) return { kind: 'npc', id: n.npc.def.id };
+          if ('spot' in n) return { kind: 'spot', quest: n.spot.q.id, step: n.spot.st.kind };
+          if ('gather' in n) return { kind: 'gather', id: n.gather.id };
+          return { kind: 'decor', id: n.it.kind };
+        },
         /** screen point of an NPC's chest (for a tap) */
         npcScreen: (id: string) => {
           const a = this.npcs.byId(id);
