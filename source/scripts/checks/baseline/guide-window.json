@@ -1,0 +1,33 @@
+{
+  "rows": [
+    {
+      "quest": "W5",
+      "closedAt": "day",
+      "closedTargetNull": true,
+      "closedWaiting": true,
+      "closedWhy": "時段要在夜晚",
+      "openAt": "night",
+      "openWaiting": false
+    },
+    {
+      "quest": "KD2",
+      "closedAt": "day",
+      "closedTargetNull": true,
+      "closedWaiting": true,
+      "closedWhy": "要等退潮（清晨或黃昏）",
+      "openAt": "dawn",
+      "openWaiting": false
+    },
+    {
+      "quest": "X01",
+      "closedAt": "night",
+      "closedTargetNull": true,
+      "closedWaiting": true,
+      "closedWhy": "時段要在清晨、白天、黃昏",
+      "openAt": "day",
+      "openWaiting": false
+    }
+  ],
+  "allClosedSkipped": true,
+  "noFalseWaiting": true
+}

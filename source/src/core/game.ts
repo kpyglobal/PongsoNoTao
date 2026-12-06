@@ -67,7 +67,7 @@ import { villageTrackPath } from '../systems/audio/bgm';
 import { findWalkPath } from '../systems/autoWalk';
 import { nearestTarget, tryInteract, nearestQuestSpot } from '../systems/interact';
 import { snapEffects, takePhoto, scenicHere, scenicTick } from '../systems/photo';
-import { guidePoint, updateGuideArrow } from '../systems/guide';
+import { guidePoint, guideWaiting, updateGuideArrow } from '../systems/guide';
 import { Footprints } from '../systems/footprints';
 import { getTrailMode, setTrailMode, TrailAuto, type TrailMode } from '../systems/trailMode';
 import { roadGraphInfo, roadRoute } from '../systems/roadRoute';
@@ -3145,7 +3145,7 @@ export class Game {
         },
         camDist: () => this.camDist,
         warm: () => warmStats(),
-        guide: () => ({ on: this.guideOn, target: this.guidePoint() }),
+        guide: () => ({ on: this.guideOn, target: this.guidePoint(), waiting: guideWaiting() }),
         setGuide: (on: boolean) => this.setGuide(on),
         /** S0 regression hook: which target the interact prompt / key would pick right now (no side effects) */
         nearestTarget: () => {
@@ -3423,6 +3423,11 @@ export class Game {
       items: () => ({ ...this.quests.items }),
       recipes: () => ({ recipes: [...this.state.recipes], ingredients: [...this.state.ingredients], need: this.neededIngredients() }),
       /** unlock a quest now (prerequisites skipped), optionally at step k */
+      /** S2 check: track a quest like the HUD tracker button does */
+      trackQuest: (id: string) => {
+        this.quests.tracked = id;
+        this.questDirty = true;
+      },
       startQuest: (id: string, k = 0) => {
         const q = this.quests.get(id);
         if (!q) return false;

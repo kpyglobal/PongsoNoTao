@@ -10,12 +10,29 @@ export const FAR_GUIDE = 24;
 /** how far along the route (m) the edge arrow aims */
 const ROUTE_LOOKAHEAD = 14;
 
+/**
+ * 5.6 waiting flag: set by guidePoint when the tracked quest is closed by its time / season / tide window, so the
+ * guide shows nothing instead of pointing at a target that cannot be done now. `why` is the zh-TW reason from
+ * windowOk. The HUD (UI agent) can read it with guideWaiting() to show the sun / moon / season icon.
+ */
+let waiting: { quest: string; why: string } | null = null;
+export function guideWaiting(): { quest: string; why: string } | null {
+  return waiting;
+}
+
 /** where the tracked quest goes next: its first open step the controlled member can do (NPC / spot / regroup point) */
 export function guidePoint(g: Game): { x: number; z: number } | null {
   const E = g.quests;
   if (E.meet && g.places[E.meet]) return { x: g.places[E.meet].x, z: g.places[E.meet].z };
   const q = E.current();
+  waiting = null;
   if (!q) return null;
+  // 5.6: a quest gated on time / season / tide (its own window, or its photo spot's) is not pointed at while it is closed
+  const win = g.questWindow(q);
+  if (!win.ok) {
+    waiting = { quest: q.id, why: win.why };
+    return null;
+  }
   const me = g.party.controlled;
   const steps = E.openSteps(q);
   const pick = steps.find(({ st }) => (st.actor ?? q.roles).includes(me)) ?? steps[0];
