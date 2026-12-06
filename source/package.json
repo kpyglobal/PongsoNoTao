@@ -16,7 +16,8 @@
     "peek": "node scripts/dev/peek.mjs",
     "sprites:chars": "python3 scripts/generate_octo.py walk ride canoe",
     "verify": "node scripts/verify-phase1.mjs",
-    "map-1.5": "${MAP15_PY:-/Users/larryslai/miniforge3/bin/python3} scripts/map-1.5/bake.py && ${MAP15_PY:-/Users/larryslai/miniforge3/bin/python3} scripts/map-1.5/smooth.py > /dev/null",
+    "map-1.5:export": "esbuild scripts/map-1.5/export-current.ts --bundle --platform=node --format=esm --outfile=scripts/map-1.5/.build/export-current.mjs --log-level=warning && node scripts/map-1.5/.build/export-current.mjs",
+    "map-1.5": "${MAP15_PY:-/Users/larryslai/miniforge3/bin/python3} scripts/map-1.5/bake.py && ${MAP15_PY:-/Users/larryslai/miniforge3/bin/python3} scripts/map-1.5/smooth.py > /dev/null && npm run map-1.5:export --silent && ${MAP15_PY:-/Users/larryslai/miniforge3/bin/python3} scripts/map-1.5/layout_table.py > /dev/null",
     "checks": "node scripts/checks/npc-teleports.mjs && node scripts/checks/guide-arrow.mjs && node scripts/checks/interact-target.mjs && node scripts/checks/quest-unlock-batches.mjs && node scripts/checks/npc-spawns.mjs && node scripts/checks/fast-travel-landing.mjs && node scripts/checks/npc-roles.mjs && node scripts/checks/npc-period-change.mjs && node scripts/checks/guide-route.mjs && node scripts/checks/guide-footprints.mjs && node scripts/checks/guide-near.mjs && node scripts/checks/guide-window.mjs && node scripts/checks/quest-track.mjs && node scripts/checks/collections.mjs && node scripts/checks/quest-side.mjs && node scripts/checks/nearby-doable.mjs && node scripts/checks/stories.mjs"
   },
   "dependencies": {

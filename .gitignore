@@ -10,4 +10,5 @@ source/dist
 *.hgt
 *.hgt.gz
 source/scripts/map-1.5/__pycache__/
+source/scripts/map-1.5/.build/
 .redesign/dem/

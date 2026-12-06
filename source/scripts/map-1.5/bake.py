@@ -6,7 +6,6 @@ Run: /Users/larryslai/miniforge3/bin/python3 source/scripts/map-1.5/bake.py
 """
 import json
 import os
-import re
 import sys
 
 import numpy as np
@@ -45,11 +44,7 @@ elev = np.clip(elev, 0, None)  # negative sea noise -> 0
 # 小蘭嶼). So land is cut with a coast mask instead of an elevation threshold:
 #   蘭嶼   = inside the OSM outline polygon used by the live game (outline.ts OUTLINE_014, scaled to this grid)
 #   小蘭嶼 = connected DEM area >= 20 m inside its own box (the DEM patch there is real; no polygon in the repo)
-src = open(os.path.join(C.HERE, "../../src/world/outline.ts"), encoding="utf-8").read()
-mo = re.search(r"OUTLINE_014: readonly number\[\] = \[([^\]]*)\]", src)
-if mo is None:
-    sys.exit("OUTLINE_014 not found in outline.ts")
-poly = np.array([float(v) for v in mo.group(1).split(",")]).reshape(-1, 2) * C.MAP_SCALE_15
+poly = C.outline_014() * C.MAP_SCALE_15
 main = Path(poly).contains_points(np.c_[X.ravel(), Z.ravel()]).reshape(elev.shape)
 
 XIAO_BOX_U = (136.0, 228.0, 172.0, 266.0)  # x0, z0, x1, z1 in game u at 23.52 u/km

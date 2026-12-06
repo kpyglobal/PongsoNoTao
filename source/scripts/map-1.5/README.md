@@ -34,6 +34,14 @@ or run in order: `bake.py` (8.1), `smooth.py` (8.2), `layout_table.py` (layout t
 | `grid-smooth.npz` | metres bands `m_raw m_s120 m_s60 m_mix` (no VE); game-unit bands `u_raw u_s120 u_s60 u_mix` (VE 2× = m × 0.04704); `coast_dist_m` |
 | `SMOOTH-REPORT.md` | peak heights vs 紅頭山 548 m, key places, walkability numbers |
 
+| `export-current.ts` | read-only export of the live game's current layout numbers (esbuild bundle via `npm run map-1.5:export`, output in gitignored `.build/`); not part of `typecheck` |
+| `layout_table.py` | proposed layout table at 23.52 u/km joined with real lon/lat parsed from `layout.ts` / `places.ts`; writes `layout-table.json`, `layout-table.csv`, `outline-1.5.json`, `LAYOUT-TABLE-REPORT.md` |
+| `layout-table.json` / `.csv` | per row: id, kind, lon/lat, current x/z, OSM-at-live-scale, drift, blind ×1.5, **proposed x/z**, delta, rule, flags, source |
+| `outline-1.5.json` | OSM outline of 蘭嶼 at the new scale (flat x,z) |
+| `LAYOUT-TABLE-REPORT.md` | readable summary, big drifts, flags for integration |
+
+The table is the handoff for integration (8.3+). Rules (`geo`, `coast`, `follow`, `dem`, `blind-1.5`, `inherit`) are explained at the top of `layout_table.py` and inside `layout-table.json`.
+
 Grid axes: `array[iz, ix]`, `x = x0_u + ix*cell_u` (+x east), `z = z0_u + iz*cell_u` (+z south).
 
 ## Known data quirks

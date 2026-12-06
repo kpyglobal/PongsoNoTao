@@ -48,6 +48,16 @@ def stacked_dem():
     return np.vstack([n22, n21[1:]]), 23.0, 121.0
 
 
+def outline_014():
+    """OSM outline of 蘭嶼 at the 0.1.4 scale (11.2 u/km), parsed from source/src/world/outline.ts. [n, 2] array."""
+    import re
+    src = open(os.path.join(HERE, "../../src/world/outline.ts"), encoding="utf-8").read()
+    mo = re.search(r"OUTLINE_014: readonly number\[\] = \[([^\]]*)\]", src)
+    if mo is None:
+        raise SystemExit("OUTLINE_014 not found in outline.ts")
+    return np.array([float(v) for v in mo.group(1).split(",")]).reshape(-1, 2)
+
+
 def out_path(name):
     return os.path.join(HERE, name)
 
