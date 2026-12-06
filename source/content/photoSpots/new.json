@@ -115,7 +115,6 @@
       "status": "proposed-place",
       "distanceOnly": false,
       "draft": true,
-      "needsMapPlacement": true,
       "note": "Stand at the edge. No faces, no identifiable houses, no close-up of rites or hung ceremonial ornaments. Not linked through \"quest\": a quest-linked photo spot makes the quest an album collection item (no side-quest picker, no tracker), and IR-F3 is a normal side quest with a photo step. How the good-month photo reaches the album is an open design decision."
     }
   ]

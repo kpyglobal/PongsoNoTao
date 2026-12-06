@@ -300,26 +300,22 @@
       "zh": "朗島小米田",
       "en": "Iraraley millet field",
       "tao": "",
-      "x": -37,
-      "z": -46.4,
+      "x": -57,
+      "z": -55.4,
       "kind": "field",
       "status": "draft",
-      "needsMapPlacement": true,
-      "anchor": "taro_iraraley",
-      "note": "Dry-field millet, not the wet taro field taro_iraraley. Coordinates not set. Temporarily placed on the existing taro_iraraley anchor; needs a real map position."
+      "note": "Dry-field millet, not the wet taro field taro_iraraley. Placed on map 1.5: the gentle upland terrace inland of Iraraley village (ground h 21.7 u, slope 1-5 deg), about 37 u from iraraley_plaza, off roads and buildings."
     },
     "iraraley_plaza": {
       "id": "iraraley_plaza",
       "zh": "朗島社區廣場",
       "en": "Iraraley community plaza",
       "tao": "",
-      "x": -33.1,
-      "z": -55.8,
+      "x": -59.5,
+      "z": -92.5,
       "kind": "plaza",
       "status": "draft",
-      "needsMapPlacement": true,
-      "anchor": "iraraley",
-      "note": "Public square for the village gathering. Do not map onto an identifiable household courtyard. Temporarily placed on the existing iraraley anchor; needs a real map position."
+      "note": "Public square for the village gathering. Do not map onto an identifiable household courtyard. Placed on map 1.5: open flat shore ground beside the village houses (h 1.15 u, about 5 u from the nearest house), off roads and paths."
     }
   },
   "derived": {
