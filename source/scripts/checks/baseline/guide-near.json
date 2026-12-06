@@ -2,7 +2,7 @@
   "tracked": "rental_owner",
   "at6": {
     "arrowHidden": false,
-    "near": false,
+    "near": true,
     "label": "租車行老闆 · 6 m",
     "dimmedBystanders": [
       "dive_coach",
@@ -14,7 +14,6 @@
       "pb_family_dad",
       "pb_family_mom",
       "pb_middle_f",
-      "pb_middle_m",
       "tourist_b",
       "villager_harbor",
       "villager_yayo_a",
@@ -38,7 +37,6 @@
       "pb_family_dad",
       "pb_family_mom",
       "pb_middle_f",
-      "pb_middle_m",
       "tourist_b",
       "villager_harbor",
       "villager_yayo_a",
@@ -70,7 +68,6 @@
       "pb_family_dad",
       "pb_family_mom",
       "pb_middle_f",
-      "pb_middle_m",
       "tourist_b",
       "villager_harbor",
       "villager_yayo_a",

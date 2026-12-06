@@ -1,46 +1,46 @@
 {
   "npcs": 16,
-  "pairsUnder1m": 6,
+  "pairsUnder1m": 3,
   "closest": [
     {
       "a": "elder_f_yayo",
-      "b": "villager_yayo_b",
-      "d": 0.34
-    },
-    {
-      "a": "villager_yayo_c",
       "b": "villager_yayo_a",
-      "d": 0.63
-    },
-    {
-      "a": "villager_yayo_b",
-      "b": "villager_yayo_a",
-      "d": 0.81
-    },
-    {
-      "a": "villager_yayo_c",
-      "b": "villager_yayo_b",
-      "d": 0.82
+      "d": 0.22
     },
     {
       "a": "kid_tourist_girl",
-      "b": "pb_family_mom",
-      "d": 0.83
-    },
-    {
-      "a": "villager_yayo_c",
-      "b": "elder_f_yayo",
-      "d": 0.89
+      "b": "pb_family_dad",
+      "d": 0.87
     },
     {
       "a": "harbor_staff",
       "b": "villager_harbor",
-      "d": 1.07
+      "d": 0.89
+    },
+    {
+      "a": "villager_yayo_a",
+      "b": "villager_yayo_b",
+      "d": 1.03
     },
     {
       "a": "elder_f_yayo",
+      "b": "villager_yayo_b",
+      "d": 1.23
+    },
+    {
+      "a": "pb_family_mom",
+      "b": "kid_tourist_girl",
+      "d": 1.29
+    },
+    {
+      "a": "villager_yayo_c",
+      "b": "elder_f_yayo",
+      "d": 1.45
+    },
+    {
+      "a": "villager_yayo_c",
       "b": "villager_yayo_a",
-      "d": 1.08
+      "d": 1.45
     }
   ]
 }

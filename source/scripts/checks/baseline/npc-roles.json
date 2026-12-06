@@ -1,123 +1,123 @@
 {
   "periods": {
     "day": {
-      "staffMaxRoam": 0.35,
+      "staffMaxRoam": 0.37,
       "elderMaxRoam": 2.48,
-      "passerbyMinKeyDist": 2.74,
-      "passerbyWorstPair": "pb_couple_f|villager_iranmeylek|t540|29.7,-42.0|28.0,-39.9",
-      "passerbyInsideShare": 0.003,
+      "passerbyMinKeyDist": 1.53,
+      "passerbyWorstPair": "pb_couple_f|villager_iranmeylek|t1342|29.7,-38.8|29.9,-40.3",
+      "passerbyInsideShare": 0.004,
       "staffWorst": {
         "clinic_nurse": 0,
         "harbor_staff": 0,
         "teacher_yayo": 0,
         "rental_owner": 0,
         "shop_yayo": 0,
-        "dive_coach": 0.17,
-        "clinic_doctor": 0.35
+        "dive_coach": 0,
+        "clinic_doctor": 0.37
       },
       "elderWorst": {
         "elder_imorod": 0,
         "elder_ivalino": 0,
         "elder_yayo": 2.48,
-        "villager_taro": 1.61,
+        "villager_taro": 1.48,
         "elder_iraraley": 1.86,
         "elder_iranmeylek": 0.41,
         "elder_iratay": 0,
-        "weaver_elder": 0,
+        "weaver_elder": 0.24,
         "elder_f_yayo": 0,
         "elder_f_iraraley": 2.27,
         "elder_f_iranmeylek": 0.62,
-        "elder_f_iratay": 1.55
+        "elder_f_iratay": 1.46
       }
     },
     "dusk": {
+      "staffMaxRoam": 0.31,
+      "elderMaxRoam": 2.28,
+      "passerbyMinKeyDist": 0.7,
+      "passerbyWorstPair": "pb_couple_m|kid_quest_tourist|t338|28.8,-35.9|28.2,-35.5",
+      "passerbyInsideShare": 0.003,
+      "staffWorst": {
+        "clinic_nurse": 0,
+        "harbor_staff": 0,
+        "teacher_yayo": 0,
+        "rental_owner": 0.31,
+        "shop_yayo": 0,
+        "dive_coach": 0.19,
+        "clinic_doctor": 0.22
+      },
+      "elderWorst": {
+        "elder_imorod": 0.62,
+        "elder_ivalino": 2.07,
+        "elder_yayo": 1.24,
+        "villager_taro": 0,
+        "elder_iraraley": 2.28,
+        "elder_iranmeylek": 0.83,
+        "elder_iratay": 1.65,
+        "weaver_elder": 0.06,
+        "elder_f_yayo": 0.83,
+        "elder_f_iraraley": 0.62,
+        "elder_f_iranmeylek": 1.45,
+        "elder_f_iratay": 1.03
+      }
+    },
+    "night": {
       "staffMaxRoam": 0.39,
-      "elderMaxRoam": 2.07,
-      "passerbyMinKeyDist": 2.39,
-      "passerbyWorstPair": "pb_couple_m|kid_quest_tourist|t312|31.4,-41.0|29.1,-41.6",
-      "passerbyInsideShare": 0.009,
+      "elderMaxRoam": 0.42,
+      "passerbyMinKeyDist": 3.44,
+      "passerbyWorstPair": "kid_tourist_girl|villager_harbor|t816|-70.8,-24.1|-68.3,-26.5",
+      "passerbyInsideShare": 0.006,
       "staffWorst": {
         "clinic_nurse": 0,
         "harbor_staff": 0,
         "teacher_yayo": 0,
         "rental_owner": 0,
-        "shop_yayo": 0.39,
+        "shop_yayo": 0.15,
         "dive_coach": 0,
-        "clinic_doctor": 0.28
-      },
-      "elderWorst": {
-        "elder_imorod": 2.07,
-        "elder_ivalino": 1.65,
-        "elder_yayo": 0,
-        "villager_taro": 0,
-        "elder_iraraley": 0.41,
-        "elder_iranmeylek": 1.04,
-        "elder_iratay": 0.83,
-        "weaver_elder": 0.22,
-        "elder_f_yayo": 0.62,
-        "elder_f_iraraley": 0,
-        "elder_f_iranmeylek": 1.24,
-        "elder_f_iratay": 0.21
-      }
-    },
-    "night": {
-      "staffMaxRoam": 0.39,
-      "elderMaxRoam": 0.41,
-      "passerbyMinKeyDist": 4,
-      "passerbyWorstPair": "pb_family_dad|villager_harbor|t306|-70.2,-26.9|-66.3,-26.0",
-      "passerbyInsideShare": 0,
-      "staffWorst": {
-        "clinic_nurse": 0,
-        "harbor_staff": 0,
-        "teacher_yayo": 0.35,
-        "rental_owner": 0.39,
-        "shop_yayo": 0,
-        "dive_coach": 0,
-        "clinic_doctor": 0
+        "clinic_doctor": 0.39
       },
       "elderWorst": {
         "elder_imorod": 0.41,
-        "elder_ivalino": 0.41,
-        "elder_yayo": 0,
-        "villager_taro": 0.34,
-        "elder_iraraley": 0.41,
-        "elder_iranmeylek": 0,
+        "elder_ivalino": 0,
+        "elder_yayo": 0.41,
+        "villager_taro": 0,
+        "elder_iraraley": 0.42,
+        "elder_iranmeylek": 0.41,
         "elder_iratay": 0,
         "weaver_elder": 0,
-        "elder_f_yayo": 0.36,
+        "elder_f_yayo": 0.34,
         "elder_f_iraraley": 0,
         "elder_f_iranmeylek": 0,
-        "elder_f_iratay": 0.24
+        "elder_f_iratay": 0
       }
     },
     "dawn": {
-      "staffMaxRoam": 0.43,
-      "elderMaxRoam": 2.78,
-      "passerbyMinKeyDist": 1.24,
-      "passerbyWorstPair": "pb_couple_m|kid_quest_tourist|t432|29.9,-36.3|29.6,-35.1",
-      "passerbyInsideShare": 0.015,
+      "staffMaxRoam": 0.37,
+      "elderMaxRoam": 2.13,
+      "passerbyMinKeyDist": 2.18,
+      "passerbyWorstPair": "pb_couple_f|kid_quest_tourist|t728|30.7,-43.3|28.9,-42.1",
+      "passerbyInsideShare": 0.016,
       "staffWorst": {
         "clinic_nurse": 0,
         "harbor_staff": 0,
-        "teacher_yayo": 0.36,
-        "rental_owner": 0.43,
+        "teacher_yayo": 0.37,
+        "rental_owner": 0,
         "shop_yayo": 0,
         "dive_coach": 0,
-        "clinic_doctor": 0
+        "clinic_doctor": 0.25
       },
       "elderWorst": {
-        "elder_imorod": 0.41,
-        "elder_ivalino": 1.65,
-        "elder_yayo": 0,
-        "villager_taro": 2.78,
-        "elder_iraraley": 0.76,
-        "elder_iranmeylek": 0.83,
-        "elder_iratay": 2.48,
+        "elder_imorod": 2.13,
+        "elder_ivalino": 0,
+        "elder_yayo": 0.41,
+        "villager_taro": 0,
+        "elder_iraraley": 1.79,
+        "elder_iranmeylek": 0.61,
+        "elder_iratay": 0,
         "weaver_elder": 0,
-        "elder_f_yayo": 2.27,
-        "elder_f_iraraley": 0.21,
-        "elder_f_iranmeylek": 0.62,
-        "elder_f_iratay": 0
+        "elder_f_yayo": 2.07,
+        "elder_f_iraraley": 0.62,
+        "elder_f_iranmeylek": 1.24,
+        "elder_f_iratay": 0.21
       }
     }
   },
@@ -125,45 +125,45 @@
     "geologist": {
       "dawn": {
         "stops": 1,
-        "x": -73.18,
-        "z": -69.73
+        "x": -72.31,
+        "z": -69.84
       },
       "day": {
         "stops": 1,
-        "x": 33.5,
-        "z": -31.45
+        "x": 32.82,
+        "z": -31.68
       },
       "dusk": {
         "stops": 1,
-        "x": -32.85,
-        "z": -2.15
+        "x": -32.19,
+        "z": -3.02
       },
       "night": {
         "stops": 1,
-        "x": -32.42,
-        "z": -3.38
+        "x": -32.51,
+        "z": -1.85
       }
     },
     "culture_worker": {
       "dawn": {
         "stops": 1,
-        "x": -32.91,
-        "z": -56.29
+        "x": -33.67,
+        "z": -56.39
       },
       "day": {
         "stops": 1,
-        "x": -38,
-        "z": -46.02
+        "x": -37.48,
+        "z": -44.93
       },
       "dusk": {
         "stops": 1,
-        "x": -33.69,
-        "z": -55.49
+        "x": -33.29,
+        "z": -55.5
       },
       "night": {
         "stops": 1,
-        "x": -32.51,
-        "z": -55.93
+        "x": -32.63,
+        "z": -56.17
       }
     }
   },

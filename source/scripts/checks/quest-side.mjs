@@ -18,6 +18,7 @@ await withGame('quest-side', 8894, async (_page, ev) => {
     E.active.delete(lockedQ.id);
     const open = (q) => E.openSteps(q).length;
     // flag off: nothing changes, every unlocked side quest is workable
+    E.oneSide = false;
     out.offAllOpen = [a, b, c, d].every((q) => open(q) > 0);
     E.oneSide = true;
     out.noneStarted = [a, b, c, d].every((q) => open(q) === 0);
