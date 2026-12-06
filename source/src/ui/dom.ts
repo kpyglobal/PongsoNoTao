@@ -11,7 +11,7 @@ import { codexCells, type CodexVM } from './codex';
 import { ItemGrid } from './itemGrid';
 import { fxOn, zoomButton } from './fly';
 import { TERRAIN_BOX } from '../world/height';
-import { Notebook, h, nbTitle, nbMore, nbSource, type NbItem } from './notebook';
+import { Notebook, h, nbTitle, nbMore, nbSource, stripInGameDisclaimers, type NbItem } from './notebook';
 import { onLangPick, syncLangToggles } from './lang';
 import { english, isBi, isEn } from './i18n';
 import { CARD_ART, cardTapGuard } from './cards';
@@ -173,7 +173,7 @@ export class UI {
           </div>
           <p class="title-note">會播放音樂，可以在遊戲裡按 ♪ 調整音量。</p>
         </div>
-        <p class="cover-foot">族語拼寫採教育部原住民族語言書寫系統；文化內容為教學原型，待部落審閱。<span class="app-ver" id="app-ver">　版本 ${__APP_VERSION__}</span></p>
+        <p class="cover-foot">族語拼寫採教育部原住民族語言書寫系統；文化、食譜、營養與歌謠內容為教學原型，各部落與各家做法不同，細節仍待族人與社群審閱。<span class="app-ver" id="app-ver">　版本 ${__APP_VERSION__}</span></p>
       </div>
       <div class="overlay-screen is-cover" id="arrival-screen" style="display:none">
         <div class="cover-card arrival-card">
@@ -250,7 +250,7 @@ export class UI {
             <button type="button" class="btn-primary" id="origin-go">踏上 Pongso no Tao</button>
           </div>
         </div>
-        <p class="cover-foot">族語拼寫採教育部原住民族語言書寫系統；文化內容為教學原型，待部落審閱。　版本 ${__APP_VERSION__}</p>
+        <p class="cover-foot">族語拼寫採教育部原住民族語言書寫系統；文化、食譜、營養與歌謠內容為教學原型，各部落與各家做法不同，細節仍待族人與社群審閱。　版本 ${__APP_VERSION__}</p>
       </div>
       <div class="hud-top" id="hud" style="display:none">
         <div class="hud-left">
@@ -1250,7 +1250,7 @@ export class UI {
             render: (box) => {
               if (!have) return lockedDetail(box);
               nbTitle(box, `族語詞卡${e.category ? `｜${e.category}` : ''}`, taoText(e.tao));
-              box.append(h('div', 'nd-zh', e.zh), h('p', 'nd-body', e.detail));
+              box.append(h('div', 'nd-zh', e.zh), h('p', 'nd-body', stripInGameDisclaimers(e.detail)));
               const src = (e as GlossaryEntry & { source?: string }).source;
               if (src) box.append(nbSource(src));
             },
@@ -1268,7 +1268,7 @@ export class UI {
           render: (box) => {
             if (!have) return lockedDetail(box);
             nbTitle(box, '傳統食材', e.name.zh, taoText(e.name.tao));
-            box.append(h('div', 'nd-label', '營養'), h('p', 'nd-body', e.nutrition ?? ''));
+            box.append(h('div', 'nd-label', '營養'), h('p', 'nd-body', stripInGameDisclaimers(e.nutrition ?? '')));
           },
         });
       }
@@ -1289,8 +1289,8 @@ export class UI {
             img.onerror = () => fig.remove();
             fig.append(img);
             box.append(fig);
-            box.append(h('p', 'nd-body', e.steps));
-            box.append(nbMore(e.clinicNote ? '營養與健康（衛生所筆記）' : '營養', [h('p', 'nd-body', e.nutrition)]));
+            box.append(h('p', 'nd-body', stripInGameDisclaimers(e.steps)));
+            box.append(nbMore(e.clinicNote ? '營養與健康（衛生所筆記）' : '營養', [h('p', 'nd-body', stripInGameDisclaimers(e.nutrition))]));
           },
         });
       }
@@ -1481,7 +1481,6 @@ export class UI {
     if (q.status === 'active') {
       box.append(h('div', 'nd-label', '目標'), h('p', 'nd-body nd-obj', q.objective + (q.progress ? `（${q.progress}）` : '')));
       for (const b of q.blocks) box.append(h('p', 'nd-block', b));
-      if (q.placeholder) box.append(h('p', 'nd-tbd', '內容待後續版本'));
       if (q.hint) {
         box.append(h('div', 'nd-label', '提示'), h('p', 'nd-body nd-hint', q.hint.text));
         const more: HTMLElement[] = [];

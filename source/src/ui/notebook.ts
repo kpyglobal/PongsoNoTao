@@ -278,3 +278,45 @@ export function nbSource(text: string): HTMLElement {
   wrap.append(b, t);
   return wrap;
 }
+
+const DISCLAIMER_ZH = /還要請族人|請族人確認|待部落審閱|待確認|為暫定|族語名暫定|遊戲中?只呈現族人同意|待後續版本|音檔之後再加/;
+const DISCLAIMER_EN = /still needs? checking with the community|still needs? explaining by the community|only shows what the community agrees|provisional\b|to be confirmed|to be reviewed|audio comes later|coming in a later version/i;
+const hasDisclaimer = (s: string): boolean => DISCLAIMER_ZH.test(s) || DISCLAIMER_EN.test(s);
+
+/**
+ * S1 1.4: strip prototype / review disclaimer clauses from in-game notebook and codex pages
+ * (disclaimers live on the entry screen and README only). Never leaves an empty string.
+ */
+export function stripInGameDisclaimers(text: string): string {
+  const raw = text.trim();
+  if (!raw || !hasDisclaimer(raw)) return raw;
+  const isZh = /[\u3400-\u9fff]/.test(raw);
+  const sentences = raw.split(/(?<=[。！？.!?])\s*/).filter(Boolean);
+  const kept: string[] = [];
+  for (const sent of sentences) {
+    if (!hasDisclaimer(sent)) {
+      kept.push(sent);
+      continue;
+    }
+    const endPunct = /[。！？.!?]$/.exec(sent)?.[0] ?? (isZh ? '。' : '.');
+    const body = sent.replace(/[。！？.!?]+$/, '');
+    const semiSep = isZh ? '；' : ';';
+    const semiParts = body.split(semiSep).map((p) => p.trim()).filter(Boolean);
+    const semiKept = semiParts.filter((p) => !hasDisclaimer(p));
+    if (semiKept.length > 0 && semiKept.length < semiParts.length) {
+      kept.push(`${semiKept.join(isZh ? '；' : '; ')}${endPunct}`);
+      continue;
+    }
+    // Check trailing comma clause (e.g. "……，細節還要請族人確認")
+    const commaSep = isZh ? '，' : ',';
+    const commaParts = body.split(commaSep);
+    if (commaParts.length > 1 && hasDisclaimer(commaParts[commaParts.length - 1])) {
+      const head = commaParts.slice(0, -1).join(commaSep).trim();
+      if (head && !hasDisclaimer(head)) {
+        kept.push(`${head}${endPunct}`);
+      }
+    }
+  }
+  const out = kept.join(isZh ? '' : ' ').trim();
+  return out || raw;
+}

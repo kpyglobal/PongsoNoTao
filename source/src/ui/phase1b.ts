@@ -190,7 +190,7 @@ export function renderAlbum(pages: HTMLElement, vm: AlbumVM): void {
   // songs
   const so = el('section', 'album-sec');
   so.append(el('h3', '', `活動歌謠（${vm.songs.filter((s) => s.have).length}/${vm.songs.length}）`));
-  so.append(el('p', 'muted', '每個活動只放第一句文字，音檔之後再加。點 ⓘ 看來源。'));
+  so.append(el('p', 'muted', '點 ⓘ 看來源。'));
   for (const s of vm.songs) {
     if (s.have) so.append(songBlock(s));
     else so.append(el('div', 'song-block locked', `♪ ？？？（${s.activity}）`));
