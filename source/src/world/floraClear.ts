@@ -4,7 +4,7 @@
  */
 import { ALL_STRUCTURES, TERRAIN_BOX, distToRing, distToPath, getHeight, sample } from './height';
 import { CLINIC_FOOT, FACILITIES, JIMAGAOD, LAKES, LANDMARKS, TERMINAL_FOOT } from './layout';
-import { ISLAND_BOX as IB } from './coast';
+import { ISLAND_BOX as IB, coastSdf } from './coast';
 import { rng } from './textures';
 import { CAM_DEFAULT } from '../core/camera';
 
@@ -105,6 +105,13 @@ export function plantOnWater(x: number, z: number): boolean {
   return sample(x, z).mask < 0.5;
 }
 
+/** map 1.5: pandanus (林投) only grows on the coast: within this many u inland of the shoreline, and low */
+const PANDANUS_COAST_MAX = 15;
+const PANDANUS_H_MAX = 3;
+export function pandanusOk(x: number, z: number, h: number): boolean {
+  return h <= PANDANUS_H_MAX && coastSdf(x, z) <= PANDANUS_COAST_MAX;
+}
+
 export interface TallPlant { kind: 'bush' | 'tree_a' | 'tree_b' | 'palm' | 'pandanus'; x: number; z: number; h: number; tint?: number; tree?: boolean }
 
 /**
@@ -148,7 +155,12 @@ export function tallFloraScatter(): TallPlant[] {
       const tint0 = highland ? 0.7 : 0.8;
       if (highland) {
         if (pick < 0.26) out.push({ kind: 'bush', x: jx, z: jz, h: 0.9 * sc, tint: 0.7 + r() * 0.45, tree: true });
-        else if (pick < 0.38) out.push({ kind: 'pandanus', x: jx, z: jz, h: 1.7 * sc, tint: 0.72 + r() * 0.4, tree: true });
+        else if (pick < 0.38) {
+          // highland is never coastal: the same plant slot becomes a bush (same position, same random draws)
+          const t = 0.72 + r() * 0.4;
+          if (pandanusOk(jx, jz, h)) out.push({ kind: 'pandanus', x: jx, z: jz, h: 1.7 * sc, tint: t, tree: true });
+          else out.push({ kind: 'bush', x: jx, z: jz, h: 0.9 * sc, tint: t, tree: true });
+        }
         else if (pick < 0.64) out.push({ kind: 'tree_b', x: jx, z: jz, h: 3.0 * sc, tint: tint0 + r() * tintW, tree: true });
         else out.push({ kind: 'tree_a', x: jx, z: jz, h: 2.6 * sc, tint: tint0 + r() * tintW, tree: true });
       } else if (pick < 0.16) out.push({ kind: 'bush', x: jx, z: jz, h: 0.9 * sc, tint: 0.8 + r() * 0.25, tree: true });
@@ -173,7 +185,12 @@ export function tallFloraScatter(): TallPlant[] {
     if (distToPath(x, z) < PATH_PLANT_CLEAR) continue;
     if (rp() > 0.008 + s.village * 0.03) continue;
     if (rp() < 0.6) out.push({ kind: 'palm', x, z, h: 3.4 + rp() * 1.3 });
-    else out.push({ kind: 'pandanus', x, z, h: 1.7 + rp() * 0.7 });
+    else {
+      const ph = 1.7 + rp() * 0.7;
+      // inland the same slot becomes a bush (same position and random draws)
+      if (pandanusOk(x, z, s.height)) out.push({ kind: 'pandanus', x, z, h: ph });
+      else out.push({ kind: 'bush', x, z, h: ph * 0.5 });
+    }
   }
   // Jimagaod grove
   for (let i = 0; i < 6; i++) {
@@ -181,7 +198,7 @@ export function tallFloraScatter(): TallPlant[] {
     const z = JIMAGAOD.z + (rp() - 0.5) * 7;
     const h = getHeight(x, z);
     if (h < 0.4 || h > 5) continue;
-    out.push({ kind: i % 2 ? 'palm' : 'pandanus', x, z, h: i % 2 ? 3.8 : 1.9 });
+    out.push({ kind: i % 2 || !pandanusOk(x, z, h) ? 'palm' : 'pandanus', x, z, h: i % 2 || !pandanusOk(x, z, h) ? 3.8 : 1.9 });
   }
   // filter last so the random sequence above is unchanged for every other plant
   return out.filter((p) => !plantOnWater(p.x, p.z));
