@@ -44,7 +44,7 @@ export function isKeyNpc(def: NpcDef): boolean {
 
 /** max distance (m) from the work point, or Infinity when the NPC roams freely */
 export function leashOf(def: NpcDef): number {
-  if (isStaff(def)) return 0;
+  if (isStaff(def) || isPeriodMover(def)) return 0;
   if (isElderOrCraft(def)) return ELDER_LEASH;
   return Infinity;
 }

@@ -12,7 +12,9 @@ import {
 import type { Period, Season } from '../core/timeSeason';
 import { LANDMARKS } from '../world/layout';
 import { fixRoute, separateSpawn, type P } from '../world/standValidator';
-import { leashOf } from './npcRoles';
+import { isPeriodMover, leashOf } from './npcRoles';
+
+const PERIOD_ORDER: Period[] = ['dawn', 'day', 'dusk', 'night'];
 
 /** 4.4: on screen, a new post closer than this (m) is walked to; farther is a fade out / fade in */
 export const NEAR_WALK = 16;
@@ -91,6 +93,8 @@ export class NpcActor {
   leash = Infinity;
   /** 4.4 fade state: opacity share (1 = fully shown) and the pending fade-out / fade-in */
   alpha = 1;
+  /** 4.3: true while this NPC is the tracked quest target and a period mover: it does not walk */
+  held = false;
   private fade: { phase: 'out' | 'in'; to: { x: number; z: number } } | null = null;
   interactId: string;
   private synced = { x: NaN, z: NaN, yaw: NaN };
@@ -197,6 +201,11 @@ export class NpcActor {
     if (spr) spr.walkRate = rate;
     if (this.fade) {
       this.tickFade(dt);
+      return;
+    }
+    // 4.3: a tracked geologist / cultural worker stands still so the player can find them
+    if (this.held && this.pace !== 'escort') {
+      if (spr) spr.walking = false;
       return;
     }
 
@@ -463,7 +472,10 @@ export class NpcSystem {
       const rule =
         a.def.schedule.find((s) => match(s.seasons, season) && match(s.times, period)) ??
         a.def.schedule[a.def.schedule.length - 1];
-      const pts = (rule?.waypoints ?? [a.def.home]).map((id) => {
+      let wps = rule?.waypoints ?? [a.def.home];
+      // 4.3: the geologist and the cultural worker hold one post per period (dawn, day, dusk, night = waypoint 0, 1, 2 ...)
+      if (isPeriodMover(a.def) && wps.length > 1) wps = [wps[PERIOD_ORDER.indexOf(period) % wps.length]];
+      const pts = wps.map((id) => {
         // defensive: a missing waypoint *and* home falls back to where the actor stands now
         // 0.1.4: a landmark id works as a waypoint too (the geologist's rocks)
         const p = this.places[id] ?? LANDMARKS.find((l) => l.id === id) ?? this.places[a.def.home] ?? { x: a.x, z: a.z };
@@ -539,6 +551,12 @@ export class NpcSystem {
       return;
     }
     a.startFade(post);
+  }
+
+  /** 4.3: ids of the NPCs the player is tracking now; period movers among them stop walking until untracked */
+  setTracked(ids: Iterable<string>): void {
+    const set = new Set(ids);
+    for (const a of this.actors) a.held = isPeriodMover(a.def) && set.has(a.def.id);
   }
 
   /** set by Game: is this ground point inside the camera view? Stuck NPCs only snap when it says no (0.5) */

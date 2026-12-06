@@ -1,6 +1,7 @@
 import type { Game } from '../core/game';
 import type { QuestStep } from '../quests/types';
 import { Recipes } from './recipes';
+import { trackedNpcIds } from './interact';
 
 /** where the tracked quest goes next: its first open step the controlled member can do (NPC / spot / regroup point) */
 export function guidePoint(g: Game): { x: number; z: number } | null {
@@ -58,6 +59,7 @@ export function guideClear(g: Game, x: number, y: number): { x: number; y: numbe
 /** per frame: pick the tracked target (refreshed twice a second) and place the on-screen / edge guide arrow */
 export function updateGuideArrow(g: Game, w: number, h: number): void {
   const pl = g.player;
+  if (g.questTick === 0.5) g.npcs.setTracked(trackedNpcIds(g)); // 4.3
   if (g.questTick === 0.5 || !g.guideTarget) g.guideTarget = g.guideOn ? guidePoint(g) : null;
   const t = g.guideOn && !g.isModalOpen() && g.mode === 'explore' ? g.guideTarget : null;
   if (!t) { g.ui.setGuideArrow(null); return; }

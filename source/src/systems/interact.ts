@@ -25,6 +25,13 @@ function npcRanks(g: Game): Map<string, number> {
   return out;
 }
 
+/** NPCs the tracked quest wants the controlled member to talk to now (rank 0): guide focus, 4.3 hold, 2.3 near marker */
+export function trackedNpcIds(g: Game): string[] {
+  const out: string[] = [];
+  for (const [id, r] of npcRanks(g)) if (r === 0) out.push(id);
+  return out;
+}
+
 function pickNpc(g: Game, px: number, pz: number): { npc: NpcActor; rank: number } | null {
   const near = g.npcs.within(px, pz, 2.4);
   if (!near.length) return null;

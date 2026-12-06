@@ -51,6 +51,36 @@ await withGame('npc-roles', 8885, async (_page, ev) => {
         elderWorst: Object.fromEntries(Object.entries(elderWorst).map(([k, v]) => [k, round(v)])),
       };
     }
+    // 4.3: geologist / culture worker hold one post per period and stop while tracked
+    const posts = {};
+    for (const period of ['dawn', 'day', 'dusk', 'night']) {
+      g.setTime(period);
+      for (const id of ['geologist', 'culture_worker']) {
+        const a = sys.byId(id);
+        (posts[id] ??= {})[period] = { stops: a.waypoints.length, x: round(a.x), z: round(a.z) };
+      }
+    }
+    out.posts = posts;
+    const hold = {};
+    for (const id of ['geologist', 'culture_worker']) {
+      const a = sys.byId(id);
+      g.setTime('day');
+      sys.tickMoves(0.1);
+      a.setRoute([{ x: a.x + 6, z: a.z }, { x: a.x, z: a.z + 6 }, { x: a.x - 6, z: a.z }, { x: a.x, z: a.z - 6 }]);
+      a.wait = 0;
+      sys.setTracked([id]);
+      const x0 = a.x, z0 = a.z;
+      for (let i = 0; i < 400; i++) sys.tickMoves(0.1);
+      const heldMoved = Math.hypot(a.x - x0, a.z - z0);
+      sys.setTracked([]);
+      let far = 0;
+      for (let i = 0; i < 400; i++) {
+        sys.tickMoves(0.1);
+        far = Math.max(far, Math.hypot(a.x - x0, a.z - z0));
+      }
+      hold[id] = { movedWhileTracked: round(heldMoved), movedAfterUntracked: far > 1 };
+    }
+    out.hold = hold;
     return out;
   });
 });
