@@ -36,6 +36,7 @@ await withGame('guide-footprints', 8888, async (_page, ev) => {
     await sleep(3200);
     out.rows.push(read('off @15 after 3.2 s', 15));
     g.trailMode.set('on');
+    out.storedKey = localStorage.getItem('tao-trail-mode');
     for (const d of [4, 10, 16, 22, 40]) {
       stand(d);
       await sleep(500);

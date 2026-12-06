@@ -6,7 +6,9 @@
  */
 export type TrailMode = 'auto' | 'on' | 'off';
 
-const KEY = 'tao-trail';
+const KEY = 'tao-trail-mode';
+/** S2 stored the setting under this key; it is migrated to KEY on first read */
+const OLD_KEY = 'tao-trail';
 export const TRAIL_STILL_S = 2.5;
 export const TRAIL_BLOCKED_S = 1.2;
 export const TRAIL_WRONG_S = 1.5;
@@ -18,7 +20,14 @@ let cached: TrailMode | null = null;
 export function getTrailMode(): TrailMode {
   if (cached) return cached;
   try {
-    const v = localStorage.getItem(KEY);
+    let v = localStorage.getItem(KEY);
+    if (v === null) {
+      const old = localStorage.getItem(OLD_KEY);
+      if (old === 'auto' || old === 'on' || old === 'off') {
+        v = old;
+        localStorage.setItem(KEY, old);
+      }
+    }
     cached = v === 'on' || v === 'off' ? v : 'auto';
   } catch {
     cached = 'auto';
