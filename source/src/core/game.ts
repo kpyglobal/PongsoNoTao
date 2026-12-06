@@ -70,6 +70,8 @@ import { villageTrackPath } from '../systems/audio/bgm';
 import { findWalkPath } from '../systems/autoWalk';
 import { nearestTarget, tryInteract, nearestQuestSpot } from '../systems/interact';
 import { snapEffects, takePhoto, scenicHere, scenicTick } from '../systems/photo';
+import type { VfHandle } from '../ui/viewfinder/overlay';
+import { debugViewfinderApi } from '../systems/viewfinder';
 import { guidePoint, guideWaiting, updateGuideArrow } from '../systems/guide';
 import { Footprints } from '../systems/footprints';
 import { getTrailMode, setTrailMode, TrailAuto, type TrailMode } from '../systems/trailMode';
@@ -267,6 +269,8 @@ export class Game {
   cardsAuto = fxOn();
   /** scenic spots the party stood in at the last check (first-visit photos / revisit camera icon) */
   scenicIn = new Set<string>();
+  /** S5: the open viewfinder overlay (null = closed). While set the game is modal and the 3D scene is not drawn. */
+  vf: VfHandle | null = null;
   scenicLast: { x: number; z: number } | null = null;
   private scenicT = 0;
   private lastSnap = '';
@@ -1145,11 +1149,12 @@ export class Game {
 
   /** every layer that should swallow world interaction and movement */
   isModalOpen(): boolean {
-    return this.mode !== 'explore' || this.diveOpen || !!this.cards?.open;
+    return this.mode !== 'explore' || this.diveOpen || !!this.cards?.open || !!this.vf;
   }
 
   /** close every modal layer: mini-game, dialogue queue, journal, travel sheet, help */
   private closeAll(): void {
+    this.vf?.close();
     if (this.mg) this.cancelMinigame();
     if (this.diveOpen) {
       closeImagePopup(); // the dive counts as seen; playDive finishes the step
@@ -2638,6 +2643,11 @@ export class Game {
       this.scenicTick(false);
       if (this.state.started && !this.arrival) this.villageTick();
     }
+    // S5: the viewfinder covers the whole screen: no 3D drawing at all while it is open
+    if (this.vf && this.state.started && !this.arrival) {
+      this.input.consumeDrag();
+      return;
+    }
     // S1.P: while a dialogue / card / sheet covers the world, draw it only every 4th frame (DOM stays at full rate)
     if (this.state.started && !this.arrival && this.isModalOpen() && !this.mg && !this.diveOpen && this.modalSkip++ % 4 !== 0) return;
     if (!this.isModalOpen()) this.modalSkip = 0;
@@ -3171,6 +3181,8 @@ export class Game {
       },
       /** close every modal layer: mini-game, dialogue queue, journal, help */
       closeAll: () => this.closeAll(),
+      /** S5 viewfinder: open at a spot id in day / night, read its state, move the layers, press the shutter (?debug only) */
+      viewfinder: debugViewfinderApi(this),
       openModals: () => {
         const open: string[] = [];
         if (this.activity === 'minigame') open.push('minigame');
