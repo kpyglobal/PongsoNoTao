@@ -367,6 +367,7 @@ export class UI {
         </div>
       </div>
       <div class="guide-arrow" id="guide-arrow" hidden aria-hidden="true"><i class="ga-head"></i><span class="ga-dist" id="guide-dist"></span></div>
+      <div class="target-name-pop" id="target-name-pop" hidden role="status" aria-live="polite"><i class="tn-dot" aria-hidden="true"></i><span class="tn-text" id="target-name-text"></span></div>
       <div class="bg-load" id="bg-load" hidden role="status" aria-live="off"><i class="bg-load-ring"></i><span id="bg-load-label">背景下載</span></div>
       <div class="dialogue" id="dialogue" role="dialog" aria-modal="false" aria-labelledby="dlg-who" aria-describedby="dlg-zh">
         <figure class="dlg-portrait" id="dlg-portrait" aria-hidden="true"><img alt="" decoding="async" /></figure>
@@ -966,6 +967,55 @@ export class UI {
       const m = Number.parseFloat(p.dist);
       this.trackers.setDistance(Number.isFinite(m) ? m : null);
     }
+  }
+
+  private targetNameTimer: number | null = null;
+  private targetNameFadeTimer: number | null = null;
+
+  /** S2 2.3: brief auto-hiding name popup when approaching the tracked target */
+  showTargetName(name: string, durationMs = 2400): void {
+    const clean = name.trim();
+    if (!clean) {
+      this.hideTargetName();
+      return;
+    }
+    if (this.targetNameTimer !== null) {
+      window.clearTimeout(this.targetNameTimer);
+      this.targetNameTimer = null;
+    }
+    if (this.targetNameFadeTimer !== null) {
+      window.clearTimeout(this.targetNameFadeTimer);
+      this.targetNameFadeTimer = null;
+    }
+    const el = this.el('#target-name-pop');
+    this.el('#target-name-text').textContent = clean;
+    el.hidden = false;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+    const ms = Math.max(200, durationMs);
+    this.targetNameTimer = window.setTimeout(() => {
+      this.targetNameTimer = null;
+      el.classList.remove('show');
+      this.targetNameFadeTimer = window.setTimeout(() => {
+        this.targetNameFadeTimer = null;
+        el.hidden = true;
+      }, 220);
+    }, ms);
+  }
+
+  hideTargetName(): void {
+    if (this.targetNameTimer !== null) {
+      window.clearTimeout(this.targetNameTimer);
+      this.targetNameTimer = null;
+    }
+    if (this.targetNameFadeTimer !== null) {
+      window.clearTimeout(this.targetNameFadeTimer);
+      this.targetNameFadeTimer = null;
+    }
+    const el = this.el('#target-name-pop');
+    el.classList.remove('show');
+    el.hidden = true;
   }
 
   setCamDrawer(open: boolean): void {
