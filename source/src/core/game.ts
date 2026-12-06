@@ -35,6 +35,7 @@ import { Inventory } from '../systems/inventory';
 import { Gathering, type LiveNode } from '../systems/gathering';
 import { PhotoSpots } from '../systems/photoSpots';
 import { Collections } from '../systems/collections';
+import { wireS3 } from '../systems/s3Bridge';
 import { Recipes } from '../systems/recipes';
 import { Outfits } from '../systems/outfits';
 import { fitClock, seasonTag } from '../systems/timeWindow';
@@ -184,6 +185,7 @@ export class Game {
   photos!: PhotoSpots;
   /** S3 5.4 / 5.7: grouped collections (photos, ingredients, recipes, words, marine) and their group rewards */
   collections!: Collections;
+  private pushCollections: () => void = () => {};
   private recipeSys!: Recipes;
   private outfits!: Outfits;
   /** per-NPC talk counter (rotates chat lines) */
@@ -649,6 +651,8 @@ export class Game {
     this.quests.collectionHost = this.collections.questHost();
     // a claimed group reward is a quest flag, so content reqs ({ flag }) and the UI can read it: reward:<reward id>
     this.collections.onClaim = (r) => this.quests.flags.add(`reward:${r.id}`);
+    // S4 0: publish the side-quest picker API, turn quests.oneSide on, keep the UI's collections snapshot fresh
+    this.pushCollections = wireS3(this.quests, this.collections, this.ui, () => { this.questDirty = true; }).pushCollections;
     this.outfits = new Outfits(this.db.outfits, () => this.quests);
     this.ui.codexVM = () => ({
       inv: this.inv,
@@ -932,6 +936,7 @@ export class Game {
       this.quests.load(sv.quests);
       this.collections.load(sv.collections);
       this.collections.migrateQuests(this.quests.legacyCollected);
+      this.pushCollections();
       this.seedCards();
       const c: Role = ROLES.includes(sv.party.controlled) ? sv.party.controlled : 't';
       const pos0 = sv.party.pos ?? ({} as SaveJSON['party']['pos']);
@@ -2522,7 +2527,8 @@ export class Game {
 
   saveNow(): void {
     if (!this.state.started || !this.party) return;
-    this.collections.newlyComplete(); // S3 5.7: groups finished since the last save (UI listens on collections.onGroupComplete)
+    this.collections.newlyComplete();
+    this.pushCollections(); // S3 5.7: groups finished since the last save (UI listens on collections.onGroupComplete)
     if (!writeSave(this.buildSave()) && !this.saveWarned) {
       // S7: tell the player once that progress is not being kept
       this.saveWarned = true;
