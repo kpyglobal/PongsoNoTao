@@ -161,8 +161,8 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
     const silHit = !it.collected ? cachedSilhouette(thumbUrl) : null;
     return {
       key: `${group.id}:${it.id}`,
-      title: it.name,
-      mark: it.collected ? 'done' : 'none',
+      title: it.collected ? it.name : '？？？',
+      mark: it.collected ? 'done' : 'locked',
       art: it.collected ? thumbUrl : (silHit ?? thumbUrl),
       artStyle: it.collected ? 'thumb' : 'silhouette',
       crestText: '海',
@@ -174,8 +174,8 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
           }
         : undefined,
       render: (box) => {
-        nbTitle(box, `${group.title}｜水下`, it.name);
         if (it.collected) {
+          nbTitle(box, `${group.title}｜水下`, it.name);
           const btn = h('button', 'album-open') as HTMLButtonElement;
           btn.type = 'button';
           btn.setAttribute('aria-label', `看大圖：${it.name}`);
@@ -187,14 +187,15 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
           btn.addEventListener('click', () => void showImagePopup([imgId], it.uwTitle ?? it.name, it.name, '關閉'));
           box.append(btn);
         } else {
+          nbTitle(box, '未拍景點', '？？？');
           const fig = h('figure', 'alb-sil-preview');
           const img = document.createElement('img');
           img.className = 'alb-sil-img';
           img.src = silHit ?? thumbUrl;
-          img.alt = it.name;
+          img.alt = '？？？';
           bindSilhouetteImg(img, { fallbackThumbUrl: thumbUrl });
           fig.append(img);
-          box.append(fig, h('p', 'nd-body muted', '還沒見過這處水下風景。'));
+          box.append(fig, h('p', 'nd-body muted', '還沒拍下這裡。'));
         }
       },
     };
@@ -204,10 +205,12 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
   const thumbUrl = it.thumb ?? (spotId ? CARD_ART.thumb(spotId) : undefined);
   const silAssetUrl = spotId ? CARD_ART.silhouette(spotId) : undefined;
   const silHit = !it.collected && !silAssetUrl && thumbUrl ? cachedSilhouette(thumbUrl) : null;
+  // Only GameState.album / item.collected means a spot is photographed. There is no
+  // separate visited/discovered save field, so every unphotographed spot is locked (？？？).
   return {
     key: `${group.id}:${it.id}`,
-    title: it.name,
-    mark: it.collected ? 'done' : 'none',
+    title: it.collected ? it.name : '？？？',
+    mark: it.collected ? 'done' : 'locked',
     art: it.collected ? thumbUrl : (silAssetUrl ?? silHit ?? thumbUrl),
     artStyle: it.collected ? 'thumb' : 'silhouette',
     crestText: '景',
@@ -227,18 +230,18 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
         nbTitle(box, group.title, it.name);
         if (it.note) box.append(h('p', 'nd-body', it.note));
       } else {
-        nbTitle(box, `${group.title}｜未拍景點`, it.name);
+        nbTitle(box, '未拍景點', '？？？');
         if (silAssetUrl || thumbUrl) {
           const fig = h('figure', 'alb-sil-preview');
           const img = document.createElement('img');
           img.className = 'alb-sil-img';
           img.src = silAssetUrl ?? silHit ?? thumbUrl ?? '';
-          img.alt = it.name;
+          img.alt = '？？？';
           bindSilhouetteImg(img, { assetUrl: silAssetUrl, fallbackThumbUrl: thumbUrl });
           fig.append(img);
           box.append(fig);
         }
-        box.append(h('p', 'nd-body muted', '還沒拍下這裡。帶著旅人來到這個景點，就能收入相簿。'));
+        box.append(h('p', 'nd-body muted', '還沒拍下這裡。'));
       }
     },
   };

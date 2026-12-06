@@ -33,8 +33,18 @@
     "readyCount": 6,
     "allReady": true,
     "usesAssetFiles": true,
-    "strength": "medium",
+    "strength": "heavy",
     "noDataUrlInStorage": true
+  },
+  "albumLockedNames": {
+    "cellCount": 6,
+    "allQuestionMarks": true,
+    "labels": [
+      "？？？"
+    ],
+    "detailTitle": "？？？",
+    "detailKickerNamesPlace": false,
+    "detailAltOk": true
   },
   "albumGroupsAndRewards": {
     "groupCount": 2,

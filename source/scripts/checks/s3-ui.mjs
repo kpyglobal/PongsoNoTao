@@ -147,6 +147,25 @@ await withGame('s3-ui', 4192, async (page, ev) => {
   });
   out.albumSilhouettes = silhouettes;
 
+  // Unphotographed album spots have no visited/discovered save field, so they stay locked: ？？？, not the place name
+  const lockedNames = await ev(() => {
+    const cells = [...document.querySelectorAll('#nb-list .nb-cell.st-locked')];
+    const labels = cells.map((c) => (c.querySelector('.nb-cell-t')?.textContent ?? '').trim());
+    const detailTitle = (document.querySelector('#nb-detail .nd-title')?.textContent ?? '').trim();
+    const detailKicker = (document.querySelector('#nb-detail .nd-kicker')?.textContent ?? '').trim();
+    const detailAlt = [...document.querySelectorAll('#nb-detail .alb-sil-img')].map((img) => img.alt);
+    return {
+      cellCount: cells.length,
+      allQuestionMarks: labels.length > 0 && labels.every((s) => s === '？？？'),
+      labels: [...new Set(labels)],
+      detailTitle,
+      detailKickerNamesPlace: /岩|山|灣|港|部落|村|湖|池/.test(detailTitle + detailKicker),
+      detailAltOk: detailAlt.every((a) => a === '？？？' || a === ''),
+    };
+  });
+  out.albumLockedNames = lockedNames;
+
+
   // ---- 5.7: Grouped album + completion reward display (story / card / lookout) ----
   await ev(() => {
     const ui = window.__TAO_UI__;

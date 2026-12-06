@@ -1,5 +1,6 @@
 /**
- * Album photo-slot silhouettes in painter's `poster-soft` style (warm sepia #3B2A20 on paper #FDFBF7).
+ * Album photo-slot silhouettes: painter's `poster-soft`, then a dark ink/brown duotone
+ * so the place shape is readable but the photo detail is hidden.
  *
  * Happy path: pre-generated WebP files at `assets/cards/silhouettes/<spot>.webp`, built by
  * `source/scripts/silhouette-style/build_silhouettes.py` using `POSTER_SOFT_STRENGTH` below.
@@ -10,8 +11,15 @@
 
 export type PosterSoftStrength = 'light' | 'medium' | 'heavy';
 
-/** Single config constant for poster-soft album silhouettes (also read by build_silhouettes.py). */
-export const POSTER_SOFT_STRENGTH: PosterSoftStrength = 'medium';
+/** Blur / mosaic level for poster-soft (also read by build_silhouettes.py). Heavy hides detail. */
+export const POSTER_SOFT_STRENGTH: PosterSoftStrength = 'heavy';
+
+/**
+ * Extra darken after poster-soft (0 = raw poster-soft, 1 = almost flat deep ink).
+ * build_silhouettes.py reads this single constant and applies the same duotone.
+ * 0.68: deep ink/brown, shape still readable, no longer a sepia photograph.
+ */
+export const SILHOUETTE_DARKEN = 0.68;
 
 const SIL_W = 240;
 const SIL_H = 180;
@@ -32,6 +40,27 @@ const mixRgb = (a: readonly [number, number, number], b: readonly [number, numbe
   a[1] * (1 - t) + b[1] * t,
   a[2] * (1 - t) + b[2] * t,
 ];
+
+/** Deep ink/brown duotone: compress highlights toward dim paper and shadows toward #2A1C16. */
+const DEEP_INK = [0x2a, 0x1c, 0x16] as const;
+
+function darkenDuotone(r: number, g: number, b: number, amount: number): [number, number, number] {
+  const lum = Math.min(1, Math.max(0, (0.299 * r + 0.587 * g + 0.114 * b) / 255));
+  const t = lum ** (1 + 2.6 * amount);
+  const paperW = 0.35 + 0.25 * (1 - amount);
+  const deepW = 0.15 + 0.20 * (1 - amount);
+  const paperDim = [
+    DEEP_INK[0] * deepW + 253 * paperW,
+    DEEP_INK[1] * deepW + 251 * paperW,
+    DEEP_INK[2] * deepW + 247 * paperW,
+  ] as const;
+  const sink = 1 - 0.22 * amount;
+  return [
+    (DEEP_INK[0] * (1 - t) + paperDim[0] * t) * sink,
+    (DEEP_INK[1] * (1 - t) + paperDim[1] * t) * sink,
+    (DEEP_INK[2] * (1 - t) + paperDim[2] * t) * sink,
+  ];
+}
 
 const POSTER_COLORS: readonly [number, number, number][] = [
   [INK[0], INK[1], INK[2]],
@@ -227,10 +256,14 @@ function renderPosterSoftDataUrl(img: HTMLImageElement, strength: PosterSoftStre
         const i = (y * SIL_W + x) * 4;
         const grain = ((((x * 37 + y * 91) ^ (x * 13)) & 15) / 15 - 0.5) * 2 * 0.045;
         const gMul = 0.72 + 0.28 * (1 + grain);
+        const rgb = [0, 0, 0];
         for (let ch = 0; ch < 3; ch++) {
           const base = blurred[p + ch] * (1 - params.mix) + mosaicked[p + ch] * params.mix;
-          const grained = base * (0.15 + 0.85 * gMul);
-          d[i + ch] = Math.min(255, Math.max(0, Math.round(grained)));
+          rgb[ch] = base * (0.15 + 0.85 * gMul);
+        }
+        const dark = darkenDuotone(rgb[0], rgb[1], rgb[2], SILHOUETTE_DARKEN);
+        for (let ch = 0; ch < 3; ch++) {
+          d[i + ch] = Math.min(255, Math.max(0, Math.round(dark[ch])));
         }
         d[i + 3] = 255;
       }
@@ -245,7 +278,7 @@ function renderPosterSoftDataUrl(img: HTMLImageElement, strength: PosterSoftStre
 
 /** Generate (or retrieve cached) poster-soft fallback silhouette data URL for a source thumbnail URL. */
 export function generateSilhouette(thumbUrl: string, strength: PosterSoftStrength = POSTER_SOFT_STRENGTH): Promise<string | null> {
-  const key = `${strength}|${thumbUrl}`;
+  const key = `${strength}|${SILHOUETTE_DARKEN}|${thumbUrl}`;
   const hit = cache.get(key);
   if (hit) return Promise.resolve(hit);
   const running = inflight.get(key);
@@ -264,7 +297,7 @@ export function generateSilhouette(thumbUrl: string, strength: PosterSoftStrengt
 
 /** Synchronously check if a runtime fallback silhouette is already cached in memory. */
 export function cachedSilhouette(thumbUrl: string, strength: PosterSoftStrength = POSTER_SOFT_STRENGTH): string | null {
-  return cache.get(`${strength}|${thumbUrl}`) ?? null;
+  return cache.get(`${strength}|${SILHOUETTE_DARKEN}|${thumbUrl}`) ?? null;
 }
 
 /** Upgrade an unshot album image via the runtime poster-soft canvas fallback. */
