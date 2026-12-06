@@ -166,7 +166,8 @@ export function adaptLogicSnapshot(
               : isUw
                 ? (uwKind === 'A' ? '水下美景 A' : '水下美景 B')
                 : it.id;
-      const spotId = it.spot ?? (sp ? sp.id : /^ps_/.test(it.id) ? it.id : undefined);
+      const diveSpot = it.id === 'uw:A' ? 'ps_u1' : it.id === 'uw:B' ? 'ps_u2' : it.id.startsWith('pov:') ? 'ps_u3' : undefined;
+      const spotId = it.spot ?? (sp ? sp.id : /^ps_/.test(it.id) ? it.id : diveSpot);
       return {
         id: it.id,
         name: itemName,
@@ -265,6 +266,7 @@ export function buildFallbackAlbumSnapshot(
         id: `uw:${u.kind}`,
         name: u.title.replace(/^水下美景 [AB]｜/, ''),
         collected: u.have,
+        spot: u.kind === 'A' ? 'ps_u1' : 'ps_u2',
         thumb: diveUrl(imgId, true),
         uwKind: u.kind,
         uwTitle: u.title,

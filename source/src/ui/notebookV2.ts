@@ -218,6 +218,7 @@ export class NotebookV2 {
     if (pg.banner) listNodes.push(pg.banner);
 
     if (pg.chips?.length) {
+      const row = h('div', 'nb-chip-row');
       const strip = h('div', pg.chipsStyle === 'portraits' ? 'nb-giver-strip' : 'nb-chips');
       strip.setAttribute('role', 'tablist');
       for (const ch of pg.chips) {
@@ -248,7 +249,28 @@ export class NotebookV2 {
         });
         strip.append(b);
       }
-      listNodes.push(strip);
+      row.append(strip);
+      listNodes.push(row);
+      const syncFade = (): void => {
+        const start = strip.scrollLeft > 1;
+        const end = strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1;
+        row.classList.toggle('is-clipped-start', start);
+        row.classList.toggle('is-clipped-end', end);
+      };
+      const revealActive = (): void => {
+        const active = strip.querySelector<HTMLElement>('.on, [aria-selected="true"]');
+        if (!active) return;
+        const a = active.getBoundingClientRect();
+        const s = strip.getBoundingClientRect();
+        const pad = 12;
+        if (a.left < s.left + pad) strip.scrollLeft += a.left - s.left - pad;
+        else if (a.right > s.right - pad) strip.scrollLeft += a.right - s.right + pad;
+      };
+      strip.addEventListener('scroll', syncFade, { passive: true });
+      requestAnimationFrame(() => {
+        revealActive();
+        syncFade();
+      });
     }
 
     const grid = h('div', `nb-grid cols-${per <= 6 ? '2' : '3'}`);

@@ -997,7 +997,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .nb-pg { appearance: none; border: 0; background: none; cursor: pointer; font: 400 26px/1 var(--latin); color: var(--teal-deep); padding: 0 10px; min-width: 40px; min-height: 30px; }
 .nb-pg:disabled { opacity: 0.25; cursor: default; }
 .nb-pg-n { font: 400 calc(13px * var(--ts, 1)) var(--latin); color: var(--ink-soft); }
-.nb-detail { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-right: 4px; }
+.nb-detail { flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-right: 4px; }
 .nb-back { display: none; }
 .nb-close { position: absolute; z-index: 3; right: 12px; top: 10px; }
 .nd-kicker { font-size: calc(13px * var(--ts, 1)); color: var(--teal); letter-spacing: 0.06em; }
@@ -1445,8 +1445,22 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .nb-gear:hover, .nb-gear:focus-visible { background: #fffaf0; border-color: var(--teal); outline: none; }
 .nb-gear.on { background: var(--teal-deep); color: #fffaf0; border-color: var(--teal-deep); }
 
+.nb-chip-row {
+  position: relative;
+  flex: none; min-width: 0; max-width: 100%;
+}
+.nb-chip-row::before, .nb-chip-row::after {
+  content: "";
+  position: absolute; top: 0; bottom: 0; width: 28px;
+  pointer-events: none; z-index: 1; opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.nb-chip-row::before { left: 0; background: linear-gradient(90deg, var(--nb-paper) 15%, transparent); }
+.nb-chip-row::after { right: 0; background: linear-gradient(90deg, transparent, var(--nb-paper) 85%); }
+.nb-chip-row.is-clipped-start::before, .nb-chip-row.is-clipped-end::after { opacity: 1; }
 .nb-chips, .nb-giver-strip {
-  flex: none; display: flex; align-items: center; gap: 6px; margin: 0 0 8px;
+  display: flex; align-items: center; gap: 6px; margin: 0 0 8px;
+  min-width: 0; width: 100%;
   overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 1px 0 2px;
 }
 .nb-chips::-webkit-scrollbar, .nb-giver-strip::-webkit-scrollbar { display: none; }

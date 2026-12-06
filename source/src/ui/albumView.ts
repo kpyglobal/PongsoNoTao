@@ -5,7 +5,8 @@
  */
 import type { PhotoSpotDef } from '../content/types';
 import type { GameState } from '../core/state';
-import { CARD_ART, photoEl } from './cards';
+import { CARD_ART, mountShot, photoEl } from './cards';
+import type { VfShot } from './viewfinder/data';
 import { diveImageIds, diveUrl } from './dive';
 import { showImagePopup, type AlbumVM } from './phase1b';
 import { songBlock } from './dom';
@@ -157,8 +158,25 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
   if (it.uwKind) {
     const kind = it.uwKind;
     const imgId = diveImageIds(kind)[0];
+    const spotId = it.spot ?? (kind === 'A' ? 'ps_u1' : 'ps_u2');
+    const vfShot = it.collected && spotId ? curShots[spotId] : undefined;
     const thumbUrl = it.thumb ?? diveUrl(imgId, true);
     const silHit = !it.collected ? cachedSilhouette(thumbUrl) : null;
+    if (vfShot) {
+      return {
+        key: `${group.id}:${it.id}`,
+        title: it.name,
+        mark: 'done',
+        art: thumbUrl,
+        artStyle: 'thumb',
+        crestText: '海',
+        data: { group: group.id, item: it.id, spot: spotId, shot: '1', vf: '1' },
+        onMount: (artBox) => mountShot(artBox, spotId, vfShot, it.name, 'nb-cell-img'),
+        render: (box) => {
+          box.append(photoEl({ key: `p:${spotId}`, spot: spotId, caption: it.name, shot: vfShot }));
+        },
+      };
+    }
     return {
       key: `${group.id}:${it.id}`,
       title: it.collected ? it.name : '？？？',
@@ -207,6 +225,9 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
   const silHit = !it.collected && !silAssetUrl && thumbUrl ? cachedSilhouette(thumbUrl) : null;
   // Only GameState.album / item.collected means a spot is photographed. There is no
   // separate visited/discovered save field, so every unphotographed spot is locked (？？？).
+  // S5: a collected viewfinder photo is re-cropped from the painting by its saved parameters
+  // (layers load lazily). Uncollected spots never use that crop; they show the v3.1 silhouette.
+  const vfShot = it.collected && spotId ? curShots[spotId] : undefined;
   return {
     key: `${group.id}:${it.id}`,
     title: it.collected ? it.name : '？？？',
@@ -214,17 +235,19 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
     art: it.collected ? thumbUrl : (silAssetUrl ?? silHit ?? thumbUrl),
     artStyle: it.collected ? 'thumb' : 'silhouette',
     crestText: '景',
-    data: { group: group.id, item: it.id, ...(spotId ? { spot: spotId } : {}), shot: it.collected ? '1' : '0' },
+    data: { group: group.id, item: it.id, ...(spotId ? { spot: spotId } : {}), shot: it.collected ? '1' : '0', ...(vfShot ? { vf: '1' } : {}) },
     onMount:
       !it.collected && (silAssetUrl || thumbUrl)
         ? (artBox) => {
             const img = artBox.querySelector<HTMLImageElement>('.nb-cell-img');
             if (img) bindSilhouetteImg(img, { assetUrl: silAssetUrl, fallbackThumbUrl: thumbUrl });
           }
-        : undefined,
+        : vfShot && spotId
+          ? (artBox) => mountShot(artBox, spotId, vfShot, it.name, 'nb-cell-img')
+          : undefined,
     render: (box) => {
       if (it.collected && spotId) {
-        box.append(photoEl({ key: `p:${spotId}`, spot: spotId, caption: it.name }));
+        box.append(photoEl({ key: `p:${spotId}`, spot: spotId, caption: it.name, ...(vfShot ? { shot: vfShot } : {}) }));
         if (it.note) box.append(h('p', 'nd-body muted', it.note));
       } else if (it.collected) {
         nbTitle(box, group.title, it.name);
@@ -247,7 +270,11 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
   };
 }
 
+/** S5: crop parameters of the viewfinder photos for the page being built */
+let curShots: Record<string, VfShot> = {};
+
 export function buildAlbumPage(inp: AlbumViewInput): NbGridPage {
+  curShots = inp.state.shots ?? {};
   const snap = inp.snapshot ?? probeGlobalCollections(inp.spots) ?? buildFallbackAlbumSnapshot(inp.state, inp.spots, inp.albumVM);
   const groups = snap.groups;
   const activeGroup = groups.find((g) => g.id === inp.activeGroupId) ?? groups[0] ?? null;

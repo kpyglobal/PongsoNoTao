@@ -5,6 +5,14 @@ import { LANDMARKS } from '../world/layout';
 import { photoCard } from '../ui/cardData';
 import { photoEl } from '../ui/cards';
 import { sfxShutter } from './audio/sfx';
+import { openViewfinderFor, prefetchViewfinder, viewfinderWanted } from './viewfinder';
+import type { VfShot } from '../ui/viewfinder/data';
+
+/** U1 / U2 / U3 (dive kinds A / B / POV) map onto these painted viewfinder spots */
+export type DiveKind = 'A' | 'B' | 'POV';
+export function diveSpotId(kind: DiveKind): 'ps_u1' | 'ps_u2' | 'ps_u3' {
+  return kind === 'A' ? 'ps_u1' : kind === 'B' ? 'ps_u2' : 'ps_u3';
+}
 
 /** 0.1.5: small camera icon for a scenic spot already in the album (drawn, no emoji font needed) */
 export const CAMERA_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="3" y="9" width="26" height="18" rx="4" fill="#fffaf0" stroke="#2c2118" stroke-width="2"/><path d="M11 9l2-4h6l2 4" fill="#fffaf0" stroke="#2c2118" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="18" r="5.5" fill="#1f6f70" stroke="#2c2118" stroke-width="2"/><circle cx="24.5" cy="13" r="1.4" fill="#b33a32"/></svg>')}`;
@@ -22,6 +30,7 @@ export function snapEffects(g: Game, spot: string | null, lines: DlgLine[]): voi
     return;
   }
   const d = photoCard(g.cardCtx(), spot);
+  if (d && g.state.shots[spot]) d.shot = g.state.shots[spot]; // S5: the card shows the crop that was framed
   const say = g.snapLine(spot);
   const after = (): void => {
     const all = [...(say ? [say] : []), ...lines];
@@ -46,7 +55,24 @@ export function takePhoto(g: Game, q: QuestDef, st: QuestStep, sub = -1): void {
     return;
   }
   const spot = g.photos.forQuest(q.id)?.id ?? null;
-  if (spot) g.state.album.add(spot);
+  // S5: the painted viewfinder is the default; no art for the spot, or the player picked the one-tap snap → straight shot
+  if (viewfinderWanted(spot)) {
+    void openViewfinderFor(g, spot, (shot) => {
+      if (shot) finishPhoto(g, q, st, sub, spot, shot);
+    }).then((r) => {
+      if (r === 'failed') finishPhoto(g, q, st, sub, spot, null); // the overlay chunk would not load: never lose the photo
+    });
+    return;
+  }
+  finishPhoto(g, q, st, sub, spot, null);
+}
+
+/** the photo is taken: album + crop parameters (viewfinder only), the step completes, the card shows */
+function finishPhoto(g: Game, q: QuestDef, st: QuestStep, sub: number, spot: string | null, shot: VfShot | null): void {
+  if (spot) {
+    g.state.album.add(spot);
+    if (shot) g.state.shots[spot] = shot;
+  }
   const lines = g.cardsAuto ? g.toDlg(st.lines ?? [], null) : [];
   g.completeStep(q, sub);
   g.snapEffects(spot, lines);
@@ -85,6 +111,7 @@ export function scenicTick(g: Game, force: boolean): void {
   g.scenicIn = ids;
   if (jumped) return;
   for (const { def, q } of entered) {
+    prefetchViewfinder(g, def.id); // S5: warm the painted layers as the player walks up
     if (g.state.album.has(def.id)) {
       g.ui.popLoot('', x, z, CAMERA_ICON);
       continue;
