@@ -2693,7 +2693,7 @@ export class Game {
     const ground = this.island.heightAt(this.camera.position.x, this.camera.position.z);
     if (this.camera.position.y < ground + 1.2) this.camera.position.y = ground + 1.2;
     this.camera.lookAt(c.x, c.y, c.z);
-    updateOccluderFade(dt, c.x, c.y, c.z, this.armOn); // trees between the camera and the party go see-through
+    updateOccluderFade(dt, this.camera.position, c.x, c.y, c.z, this.armOn); // trees between the camera and the party go see-through
     this.sky.follow(c.x, c.y, c.z);
     this.sky.setShadowSpan(c.dist * 0.95 + 8);
     const fog = this.scene.fog as THREE.Fog;

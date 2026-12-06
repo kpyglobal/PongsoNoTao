@@ -1,12 +1,13 @@
 /**
- * See-through trees: a tall billboard that stands between the camera and the party fades to ~30% (screen-door
- * dither, so the instanced forest stays one draw call with no sorting and no per-tree materials).
+ * See-through trees and roofs: anything tall that stands between the camera and the party fades to ~30% (screen-door
+ * dither, so the instanced forest stays one draw call with no sorting and no per-object materials).
  *
- * `attachOccluderFade(material)` chains onto an InstancedMesh material's onBeforeCompile and adds, per instance
- * (every vertex of a billboard gets the same value): is the camera → target line passing through this sprite? The test
- * is done in view space against the sprite's own quad, so it follows the camera every frame without any CPU work.
- * `updateOccluderFade(...)` just feeds two vec3 uniforms and eases the effect on / off. Cost: ~25 ALU per vertex and
- * one dither compare per fragment; nothing is allocated per frame.
+ * `attachOccluderFade(material, 'billboard')` is for the instanced flora sprites: per instance (every vertex of a
+ * billboard gets the same value) it asks "does the camera → target line pass through this sprite's quad?" in view space.
+ * `attachOccluderFade(material, 'capsule')` is for ordinary meshes (houses, roofs, walls): per fragment, anything inside
+ * a capsule around the camera → target segment (and clearly nearer the camera than the party) gets the dither.
+ * Both chain onto the material's own onBeforeCompile. `updateOccluderFade(...)` only feeds two vec3 uniforms and eases
+ * the effect on / off; no CPU work per object, nothing allocated per frame.
  */
 import * as THREE from 'three';
 
@@ -15,18 +16,49 @@ const MIN_SPRITE_H = 1.6;
 /** coverage that is left of an occluding sprite (0.3 = ~30% of its pixels stay) */
 const KEEP = 0.3;
 
+/** radius (world units) of the see-through tube around the camera → party line for houses and roofs */
+const TUBE_R = 2.2;
+
 const U = {
+  uOccCam: { value: new THREE.Vector3() },
   uOccTarget: { value: new THREE.Vector3() },
   uOccOn: { value: 0 },
 };
 
 /** call once per instanced mesh material (after its own onBeforeCompile is set); keep customProgramCacheKey unique */
-export function attachOccluderFade(mat: THREE.Material): void {
+export function attachOccluderFade(mat: THREE.Material, mode: 'billboard' | 'capsule' = 'billboard'): void {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, renderer) => {
     prev?.call(mat, sh, renderer);
+    sh.uniforms.uOccCam = U.uOccCam;
     sh.uniforms.uOccTarget = U.uOccTarget;
     sh.uniforms.uOccOn = U.uOccOn;
+    if (mode === 'capsule') {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', `#include <common>
+          varying vec3 vOccW;`)
+        .replace('#include <project_vertex>', `#include <project_vertex>
+          { vec4 ow = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+            ow = instanceMatrix * ow;
+          #endif
+            vOccW = (modelMatrix * ow).xyz; }`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>
+          uniform vec3 uOccCam; uniform vec3 uOccTarget; uniform float uOccOn; varying vec3 vOccW;`)
+        .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
+          if (uOccOn > 0.001) {
+            vec3 ab = uOccTarget - uOccCam;
+            float len = length(ab);
+            float tt = clamp(dot(vOccW - uOccCam, ab) / (len * len), 0.0, 1.0);
+            float dd = distance(vOccW, uOccCam + ab * tt);
+            float beam = (1.0 - smoothstep(${(TUBE_R * 0.6).toFixed(2)}, ${TUBE_R.toFixed(2)}, dd)) * smoothstep(1.8, 3.4, (1.0 - tt) * len) * smoothstep(0.5, 2.0, tt * len)
+              * smoothstep(-0.7, -0.2, vOccW.y - uOccTarget.y); // floors and plaza slabs at the party's feet stay solid
+            float keep = mix(1.0, ${KEEP.toFixed(2)}, beam * uOccOn);
+            if (keep < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > keep) discard;
+          }`);
+      return;
+    }
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         uniform vec3 uOccTarget; uniform float uOccOn; varying float vOccKeep;`)
@@ -60,11 +92,12 @@ export function attachOccluderFade(mat: THREE.Material): void {
         }`);
   };
   const key = mat.customProgramCacheKey?.bind(mat);
-  mat.customProgramCacheKey = () => `${key ? key() : ''}|occ-fade-v1`;
+  mat.customProgramCacheKey = () => `${key ? key() : ''}|occ-fade-${mode}-v1`;
 }
 
 /** per frame: where the party is (look target, world space) and whether the fade applies (normal play only) */
-export function updateOccluderFade(dt: number, tx: number, ty: number, tz: number, enabled: boolean): void {
+export function updateOccluderFade(dt: number, cam: THREE.Vector3, tx: number, ty: number, tz: number, enabled: boolean): void {
+  U.uOccCam.value.copy(cam);
   U.uOccTarget.value.set(tx, ty, tz);
   const on = U.uOccOn;
   const goal = enabled ? 1 : 0;
