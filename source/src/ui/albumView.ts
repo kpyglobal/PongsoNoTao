@@ -104,7 +104,19 @@ function buildGroupBanner(
     const kindLabel = REWARD_KIND_ZH[rew.kind];
     const row = h('div', `alb-reward${prog.completed ? ' is-unlocked' : ' is-locked'}`);
     row.dataset.rewardKind = rew.kind;
-    row.append(h('span', 'alb-reward-badge', kindLabel));
+    const badge = h('span', 'alb-reward-badge');
+    if (rew.kind === 'lookout') {
+      const ico = document.createElement('img');
+      ico.className = 'alb-reward-ico';
+      ico.src = CARD_ART.hud('hud_lookout');
+      ico.alt = '';
+      ico.decoding = 'async';
+      ico.draggable = false;
+      ico.onerror = () => ico.remove();
+      badge.append(ico);
+    }
+    badge.append(h('span', '', kindLabel));
+    row.append(badge);
     if (prog.completed) {
       row.append(h('span', 'alb-reward-title', rew.title));
       const btn = h('button', 'alb-reward-btn', '查看') as HTMLButtonElement;

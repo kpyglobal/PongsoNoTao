@@ -419,6 +419,16 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   background: var(--teal-deep); border: 2.5px solid #fffaf0; box-shadow: 0 1px 4px rgba(0,0,0,0.4);
 }
 .travel-pin.is-place .dot { background: #b0563a; border-radius: 4px; }
+.travel-pin .dot.has-art,
+.travel-pin.is-place .dot.has-art {
+  left: -10px; top: -10px; width: 20px; height: 20px; border-radius: 0;
+  background: none; border: 0; box-shadow: none;
+  display: flex; align-items: center; justify-content: center;
+}
+.travel-pin .dot-ico {
+  width: 100%; height: 100%; object-fit: contain; display: block;
+  filter: drop-shadow(0 0 1.5px rgba(255, 250, 240, 0.92)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.42));
+}
 .travel-pin .lab {
   position: absolute; white-space: nowrap; display: flex; flex-direction: column; align-items: center;
   padding: 3px 9px; min-height: 30px; justify-content: center; border-radius: 999px;
@@ -1354,6 +1364,14 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   flex: none; width: 8px; height: 8px; border-radius: 2px;
   background: var(--red, #a3402f); transform: rotate(45deg);
 }
+.target-name-pop .tn-dot.has-art {
+  width: 15px; height: 15px; border-radius: 0;
+  background: none; transform: none;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.target-name-pop .tn-ico { width: 100%; height: 100%; object-fit: contain; display: block; }
+.has-ico { display: inline-flex; align-items: center; gap: 4px; }
+.hud-inline-ico { width: 15px; height: 15px; object-fit: contain; flex: none; display: block; }
 .target-name-pop .tn-text { overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 640px) {
   .target-name-pop { top: calc(108px + var(--safe-t)); font-size: calc(13px * var(--ts, 1)); padding: 5px 12px; }
@@ -1557,9 +1575,11 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .alb-group-bar.is-complete .alb-gb-fill { background: var(--red, #b33a32); }
 .alb-reward { display: flex; align-items: center; gap: 6px; font-size: calc(12px * var(--ts, 1)); }
 .alb-reward-badge {
-  flex: none; padding: 1px 7px; border-radius: 999px; font-size: calc(10.5px * var(--ts, 1)); font-weight: 700;
+  flex: none; display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 7px; border-radius: 999px; font-size: calc(10.5px * var(--ts, 1)); font-weight: 700;
   background: rgba(31, 111, 112, 0.14); color: var(--teal-deep);
 }
+.alb-reward-ico { width: 13px; height: 13px; object-fit: contain; flex: none; display: block; }
 .alb-reward.is-unlocked .alb-reward-badge { background: var(--red, #b33a32); color: #fffaf0; }
 .alb-reward-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--nb-ink); }
 .alb-reward-hint { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-soft); }
