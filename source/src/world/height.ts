@@ -273,13 +273,37 @@ export const ALL_STRUCTURES: Structure[] = (() => {
 const VAHEY = ALL_STRUCTURES.filter((s) => s.kind === 'vahey');
 export const PIT_DEPTH = 0.95;
 
-function flattenRect(h: number, x: number, z: number, cx: number, cz: number, hx: number, hz: number, target: number, soft = 0.4): number {
-  const dx = Math.abs(x - cx) / hx;
-  const dz = Math.abs(z - cz) / hz;
-  const d = Math.max(dx, dz);
-  if (d > 1) return h;
-  const t = smoothstep(1, soft, d);
-  return lerp(h, target, t);
+/** map 1.5: feather artificial pad / road / runway cuts to ~38° (4–12 u, longer only when the cut is deep). */
+const BANK_GRADE = Math.tan((38 * Math.PI) / 180);
+const BANK_FEATHER_MIN = 4;
+const BANK_FEATHER_MAX = 12;
+function bankFeather(cut: number): number {
+  if (cut <= 0.3) return 0;
+  return Math.min(BANK_FEATHER_MAX, Math.max(BANK_FEATHER_MIN, cut / BANK_GRADE));
+}
+function naturalSlope(x: number, z: number): number {
+  const e = 0.5;
+  const gx = (naturalRaw(x + e, z).h - naturalRaw(x - e, z).h) / (2 * e);
+  const gz = (naturalRaw(x, z + e).h - naturalRaw(x, z - e).h) / (2 * e);
+  return Math.hypot(gx, gz);
+}
+/** 1 = ok to feather; 0 = the DEM itself is already a cliff, leave it. */
+function cliffGuard(x: number, z: number): number {
+  return 1 - smoothstep(Math.tan((45 * Math.PI) / 180), Math.tan((55 * Math.PI) / 180), naturalSlope(x, z));
+}
+
+function flattenRect(h: number, x: number, z: number, cx: number, cz: number, hx: number, hz: number, target: number, soft = 0.4, worldX = x, worldZ = z): number {
+  const coreX = hx * soft, coreZ = hz * soft;
+  const ox = Math.max(0, Math.abs(x - cx) - coreX);
+  const oz = Math.max(0, Math.abs(z - cz) - coreZ);
+  const outside = Math.hypot(ox, oz);
+  const cut = Math.max(0, h - target);
+  // fills keep the old short ease (inside the box only); cuts get a slope-limited ramp outside the flat core
+  const feather = cut > 0.3 ? bankFeather(cut) : Math.hypot(hx * (1 - soft), 0);
+  if (outside > feather) return h;
+  if (outside <= 0) return target;
+  const k = (1 - smoothstep(0, feather, outside)) * cliffGuard(worldX, worldZ);
+  return lerp(h, target, k);
 }
 
 function initFieldTops(): void {
@@ -382,7 +406,7 @@ function pads(): Pad[] {
     }
     h = Math.min(h, lo + 0.35);
     if (st.kind === 'tagakal') h = Math.max(h, 0.45);
-    return { x: st.x, z: st.z, c, s: sn, px, pz, h, r: Math.hypot(px, pz) + PAD_EASE };
+    return { x: st.x, z: st.z, c, s: sn, px, pz, h, r: Math.hypot(px, pz) + BANK_FEATHER_MAX };
   });
   return PADS;
 }
@@ -395,8 +419,11 @@ function padAt(x: number, z: number): { h: number; k: number } {
     const lx = Math.abs(dx * p.c - dz * p.s) - p.px;
     const lz = Math.abs(dx * p.s + dz * p.c) - p.pz;
     const d = Math.hypot(Math.max(0, lx), Math.max(0, lz));
-    if (d >= PAD_EASE) continue;
-    const k = 1 - smoothstep(0, PAD_EASE, d);
+    // uphill cuts get a 4–12 u / ~38° bank; downhill fills keep the short 1.6 u ease so pads don't sit on a mound
+    const cut = Math.max(0, naturalRaw(x, z).h - p.h);
+    const ease = cut > 0.3 ? bankFeather(cut) : PAD_EASE;
+    if (d >= ease) continue;
+    const k = (d <= 0 ? 1 : 1 - smoothstep(0, ease, d)) * (d <= 0 ? 1 : cliffGuard(x, z));
     ws += k; hs += k * p.h; kmax = Math.max(kmax, k);
   }
   return ws > 0 ? { h: hs / ws, k: kmax } : { h: 0, k: 0 };
@@ -458,13 +485,13 @@ function shaped(x: number, z: number): Raw {
   if (nat.s > -0.03) {
     // 0.1.4: the runway is turned to follow the shore (runway-local across / along)
     const { across, along } = runwayLocal(x, z);
-    const rw = flattenRect(h, across, along, 0, 0, R.hx + 2.4, R.hz + 2.4, 1.05, 0.72);
+    const rw = flattenRect(h, across, along, 0, 0, R.hx + 2.4, R.hz + 2.4, 1.05, 0.72, x, z);
     runway = smoothstep(1, 0.8, Math.max(Math.abs(across) / (R.hx + 0.2), Math.abs(along) / (R.hz + 0.2)));
     h = rw;
     // terminal apron (its long side along the runway)
     const T = FACILITIES.terminal;
     const tl = runwayLocal(T.x, T.z);
-    h = flattenRect(h, across, along, tl.across, tl.along, 3.6, 6.0, 1.1, 0.55);
+    h = flattenRect(h, across, along, tl.across, tl.along, 3.6, 6.0, 1.1, 0.55, x, z);
   }
   if (nat.s > -0.02) h = flattenRect(h, x, z, FACILITIES.harbor.x + 3.5, FACILITIES.harbor.z + 0.3, 6.5, 3.4, 0.75);
   // 0.1.1: reclaimed quay joining the 開元港 apron to the shore (in 0.1.0 a 4–5 m strip of sea
@@ -644,13 +671,16 @@ function applyRoad(r: Raw, x: number, z: number): void {
     const w = (bed * 0.97 + (sh - bed) * 0.5) * (1 - pit);
     r.h = lerp(r.h, Math.max(0.6, H), w);
   }
-  // 0.1.5: the 中橫公路 cuts through hillsides: lay its uphill bank back over CROSS_BANK m (a slope, not a wall)
-  if (d < CROSS_BANK && r.h > H + 0.3 && r.village < 0.05 && pit === 0) {
+  // map 1.5: every road (not only the 中橫公路) lays its uphill bank back over a slope-limited
+  // feather, so a ring-road / runway cut into a gentle DEM slope is a ramp, not a wall.
+  // Pad tops stay flat (1 - pd.k). Real DEM cliffs are left alone (cliffGuard).
+  if (d < BANK_FEATHER_MAX && r.h > H + 0.3 && pit === 0) {
+    const pd = padAt(x, z);
     const dc = distToCross(x, z);
-    if (dc < CROSS_BANK) {
-      const pd = padAt(x, z);
-      const k = (1 - smoothstep(ROAD_SHOULDER - 1.2, CROSS_BANK, dc)) * (1 - pd.k);
-      r.h = lerp(r.h, Math.max(H, lerp(H, r.h, 0.3)), k);
+    const span = Math.max(bankFeather(r.h - H), dc < CROSS_BANK ? CROSS_BANK : 0);
+    if (span > 0 && d < span) {
+      const k = (1 - smoothstep(ROAD_SHOULDER - 1.2, span, d)) * (1 - pd.k) * cliffGuard(x, z);
+      if (k > 0) r.h = lerp(r.h, H, k * 0.85);
     }
   }
   if (r.land > 0.5 && r.h > 0.35) r.road = smoothstep(1.25, 0.55, d) * (1 - pit);
@@ -683,16 +713,18 @@ function yards(): Yard[] {
 const YARD_EASE = 2.2;
 function applyYards(r: Raw, x: number, z: number): void {
   for (const y of yards()) {
-    if (x < Math.min(y.ax, y.bx) - y.r - YARD_EASE || x > Math.max(y.ax, y.bx) + y.r + YARD_EASE) continue;
-    if (z < Math.min(y.az, y.bz) - y.r - YARD_EASE || z > Math.max(y.az, y.bz) + y.r + YARD_EASE) continue;
+    if (x < Math.min(y.ax, y.bx) - y.r - BANK_FEATHER_MAX || x > Math.max(y.ax, y.bx) + y.r + BANK_FEATHER_MAX) continue;
+    if (z < Math.min(y.az, y.bz) - y.r - BANK_FEATHER_MAX || z > Math.max(y.az, y.bz) + y.r + BANK_FEATHER_MAX) continue;
     const { d, t } = segDist(x, z, y.ax, y.az, y.bx, y.bz);
     const e = d - y.r;
-    if (e >= YARD_EASE) continue;
-    // level with the road beside it (following its grade), and the road bed itself left alone
     const rt = roadTarget(x, z);
-    const k = (e <= 0 ? 1 : 1 - smoothstep(0, YARD_EASE, e)) * smoothstep(1.0, 2.6, rt.d);
+    const target = rt.H + 0.15 * t;
+    const ease = Math.max(YARD_EASE, bankFeather(Math.max(0, r.h - target)));
+    if (e >= ease) continue;
+    // level with the road beside it (following its grade), and the road bed itself left alone
+    const k = (e <= 0 ? 1 : 1 - smoothstep(0, ease, e)) * smoothstep(1.0, 2.6, rt.d) * (e <= 0 ? 1 : cliffGuard(x, z));
     if (k <= 0) continue;
-    r.h = lerp(r.h, rt.H + 0.15 * t, k);
+    r.h = lerp(r.h, target, k);
   }
 }
 
