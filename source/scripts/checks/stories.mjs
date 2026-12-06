@@ -36,6 +36,9 @@ await withGame('stories', 8894, async (_page, ev) => {
     const C = g.collections;
     const out = {};
     out.sameGlobal = window.__TAO_STORIES__ === S;
+    // Game wires a story-paper listener at boot; this check first covers the no-UI path
+    S.onOpen = undefined;
+    S.onFirstRead = undefined;
     S.reset();
     out.contentIds = S.list().map((e) => e.id);
     S.add({

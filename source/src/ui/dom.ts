@@ -29,6 +29,7 @@ import { buildAlbumPage } from './albumView';
 import { adaptLogicSnapshot, type CollectionsSnapshot } from './collectionsContract';
 import {
   buildSideQuestPage,
+  normalizeSideQuestApi,
   probeGlobalSideApi,
   resolveActiveSideId,
   writeStoredActiveSide,
@@ -1753,7 +1754,7 @@ export class UI {
 
   /** S3 3.4: register logic-side single-active side-quest API (post-merge hook) */
   setSideQuestApi(api: SideQuestApi | null): void {
-    this.sideQuestApi = api;
+    this.sideQuestApi = normalizeSideQuestApi(api);
     if (this.overlay === 'journal' && this.journalTab === 'side') this.renderSideQuests(this.lastQuests);
   }
 

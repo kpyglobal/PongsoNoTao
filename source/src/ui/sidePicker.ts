@@ -73,12 +73,49 @@ interface LogicQuestSideHost {
   stopSide?: () => void;
 }
 
+function sideId(v: unknown): string | null {
+  if (!v) return null;
+  if (typeof v === 'string') return v;
+  if (typeof v === 'object' && v !== null && 'id' in v) {
+    const id = (v as { id?: unknown }).id;
+    return typeof id === 'string' && id ? id : null;
+  }
+  return null;
+}
+
+function sideIdList(v: unknown): string[] {
+  const list = Array.isArray(v) ? v : (v && typeof v === 'object' && Array.isArray((v as { choices?: unknown }).choices)
+    ? (v as { choices: unknown[] }).choices
+    : []);
+  return list.map(sideId).filter((id): id is string => !!id);
+}
+
+/** Adapt logic `availableSides()` / `currentSide()` shapes (object or id) into the UI SideQuestApi. */
+export function normalizeSideQuestApi(api: SideQuestApi | null | undefined): SideQuestApi | null {
+  if (!api) return null;
+  return {
+    currentSide: api.currentSide
+      ? () => sideId(api.currentSide?.())
+      : undefined,
+    availableSides: api.availableSides
+      ? () => sideIdList(api.availableSides?.())
+      : undefined,
+    pickSide: api.pickSide
+      ? (questId: string) => {
+          const r = api.pickSide?.(questId) as boolean | void | { ok?: boolean };
+          return typeof r === 'boolean' ? r : r?.ok;
+        }
+      : undefined,
+    clearSide: api.clearSide,
+  };
+}
+
 export function probeGlobalSideApi(): SideQuestApi | null {
   const w = window as unknown as {
     __TAO_SIDE_QUESTS__?: SideQuestApi;
     __TAO_RPG__?: { quests?: LogicQuestSideHost };
   };
-  if (w.__TAO_SIDE_QUESTS__) return w.__TAO_SIDE_QUESTS__;
+  if (w.__TAO_SIDE_QUESTS__) return normalizeSideQuestApi(w.__TAO_SIDE_QUESTS__);
   const q = w.__TAO_RPG__?.quests;
   if (q && q.oneSide && typeof q.sideCurrent === 'function' && typeof q.startSide === 'function') {
     return {
