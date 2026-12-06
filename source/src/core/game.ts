@@ -7,6 +7,7 @@ import { Assets } from './assets';
 import { CAM_DEFAULT } from './camera';
 import { CameraArm } from './cameraArm';
 import { updateOccluderFade } from '../render/occluderFade';
+import { updatePartyOutline } from '../render/partyOutline';
 import { Input, type InputAction } from './input';
 import { GameState, isLangMode, readStoredLang, writeStoredLang, type ArrivalWay, type Gender, type LangMode } from './state';
 import { arrivalSpawn, buildArrivalProps } from '../world/arrival';
@@ -2645,6 +2646,7 @@ export class Game {
     const blocked = !this.state.started || this.isModalOpen();
     this.player.update(dt, this.input, this.camera, blocked);
     if (this.state.started) this.party.update(dt, this.camera, this.player);
+    updatePartyOutline(dt, this.armOn, this.player, this.party); // faint see-through ghost where the party is hidden
     if (this.streamTick <= 0 || performance.now() - this.streamAt > 400) this.streamNpcs();
     this.npcs.update(dt, this.camera, this.player);
     this.goats?.update(dt, this.player.x, this.player.z);
