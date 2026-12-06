@@ -14,7 +14,7 @@ import { TERRAIN_BOX } from '../world/height';
 import { Notebook, h, nbTitle, nbMore, nbSource, type NbItem } from './notebook';
 import { onLangPick, syncLangToggles } from './lang';
 import { english, isBi, isEn } from './i18n';
-import { cardTapGuard } from './cards';
+import { CARD_ART, cardTapGuard } from './cards';
 
 /** Modal layers drawn over the world; Game owns which one is open (at most one at a time). */
 
@@ -1266,6 +1266,16 @@ export class UI {
           render: (box) => {
             if (!have) return lockedDetail(box);
             nbTitle(box, e.clinicNote ? '傳統食譜｜衛生所筆記' : '傳統食譜', e.name.zh, taoText(e.name.tao));
+            const fig = h('figure', 'nd-dish');
+            const img = document.createElement('img');
+            img.className = 'nd-dish-img';
+            img.src = CARD_ART.dish(e.id);
+            img.alt = e.name.zh;
+            img.decoding = 'async';
+            img.draggable = false;
+            img.onerror = () => fig.remove();
+            fig.append(img);
+            box.append(fig);
             box.append(h('p', 'nd-body', e.steps));
             box.append(nbMore(e.clinicNote ? '營養與健康（衛生所筆記）' : '營養', [h('p', 'nd-body', e.nutrition)]));
           },
