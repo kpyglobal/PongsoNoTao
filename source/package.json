@@ -17,6 +17,7 @@
     "sprites:chars": "python3 scripts/generate_octo.py walk ride canoe",
     "verify": "node scripts/verify-phase1.mjs",
     "map-1.5:export": "esbuild scripts/map-1.5/export-current.ts --bundle --platform=node --format=esm --outfile=scripts/map-1.5/.build/export-current.mjs --log-level=warning && node scripts/map-1.5/.build/export-current.mjs",
+    "map-1.5:stats": "esbuild scripts/map-1.5/integration-stats.ts --bundle --platform=node --format=esm --outfile=scripts/map-1.5/.build/integration-stats.mjs --log-level=warning && node scripts/map-1.5/.build/integration-stats.mjs",
     "map-1.5": "${MAP15_PY:-/Users/larryslai/miniforge3/bin/python3} scripts/map-1.5/bake.py && ${MAP15_PY:-/Users/larryslai/miniforge3/bin/python3} scripts/map-1.5/smooth.py > /dev/null && npm run map-1.5:export --silent && ${MAP15_PY:-/Users/larryslai/miniforge3/bin/python3} scripts/map-1.5/layout_table.py > /dev/null",
     "check:s1-ui": "node scripts/checks/s1-ui.mjs",
     "check:s2-ui": "node scripts/checks/s2-ui.mjs",
