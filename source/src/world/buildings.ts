@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stoneTex, thatchTex, woodTex, plasterTex, sheetTex, tatalaTex, rng } from './textures';
 import { BUILDING_ALBEDO as A } from '../render/styleConfig';
+import { attachOccluderFade } from '../render/occluderFade';
 
 export type MatKey =
   | 'stone' | 'stoneDark' | 'woodDark' | 'wood' | 'woodPale' | 'thatch' | 'thatchGold'
@@ -64,6 +65,8 @@ export function archMaterials(): Record<MatKey, THREE.Material> {
     vSeat: std({ color: 0xecd49c, roughness: 0.8 }),
     vSteel: std({ color: 0xb3ad9e, roughness: 0.35, metalness: 0.5 }),
   };
+  // houses, roofs and walls between the camera and the party go see-through (render/occluderFade.ts)
+  for (const m of Object.values(MATS)) attachOccluderFade(m, 'capsule');
   return MATS;
 }
 

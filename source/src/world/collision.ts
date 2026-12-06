@@ -14,8 +14,10 @@ import {
   inTaroBasin,
   WATER_LEVEL,
   WALK_WATER_MARGIN,
-  WALK_MAX_HEIGHT,
   WALK_MAX_SLOPE,
+  SLOPE_SPEED_MIN,
+  SLOPE_SPEED_ROAD_SHARE,
+  distToPath,
 } from './height';
 
 export const FEET_BIAS = 0.07;
@@ -191,11 +193,11 @@ export function hitsSolid(x: number, z: number, r: number): boolean {
 export function canStand(x: number, z: number, radius = PLAYER_RADIUS): boolean {
   if (!ready) initCollision();
   const surf = surfaceHeight(x, z);
-  if (surf > WALK_MAX_HEIGHT) return false;
   const padded = onWalkablePad(x, z, radius * 0.4);
   if (!padded) {
     if (surf < WATER_LEVEL + WALK_WATER_MARGIN) return false;
-    if (getSlope(x, z) > WALK_MAX_SLOPE) return false;
+    // map 1.5: ground steeper than 45 degrees is only walkable on a road or a trail
+    if (getSlope(x, z) > WALK_MAX_SLOPE && !onRoadOrTrail(x, z)) return false;
   }
   if (hitsSolid(x, z, radius)) return false;
   if (inTaroBasin(x, z)) return false;
@@ -270,6 +272,26 @@ export function slideMove(x: number, z: number, dx: number, dz: number, radius =
     }
   }
   return ensureStanding(x, z, radius);
+}
+
+/** on the road bed or a footpath / mountain trail (the steep-ground exemption) */
+export function onRoadOrTrail(x: number, z: number): boolean {
+  return distToRing(x, z) < 2.2 || distToPath(x, z) < 1.1;
+}
+
+/**
+ * map 1.5: walking / riding speed factor from the ground slope (rise / run). Off the roads it falls smoothly from 1.0 on
+ * flat ground to SLOPE_SPEED_MIN at 45 degrees (WALK_MAX_SLOPE); on a road or trail it is slowed only mildly.
+ */
+export function slopeFactor(slope: number, onRoad = false): number {
+  const t = Math.min(1, Math.max(0, slope / WALK_MAX_SLOPE));
+  const f = 1 - (1 - SLOPE_SPEED_MIN) * t * t * (3 - 2 * t);
+  return onRoad ? 1 - (1 - f) * SLOPE_SPEED_ROAD_SHARE : f;
+}
+export function slopeSpeedFactor(x: number, z: number): number {
+  const s = getSlope(x, z);
+  if (s < 0.02) return 1;
+  return slopeFactor(s, onRoadOrTrail(x, z));
 }
 
 export function onRoadOrPath(x: number, z: number): boolean {

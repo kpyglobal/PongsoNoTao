@@ -28,9 +28,9 @@
     {
       "label": "on",
       "dist": 16,
-      "actual": 16,
+      "actual": 17,
       "shown": true,
-      "prints": 6,
+      "prints": 5,
       "poolOk": true
     },
     {
@@ -38,7 +38,7 @@
       "dist": 22,
       "actual": 22,
       "shown": true,
-      "prints": 3,
+      "prints": 1,
       "poolOk": true
     },
     {
@@ -46,7 +46,7 @@
       "dist": 40,
       "actual": 40,
       "shown": true,
-      "prints": 6,
+      "prints": 10,
       "poolOk": true
     },
     {
@@ -54,7 +54,7 @@
       "dist": 15,
       "actual": 15,
       "shown": false,
-      "prints": 6,
+      "prints": 10,
       "poolOk": true
     },
     {

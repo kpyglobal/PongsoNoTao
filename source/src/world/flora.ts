@@ -14,6 +14,7 @@ import ATLAS from './flora_atlas.json';
 import { getHeight } from './height';
 import { FACILITIES, planePark, runwayLocal } from './layout';
 import { plantBlocksView, plantHitsBuilding } from './floraClear';
+import { attachOccluderFade } from '../render/occluderFade';
 
 /** 0.1.4: nothing grows on the runway or around the parked plane (it was standing in bushes) */
 let PLANE_CLEAR: { x: number; z: number; c: number; s: number } | null = null;
@@ -144,6 +145,7 @@ export class Flora {
         .replace('#include <worldpos_vertex>', 'vec4 worldPosition = vec4(wp, 1.0);');
     };
     mat.customProgramCacheKey = () => 'flora-billboard-v1';
+    attachOccluderFade(mat); // trees between the camera and the party fade (render/occluderFade.ts)
     const swayK = new Float32Array(n);
     const im = new THREE.InstancedMesh(geo, mat, n);
     const m = new THREE.Matrix4();

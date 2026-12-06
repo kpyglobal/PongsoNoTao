@@ -20,6 +20,8 @@ import { FACILITIES, JIMAGAOD, LANDMARKS, MANTOU_ROCK, runwayLocal } from './lay
 import { ISLAND_BOX as IB } from './coast';
 
 /** 0.1.4: the scatter area grew with the island; trial counts scale with it so densities stay the same */
+/** map 1.5: the coast scatter also covers 小蘭嶼, which lies east of the 蘭嶼 bounding box */
+const SCATTER_XMAX = Math.max(IB.xMax, JIMAGAOD.x + 16);
 const AREA_K = ((IB.xMax - IB.xMin) * (IB.zMax - IB.zMin)) / (90 * 100);
 import type { Assets } from '../core/assets';
 import { yieldToUi } from '../core/frame';
@@ -541,7 +543,7 @@ export class Island {
     let n = 0;
     for (let i = 0; i < Math.round(40000 * AREA_K); i++) {
       if (n >= 1050) break;
-      const x = IB.xMin + r() * (IB.xMax - IB.xMin);
+      const x = IB.xMin + r() * (SCATTER_XMAX - IB.xMin);
       const z = IB.zMin + r() * (JIMAGAOD.z + 8 - IB.zMin);
       const s = sample(x, z);
       if (s.mask < 0.6 || s.height < 0.25 || s.height > 2.2 || s.road > 0.1 || s.path > 0.05 || s.village > 0.4 || s.cliff > 0.5) continue;
@@ -567,7 +569,7 @@ export class Island {
     };
     // shoreline boulders & reef ledges on cliffy coasts
     for (let i = 0; i < Math.round(26000 * AREA_K); i++) {
-      const x = IB.xMin - 2 + r() * (IB.xMax - IB.xMin + 4);
+      const x = IB.xMin - 2 + r() * (SCATTER_XMAX - IB.xMin + 4);
       const z = IB.zMin - 2 + r() * (JIMAGAOD.z + 8 - IB.zMin);
       const s = sample(x, z);
       if (s.height < -0.9 || s.height > 1.2) continue;

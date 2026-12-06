@@ -12,7 +12,6 @@ import {
   LANDMARKS,
   LAKES,
   type Lake,
-  JIMAGAOD,
   runwayLocal,
   VILLAGE_DEFS,
   TARO_FIELDS,
@@ -32,7 +31,8 @@ import {
 import { planFootpaths, PATH_HALF, type Footpath, type PathTarget } from './paths';
 import { yieldIfBusy, yieldToUi } from '../core/frame';
 import { coastSdf, seaNormal } from './coast';
-import { geo, MAP_SCALE as K } from './outline';
+import { MAP_SCALE as K } from './outline';
+import { terrainHeight, terrainCoverage, terrainLandDist } from './terrainData';
 import { lerp, clamp01, smoothstep } from '../core/math';
 
 // kept as re-exports: island.ts and others import these from the heightfield module
@@ -93,26 +93,6 @@ export function fbm(x: number, z: number, oct = 4): number {
   }
   return v;
 }
-/** Ridged multifractal, 0..~1, high values = sharp crests. */
-function ridged(x: number, z: number, oct = 5): number {
-  let v = 0;
-  let a = 0.55;
-  let f = 1;
-  let w = 1;
-  let norm = 0;
-  for (let i = 0; i < oct; i++) {
-    let n = 1 - Math.abs(noise(x * f + i * 31.7, z * f + i * 11.3) * 2 - 1);
-    n *= n;
-    n *= w;
-    w = clamp01(n * 1.6);
-    v += n * a;
-    norm += a;
-    a *= 0.5;
-    f *= 2.1;
-  }
-  return v / norm;
-}
-
 function gauss(x: number, z: number, cx: number, cz: number, rx: number, rz: number): number {
   const dx = (x - cx) / rx;
   const dz = (z - cz) / rz;
@@ -141,51 +121,6 @@ function coastField(x: number, z: number): number {
   d += (fbm((x * 0.13) / K, (z * 0.13) / K) - 0.5) * 0.03;
   d += (fbm(x * 0.32, z * 0.32, 3) - 0.5) * 0.014;
   return d;
-}
-
-interface RidgeNode { x: number; z: number; h: number }
-interface Ridge { nodes: RidgeNode[]; w: number; sharp: number }
-
-/** 0.1.4: real relief: 紅頭山 (548 m) north-west of centre, 大森山 (480 m) in the south-east lobe, a spine between */
-const P_HONGTOU = geo(121.53455, 22.05303);
-const P_DASEN = geo(121.58571, 22.01032);
-const RIDGES_014: Ridge[] = [
-  // main spine: north-west corner → 紅頭山 → saddle → 大森山 → south-east cape
-  { nodes: [{ x: -40, z: -36, h: 4.5 }, { x: -29, z: -25, h: 9.5 }, { x: P_HONGTOU.x / K, z: P_HONGTOU.z / K, h: 14.5 }, { x: -4, z: 0, h: 10.5 }, { x: 12, z: 14, h: 9.0 }, { x: 28, z: 28, h: 10.5 }, { x: P_DASEN.x / K, z: P_DASEN.z / K, h: 12.5 }, { x: 48, z: 40, h: 4.5 }], w: 20, sharp: 1.05 },
-  // north ridge toward 雙獅岩 (the north-east corner)
-  { nodes: [{ x: P_HONGTOU.x / K, z: P_HONGTOU.z / K, h: 13 }, { x: -4, z: -26, h: 10.5 }, { x: 8, z: -36, h: 7.5 }, { x: 16, z: -44, h: 3.5 }], w: 16, sharp: 1.0 },
-  // east-central hills between 東清 and 野銀 (kept off the shore)
-  { nodes: [{ x: -4, z: 0, h: 10 }, { x: 6, z: -6, h: 7.5 }, { x: 6, z: -18, h: 6.5 }], w: 12, sharp: 1.0 },
-  // spur down toward 椰油 (west; it stops short of the airport's coastal flat)
-  { nodes: [{ x: P_HONGTOU.x / K, z: P_HONGTOU.z / K, h: 13 }, { x: -24, z: -10, h: 7 }, { x: -27, z: -9, h: 4.0 }], w: 9, sharp: 1.0 },
-  // spur toward 漁人 / 紅頭 (south)
-  { nodes: [{ x: -4, z: 0, h: 10 }, { x: 0, z: 10, h: 6 }, { x: 2, z: 15, h: 3 }], w: 10, sharp: 1.0 },
-  // south-east lobe: 大森山 down to 青青草原
-  { nodes: [{ x: P_DASEN.x / K, z: P_DASEN.z / K, h: 12 }, { x: 32, z: 40, h: 5.5 }, { x: 26, z: 43, h: 2.5 }], w: 10, sharp: 1.0 },
-];
-/** 0.1.5: the 0.1.4 ridge lines (written in 0.1.4 units), scaled up with the island */
-const RIDGES: Ridge[] = RIDGES_014.map((r) => ({ ...r, w: r.w * K, nodes: r.nodes.map((n) => ({ x: n.x * K, z: n.z * K, h: n.h })) }));
-
-function ridgeField(x: number, z: number): number {
-  let best = 0;
-  let second = 0;
-  for (const r of RIDGES) {
-    for (let i = 0; i < r.nodes.length - 1; i++) {
-      const a = r.nodes[i];
-      const b = r.nodes[i + 1];
-      const { d, t } = segDist(x, z, a.x, a.z, b.x, b.z);
-      if (d > r.w) continue;
-      const h = lerp(a.h, b.h, t);
-      const u = d / r.w;
-      const k = Math.pow(1 - u, r.sharp) * (0.55 + 0.45 * (1 - u)) * h;
-      if (k > best) {
-        second = best;
-        best = k;
-      } else if (k > second) second = k;
-    }
-  }
-  // smooth max so saddles between ridges stay sculpted, not flat
-  return best + second * 0.08;
 }
 
 /** 0..1 how rocky/cliffy the coastline is at this spot. */
@@ -221,39 +156,12 @@ function villageRectDist(v: (typeof VILLAGE_DEFS)[number], x: number, z: number)
   return { dist: Math.hypot(du, dw), w };
 }
 
-/** 0..1 proximity to a settlement: mountains relax into gentle coastal terraces there. */
-function settleProx(x: number, z: number): number {
-  let p = 0;
-  for (const v of VILLAGE_DEFS) {
-    const { dist } = villageRectDist(v, x, z);
-    p = Math.max(p, 1 - smoothstep(0, 14, dist));
-  }
-  // 0.1.4: the airport and the clinic sit on gentle coastal flats too
-  const { across, along } = runwayLocal(x, z);
-  const R = FACILITIES.runway;
-  p = Math.max(p, 1 - smoothstep(0, 14, Math.hypot(Math.max(0, Math.abs(across) - R.hx - 6), Math.max(0, Math.abs(along) - R.hz))));
-  const cl = FACILITIES.clinic;
-  p = Math.max(p, 1 - smoothstep(0, 12, Math.max(0, Math.hypot(x - cl.x, z - cl.z) - 4)));
-  return p;
-}
-
 /** 0.1.5: the 中橫公路 runs through a pass: the ridges are lowered along its corridor (1 = untouched) */
 const CROSS_BOX = (() => {
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (const [x, z] of CROSS_ROAD) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   return { x0: x0 - 20, x1: x1 + 20, z0: z0 - 20, z1: z1 + 20 };
 })();
-const PASS_IN = 3, PASS_OUT = 18;
-function crossPass(x: number, z: number): number {
-  if (x < CROSS_BOX.x0 || x > CROSS_BOX.x1 || z < CROSS_BOX.z0 || z > CROSS_BOX.z1) return 1;
-  let best = Infinity;
-  for (let i = 0; i < CROSS_ROAD.length - 1; i++) {
-    const [ax, az] = CROSS_ROAD[i], [bx, bz] = CROSS_ROAD[i + 1];
-    if (Math.min(ax, bx) - PASS_OUT > x || Math.max(ax, bx) + PASS_OUT < x || Math.min(az, bz) - PASS_OUT > z || Math.max(az, bz) + PASS_OUT < z) continue;
-    best = Math.min(best, segDist(x, z, ax, az, bx, bz).d);
-  }
-  return 1 - 0.7 * (1 - smoothstep(PASS_IN, PASS_OUT, best));
-}
 
 /** natural terrain before any human shaping. */
 function naturalRaw(x: number, z: number): { h: number; s: number; cliff: number } {
@@ -261,32 +169,13 @@ function naturalRaw(x: number, z: number): { h: number; s: number; cliff: number
   const s = 1 - d; // > 0 inland
   const cliff = cliffiness(x, z);
 
-  // domain warp for organic ridges
-  const wx = x + (fbm((x * 0.045) / K + 3.1, (z * 0.045) / K) - 0.5) * 9 * K;
-  const wz = z + (fbm((x * 0.045) / K, (z * 0.045) / K + 7.7) - 0.5) * 9 * K;
-  const R = ridgeField(wx, wz) * crossPass(x, z);
-  const rn = ridged((wx * 0.085) / K, (wz * 0.085) / K, 5);
-  const inland = smoothstep(-0.02, 0.2, s);
-  const prox = settleProx(x, z);
-  let mountain = (R * inland + smoothstep(0.05, 0.75, s) * 3.2) * (1 - 0.82 * prox);
-  // eroded crests and carved gullies (valleys) — strongest on mid slopes
-  mountain *= 0.84 + 0.3 * rn;
-  mountain -= Math.pow(1 - rn, 2.0) * 0.26 * R * smoothstep(0.05, 0.3, s);
-  mountain += (fbm(x * 0.21, z * 0.21, 3) - 0.5) * 0.9 * inland;
-
   let h: number;
   if (s >= 0) {
-    const beachH = s * 6.5 + smoothstep(0.02, 0.2, s) * 0.5;
-    const capH = (2.2 + noise(x * 0.11, z * 0.11) * 2.6) * smoothstep(0.0, 0.03, s);
-    const cliffH = capH + s * 6.5;
-    h = lerp(beachH, cliffH, cliff) + Math.max(0, mountain);
-    // soft terracing of grassy mid slopes (ridged agricultural / erosion steps)
-    // (style v2: kept away from the shore so the beach slope meets the sea without a step)
-    const zone = smoothstep(2, 4, h) * (1 - smoothstep(10, 14, h)) * smoothstep(0.1, 0.25, s);
-    const step = 1.35;
-    const t = h / step;
-    const terr = (Math.floor(t) + smoothstep(0.25, 0.75, fract(t))) * step;
-    h = lerp(h, terr, 0.32 * zone);
+    // map 1.5: the baked real elevation (terrainData.ts, VE 2x), eased up from the waterline over the first 2.5 u
+    // inland so the beach meets the sea without a step; a little fine noise (<= 0.25 u) keeps it from looking milled
+    const G = terrainHeight(x, z);
+    const inlandU = s * COAST_R;
+    h = Math.max(0, G) * smoothstep(0, 2.5, inlandU) + (fbm(x * 0.21, z * 0.21, 3) - 0.5) * 0.5 * smoothstep(1, 4, inlandU);
   } else {
     // fringing reef shelf, rock ledges with tidal pools, then drop-off
     const reefW = 0.045 + noise(x * 0.09, z * 0.09) * 0.05;
@@ -306,18 +195,18 @@ function naturalRaw(x: number, z: number): { h: number; s: number; cliff: number
   return { h, s, cliff };
 }
 
-/** Little Lanyu — Jimagaod. */
+
+/** Little Lanyu — Jimagaod: the baked grid carries its real shape (it is not part of the 蘭嶼 outline polygon) */
 function jimagaod(x: number, z: number): { h: number; mask: number } {
-  const lx = JIMAGAOD.x;
-  const lz = JIMAGAOD.z;
-  const ld = Math.hypot((x - lx) / 6.8, (z - lz) / 5.6) + (fbm(x * 0.2, z * 0.2) - 0.5) * 0.18;
-  const mask = smoothstep(1.12, 0.9, ld);
-  if (ld > 1.6) return { h: -100, mask: 0 };
-  const rn = ridged(x * 0.18, z * 0.18, 4);
-  const top = Math.pow(clamp01(1 - ld), 1.2) * 6.2 + gauss(x, z, lx + 0.6, lz - 0.5, 2.6, 2.2) * 2.2;
-  let h = (mask > 0 ? 0.9 * smoothstep(0, 0.06, 1 - ld) : 0) + top * (0.85 + rn * 0.3);
-  if (ld > 1) h = lerp(-0.4, -7, smoothstep(1.0, 1.4, ld)) + (fbm(x * 0.4, z * 0.4) - 0.5) * 0.5;
-  return { h, mask };
+  if (x < 118 || x > 182 || z < 214 || z > 280) return { h: -100, mask: 0 };
+  const cov = terrainCoverage(x, z);
+  const ld = terrainLandDist(x, z, 4);
+  if (cov <= 0 && ld >= 4) return { h: -100, mask: 0 };
+  const mask = smoothstep(0.3, 0.7, cov);
+  const G = terrainHeight(x, z);
+  const hLand = Math.max(0.06, G) + (fbm(x * 0.21, z * 0.21, 3) - 0.5) * 0.5 * smoothstep(1, 3, ld === 0 ? 3 : 0);
+  const hSea = lerp(-0.4, -7, smoothstep(0.3, 3.5, ld)) + (fbm(x * 0.4, z * 0.4) - 0.5) * 0.5 * smoothstep(0.5, 2, ld);
+  return { h: lerp(hSea, hLand, mask), mask };
 }
 
 // ---------------------------------------------------------------------------
@@ -513,6 +402,13 @@ function padAt(x: number, z: number): { h: number; k: number } {
   return ws > 0 ? { h: hs / ws, k: kmax } : { h: 0, k: 0 };
 }
 
+/** the clinic pad level: the natural ground at the clinic (map 1.5: it stands on real slopes), never below 1.3 */
+let CLINIC_PAD: number | null = null;
+function clinicPadH(): number {
+  if (CLINIC_PAD === null) CLINIC_PAD = Math.max(1.3, naturalRaw(FACILITIES.clinic.x, FACILITIES.clinic.z).h);
+  return CLINIC_PAD;
+}
+
 function shaped(x: number, z: number): Raw {
   const nat = naturalRaw(x, z);
   let h = nat.h;
@@ -581,7 +477,7 @@ function shaped(x: number, z: number): Raw {
     }
   }
   // clinic pad (Imorod)
-  h = flattenRect(h, x, z, FACILITIES.clinic.x, FACILITIES.clinic.z, 4.0, 4.0, 1.3, 0.5);
+  h = flattenRect(h, x, z, FACILITIES.clinic.x, FACILITIES.clinic.z, 4.0, 4.0, clinicPadH(), 0.5);
 
   // taro terraces: basin (sunken water / crop) vs stone bund path
   let terrace = 0;
@@ -604,8 +500,8 @@ const ROAD_BED = 1.35;
 const ROAD_SHOULDER = 3.6;
 /** blend width (m) where two road lines meet */
 const ROAD_JOIN = 3.0;
-/** steepest climb on the 中橫公路 (rise per metre) */
-const ROAD_GRADE = 0.2;
+/** steepest climb on the 中橫公路 (rise per metre); 0.3 at the 2x vertical exaggeration of map 1.5 (it was 0.2) */
+const ROAD_GRADE = 0.3;
 
 type RoadProf = { pts: { x: number; z: number; s: number; h: number }[]; closed: boolean; len: number };
 let ROAD_PROF: RoadProf[] | null = null;
@@ -834,10 +730,21 @@ export function pathTargets(): PathTarget[] {
   out.push({ id: 'terminal', box: fb[1] });
   for (const l of LANDMARKS) {
     if (!l.at) continue;
-    if (l.build === 'station') out.push({ id: `station:${l.id}`, box: { x: l.at.x, z: l.at.z, yaw: 0, hw: 1.5, hd: 1.2 } });
+    if (l.build === 'station') out.push({ id: `station:${l.id}`, box: { x: l.at.x, z: l.at.z, yaw: 0, hw: 1.5, hd: 1.2 }, trail: true });
     if (l.build === 'lighthouse') out.push({ id: `lighthouse:${l.id}`, box: { x: l.at.x, z: l.at.z, yaw: 0, hw: 1.3, hd: 1.3 } });
   }
+  // map 1.5 (plan 8.7): the 大天池 lookout gets a mountain trail from the road below (the lake is not near a road)
+  for (const lk of LAKES) if (lk.id === 'big_lake') out.push({ id: `trail:${lk.id}`, box: { x: lk.view.x, z: lk.view.z, yaw: 0, hw: 0.3, hd: 0.3 }, trail: true });
   return out;
+}
+
+/** extra cost a mountain trail pays per step on steep ground (the baked relief; steeper than ~0.3 costs more and more) */
+function trailCost(x: number, z: number): number {
+  const e = 0.7;
+  const gx = (terrainHeight(x + e, z) - terrainHeight(x - e, z)) / (2 * e);
+  const gz = (terrainHeight(x, z + e) - terrainHeight(x, z - e)) / (2 * e);
+  const s = Math.hypot(gx, gz);
+  return s > 0.3 ? 14 * Math.pow(s - 0.3, 1.5) : 0;
 }
 
 /** solid boxes the paths keep clear of (buildings, clinic, terminal, plane, yacht, built landmarks) */
@@ -867,7 +774,7 @@ export function pathBlocked(x: number, z: number): boolean {
 let FOOT: { paths: Footpath[]; failed: string[] } | null = null;
 /** the planned footpaths (door → road / another path) */
 export function footpaths(): { paths: Footpath[]; failed: string[] } {
-  if (!FOOT) FOOT = planFootpaths(pathTargets(), { boxes: pathSolidBoxes(), blocked: pathBlocked, roadDist: distToRing, roadPoint: nearestRoadPoint });
+  if (!FOOT) FOOT = planFootpaths(pathTargets(), { boxes: pathSolidBoxes(), blocked: pathBlocked, roadDist: distToRing, roadPoint: nearestRoadPoint, cost: trailCost });
   return FOOT;
 }
 
@@ -1014,11 +921,15 @@ function raw(x: number, z: number): Raw {
 // baked grid
 // ---------------------------------------------------------------------------
 
-/** 0.1.4: the bigger real-outline island (≈ ±58 m) + the 開元港 breakwater (west) + 小蘭嶼 (south-east); ~0.34 m cells */
-/** 0.1.5: the 0.1.4 box scaled with the island (小蘭嶼 kept the same gap off the south-east cape); ~0.37 m cells */
-export const TERRAIN_BOX = { xMin: Math.floor(-72 * K), zMin: Math.floor(-62 * K), xMax: Math.ceil(66 * K), zMax: Math.ceil(JIMAGAOD.z + 10) };
-export const GRID_NX = Math.round((TERRAIN_BOX.xMax - TERRAIN_BOX.xMin) / 0.37) + 1;
-export const GRID_NZ = Math.round((TERRAIN_BOX.zMax - TERRAIN_BOX.zMin) / 0.37) + 1;
+/**
+ * map 1.5: the whole of 蘭嶼 (x -122..123, z -111..111 at 23.52 u/km, the 開元港 breakwater a little west of it) plus
+ * 小蘭嶼 (south-east, x 135..158, z 231..259) with a margin of sea; 0.5 u cells (~0.37 u before the 1.5x map: the
+ * box is 2.6x bigger in area, so the cell grew to keep the grid at ~480k cells)
+ */
+export const TERRAIN_BOX = { xMin: -135, zMin: -122, xMax: 175, zMax: 272 };
+export const GRID_CELL = 0.5;
+export const GRID_NX = Math.round((TERRAIN_BOX.xMax - TERRAIN_BOX.xMin) / GRID_CELL) + 1;
+export const GRID_NZ = Math.round((TERRAIN_BOX.zMax - TERRAIN_BOX.zMin) / GRID_CELL) + 1;
 const CX = (TERRAIN_BOX.xMax - TERRAIN_BOX.xMin) / (GRID_NX - 1);
 const CZ = (TERRAIN_BOX.zMax - TERRAIN_BOX.zMin) / (GRID_NZ - 1);
 
@@ -1237,8 +1148,15 @@ export function getSlope(x: number, z: number): number {
 
 export const WATER_LEVEL = 0;
 export const WALK_WATER_MARGIN = 0.16;
-export const WALK_MAX_HEIGHT = 12.5;
-export const WALK_MAX_SLOPE = 2.6;
+/**
+ * map 1.5: there is no height cap any more (the 氣象站 and 大天池 are high up). The ground gradient (rise / run) above
+ * which off-road ground is not walkable: 1.0 = 45 degrees. Roads and trails are exempt (collision.ts canStand).
+ */
+export const WALK_MAX_SLOPE = 1.0;
+/** slope speed curve: walking speed factor is 1 on flat ground and falls to this at WALK_MAX_SLOPE (45 degrees) */
+export const SLOPE_SPEED_MIN = 0.35;
+/** on a road or trail the slope slows you only this fraction as much */
+export const SLOPE_SPEED_ROAD_SHARE = 0.3;
 
 /** Sunken 水芋田 basin (not the surrounding stone bund). */
 export function inTaroBasin(x: number, z: number): boolean {

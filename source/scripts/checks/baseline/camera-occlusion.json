@@ -1,0 +1,33 @@
+{
+  "fails": [],
+  "open": {
+    "active": false,
+    "share": 1,
+    "passes": 1,
+    "clear": true
+  },
+  "hill": {
+    "active": true,
+    "share": 1,
+    "pitchAdd": 0.28,
+    "dist": 28,
+    "clear": true,
+    "passes": 5
+  },
+  "orbit": {
+    "worstShare": 0.34,
+    "allClear": true,
+    "minDist": 8.9,
+    "maxPasses": 11
+  },
+  "back": {
+    "active": false,
+    "share": 1,
+    "pitchAdd": 0
+  },
+  "fx": {
+    "fade": 0.86,
+    "ghosts": 7
+  },
+  "ok": true
+}

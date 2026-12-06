@@ -14,7 +14,7 @@
       "to": "night",
       "visiblePops": 0,
       "snappedOffscreen": true,
-      "fadingOnScreen": 0,
+      "fadingOnScreen": 2,
       "walkingOnScreen": "some",
       "pops": []
     },
@@ -23,7 +23,7 @@
       "to": "dawn",
       "visiblePops": 0,
       "snappedOffscreen": true,
-      "fadingOnScreen": 0,
+      "fadingOnScreen": 2,
       "walkingOnScreen": "some",
       "pops": []
     },
@@ -49,11 +49,11 @@
   "farScene": {
     "id": "geologist",
     "onScreenAtStart": true,
-    "minAlpha": 1,
+    "minAlpha": 0,
     "maxJumpWhileShown": 0,
     "endsAtPost": true,
     "mode": "fade",
-    "hadSprite": false
+    "hadSprite": true
   },
   "nearScene": {
     "id": "elder_yayo",

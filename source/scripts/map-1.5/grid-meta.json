@@ -1,0 +1,76 @@
+{
+ "what": "map 1.5x offline prototype: SRTM 1-arcsec resampled to a game x/z grid (NOT used by the live game)",
+ "source": "SRTM 1-arc-second via AWS Terrain Tiles (skadi), tiles N22E121 + N21E121; see README.md",
+ "shape": [
+  991,
+  827
+ ],
+ "axes": "array[iz, ix]; x = x0_u + ix*cell_u (+x east), z = z0_u + iz*cell_u (+z south)",
+ "x0_u": -194.5,
+ "z0_u": -172.5,
+ "cell_u": 0.5,
+ "cell_m": 21.259,
+ "u_per_km": 23.52,
+ "map_scale_equiv": 2.1,
+ "u_per_km_live": 15.679999999999998,
+ "origin_lon_lat": [
+  121.550013,
+  22.043844
+ ],
+ "km_per_deg": [
+  103.1822,
+  110.574
+ ],
+ "crop_lon_lat": [
+  121.47,
+  21.92,
+  121.64,
+  22.11
+ ],
+ "bbox_xz_u": [
+  -194.5,
+  -172.5,
+  218.5,
+  322.5
+ ],
+ "voids_filled": 0,
+ "sea_mask_note": "raw skadi tiles have fake smooth halo heights over the sea; land is cut by the outline polygon (蘭嶼) and a DEM box (小蘭嶼)",
+ "main_island": {
+  "cells": 101138,
+  "area_km2": 45.71,
+  "min_m": 0.0,
+  "max_m": 534.9,
+  "max_at_xz_u": [
+   -37.5,
+   -23.5
+  ],
+  "bbox_xz_u": [
+   -122.5,
+   -111.0,
+   122.5,
+   111.0
+  ]
+ },
+ "second_island_xiao_lanyu": {
+  "cells": 1998,
+  "area_km2": 0.9,
+  "min_m": 0.0,
+  "max_m": 160.5,
+  "max_at_xz_u": [
+   151.0,
+   247.0
+  ],
+  "bbox_xz_u": [
+   135.0,
+   231.5,
+   157.5,
+   259.5
+  ]
+ },
+ "bands": {
+  "elev_m": "float32 metres, bilinear resample, unsmoothed, sea masked to 0",
+  "land": "uint8 land mask",
+  "main": "uint8 蘭嶼 mask (outline polygon)",
+  "xiao": "uint8 小蘭嶼 mask (DEM >= 20 m in box, dilated 2 cells)"
+ }
+}

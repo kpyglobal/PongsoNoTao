@@ -5,6 +5,9 @@ import { PAINT } from '../render/styleConfig';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { Assets } from './assets';
 import { CAM_DEFAULT } from './camera';
+import { CameraArm } from './cameraArm';
+import { occluderFadeState, snapOccluderFade, updateOccluderFade } from '../render/occluderFade';
+import { partyGhostCount, updatePartyOutline } from '../render/partyOutline';
 import { Input, type InputAction } from './input';
 import { GameState, isLangMode, readStoredLang, writeStoredLang, type ArrivalWay, type Gender, type LangMode } from './state';
 import { arrivalSpawn, buildArrivalProps } from '../world/arrival';
@@ -46,7 +49,7 @@ import { separateSpawn } from '../world/standValidator';
 import { initCollision, canStand, findSafeStand, PLAYER_RADIUS, NPC_RADIUS } from '../world/collision';
 import { buildShade, shadeAt, shadeStats } from '../world/shade';
 import type { SpriteBillboard } from '../entities/billboard';
-import { LANDMARKS, facilityBoxes, remapSavePos, remapSavePos014, remapSavePos015, useWorldLang, VILLAGE_DEFS, FACILITIES } from '../world/layout';
+import { LANDMARKS, facilityBoxes, useWorldLang, VILLAGE_DEFS, FACILITIES } from '../world/layout';
 import { LANYU_OUTLINE, MAP_SCALE } from '../world/outline';
 import { WORLD_REV } from '../world/legacy';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -196,6 +199,9 @@ export class Game {
   private outfits!: Outfits;
   /** per-NPC talk counter (rotates chat lines) */
   private chatTurn = new Map<string, number>();
+  /** spring-arm: hills between the camera and the party shorten the boom / raise the pitch (core/cameraArm.ts) */
+  private arm = new CameraArm();
+  private armOn = false;
   private camYaw = 0.62;
   private camPitch = 0.6;
   private camDist = CAM_DEFAULT.dist;
@@ -968,14 +974,10 @@ export class Game {
       this.seedCards();
       const c: Role = ROLES.includes(sv.party.controlled) ? sv.party.controlled : 't';
       const pos0 = sv.party.pos ?? ({} as SaveJSON['party']['pos']);
-      // 0.1.4: a save from the old oval island keeps each member near the same village on the new map
-      // 0.1.5: a 0.1.4 save (world 2) keeps each member near the same village / facility on the bigger island
+      // map 1.5 (world revision 5): the island is 1.5x bigger and re-laid-out, so a save from an older world has no
+      // usable party position: everyone restarts at the normal spawn (the harbour). Everything else in the save loads as usual.
       const rev = sv.world ?? 1;
-      // 0.1.6: a 0.1.5 save (world 3) follows 紅頭 / 漁人 to their new spots
-      const remap = rev < 2 ? remapSavePos : rev < 3 ? remapSavePos014 : rev < WORLD_REV ? remapSavePos015 : null;
-      const pos = remap
-        ? (Object.fromEntries(Object.entries(pos0).map(([r, p]) => [r, p ? remap(p.x, p.z) : p])) as SaveJSON['party']['pos'])
-        : pos0;
+      const pos = rev < WORLD_REV ? ({} as SaveJSON['party']['pos']) : pos0;
       const me = pos[c] ?? { x: this.places.harbor.x, z: this.places.harbor.z };
       this.player.group.visible = true;
       this.player.setScooter(false);
@@ -2673,6 +2675,7 @@ export class Game {
     const blocked = !this.state.started || this.isModalOpen();
     this.player.update(dt, this.input, this.camera, blocked);
     if (this.state.started) this.party.update(dt, this.camera, this.player);
+    updatePartyOutline(dt, this.armOn, this.player, this.party); // faint see-through ghost where the party is hidden
     if (this.streamTick <= 0 || performance.now() - this.streamAt > 400) this.streamNpcs();
     this.npcs.update(dt, this.camera, this.player);
     this.goats?.update(dt, this.player.x, this.player.z);
@@ -2709,15 +2712,17 @@ export class Game {
     c.x += (fx - c.x) * k;
     c.y += (fy - c.y) * k;
     c.z += (fz - c.z) * k;
+    const o = this.armOrbit(c, dt, k === 1);
     this.camera.position.set(
-      c.x + Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist,
-      c.y + Math.sin(c.pitch) * c.dist,
-      c.z + Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist,
+      c.x + Math.sin(c.yaw) * Math.cos(o.pitch) * o.dist,
+      c.y + Math.sin(o.pitch) * o.dist,
+      c.z + Math.cos(c.yaw) * Math.cos(o.pitch) * o.dist,
     );
     // never dip the camera into a ridge
     const ground = this.island.heightAt(this.camera.position.x, this.camera.position.z);
     if (this.camera.position.y < ground + 1.2) this.camera.position.y = ground + 1.2;
     this.camera.lookAt(c.x, c.y, c.z);
+    updateOccluderFade(dt, this.camera.position, c.x, c.y, c.z, this.armOn); // trees between the camera and the party go see-through
     this.sky.follow(c.x, c.y, c.z);
     this.sky.setShadowSpan(c.dist * 0.95 + 8);
     const fog = this.scene.fog as THREE.Fog;
@@ -2791,6 +2796,14 @@ export class Game {
   }
 
 
+  /** the orbit after the spring-arm (only in normal play: not on the cover, arrival, cut-scenes or the wide map view) */
+  private armOrbit(c: { x: number; y: number; z: number; yaw: number; pitch: number; dist: number }, dt: number, snap: boolean): { pitch: number; dist: number } {
+    this.armOn = this.state.started && !this.arrival && this.camFy === null && c.dist < CAM_MAX_DIST * 1.25;
+    if (this.armOn) return this.arm.resolve(c.x, c.y, c.z, c.yaw, c.pitch, c.dist, dt, snap);
+    this.arm.reset();
+    return { pitch: c.pitch, dist: c.dist };
+  }
+
   /** Snap the actual THREE camera to the current orbit targets (used by setCamera and tests). */
   private syncCamera(): void {
     const fx = this.focus ? this.focus.x : this.player.x;
@@ -2803,10 +2816,11 @@ export class Game {
     c.x = fx;
     c.y = fy;
     c.z = fz;
+    const o = this.armOrbit(c, 0, true);
     this.camera.position.set(
-      c.x + Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist,
-      c.y + Math.sin(c.pitch) * c.dist,
-      c.z + Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist,
+      c.x + Math.sin(c.yaw) * Math.cos(o.pitch) * o.dist,
+      c.y + Math.sin(o.pitch) * o.dist,
+      c.z + Math.cos(c.yaw) * Math.cos(o.pitch) * o.dist,
     );
     const ground = this.island.heightAt(this.camera.position.x, this.camera.position.z);
     if (this.camera.position.y < ground + 1.2) this.camera.position.y = ground + 1.2;
@@ -3144,6 +3158,18 @@ export class Game {
       },
       playerPos: () => ({ x: this.player.x, z: this.player.z, yaw: this.player.yaw, scooter: this.player.scooter, mode: this.player.mode }),
       cam: () => ({ yaw: this.camYaw, pitch: this.camPitch, dist: this.camDist }),
+      /** spring-arm state: the asked orbit vs the one the camera really uses, and what the last resolve cost */
+      camArmReset: () => { this.arm.reset(); snapOccluderFade(this.armOn); },
+      camArm: () => {
+        const passes = this.arm.passes; // read before the clear test below adds its own pass
+        const c = this.camCur;
+        const cp = this.camera.position;
+        const dx = cp.x - c.x, dy = cp.y - c.y, dz = cp.z - c.z;
+        const len = Math.hypot(dx, dy, dz);
+        // is the line from the look target to the real camera free of terrain (no margin)?
+        const clear = this.arm.firstBlock(c.x, c.y, c.z, Math.atan2(dx, dz), Math.asin(dy / len), len, 0.15) < 0;
+        return { active: this.arm.out.active, share: this.arm.distMul, pitchAdd: this.arm.pitchAdd, passes, dist: len, pitch: this.arm.out.pitch, clear, fade: occluderFadeState().on, ghosts: partyGhostCount() };
+      },
       camLimits: () => ({ min: CAM_MIN_DIST, def: CAM_DEFAULT.dist, max: CAM_MAX_DIST, scale: charZoomScale(this.camDist) }),
       /** zoom like the wheel / pinch (clamped to the limits) */
       zoomTo: (d: number) => { this.camDist = clamp(d, CAM_MIN_DIST, CAM_MAX_DIST); },
