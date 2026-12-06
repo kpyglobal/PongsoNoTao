@@ -4,7 +4,7 @@
  * - Reduced motion (`prefers-reduced-motion: reduce` or fx off): no 3D flip/transform;
  *   gentle opacity fade (~90 ms) or instant swap.
  */
-import { fxOn, reducedMotion } from './fly';
+import { reducedMotion } from './fly';
 import type { FlipDirection } from './notebookV2';
 
 const FLIP_CLASSES = [
@@ -19,7 +19,7 @@ const FLIP_CLASSES = [
 let clearTimer: number | null = null;
 
 export function isFlipReduced(): boolean {
-  return reducedMotion() || !fxOn();
+  return reducedMotion();
 }
 
 export function runPageFlip(dir: FlipDirection, spread: HTMLElement, book: HTMLElement): void {

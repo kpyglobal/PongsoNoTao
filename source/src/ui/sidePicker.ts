@@ -35,27 +35,31 @@ export interface SidePickerInput {
   renderDetail: (box: HTMLElement, q: QuestCardVM, picked: boolean, hasOtherActive: boolean) => void;
 }
 
-let memoryActiveSide: string | null = null;
+let memoryActiveSide: string | null | undefined = undefined;
 
+/** Returns quest id when picked, '' when explicitly cleared, or null when never set. */
 export function readStoredActiveSide(): string | null {
   try {
     const v = localStorage.getItem(ACTIVE_SIDE_STORAGE_KEY);
+    if (v === '') {
+      memoryActiveSide = '';
+      return '';
+    }
     if (v && v.trim()) {
       memoryActiveSide = v.trim();
       return memoryActiveSide;
     }
-    if (v === '') return null;
   } catch {
     /* private mode */
   }
-  return memoryActiveSide;
+  return memoryActiveSide === undefined ? null : memoryActiveSide;
 }
 
 export function writeStoredActiveSide(id: string | null): void {
-  memoryActiveSide = id;
+  memoryActiveSide = id === null ? '' : id;
   try {
     if (id) localStorage.setItem(ACTIVE_SIDE_STORAGE_KEY, id);
-    else localStorage.removeItem(ACTIVE_SIDE_STORAGE_KEY);
+    else localStorage.setItem(ACTIVE_SIDE_STORAGE_KEY, '');
   } catch {
     /* private mode */
   }
@@ -75,6 +79,7 @@ export function resolveActiveSideId(sides: QuestCardVM[], api: SideQuestApi | nu
     return null;
   }
   const stored = readStoredActiveSide();
+  if (stored === '') return null;
   if (stored && sides.some((q) => q.id === stored && q.status === 'active')) return stored;
   // Fall back to tracked side quest if one is already explicitly tracked by QuestEngine
   const trackedSide = sides.find((q) => q.tracked && q.status === 'active');
