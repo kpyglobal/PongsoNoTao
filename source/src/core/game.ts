@@ -1727,12 +1727,22 @@ export class Game {
       this.handleQuestEvents(this.quests.refresh());
     }
     const cands: { q: QuestDef; st: QuestStep; sub: number }[] = [];
+    let held: QuestDef | null = null;
     for (const [qid] of this.quests.active) {
       const q = this.quests.get(qid)!;
       for (const o of this.quests.openSteps(q)) {
-        if (o.st.kind === 'talk' && this.npcFor(o.st.npc, q) === id) cands.push({ q, st: o.st, sub: o.sub });
+        if (o.st.kind === 'talk' && this.npcFor(o.st.npc, q) === id) {
+          // 0.14: chatting with an elder (the @giver / @host aliases all resolve to elders) must not finish a main-line
+          // visit the player is not tracking (K4 was completed by a casual hello); track it or pick it from the tracker
+          if (npc.def.kind === 'elder' && q.line === 'main' && q.id !== prefer && q !== this.quests.current()) {
+            held = held ?? q;
+            continue;
+          }
+          cands.push({ q, st: o.st, sub: o.sub });
+        }
       }
     }
+    if (held && !cands.length) this.ui.toast(held.name.zh, '想完成這件事，請先在任務追蹤器選它。');
     const rank = (q: QuestDef): number => (q.line === 'main' ? 0 : q.line === 'side' ? 1 : 2);
     cands.sort((a, b) => (a.q.id === prefer ? -1 : 0) - (b.q.id === prefer ? -1 : 0) || rank(a.q) - rank(b.q));
     let run: { q: QuestDef; st: QuestStep; sub: number } | null = null;
