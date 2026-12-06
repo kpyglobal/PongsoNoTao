@@ -11,6 +11,10 @@ import {
 } from '../world/collision';
 import type { Period, Season } from '../core/timeSeason';
 import { LANDMARKS } from '../world/layout';
+import { fixRoute, separateSpawn, type P } from '../world/standValidator';
+
+/** 0.7: two NPCs never start (or take their first stop) closer than this */
+const SPAWN_SEP = 1.0;
 import { WALK_SPEED } from './player';
 
 import type { NpcDef } from '../content/types';
@@ -316,9 +320,17 @@ export class NpcSystem {
     defs: NpcDef[],
     private places: Record<string, { x: number; z: number }>,
   ) {
+    // 0.7: spawn and standing spot are separate; several NPCs share a village centre, so fan them out
+    const claimed: P[] = [];
     for (const d of defs) {
       const home = this.places[d.home] ?? { x: 0, z: 0 };
-      this.actors.push(new NpcActor(assets, d, home));
+      const a = new NpcActor(assets, d, home);
+      const s = separateSpawn({ x: a.x, z: a.z }, claimed, SPAWN_SEP, NPC_RADIUS);
+      a.x = a.homeX = s.x;
+      a.z = a.homeZ = s.z;
+      a.sync();
+      claimed.push(s);
+      this.actors.push(a);
     }
   }
 
@@ -354,6 +366,7 @@ export class NpcSystem {
   }
 
   applySchedule(period: Period, season: Season): void {
+    const claimed: P[] = [];
     for (const a of this.actors) {
       const rule =
         a.def.schedule.find((s) => match(s.seasons, season) && match(s.times, period)) ??
@@ -385,6 +398,13 @@ export class NpcSystem {
       for (let i = 1; i < pts.length; i++) {
         if (p0 && Math.hypot(pts[i].x - p0.x, pts[i].z - p0.z) > span) pts[i] = roamNear(p0.x, p0.z, span * 0.45);
       }
+      // 0.6 / 0.7: first stops do not overlap; every other stop must be walkable from the first (auto-corrected)
+      if (pts[0]) {
+        pts[0] = separateSpawn(pts[0], claimed, SPAWN_SEP, NPC_RADIUS);
+        claimed.push(pts[0]);
+      }
+      const fixed = fixRoute(pts, NPC_RADIUS);
+      pts.splice(0, pts.length, ...fixed);
       a.setRoute(pts);
       if (pts[0]) { a.homeX = pts[0].x; a.homeZ = pts[0].z; }
       a.wait = idlePause(a.def.kind) * Math.random();
