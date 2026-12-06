@@ -50,6 +50,61 @@ function slotKey(vm: TrackerVM | null): string {
   return `${vm.line}|${vm.name}|${vm.objective}|${vm.warn}|${vm.waiting ?? ''}`;
 }
 
+export type WaitKind = 'night' | 'day' | 'season' | 'tide' | 'other';
+
+export interface WaitBadge {
+  kind: WaitKind;
+  label: string;
+}
+
+const WARN_WAIT_RE =
+  /要等白天|要等晚上|要等飛魚季|要等東北季風|時段要在|要等退潮|要等漲潮|Wait for daytime|Wait for night|Wait for flying fish|Wait for the winter|Time of day must be|Wait for low tide|Wait for high tide/i;
+
+export function parseWaitingReason(raw: string | null | undefined): WaitBadge | null {
+  if (!raw) return null;
+  const s = raw.trim();
+  if (!s) return null;
+  const low = s.toLowerCase();
+  if (low === 'night' || /要等晚上|夜晚|wait for night/i.test(s)) {
+    const periods = s.match(/時段要在([^再。]+)/);
+    if (periods && /清晨|白天|黃昏/.test(periods[1])) return { kind: 'day', label: periods[1].trim() };
+    return { kind: 'night', label: '夜晚' };
+  }
+  if (low === 'day' || /要等白天|wait for daytime/i.test(s) || s === '白天') return { kind: 'day', label: '白天' };
+  if (low === 'dawn' || s === '清晨') return { kind: 'day', label: '清晨' };
+  if (low === 'dusk' || s === '黃昏') return { kind: 'day', label: '黃昏' };
+  const periodMatch = /時段要在([^再。]+)/.exec(s);
+  if (periodMatch) {
+    const p = periodMatch[1].trim();
+    return { kind: p === '夜晚' ? 'night' : 'day', label: p };
+  }
+  const enPeriodMatch = /Time of day must be\s+([^.—]+)/i.exec(s);
+  if (enPeriodMatch) {
+    const p = enPeriodMatch[1].trim();
+    return { kind: /night/i.test(p) ? 'night' : 'day', label: p };
+  }
+  if (low === 'summer' || low === 'rayon' || low === 'meyvanwa' || low === 'manoyotoyon' || /飛魚季|夏天|flying fish/i.test(s)) {
+    return { kind: 'season', label: '飛魚季' };
+  }
+  if (low === 'winter' || low === 'off' || /東北季風|冬天|休漁期|winter|off-season/i.test(s)) {
+    return { kind: 'season', label: '休漁期' };
+  }
+  if (low === 'season' || /歲時|season/i.test(s)) {
+    return { kind: 'season', label: '歲時' };
+  }
+  if (low === 'low_tide' || low === 'low' || /退潮|low tide/i.test(s)) {
+    return { kind: 'tide', label: '退潮' };
+  }
+  if (low === 'high_tide' || low === 'high' || /漲潮|high tide/i.test(s)) {
+    return { kind: 'tide', label: '漲潮' };
+  }
+  return { kind: 'other', label: s.replace(/再來吧。?$/, '').replace(/^要等/, '').trim() || s };
+}
+
+function extractWaitFromWarn(warn: string): string | null {
+  return WARN_WAIT_RE.test(warn) ? warn : null;
+}
+
 export function trackersHtml(): string {
   return `
     <div class="quest-trackers" id="quest-tracker" hidden>
@@ -60,6 +115,7 @@ export function trackersHtml(): string {
             <span class="qt-name" id="qt-name"></span>
             <span class="qt-dist" id="qt-dist" hidden></span>
           </span>
+          <span class="qt-wait" id="qt-wait" hidden><span class="qt-wait-tag">等待</span><span class="qt-wait-label" id="qt-wait-label"></span></span>
           <span class="qt-obj" id="qt-obj"></span>
           <span class="qt-warn" id="qt-warn" hidden></span>
         </button>
@@ -72,6 +128,7 @@ export function trackersHtml(): string {
             <span class="qt-name" id="qt-side-name"></span>
             <span class="qt-dist" id="qt-side-dist" hidden></span>
           </span>
+          <span class="qt-wait" id="qt-side-wait" hidden><span class="qt-wait-tag">等待</span><span class="qt-wait-label" id="qt-side-wait-label"></span></span>
           <span class="qt-obj" id="qt-side-obj"></span>
           <span class="qt-warn" id="qt-side-warn" hidden></span>
         </button>
@@ -99,6 +156,7 @@ export class QuestTrackers {
   private distMeters: number | null = null;
   private distSlot: TrackerSlot | null = null;
   private distLastText = '';
+  private explicitWait: Record<TrackerSlot, string | null> = { main: null, side: null };
   private hiddenPref: Record<TrackerSlot, boolean> = {
     main: readHidden('main'),
     side: readHidden('side'),
@@ -216,19 +274,63 @@ export class QuestTrackers {
     active.classList.toggle('is-mid', rounded >= 8 && rounded <= 60);
   }
 
+  /** S2 5.6: explicitly set waiting state (time / season / tide) on a tracker slot (null clears override) */
+  setWaiting(reason: string | null, slot?: TrackerSlot): void {
+    const target: TrackerSlot =
+      slot ?? (this.vms[this.lastLegacySlot] ? this.lastLegacySlot : this.vms.main ? 'main' : 'side');
+    const clean = reason?.trim() ? reason.trim() : null;
+    if (this.explicitWait[target] === clean) return;
+    this.explicitWait[target] = clean;
+    this.renderWait(target);
+  }
+
   getSlot(slot: TrackerSlot): TrackerVM | null {
     return this.vms[slot];
   }
 
   private renderSlot(slot: TrackerSlot, vm: TrackerVM | null): void {
     const p = slot === 'main' ? '#qt' : '#qt-side';
-    if (!vm) return;
+    if (!vm) {
+      this.renderWait(slot);
+      return;
+    }
     this.host.el(`${p}-line`).textContent = vm.line;
     this.host.el(`${p}-name`).textContent = vm.name;
     this.host.el(`${p}-obj`).textContent = vm.objective;
-    const w = this.host.el(`${p}-warn`);
-    w.textContent = vm.warn;
-    w.hidden = !vm.warn;
+    this.renderWait(slot);
+  }
+
+  private renderWait(slot: TrackerSlot): void {
+    const p = slot === 'main' ? '#qt' : '#qt-side';
+    const vm = this.vms[slot];
+    const waitEl = this.host.el(`${p}-wait`);
+    const labelEl = this.host.el(`${p}-wait-label`);
+    const warnEl = this.host.el(`${p}-warn`);
+    const cardWrap = this.host.el(slot === 'main' ? '#quest-tracker-main' : '#quest-tracker-side');
+    if (!vm) {
+      waitEl.hidden = true;
+      warnEl.hidden = true;
+      cardWrap.classList.remove('is-waiting');
+      return;
+    }
+    const rawWait = this.explicitWait[slot] ?? vm.waiting ?? extractWaitFromWarn(vm.warn);
+    const badge = parseWaitingReason(rawWait);
+    if (badge) {
+      waitEl.hidden = false;
+      waitEl.dataset.waitKind = badge.kind;
+      labelEl.textContent = badge.label;
+      cardWrap.classList.add('is-waiting');
+      // Avoid duplicating the same time/season wait text in .qt-warn
+      const dupWarn = !!extractWaitFromWarn(vm.warn);
+      warnEl.textContent = dupWarn ? '' : vm.warn;
+      warnEl.hidden = dupWarn || !vm.warn;
+    } else {
+      waitEl.hidden = true;
+      delete waitEl.dataset.waitKind;
+      cardWrap.classList.remove('is-waiting');
+      warnEl.textContent = vm.warn;
+      warnEl.hidden = !vm.warn;
+    }
   }
 
   private syncVisibility(): void {

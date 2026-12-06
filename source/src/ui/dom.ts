@@ -1846,6 +1846,11 @@ export class UI {
     return this.trackers.isHidden(slot);
   }
 
+  /** S2 5.6: show 「等待」 + night/day/season text label on the tracker (null clears explicit override) */
+  setTrackerWaiting(reason: string | null, slot?: TrackerSlot): void {
+    this.trackers.setWaiting(reason, slot);
+  }
+
   showContinue(meta: string | null): void {
     this.el('#origin-continue').hidden = meta === null;
     this.el('#continue-meta').textContent = meta ?? '';

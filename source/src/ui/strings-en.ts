@@ -394,4 +394,5 @@ export const EN: Record<string, string> = {
   '地面': 'Trail',
   '自動': 'Auto',
   '永遠開': 'Always on',
+  '等待': 'Waiting',
 };

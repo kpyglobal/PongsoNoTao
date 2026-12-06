@@ -720,6 +720,29 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .quest-tracker .qt-dist[hidden] { display: none; }
 .quest-tracker .qt-obj { font-size: calc(11.5px * var(--ts, 1)); color: var(--ink-soft); line-height: 1.45; }
 .quest-tracker .qt-warn { font-size: calc(11px * var(--ts, 1)); color: #9a3b1e; line-height: 1.4; }
+.quest-tracker .qt-wait {
+  display: inline-flex; align-items: center; gap: 5px; align-self: flex-start;
+  margin-top: 2px; padding: 1px 7px 1px 2px; border-radius: 999px;
+  font: 700 calc(10.5px * var(--ts, 1)) var(--font);
+  background: rgba(154, 91, 19, 0.14); border: 1px solid rgba(154, 91, 19, 0.36); color: #7a460b;
+}
+.quest-tracker .qt-wait[hidden] { display: none; }
+.quest-tracker .qt-wait-tag {
+  background: #8a5111; color: var(--foam); border-radius: 999px; padding: 0 6px; line-height: 1.45;
+}
+.quest-tracker .qt-wait[data-wait-kind="night"] {
+  background: rgba(43, 58, 103, 0.14); border-color: rgba(43, 58, 103, 0.38); color: #24335c;
+}
+.quest-tracker .qt-wait[data-wait-kind="night"] .qt-wait-tag { background: #2b3a67; }
+.quest-tracker .qt-wait[data-wait-kind="season"] {
+  background: rgba(31, 111, 112, 0.14); border-color: rgba(31, 111, 112, 0.36); color: var(--teal-deep);
+}
+.quest-tracker .qt-wait[data-wait-kind="season"] .qt-wait-tag { background: var(--teal-deep); }
+.quest-tracker .qt-wait[data-wait-kind="tide"] {
+  background: rgba(31, 92, 122, 0.14); border-color: rgba(31, 92, 122, 0.36); color: #194d66;
+}
+.quest-tracker .qt-wait[data-wait-kind="tide"] .qt-wait-tag { background: #1f5c7a; }
+.quest-tracker.is-waiting { border-style: dashed; }
 .quest-tracker .qt-hide {
   position: absolute; top: 4px; right: 4px; appearance: none; cursor: pointer;
   width: 22px; height: 22px; border-radius: 999px;
