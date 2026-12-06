@@ -1,46 +1,46 @@
 {
   "npcs": 56,
-  "pairsUnder1m": 11,
+  "pairsUnder1m": 8,
   "closest": [
+    {
+      "a": "pb_middle_f",
+      "b": "kid_tourist_girl",
+      "d": 0.07
+    },
     {
       "a": "pb_couple_m",
       "b": "pb_couple_f",
       "d": 0.2
     },
     {
-      "a": "pb_middle_f",
-      "b": "pb_family_dad",
-      "d": 0.25
+      "a": "pb_middle_m",
+      "b": "kid_tourist_girl",
+      "d": 0.69
     },
     {
-      "a": "villager_iranmeylek",
-      "b": "villager_iranmeylek_c",
-      "d": 0.69
+      "a": "weaver_elder",
+      "b": "villager_imorod_a",
+      "d": 0.72
+    },
+    {
+      "a": "pb_middle_m",
+      "b": "pb_middle_f",
+      "d": 0.75
+    },
+    {
+      "a": "villager_iratay",
+      "b": "villager_iratay_c",
+      "d": 0.78
     },
     {
       "a": "elder_ivalino",
       "b": "villager_ivalino_a",
-      "d": 0.78
+      "d": 0.87
     },
     {
-      "a": "pb_family_dad",
-      "b": "pb_family_mom",
-      "d": 0.82
-    },
-    {
-      "a": "villager_iraraley_a",
-      "b": "elder_f_iraraley",
-      "d": 0.89
-    },
-    {
-      "a": "pb_middle_m",
-      "b": "pb_family_mom",
-      "d": 0.89
-    },
-    {
-      "a": "villager_iranmeylek",
-      "b": "elder_f_iranmeylek",
-      "d": 0.91
+      "a": "weaver_elder",
+      "b": "villager_imorod_b",
+      "d": 0.97
     }
   ]
 }

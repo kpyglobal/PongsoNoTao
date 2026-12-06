@@ -19,7 +19,7 @@
   "at12": {
     "arrowHidden": false,
     "near": false,
-    "label": "12 m",
+    "label": "14 m",
     "dimmedBystanders": [],
     "trackedDimmed": false,
     "farBystanderDimmed": false
@@ -27,7 +27,7 @@
   "at1": {
     "arrowHidden": true,
     "near": false,
-    "label": "12 m",
+    "label": "14 m",
     "dimmedBystanders": [],
     "trackedDimmed": false,
     "farBystanderDimmed": false
