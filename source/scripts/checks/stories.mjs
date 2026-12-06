@@ -1,9 +1,36 @@
 // S4 7.1 / 7.4 regression: story paper data API. A quest story becomes readable once opened (needs a UI listener), a claimed
 // collection story reward is listed as a placeholder, get() hides locked stories, and the seen set survives a save.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
 import { withGame } from './_lib.mjs';
 
+// content side: every step.story exists, bodies line up, and the Tao-language lines are untouched (hash in the baseline)
+const CONTENT = new URL('../../content/', import.meta.url).pathname;
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+const storyDefs = JSON.parse(fs.readFileSync(path.join(CONTENT, 'stories.json'), 'utf8')).stories;
+const storyIds = new Set(storyDefs.map((s) => s.id));
+const stepStories = [];
+const tao = [];
+const scan = (o, f) => {
+  if (Array.isArray(o)) return o.forEach((x) => scan(x, f));
+  if (!o || typeof o !== 'object') return;
+  if (typeof o.story === 'string' && ('kind' in o || 'lines' in o)) stepStories.push(o.story);
+  if (typeof o.tao === 'string') tao.push(`${path.relative(CONTENT, f)}\t${o.tao}`);
+  for (const v of Object.values(o)) scan(v, f);
+};
+for (const f of walk(CONTENT).filter((x) => x.endsWith('.json') && /(quests|dialogue)/.test(x))) scan(JSON.parse(fs.readFileSync(f, 'utf8')), f);
+const contentSide = {
+  storyIds: [...storyIds],
+  missingStories: stepStories.filter((s) => !storyIds.has(s)),
+  bodyMismatch: storyDefs.filter((s) => s.body.zh.length !== s.body.en.length).map((s) => s.id),
+  badIllustrationSlot: storyDefs.flatMap((s) => s.illustrations.filter((i) => i.after < 0 || i.after >= s.body.zh.length).map((i) => `${s.id}/${i.id}`)),
+  taoLineCount: tao.length,
+  taoHash: crypto.createHash('sha1').update(tao.join('\n')).digest('hex'),
+};
+
 await withGame('stories', 8894, async (_page, ev) => {
-  return ev(() => {
+  const out = await ev(() => {
     const g = window.__TAO_RPG__;
     const S = g.stories;
     const C = g.collections;
@@ -60,6 +87,10 @@ await withGame('stories', 8894, async (_page, ev) => {
       return s ? { zh: s.title.zh, paras: s.body.zh.length } : null;
     })();
     out.rewardReopen = S.reopen(grp.reward.id);
+    // Q07's rules step: with a story paper listening, completing the step opens story:island-rules (no UI: plain lines)
+    S.reset();
+    out.q07Story = g.questEngine.get('Q07').steps.map((s) => s.story ?? null);
     return out;
   });
+  return { content: contentSide, ...out };
 });

@@ -1,4 +1,14 @@
 {
+  "content": {
+    "storyIds": [
+      "story:island-rules"
+    ],
+    "missingStories": [],
+    "bodyMismatch": [],
+    "badIllustrationSlot": [],
+    "taoLineCount": 75,
+    "taoHash": "64c2f35b54f9eae1856beebd9ace7680c1d0897c"
+  },
   "sameGlobal": true,
   "contentIds": [],
   "listBefore": [],
@@ -48,5 +58,11 @@
     "zh": "部落的長輩故事",
     "paras": 0
   },
-  "rewardReopen": true
+  "rewardReopen": true,
+  "q07Story": [
+    null,
+    null,
+    null,
+    "story:island-rules"
+  ]
 }

@@ -1608,6 +1608,12 @@ export class Game {
       if (sub >= 0 && this.quests.taskDone(q, sub)) return;
       this.completeStep(q, sub);
     };
+    // S4 7.1: a story step opens the story paper when the UI has one; without it the plain lines play as before.
+    // The step completes right away (the paper is only a reading view), so a UI that never reports "closed" cannot stall the quest.
+    if (st.story && !extra.length && this.stories.open(st.story)) {
+      finish();
+      return;
+    }
     if (!lines.length) {
       finish();
       return;

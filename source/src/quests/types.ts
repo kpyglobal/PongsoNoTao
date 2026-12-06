@@ -73,6 +73,8 @@ export interface QuestStep {
   need?: string[];
   text: string;
   lines?: StepLine[];
+  /** S4 7.1: id in content/stories.json; when a story paper UI is listening it replaces `lines` (which stay as the fallback) */
+  story?: string;
   gives?: StepGives;
   translate?: boolean;
   /** auto steps: finish when this is true */
