@@ -26,6 +26,7 @@ import {
 } from './notebookV2';
 import { buildEncyclopediaPage, type CodexCategoryId } from './encyclopedia';
 import { buildAlbumPage } from './albumView';
+import type { CollectionsSnapshot } from './collectionsContract';
 import { getCapturedAlbumVM } from './phase1b';
 import { onLangPick, syncLangToggles } from './lang';
 import { english, isBi, isEn } from './i18n';
@@ -33,6 +34,7 @@ import { cardTapGuard } from './cards';
 import { QuestTrackers, trackersHtml, type TrackerSlot, type TrackerVM } from './trackers';
 import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
 export type { TrackerSlot, TrackerVM, TrailMode };
+export type { CollectionsSnapshot, CollectionGroupVM, CollectionItemVM, CollectionRewardVM } from './collectionsContract';
 
 /** Modal layers drawn over the world; Game owns which one is open (at most one at a time). */
 
@@ -179,6 +181,8 @@ export class UI {
   private mainIncludeAllLines = false;
   private sideGiver = 'all';
   private codexCat: CodexCategoryId = 'all';
+  private albumGroupId = '';
+  private collectionsSnap: CollectionsSnapshot | null = null;
   private lastJournalState: GameState | null = null;
   private lastJournalData: {
     glossary: GlossaryEntry[];
@@ -1558,7 +1562,28 @@ export class UI {
       tmp.dataset.captureOnly = '1';
       this.tabRenderers.album?.(tmp);
       const spots = this.codexVM?.().card.spots ?? [];
-      this.nb.showGrid('album', buildAlbumPage({ state, spots, albumVM: getCapturedAlbumVM() }));
+      this.nb.showGrid(
+        'album',
+        buildAlbumPage({
+          state,
+          spots,
+          albumVM: getCapturedAlbumVM(),
+          snapshot: this.collectionsSnap,
+          activeGroupId: this.albumGroupId,
+          onSelectGroup: (gid) => {
+            this.albumGroupId = gid;
+            this.nb.resetPage('album');
+            if (this.lastJournalState && this.lastJournalData) this.renderJournal(this.lastJournalState, this.lastJournalData);
+          },
+          onShowDetail: (render) => {
+            const box = h('div', 'nb-detail-in alb-reward-detail');
+            render(box);
+            this.el('#nb-detail').replaceChildren(box);
+            this.el('#nb-detail').scrollTop = 0;
+            this.nb.flip(true, true);
+          },
+        }),
+      );
       return;
     }
     if (tab === 'codex') {
@@ -1642,6 +1667,18 @@ export class UI {
 
   get currentJournalTab(): string {
     return this.journalTab;
+  }
+
+  /** S3 5.7: push a grouped collections snapshot (from systems/collections.ts post-merge) into the Album UI */
+  setCollectionsSnapshot(snap: CollectionsSnapshot | null): void {
+    this.collectionsSnap = snap;
+    if (this.overlay === 'journal' && this.journalTab === 'album' && this.lastJournalState && this.lastJournalData) {
+      this.renderJournal(this.lastJournalState, this.lastJournalData);
+    }
+  }
+
+  getCollectionsSnapshot(): CollectionsSnapshot | null {
+    return this.collectionsSnap;
   }
 
   setQuests(list: QuestCardVM[]): void {
