@@ -148,6 +148,8 @@ const out = await withGame('s5-viewfinder', 4205, async (page, ev) => {
   must(r.wanted.artSpot && !r.wanted.noArtSpot && r.wanted.defaultMode === 'viewfinder' && !r.wanted.quickSetting, 'snap-mode setting / art-less fallback');
 
   // ---- shuangshi, day: start offset is not aligned; aligned at the target; corners gold + second cue; 3D paused
+  // withGame pauses the sim loop (it also stops rendering); the pause/resume of the 3D view only means something with the loop running
+  await V(() => window.__TAO_RPG__.pauseSim?.(false));
   const f0 = await V(() => window.__TAO_RPG__.renderInfo().frame);
   const opened = await V(() => window.__TAO_RPG__.viewfinder.open('shuangshi', 'day'));
   must(opened, 'shuangshi day did not open');
@@ -206,6 +208,7 @@ const out = await withGame('s5-viewfinder', 4205, async (page, ev) => {
   const resumed = await until((g) => window.__TAO_RPG__.renderInfo().frame > g + 1, g1);
   r.escape = { closed: !(await V(() => window.__TAO_RPG__.viewfinder.isOpen())) && !(await V(() => !!document.getElementById('viewfinder'))), renderResumed: resumed };
   must(r.escape.closed && r.escape.renderResumed, 'Esc did not close the viewfinder / 3D did not resume');
+  await V(() => window.__TAO_RPG__.pauseSim?.(true));
 
   // ---- keys move the layers; drag too
   await V(() => window.__TAO_RPG__.viewfinder.open('ps_p01'));

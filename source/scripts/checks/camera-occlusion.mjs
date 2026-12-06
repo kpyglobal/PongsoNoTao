@@ -9,6 +9,12 @@ await withGame('camera-occlusion', 4195, async (page, ev) => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const out = { fails: [] };
   const expect = (ok, msg) => { if (!ok) out.fails.push(msg); };
+  // withGame pauses the sim loop (no camera update, no render); this check needs real frames
+  await ev(() => window.__TAO_RPG__.pauseSim?.(false));
+  // the first frames after the pause are slow (shader / flora warm-up); wait until the loop really flows
+  const f0 = await ev(() => window.__TAO_RPG__.renderInfo().frame);
+  await page.waitForFunction((f) => window.__TAO_RPG__.renderInfo().frame > f + 6, { timeout: 90000, polling: 200 }, f0);
+  await sleep(1500);
 
   const pose = (x, z, yaw, pitch, dist) => ev((a) => {
     const g = window.__TAO_RPG__;
@@ -24,8 +30,17 @@ await withGame('camera-occlusion', 4195, async (page, ev) => {
   expect(!open.active && open.share === 1 && open.passes === 1 && open.clear, 'open ground: boom must stay untouched (1 pass)');
 
   // 2. behind a hill (hutou slope, camera swung uphill): boom shortens and / or pitch rises, line is clear, boom ≥ 7
-  const hill = await pose(-70, -4, 1.18, 0.4, 28);
-  out.hill = { active: hill.active, share: round(hill.share), pitchAdd: round(hill.pitchAdd), dist: round(hill.dist, 1), clear: hill.clear, passes: hill.passes };
+  // (map 1.5 smoothed the banks, so yaw 1.18 no longer sees a blocker: use the most blocked yaw at the same spot)
+  let hillYaw = 1.18;
+  let hillBest = 2;
+  for (let i = 0; i < 16; i++) {
+    const yy = (i / 16) * Math.PI * 2;
+    const r = await pose(-70, -4, yy, 0.4, 28);
+    const sc = r.share - r.pitchAdd * 0.1;
+    if (r.active && sc < hillBest) { hillBest = sc; hillYaw = yy; }
+  }
+  const hill = await pose(-70, -4, hillYaw, 0.4, 28);
+  out.hill = { yaw: round(hillYaw), active: hill.active, share: round(hill.share), pitchAdd: round(hill.pitchAdd), dist: round(hill.dist, 1), clear: hill.clear, passes: hill.passes };
   expect(hill.active && (hill.share < 0.98 || hill.pitchAdd > 0.05), 'hill: the arm must shorten the boom or raise the pitch');
   expect(hill.clear, 'hill: the camera line must be clear of terrain');
   expect(hill.dist >= 6.9, 'hill: boom never below the minimum distance');
@@ -50,8 +65,8 @@ await withGame('camera-occlusion', 4195, async (page, ev) => {
   expect(maxPasses <= 20, 'orbit: resolve stays cheap (≤ 20 terrain passes)');
 
   // 4. ease back out: turn the camera away from the hill and let frames run, the boom returns to the asked length
-  await pose(-70, -4, 1.18, 0.4, 28);
-  await ev(() => window.__TAO_RPG__.setCamera({ yaw: 4.3, pitch: 0.5, dist: 26 }));
+  await pose(-70, -4, hillYaw, 0.4, 28);
+  await ev((y) => window.__TAO_RPG__.setCamera({ yaw: y + Math.PI, pitch: 0.5, dist: 26 }), hillYaw);
   await sleep(6000);
   const back = await ev(() => window.__TAO_RPG__.camArm());
   out.back = { active: back.active, share: round(back.share), pitchAdd: round(back.pitchAdd) };

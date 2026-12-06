@@ -122,7 +122,7 @@
     "mode": "day"
   },
   "quick": {
-    "spot": "ps_p08",
+    "spot": "ps_p02",
     "used": true,
     "open": false,
     "album": true,
@@ -182,7 +182,9 @@
       "ps_p08/day",
       "ps_p19/day"
     ],
-    "photoSpotsWithoutArt": [],
+    "photoSpotsWithoutArt": [
+      "iraraley_good_month"
+    ],
     "edge": {
       "far": {
         "shiftPctX": 0,

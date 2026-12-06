@@ -3539,7 +3539,9 @@ export class Game {
       /** teleport to a place id (places.json + derived), an NPC id, or a quest's current target */
       goto: (id: string) => {
         const a = this.npcs.byId(id);
-        const p = a ? { x: a.x + 1.1, z: a.z + 0.6 } : this.places[id] ? { x: this.places[id].x, z: this.places[id].z + 1.2 } : null;
+        // layout landmarks (hongtou_rock, ...) resolve too: debug only, lands on the landmark's standing spot
+        const lm = !a && !this.places[id] ? LANDMARKS.find((l) => l.id === id) : undefined;
+        const p = a ? { x: a.x + 1.1, z: a.z + 0.6 } : this.places[id] ? { x: this.places[id].x, z: this.places[id].z + 1.2 } : lm ? { x: lm.x, z: lm.z } : null;
         if (!p) return false;
         const s2 = canStand(p.x, p.z, PLAYER_RADIUS) ? p : (api.roadPointNear(p.x, p.z, 6) ?? p);
         this.player.spawn(s2.x, s2.z);

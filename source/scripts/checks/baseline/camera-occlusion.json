@@ -7,17 +7,18 @@
     "clear": true
   },
   "hill": {
+    "yaw": 1.96,
     "active": true,
     "share": 1,
-    "pitchAdd": 0.28,
+    "pitchAdd": 0.07,
     "dist": 28,
     "clear": true,
-    "passes": 5
+    "passes": 2
   },
   "orbit": {
-    "worstShare": 0.34,
+    "worstShare": 0.4,
     "allClear": true,
-    "minDist": 8.9,
+    "minDist": 10.4,
     "maxPasses": 11
   },
   "back": {
@@ -26,7 +27,7 @@
     "pitchAdd": 0
   },
   "fx": {
-    "fade": 0.86,
+    "fade": 0.84,
     "ghosts": 7
   },
   "ok": true
