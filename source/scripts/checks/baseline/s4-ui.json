@@ -3,6 +3,14 @@
     "noPhotoPQuestInLog": true,
     "adaptedLogicCollections": true
   },
+  "storyArt": {
+    "opened": true,
+    "storyId": "story:island-rules",
+    "illusCount": 2,
+    "allLoaded": true,
+    "srcsMatch": true,
+    "orderMatchesAfter": true
+  },
   "storyPaper": {
     "openStub": {
       "opened": true,

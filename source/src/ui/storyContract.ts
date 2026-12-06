@@ -5,8 +5,10 @@
  * Never edits, shortens, or invents Tao-language text: any `tao` fields supplied by logic
  * are rendered verbatim; fallback stub entries contain neutral Chinese/English UI copy only.
  */
+import { assetUrl } from '../core/paths';
 import { CARD_ART } from './cards';
 import { isEn } from './i18n';
+import { lookupStoryArt } from './storyArtManifest';
 
 export interface StoryText {
   zh: string;
@@ -16,6 +18,9 @@ export interface StoryText {
 }
 
 export interface StoryIllustration {
+  /** Illustration slot / shot id (e.g. 'boat-beach'), resolved via storyArtManifest when no src/art/spot is given. */
+  id?: string;
+  shot?: string;
   /** Direct image URL (existing in-repo asset). */
   src?: string;
   /** Existing photo spot id (e.g. 'ps_p01') resolved via CARD_ART.photo(spot). */
@@ -79,9 +84,21 @@ export function pickStoryText(v: string | StoryText | undefined): string {
   return v.zh || v.en || '';
 }
 
-export function resolveIllustrationSrc(ill: StoryIllustration): string | null {
-  if (ill.src && ill.src.trim()) return ill.src.trim();
+function toStoryAssetUrl(raw: string): string {
+  const s = raw.trim();
+  if (/^(?:https?:|data:|blob:|\.\.?\/)/i.test(s)) return s;
+  return assetUrl(s);
+}
+
+export function resolveIllustrationSrc(ill: StoryIllustration, storyId?: string): string | null {
+  const direct = ill.src?.trim() || ill.art?.trim();
+  if (direct) return toStoryAssetUrl(direct);
   if (ill.spot && ill.spot.trim()) return CARD_ART.photo(ill.spot.trim());
+  const shot = ill.shot?.trim() || ill.id?.trim();
+  if (shot) {
+    const manifestPath = lookupStoryArt(shot, storyId);
+    if (manifestPath) return assetUrl(manifestPath);
+  }
   return null;
 }
 
@@ -98,15 +115,12 @@ export function normalizeIllustrations(story: StoryEntry): StoryIllustration[] {
   if (Array.isArray(story.illustrations)) {
     for (const ill of story.illustrations) {
       if (!ill) continue;
+      const caption = ill.caption ?? (ill.alt && typeof ill.alt !== 'string' ? ill.alt : undefined);
+      const alt = typeof ill.alt === 'string' ? ill.alt : pickStoryText(ill.alt) || pickStoryText(ill.caption);
       if (ill.art && !ill.src && !ill.spot) {
-        out.push({
-          ...ill,
-          src: ill.art,
-          alt: typeof ill.alt === 'string' ? ill.alt : pickStoryText(ill.alt) || pickStoryText(ill.caption),
-          caption: ill.caption ?? (typeof ill.alt === 'string' ? undefined : ill.alt),
-        });
+        out.push({ ...ill, src: ill.art, alt, caption });
       } else if (ill.alt && typeof ill.alt !== 'string') {
-        out.push({ ...ill, alt: pickStoryText(ill.alt) || pickStoryText(ill.caption) });
+        out.push({ ...ill, alt, caption });
       } else {
         out.push(ill);
       }
@@ -158,25 +172,53 @@ export function buildStoryBlocks(story: StoryEntry): StoryBlock[] {
     })
     .filter((b) => Boolean((b.zh && b.zh.trim()) || (b.en && b.en.trim()) || (b.tao && b.tao.trim())));
 
-  const illusBlocks: StoryBlock[] = illus.map((ill) => ({
-    kind: 'illus',
-    src: resolveIllustrationSrc(ill) ?? undefined,
-    caption: pickStoryText(ill.caption),
-    alt: pickStoryText(ill.alt) || pickStoryText(ill.caption) || pickStoryText(story.title),
+  const illusItems = illus.map((ill) => ({
+    after: typeof ill.after === 'number' && Number.isFinite(ill.after) ? Math.floor(ill.after) : undefined,
+    block: {
+      kind: 'illus' as const,
+      src: resolveIllustrationSrc(ill, story.id) ?? undefined,
+      caption: pickStoryText(ill.caption),
+      alt: pickStoryText(ill.alt) || pickStoryText(ill.caption) || pickStoryText(story.title),
+    },
   }));
 
-  if (!paraBlocks.length) return illusBlocks;
-  if (!illusBlocks.length) return paraBlocks;
+  if (!paraBlocks.length) return illusItems.map((x) => x.block);
+  if (!illusItems.length) return paraBlocks;
 
-  const stride = Math.max(1, Math.floor(paraBlocks.length / illusBlocks.length));
-  let illIdx = 0;
-  for (let i = 0; i < paraBlocks.length; i++) {
-    blocks.push(paraBlocks[i]);
-    if (illIdx < illusBlocks.length && (i + 1) % stride === 0) {
-      blocks.push(illusBlocks[illIdx++]);
+  const beforeStart: StoryBlock[] = [];
+  const afterMap = new Map<number, StoryBlock[]>();
+  const unpositioned: StoryBlock[] = [];
+
+  for (const item of illusItems) {
+    if (item.after !== undefined) {
+      if (item.after < 0) {
+        beforeStart.push(item.block);
+      } else {
+        const slot = Math.min(paraBlocks.length - 1, item.after);
+        const list = afterMap.get(slot);
+        if (list) list.push(item.block);
+        else afterMap.set(slot, [item.block]);
+      }
+    } else {
+      unpositioned.push(item.block);
     }
   }
-  while (illIdx < illusBlocks.length) blocks.push(illusBlocks[illIdx++]);
+
+  for (const b of beforeStart) blocks.push(b);
+
+  const stride = unpositioned.length ? Math.max(1, Math.floor(paraBlocks.length / unpositioned.length)) : 0;
+  let unposIdx = 0;
+  for (let i = 0; i < paraBlocks.length; i++) {
+    blocks.push(paraBlocks[i]);
+    const pinned = afterMap.get(i);
+    if (pinned) {
+      for (const b of pinned) blocks.push(b);
+    }
+    if (unposIdx < unpositioned.length && (i + 1) % stride === 0) {
+      blocks.push(unpositioned[unposIdx++]);
+    }
+  }
+  while (unposIdx < unpositioned.length) blocks.push(unpositioned[unposIdx++]);
   return blocks;
 }
 

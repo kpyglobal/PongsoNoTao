@@ -39,7 +39,7 @@ import { runPageFlip } from './pageFlip';
 import { getCapturedAlbumVM } from './phase1b';
 import { onLangPick, syncLangToggles } from './lang';
 import { english, isBi, isEn } from './i18n';
-import { cardTapGuard } from './cards';
+import { CARD_ART, cardTapGuard } from './cards';
 import { QuestTrackers, trackersHtml, type TrackerSlot, type TrackerVM } from './trackers';
 import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
 import { StoryPaper } from './storyPaper';
@@ -387,7 +387,7 @@ export class UI {
             <button type="button" data-ts="l" role="radio" aria-checked="false">大</button>
           </div>
           <div class="text-size trail-setting" id="help-trail-mode" role="radiogroup" aria-label="地面導引">
-            <span class="ts-label">地面導引</span>
+            <span class="ts-label has-ico"><img class="hud-inline-ico" src="${CARD_ART.hud('hud_footprints')}" alt="" decoding="async" draggable="false" /><span>地面導引</span></span>
             <button type="button" data-trail-mode="auto" role="radio" aria-checked="true" class="on">自動</button>
             <button type="button" data-trail-mode="on" role="radio" aria-checked="false">永遠開</button>
             <button type="button" data-trail-mode="off" role="radio" aria-checked="false">關</button>
@@ -421,7 +421,7 @@ export class UI {
         </div>
       </div>
       <div class="guide-arrow" id="guide-arrow" hidden aria-hidden="true"><i class="ga-head"></i><span class="ga-dist" id="guide-dist"></span></div>
-      <div class="target-name-pop" id="target-name-pop" hidden role="status" aria-live="polite"><i class="tn-dot" aria-hidden="true"></i><span class="tn-text" id="target-name-text"></span></div>
+      <div class="target-name-pop" id="target-name-pop" hidden role="status" aria-live="polite"><i class="tn-dot has-art" aria-hidden="true"><img class="tn-ico" src="${CARD_ART.hud('hud_target')}" alt="" decoding="async" draggable="false" /></i><span class="tn-text" id="target-name-text"></span></div>
       <div class="bg-load" id="bg-load" hidden role="status" aria-live="off"><i class="bg-load-ring"></i><span id="bg-load-label">背景下載</span></div>
       <div class="dialogue" id="dialogue" role="dialog" aria-modal="false" aria-labelledby="dlg-who" aria-describedby="dlg-zh">
         <figure class="dlg-portrait" id="dlg-portrait" aria-hidden="true"><img alt="" decoding="async" /></figure>
@@ -510,6 +510,17 @@ export class UI {
   }
 
   private bindStatic(): void {
+    const tnIco = this.root.querySelector<HTMLImageElement>('#target-name-pop .tn-ico');
+    if (tnIco) {
+      tnIco.addEventListener('error', () => {
+        tnIco.parentElement?.classList.remove('has-art');
+        tnIco.remove();
+      }, { once: true });
+    }
+    const helpTrailIco = this.root.querySelector<HTMLImageElement>('#help-trail-mode .hud-inline-ico');
+    if (helpTrailIco) {
+      helpTrailIco.addEventListener('error', () => helpTrailIco.remove(), { once: true });
+    }
     this.bindActivate(this.el('#origin-go'), () => {
       if (!this.content) return;
       // 隨機 is drawn separately for each member (the two may land in the same village)
@@ -2205,7 +2216,18 @@ export class UI {
       b.style.top = `${(((sp.z - box.zMin) / bh) * 100).toFixed(2)}%`;
       b.setAttribute('aria-label', `前往${sp.zh}`);
       const dot = document.createElement('i');
-      dot.className = 'dot';
+      dot.className = 'dot has-art';
+      const dotImg = document.createElement('img');
+      dotImg.className = 'dot-ico';
+      dotImg.alt = '';
+      dotImg.decoding = 'async';
+      dotImg.draggable = false;
+      dotImg.src = CARD_ART.hud(sp.kind === 'place' ? 'hud_lookout' : 'hud_sign');
+      dotImg.onerror = () => {
+        dot.classList.remove('has-art');
+        dotImg.remove();
+      };
+      dot.append(dotImg);
       const lab = document.createElement('span');
       lab.className = 'lab';
       lab.append(span('zh', sp.zh));

@@ -22,8 +22,8 @@
         ]
       },
       "illustrations": [
-        { "id": "boat-beach", "after": 1, "alt": { "zh": "灘頭與拼板舟", "en": "The boat beach and plank boats" } },
-        { "id": "drying-rack", "after": 3, "alt": { "zh": "曬魚架", "en": "A fish drying rack" } }
+        { "id": "boat-beach", "after": 1, "art": "assets/stories/island-rules/island-rules_01.webp", "alt": { "zh": "灘頭與拼板舟", "en": "The boat beach and plank boats" } },
+        { "id": "drying-rack", "after": 3, "art": "assets/stories/island-rules/island-rules_02.webp", "alt": { "zh": "曬魚架", "en": "A fish drying rack" } }
       ],
       "review": ["規矩內容（飛魚季、拍攝、曬魚架）請族人確認；本篇只重排 Q07 原有的中英文句子，沒有新增內容"]
     }

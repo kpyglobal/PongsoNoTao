@@ -2,13 +2,14 @@
  * Phase 1 batch 1b UI pieces kept out of dom.ts: the underwater moment overlay, the activity-song card,
  * and the 手札 pages「相簿與水下」and「存檔」(export / import).
  */
-import { photoEl } from './cards';
+import { CARD_ART, photoEl } from './cards';
 import { diveImageIds, diveUrl, loadImage, type DiveKind } from './dive';
 import { songBlock } from './dom';
 import { soundControls } from '../systems/audio/panel';
 import { langToggleHtml } from './lang';
 import { uiLangToggleHtml } from './i18n';
 import { trailModeToggleHtml } from './trailPref';
+import { snapModeToggle } from './viewfinder/pref';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -238,8 +239,20 @@ export function renderSaveTab(pages: HTMLElement, h: SaveTabHooks): void {
   guideRow.append(el('span', 'nb-set-label', '導引'), gb);
   // S2 2.4: three-way ground-trail mode (auto / always on / off); never turns off edge guide arrow
   const trailRow = el('div', 'nb-set-row nb-set-trail');
-  trailRow.append(el('span', 'nb-set-label', '地面'), ...htmlToNodes(trailModeToggleHtml()));
-  box.append(uiRow, langRow, guideRow, trailRow, soundControls('nb-ap'), el('p', 'muted nb-ver', `版本 ${__APP_VERSION__}`));
+  const trailLab = el('span', 'nb-set-label has-ico');
+  const trailIco = document.createElement('img');
+  trailIco.className = 'hud-inline-ico';
+  trailIco.src = CARD_ART.hud('hud_footprints');
+  trailIco.alt = '';
+  trailIco.decoding = 'async';
+  trailIco.draggable = false;
+  trailIco.onerror = () => trailIco.remove();
+  trailLab.append(trailIco, el('span', '', '地面'));
+  trailRow.append(trailLab, ...htmlToNodes(trailModeToggleHtml()));
+  // S5 6.1: photo mode (viewfinder by default, or the one-tap quick snap)
+  const snapRow = el('div', 'nb-set-row nb-set-snap');
+  snapRow.append(el('span', 'nb-set-label', '拍照'), snapModeToggle());
+  box.append(uiRow, langRow, guideRow, trailRow, snapRow, soundControls('nb-ap'), el('p', 'muted nb-ver', `版本 ${__APP_VERSION__}`));
   st.append(box);
   root.append(st);
 

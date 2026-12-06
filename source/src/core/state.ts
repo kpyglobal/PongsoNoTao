@@ -28,6 +28,12 @@ export type ArrivalWay = 'plane' | 'boat';
 export type OriginId = 'yayo' | 'iraraley' | 'iranmeylek' | 'ivalino' | 'imorod' | 'iratay' | 'visitor' | 'random';
 
 /** Plain-JSON snapshot of the journal / settings (groundwork for a versioned save, see audit P3-1). */
+/** S5: where the viewfinder was when the shutter was pressed (the polaroid is re-cropped from the painting) */
+export interface ShotJSON {
+  o: [number, number];
+  m: 'day' | 'night';
+}
+
 export interface GameStateJSON {
   v: 1;
   /** the party's 主人家 (where everyone stays) = the 族男's village */
@@ -55,6 +61,8 @@ export interface GameStateJSON {
   cards?: string[];
   /** 0.1.5: printed photos in the traveller's album (photo spot ids); missing = empty */
   album?: string[];
+  /** S5: crop parameters of the viewfinder photos (spot id → alignment offsets + day/night); never pixels. Missing = none. */
+  shots?: Record<string, ShotJSON>;
   /** 0.1.5: recipe ingredients whose names the 族語老師 has taught (item ids) */
   taught?: string[];
 }
@@ -85,6 +93,8 @@ export class GameState {
   /** false only for a save written before the cards existed: Game marks what it already knows as shown */
   cardsSeeded = true;
   album = new Set<string>();
+  /** S5: viewfinder crop parameters per photo spot */
+  shots: Record<string, ShotJSON> = {};
   taught = new Set<string>();
 
   /** 0.1.5 cards: told about every fresh journal unlock (module level, so Object.assign of a loaded state keeps it) */
@@ -132,6 +142,7 @@ export class GameState {
       ...(this.arrival ? { arrival: this.arrival } : {}),
       cards: [...this.cards],
       album: [...this.album],
+      ...(Object.keys(this.shots).length ? { shots: { ...this.shots } } : {}),
       taught: [...this.taught],
     };
   }
@@ -162,6 +173,13 @@ export class GameState {
     if (Array.isArray(j.cards)) s.cards = new Set(strs(j.cards));
     else s.cardsSeeded = false;
     s.album = new Set(strs(j.album));
+    if (j.shots && typeof j.shots === 'object' && !Array.isArray(j.shots)) {
+      for (const [id, v] of Object.entries(j.shots)) {
+        const o = (v as ShotJSON | null)?.o;
+        const m = (v as ShotJSON | null)?.m;
+        if (Array.isArray(o) && o.length === 2 && o.every((n) => typeof n === 'number' && Number.isFinite(n)) && (m === 'day' || m === 'night')) s.shots[id] = { o: [Math.max(-1, Math.min(1, o[0])), Math.max(-1, Math.min(1, o[1]))], m };
+      }
+    }
     s.taught = new Set(strs(j.taught));
     return s;
   }

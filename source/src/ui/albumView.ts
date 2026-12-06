@@ -5,7 +5,8 @@
  */
 import type { PhotoSpotDef } from '../content/types';
 import type { GameState } from '../core/state';
-import { CARD_ART, photoEl } from './cards';
+import { CARD_ART, mountShot, photoEl } from './cards';
+import type { VfShot } from './viewfinder/data';
 import { diveImageIds, diveUrl } from './dive';
 import { showImagePopup, type AlbumVM } from './phase1b';
 import { songBlock } from './dom';
@@ -20,7 +21,7 @@ import {
   type CollectionsSnapshot,
 } from './collectionsContract';
 import { h, nbTitle, resolvePortrait, type NbCell, type NbChip, type NbGridPage } from './notebookV2';
-import { applySilhouetteToImg, cachedSilhouette } from './silhouette';
+import { bindSilhouetteImg, cachedSilhouette } from './silhouette';
 import type { StoryEntry } from './storyContract';
 
 export interface AlbumViewInput {
@@ -104,7 +105,19 @@ function buildGroupBanner(
     const kindLabel = REWARD_KIND_ZH[rew.kind];
     const row = h('div', `alb-reward${prog.completed ? ' is-unlocked' : ' is-locked'}`);
     row.dataset.rewardKind = rew.kind;
-    row.append(h('span', 'alb-reward-badge', kindLabel));
+    const badge = h('span', 'alb-reward-badge');
+    if (rew.kind === 'lookout') {
+      const ico = document.createElement('img');
+      ico.className = 'alb-reward-ico';
+      ico.src = CARD_ART.hud('hud_lookout');
+      ico.alt = '';
+      ico.decoding = 'async';
+      ico.draggable = false;
+      ico.onerror = () => ico.remove();
+      badge.append(ico);
+    }
+    badge.append(h('span', '', kindLabel));
+    row.append(badge);
     if (prog.completed) {
       row.append(h('span', 'alb-reward-title', rew.title));
       const btn = h('button', 'alb-reward-btn', '查看') as HTMLButtonElement;
@@ -145,12 +158,29 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
   if (it.uwKind) {
     const kind = it.uwKind;
     const imgId = diveImageIds(kind)[0];
+    const spotId = it.spot ?? (kind === 'A' ? 'ps_u1' : 'ps_u2');
+    const vfShot = it.collected && spotId ? curShots[spotId] : undefined;
     const thumbUrl = it.thumb ?? diveUrl(imgId, true);
     const silHit = !it.collected ? cachedSilhouette(thumbUrl) : null;
+    if (vfShot) {
+      return {
+        key: `${group.id}:${it.id}`,
+        title: it.name,
+        mark: 'done',
+        art: thumbUrl,
+        artStyle: 'thumb',
+        crestText: '海',
+        data: { group: group.id, item: it.id, spot: spotId, shot: '1', vf: '1' },
+        onMount: (artBox) => mountShot(artBox, spotId, vfShot, it.name, 'nb-cell-img'),
+        render: (box) => {
+          box.append(photoEl({ key: `p:${spotId}`, spot: spotId, caption: it.name, shot: vfShot }));
+        },
+      };
+    }
     return {
       key: `${group.id}:${it.id}`,
-      title: it.name,
-      mark: it.collected ? 'done' : 'none',
+      title: it.collected ? it.name : '？？？',
+      mark: it.collected ? 'done' : 'locked',
       art: it.collected ? thumbUrl : (silHit ?? thumbUrl),
       artStyle: it.collected ? 'thumb' : 'silhouette',
       crestText: '海',
@@ -158,12 +188,12 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
       onMount: !it.collected
         ? (artBox) => {
             const img = artBox.querySelector<HTMLImageElement>('.nb-cell-img');
-            if (img) applySilhouetteToImg(img, thumbUrl);
+            if (img) bindSilhouetteImg(img, { fallbackThumbUrl: thumbUrl });
           }
         : undefined,
       render: (box) => {
-        nbTitle(box, `${group.title}｜水下`, it.name);
         if (it.collected) {
+          nbTitle(box, `${group.title}｜水下`, it.name);
           const btn = h('button', 'album-open') as HTMLButtonElement;
           btn.type = 'button';
           btn.setAttribute('aria-label', `看大圖：${it.name}`);
@@ -175,14 +205,15 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
           btn.addEventListener('click', () => void showImagePopup([imgId], it.uwTitle ?? it.name, it.name, '關閉'));
           box.append(btn);
         } else {
+          nbTitle(box, '未拍景點', '？？？');
           const fig = h('figure', 'alb-sil-preview');
           const img = document.createElement('img');
           img.className = 'alb-sil-img';
           img.src = silHit ?? thumbUrl;
-          img.alt = it.name;
-          applySilhouetteToImg(img, thumbUrl);
+          img.alt = '？？？';
+          bindSilhouetteImg(img, { fallbackThumbUrl: thumbUrl });
           fig.append(img);
-          box.append(fig, h('p', 'nd-body muted', '還沒見過這處水下風景。'));
+          box.append(fig, h('p', 'nd-body muted', '還沒拍下這裡。'));
         }
       },
     };
@@ -190,48 +221,60 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
 
   const spotId = it.spot;
   const thumbUrl = it.thumb ?? (spotId ? CARD_ART.thumb(spotId) : undefined);
-  const silHit = !it.collected && thumbUrl ? cachedSilhouette(thumbUrl) : null;
+  const silAssetUrl = spotId ? CARD_ART.silhouette(spotId) : undefined;
+  const silHit = !it.collected && !silAssetUrl && thumbUrl ? cachedSilhouette(thumbUrl) : null;
+  // Only GameState.album / item.collected means a spot is photographed. There is no
+  // separate visited/discovered save field, so every unphotographed spot is locked (？？？).
+  // S5: a collected viewfinder photo is re-cropped from the painting by its saved parameters
+  // (layers load lazily). Uncollected spots never use that crop; they show the v3.1 silhouette.
+  const vfShot = it.collected && spotId ? curShots[spotId] : undefined;
   return {
     key: `${group.id}:${it.id}`,
-    title: it.name,
-    mark: it.collected ? 'done' : 'none',
-    art: it.collected ? thumbUrl : (silHit ?? thumbUrl),
+    title: it.collected ? it.name : '？？？',
+    mark: it.collected ? 'done' : 'locked',
+    art: it.collected ? thumbUrl : (silAssetUrl ?? silHit ?? thumbUrl),
     artStyle: it.collected ? 'thumb' : 'silhouette',
     crestText: '景',
-    data: { group: group.id, item: it.id, ...(spotId ? { spot: spotId } : {}), shot: it.collected ? '1' : '0' },
+    data: { group: group.id, item: it.id, ...(spotId ? { spot: spotId } : {}), shot: it.collected ? '1' : '0', ...(vfShot ? { vf: '1' } : {}) },
     onMount:
-      !it.collected && thumbUrl
+      !it.collected && (silAssetUrl || thumbUrl)
         ? (artBox) => {
             const img = artBox.querySelector<HTMLImageElement>('.nb-cell-img');
-            if (img) applySilhouetteToImg(img, thumbUrl);
+            if (img) bindSilhouetteImg(img, { assetUrl: silAssetUrl, fallbackThumbUrl: thumbUrl });
           }
-        : undefined,
+        : vfShot && spotId
+          ? (artBox) => mountShot(artBox, spotId, vfShot, it.name, 'nb-cell-img')
+          : undefined,
     render: (box) => {
       if (it.collected && spotId) {
-        box.append(photoEl({ key: `p:${spotId}`, spot: spotId, caption: it.name }));
+        box.append(photoEl({ key: `p:${spotId}`, spot: spotId, caption: it.name, ...(vfShot ? { shot: vfShot } : {}) }));
         if (it.note) box.append(h('p', 'nd-body muted', it.note));
       } else if (it.collected) {
         nbTitle(box, group.title, it.name);
         if (it.note) box.append(h('p', 'nd-body', it.note));
       } else {
-        nbTitle(box, `${group.title}｜未拍景點`, it.name);
-        if (thumbUrl) {
+        nbTitle(box, '未拍景點', '？？？');
+        if (silAssetUrl || thumbUrl) {
           const fig = h('figure', 'alb-sil-preview');
           const img = document.createElement('img');
           img.className = 'alb-sil-img';
-          img.src = silHit ?? thumbUrl;
-          img.alt = it.name;
-          applySilhouetteToImg(img, thumbUrl);
+          img.src = silAssetUrl ?? silHit ?? thumbUrl ?? '';
+          img.alt = '？？？';
+          bindSilhouetteImg(img, { assetUrl: silAssetUrl, fallbackThumbUrl: thumbUrl });
           fig.append(img);
           box.append(fig);
         }
-        box.append(h('p', 'nd-body muted', '還沒拍下這裡。帶著旅人來到這個景點，就能收入相簿。'));
+        box.append(h('p', 'nd-body muted', '還沒拍下這裡。'));
       }
     },
   };
 }
 
+/** S5: crop parameters of the viewfinder photos for the page being built */
+let curShots: Record<string, VfShot> = {};
+
 export function buildAlbumPage(inp: AlbumViewInput): NbGridPage {
+  curShots = inp.state.shots ?? {};
   const snap = inp.snapshot ?? probeGlobalCollections(inp.spots) ?? buildFallbackAlbumSnapshot(inp.state, inp.spots, inp.albumVM);
   const groups = snap.groups;
   const activeGroup = groups.find((g) => g.id === inp.activeGroupId) ?? groups[0] ?? null;
