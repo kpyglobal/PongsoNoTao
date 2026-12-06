@@ -150,6 +150,13 @@ function checkGives(g, label) {
 // ------------------------------------------------------------- quests
 for (const q of quests.values()) {
   const L = where(q);
+  if (q.status !== undefined && q.status !== 'draft') err(`${L}: status must be "draft" when present`);
+  if (q.status === 'draft') {
+    if (!Array.isArray(q.review) || !q.review.length) err(`${L}: a draft quest needs its community-review items in "review"`);
+    // draft quests carry no Tao-language text: those slots wait for community-provided words
+    const taoIn = (q.steps ?? []).some((s) => (s.lines ?? []).some((l) => l.tao));
+    if (taoIn) err(`${L}: a draft quest must not contain Tao-language lines (leave tao empty)`);
+  }
   if (!q.name?.zh) err(`${L}: missing name.zh`);
   if (!['main', 'side', 'photo'].includes(q.line)) err(`${L}: bad line "${q.line}"`);
   if (!q.time) err(`${L}: missing time (day / night / any)`);
@@ -173,6 +180,7 @@ for (const q of quests.values()) {
     if (s.kind === 'talk' && !s.npc) err(`${S}: talk step without npc`);
     if (s.npc && !isNpcRef(s.npc)) err(`${S}: npc "${s.npc}" not found`);
     if ((s.kind === 'spot' || s.kind === 'photo') && !s.spot) err(`${S}: ${s.kind} step without spot`);
+    if (s.art && !fs.existsSync(path.join(ROOT, 'public/assets', s.art + '.webp'))) err(`${S}: art "${s.art}" has no image in public/assets`);
     if (s.spot && !PLACES.has(s.spot)) err(`${S}: spot "${s.spot}" is not a place / derived place / landmark`);
     if (s.kind === 'auto' && s.until) checkReq(s.until, S);
     checkRoles(s.actor, S); checkRoleSets(s.need, S); checkRoles(s.requires, S);

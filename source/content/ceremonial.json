@@ -493,6 +493,31 @@
       ],
       "status": "draft",
       "review": "community"
+    },
+    {
+      "id": "good_month",
+      "name": {
+        "zh": "好月節（朗島）",
+        "en": "Good-month gathering (Iraraley)"
+      },
+      "when": {
+        "questStep": {
+          "quest": "IR-F3",
+          "from": 0,
+          "to": 3
+        }
+      },
+      "npcs": {
+        "villages": [
+          "iraraley"
+        ]
+      },
+      "roles": [
+        "m",
+        "f"
+      ],
+      "status": "draft",
+      "review": "community"
     }
   ]
 }

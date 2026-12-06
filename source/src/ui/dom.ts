@@ -427,6 +427,7 @@ export class UI {
       <div class="target-name-pop" id="target-name-pop" hidden role="status" aria-live="polite"><i class="tn-dot" aria-hidden="true"></i><span class="tn-text" id="target-name-text"></span></div>
       <div class="bg-load" id="bg-load" hidden role="status" aria-live="off"><i class="bg-load-ring"></i><span id="bg-load-label">背景下載</span></div>
       <div class="dialogue" id="dialogue" role="dialog" aria-modal="false" aria-labelledby="dlg-who" aria-describedby="dlg-zh">
+        <figure class="dlg-art" id="dlg-art" aria-hidden="true"><img alt="" decoding="async" /></figure>
         <figure class="dlg-portrait" id="dlg-portrait" aria-hidden="true"><img alt="" decoding="async" /></figure>
         <div class="dlg-body">
         <div class="who" id="dlg-who"></div>
@@ -1373,8 +1374,8 @@ export class UI {
     return this.dlg.typer;
   }
 
-  openDialogue(who: string, zh: string, tao: string, lang: LangMode, last: boolean, portrait?: string): void {
-    this.dlg.open(who, zh, tao, lang, last, portrait);
+  openDialogue(who: string, zh: string, tao: string, lang: LangMode, last: boolean, portrait?: string, art?: string): void {
+    this.dlg.open(who, zh, tao, lang, last, portrait, art);
   }
 
   /** 0.1.4: a tap / key while a dialogue line is typing shows the rest instead of advancing */

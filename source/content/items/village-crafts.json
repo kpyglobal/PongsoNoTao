@@ -111,6 +111,25 @@
       "illustration": "illus_cloth_scrap",
       "review": true,
       "sources": []
+    },
+    {
+      "id": "good_month_share",
+      "name": {
+        "zh": "好月的一包分享",
+        "en": "A good-month share bundle",
+        "tao": ""
+      },
+      "category": "material",
+      "collectible": true,
+      "description": "朗島女性長輩包好的一包分享：小米、芋頭、南瓜和飛魚乾。",
+      "descriptionEn": "A share packed by the Iraraley woman elder: millet, taro, pumpkin, and dried flying fish.",
+      "codex": "好月節時，族人會把小米、芋頭、南瓜和飛魚乾分給親人。這一包的內容與送法還要請族人確認。",
+      "codexEn": "In the good month, people share millet, taro, pumpkin, and dried flying fish with relatives. What goes in the bundle, and how it is given, still needs checking with the community.",
+      "icon": "icon_lunch_bundle",
+      "illustration": "illus_lunch_bundle",
+      "status": "draft",
+      "review": true,
+      "sources": []
     }
   ]
 }

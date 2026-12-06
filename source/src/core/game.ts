@@ -77,7 +77,7 @@ import { getTrailMode, setTrailMode, TrailAuto, type TrailMode } from '../system
 import { roadGraphInfo, roadRoute } from '../systems/roadRoute';
 
 const ROLE_ZH: Record<Role, string> = { m: '族男', f: '族女', t: '旅人' };
-export type DlgLine = { who: string; zh: string; tao: string; portrait?: string; unlocks?: DialogueUnlocks };
+export type DlgLine = { who: string; zh: string; tao: string; portrait?: string; art?: string; unlocks?: DialogueUnlocks };
 
 /** What the player is doing; overlays (journal / travel / help) sit on top of it. */
 type Activity = 'cover' | 'explore' | 'dialogue' | 'minigame';
@@ -1084,7 +1084,7 @@ export class Game {
     this.ui.syncLang(m);
     if (this.dlgQueue.length) {
       const cur = this.dlgQueue[0];
-      this.ui.openDialogue(cur.who, cur.zh, cur.tao, m, this.dlgQueue.length === 1, cur.portrait);
+      this.ui.openDialogue(cur.who, cur.zh, cur.tao, m, this.dlgQueue.length === 1, cur.portrait, cur.art);
     }
     if (this.state.started) this.saveNow();
   }
@@ -1130,7 +1130,7 @@ export class Game {
       return;
     }
     this.activity = 'dialogue';
-    this.ui.openDialogue(cur.who, cur.zh, cur.tao, this.state.lang, this.dlgQueue.length === 1, cur.portrait);
+    this.ui.openDialogue(cur.who, cur.zh, cur.tao, this.state.lang, this.dlgQueue.length === 1, cur.portrait, cur.art);
   }
 
   private advanceDialogue(): void {
@@ -1627,6 +1627,7 @@ export class Game {
   private runStep(q: QuestDef, st: QuestStep, npc: NpcActor | null, extra: DlgLine[] = [], onDone?: () => void, sub = -1): void {
     this.audioSceneQuest = q.id; // 0.1.4 audio: manifest decides whether this scene is cultural
     const lines = [...this.toDlg(st.lines ?? [], npc), ...extra];
+    if (st.art) for (const l of lines) l.art = st.art;
     const idx = this.quests.active.get(q.id);
     const finish = (): void => {
       onDone?.();
