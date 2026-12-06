@@ -14,6 +14,7 @@ import { TERRAIN_BOX } from '../world/height';
 import { Notebook, h, nbTitle, nbMore, nbSource, type NbItem } from './notebook';
 import { onLangPick, syncLangToggles } from './lang';
 import { english, isBi } from './i18n';
+import { cardTapGuard } from './cards';
 
 /** Modal layers drawn over the world; Game owns which one is open (at most one at a time). */
 
@@ -484,7 +485,9 @@ export class UI {
     this.el('#help-sheet').addEventListener('click', (e) => {
       if (e.target === this.el('#help-sheet')) this.hooks.onOverlay('help', false);
     });
-    this.el('#dlg-next').addEventListener('click', () => {
+    this.el('#dlg-next').addEventListener('click', (e) => {
+      if (cardTapGuard()) return; // 0.9: card tap must not fire 繼續
+      e.stopPropagation();
       if (!this.typer.finish()) this.hooks.onDialogueNext(); // 0.1.4: first tap shows the rest of a typing line
     });
     this.el('#text-size').addEventListener('click', (e) => {

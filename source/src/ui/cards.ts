@@ -208,7 +208,7 @@ export interface CardJob {
   key: string;
   /** show before the waiting cards (a photo just taken) */
   front?: boolean;
-  /** seconds before it flies away by itself */
+  /** ignored (0.9): cards stay until the player taps them */
   auto?: number;
   /** a tap while this returns true is used up (e.g. skipping the typing) */
   onTap?: () => boolean;
@@ -216,6 +216,13 @@ export interface CardJob {
   after?: () => void;
   /** the small line under the card */
   hint?: string;
+}
+
+/** 0.9: guard against card taps leaking through into dialogue 「繼續」 */
+let cardLayerOpen = false;
+let lastCardTapAt = -Infinity;
+export function cardTapGuard(ms = 350): boolean {
+  return cardLayerOpen || performance.now() - lastCardTapAt < ms;
 }
 
 export class CardQueue {
@@ -227,7 +234,6 @@ export class CardQueue {
   private q: CardJob[] = [];
   private cur: CardJob | null = null;
   private closing = false;
-  private timer = 0;
   /** keys shown this session (tests) */
   readonly shown: string[] = [];
 
@@ -245,19 +251,31 @@ export class CardQueue {
     this.allBtn.type = 'button';
     this.allBtn.id = 'btn-cards-all';
     this.allBtn.hidden = true;
-    this.allBtn.addEventListener('click', (e) => {
+    const stopOnly = (e: Event): void => {
       e.stopPropagation();
+    };
+    this.allBtn.addEventListener('pointerdown', stopOnly);
+    this.allBtn.addEventListener('pointerup', stopOnly);
+    this.allBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
       void this.collectAll();
     });
     this.layer.append(el('div', 'tc-scrim'), this.stage, this.hintEl, this.allBtn);
+    this.layer.addEventListener('pointerdown', stopOnly);
+    this.layer.addEventListener('pointerup', stopOnly);
     this.layer.addEventListener('click', (e) => {
+      e.preventDefault();
       e.stopPropagation();
+      e.stopImmediatePropagation();
       this.tap();
     });
     this.layer.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
+        e.stopImmediatePropagation();
         this.tap();
       }
     });
@@ -291,6 +309,7 @@ export class CardQueue {
 
   private show(job: CardJob): void {
     this.cur = job;
+    cardLayerOpen = true;
     this.shown.push(job.key);
     this.layer.dataset.kind = job.kind;
     this.layer.dataset.key = job.key;
@@ -309,7 +328,6 @@ export class CardQueue {
     }
     try { this.layer.focus({ preventScroll: true }); } catch { /* old browsers */ }
     job.onShow?.(job.el);
-    if (job.auto) this.timer = window.setTimeout(() => void this.close(), job.auto * 1000);
   }
 
   /** the 「全部收下」 button: shown while 2 or more cards are up / waiting */
@@ -324,7 +342,7 @@ export class CardQueue {
     const c = this.cur;
     if (!c || this.closing) return;
     this.closing = true;
-    window.clearTimeout(this.timer);
+    lastCardTapAt = performance.now();
     const rest = this.q;
     this.q = [];
     this.allBtn.hidden = true;
@@ -347,6 +365,8 @@ export class CardQueue {
     this.layer.hidden = true;
     this.cur = null;
     this.closing = false;
+    cardLayerOpen = false;
+    lastCardTapAt = performance.now();
     for (const j of rest) this.shown.push(j.key);
     for (const j of [c, ...rest]) j.after?.();
   }
@@ -355,6 +375,7 @@ export class CardQueue {
   tap(): void {
     const c = this.cur;
     if (!c || this.closing) return;
+    lastCardTapAt = performance.now();
     if (c.onTap?.()) return;
     void this.close();
   }
@@ -364,7 +385,7 @@ export class CardQueue {
     const c = this.cur;
     if (!c || this.closing) return;
     this.closing = true;
-    window.clearTimeout(this.timer);
+    lastCardTapAt = performance.now();
     this.layer.classList.add('leaving');
     await zoomButton(c.el, this.btn(), 'close', c.kind === 'page' ? 700 : 620);
     this.stage.replaceChildren();
@@ -372,16 +393,18 @@ export class CardQueue {
     this.layer.hidden = true;
     this.cur = null;
     this.closing = false;
+    cardLayerOpen = false;
+    lastCardTapAt = performance.now();
     c.after?.();
   }
 
   /** drop everything (new game, load, debug closeAll) */
   clear(): void {
-    window.clearTimeout(this.timer);
     this.q = [];
     const c = this.cur;
     this.cur = null;
     this.closing = false;
+    cardLayerOpen = false;
     this.stage.replaceChildren();
     this.layer.classList.remove('show', 'leaving');
     this.layer.hidden = true;
