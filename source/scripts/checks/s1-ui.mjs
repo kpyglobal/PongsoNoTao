@@ -100,9 +100,11 @@ await withGame('s1-ui', 4189, async (page, ev) => {
     g.openJournal();
   });
   await sleep(400);
-  await ev(() => document.querySelector('#journal-tabs [data-tab="food"]')?.click());
+  await ev(() => document.querySelector('#journal-tabs [data-tab="codex"]')?.click());
   await sleep(250);
-  await ev(() => document.querySelector('.nb-item[data-key="r:rc-boiled-taro"]')?.click());
+  await ev(() => document.querySelector('#nb-list .nb-chip[data-chip="dish"]')?.click());
+  await sleep(200);
+  await ev(() => document.querySelector('#nb-list .nb-cell[data-key="dish:rc-boiled-taro"]')?.click());
   await sleep(400);
   const recipePage = await ev(() => {
     const img = document.querySelector('#nb-detail .nd-dish-img');

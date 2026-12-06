@@ -45,10 +45,10 @@ await withGame('s2-ui', 4191, async (page, ev) => {
       && localStorage.getItem('tao-tracker-hide-main') === '0'
       && localStorage.getItem('tao-tracker-hide-side') === '0';
 
-    // Clicking tracker opens journal quests tab
+    // Clicking the side tracker opens the journal 支線 tab
     document.getElementById('qt-card-side').click();
     const journalOpened = document.getElementById('journal-backdrop').classList.contains('open')
-      && ui.currentJournalTab === 'quests';
+      && ui.currentJournalTab === 'side';
     window.__TAO_RPG__.closeJournal();
 
     return { bothVisible, afterHideMain, afterHideBoth, restoredBoth, journalOpened };
@@ -87,10 +87,13 @@ await withGame('s2-ui', 4191, async (page, ev) => {
     window.__TAO_RPG__.openJournal();
   });
   await sleep(300);
-  await ev(() => document.querySelector('#journal-tabs [data-tab="save"]')?.click());
+  await ev(() => document.getElementById('nb-settings-btn')?.click());
+  await sleep(300);
+  // Trail toggles live on the 設定 detail page, not the settings list
+  await ev(() => document.querySelector('#nb-list .nb-item[data-save="settings"]')?.click());
   await sleep(250);
   const trailSetting = await ev(() => {
-    const nbBtns = [...document.querySelectorAll('.nb-set-trail [data-trail-mode]')].map((b) => ({
+    const nbBtns = [...document.querySelectorAll('#nb-detail .nb-set-trail [data-trail-mode]')].map((b) => ({
       mode: b.dataset.trailMode,
       label: b.textContent?.trim(),
     }));
