@@ -2159,6 +2159,7 @@ export class Game {
         name: q.name.zh,
         objective: st.text + (prog ? `（${prog.have}/${prog.need}）` : ''),
         warn,
+        portrait: q.line === 'main' ? ((q.giver ? this.npcs.byId(this.giverId(q))?.def.portrait : (st.npc ? this.npcs.byId(this.npcFor(st.npc, q))?.def.portrait : undefined)) ?? this.npcs.byId(this.giverId(q))?.def.portrait) : undefined,
       });
     } else this.ui.setTracker(null);
     if (cards && this.overlay === 'journal') this.ui.setQuests(this.questCards());

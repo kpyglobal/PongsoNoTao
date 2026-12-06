@@ -109,6 +109,30 @@ export interface QuestCardVM {
 
 
 
+export interface TrackAdvanceOpts {
+  name: string;
+  objective: string;
+  /** existing portrait id (e.g. 'elder_yayo') or asset URL */
+  portraitUrl?: string;
+  /** optional small tag label (defaults to '主線') */
+  label?: string;
+}
+
+interface ToastItem {
+  title: string;
+  body: string;
+  portraitUrl?: string;
+  label?: string;
+}
+
+function resolvePortraitUrl(p?: string): string | null {
+  if (!p) return null;
+  const v = p.trim();
+  if (!v) return null;
+  if (v.includes('/') || v.includes('.') || v.includes(':')) return v;
+  return assetUrl(`assets/portraits/${v}.webp`);
+}
+
 /** last button activated by a pointer (ghost-click guard in bindActivate) */
 let lastPointerActivate: { at: number; el: HTMLElement | null } = { at: 0, el: null };
 
@@ -1188,7 +1212,8 @@ export class UI {
     this.dlg.close();
   }
 
-  private toastQ: [string, string][] = [];
+  private toastQ: ToastItem[] = [];
+  private lastAdvance = { sig: '', at: 0 };
   private loots: { el: HTMLElement; x: number; z: number; y: number; t: number }[] = [];
 
   /**
@@ -1234,11 +1259,32 @@ export class UI {
 
   /** queued: several toasts in a row (quest done + new quests) each get their moment */
   toast(title: string, body: string): void {
+    this.enqueueToast({ title, body });
+  }
+
+  /** S2 3.3+5.2: short toast when main-line advances or assigns a new step, with optional existing giver portrait */
+  showTrackAdvance(opts: TrackAdvanceOpts): void {
+    const name = opts.name?.trim();
+    const objective = opts.objective?.trim();
+    if (!name && !objective) return;
+    const sig = `${name}|${objective}`;
+    const now = performance.now();
+    if (sig === this.lastAdvance.sig && now - this.lastAdvance.at < 2500) return;
+    this.lastAdvance = { sig, at: now };
+    this.enqueueToast({
+      title: name || '主線',
+      body: objective,
+      portraitUrl: opts.portraitUrl,
+      label: opts.label ?? '主線',
+    });
+  }
+
+  private enqueueToast(item: ToastItem): void {
     if (this.toastTimer !== null) {
-      if (this.toastQ.length < 4) this.toastQ.push([title, body]);
+      if (this.toastQ.length < 4) this.toastQ.push(item);
       return;
     }
-    this.showToast(title, body);
+    this.showToast(item);
   }
 
   /** camera-shutter flash (photo quests) */
@@ -1250,30 +1296,72 @@ export class UI {
     window.setTimeout(() => f.remove(), 420);
   }
 
-  private showToast(title: string, body: string): void {
+  private showToast(item: ToastItem): void {
     const el = this.el('#unlock-toast');
-    const b = document.createElement('b');
-    b.textContent = title;
-    el.replaceChildren(b, body);
-    // 0.1.5 中文 + English: the notice in English too, in a small line
-    if (isBi()) {
-      const en = [english(title), english(body)].filter(Boolean).join(' · ');
-      if (en) {
-        const s = document.createElement('small');
-        s.className = 'toast-en';
-        s.lang = 'en';
-        s.textContent = en;
-        el.append(s);
+    const src = resolvePortraitUrl(item.portraitUrl);
+    const hasRich = !!src || !!item.label;
+    el.classList.toggle('has-portrait', !!src);
+    el.classList.toggle('is-advance', hasRich);
+    if (hasRich) {
+      const nodes: HTMLElement[] = [];
+      if (src) {
+        const fig = document.createElement('figure');
+        fig.className = 'ut-portrait';
+        fig.setAttribute('aria-hidden', 'true');
+        const img = document.createElement('img');
+        img.alt = '';
+        img.decoding = 'async';
+        img.src = src;
+        img.onerror = () => {
+          fig.remove();
+          el.classList.remove('has-portrait');
+        };
+        fig.append(img);
+        nodes.push(fig);
+      }
+      const box = document.createElement('div');
+      box.className = 'ut-body';
+      if (item.label) box.append(span('ut-kicker', item.label));
+      const b = document.createElement('b');
+      b.textContent = item.title;
+      box.append(b);
+      if (item.body) box.append(span('ut-text', item.body));
+      if (isBi()) {
+        const en = [english(item.title), english(item.body)].filter(Boolean).join(' · ');
+        if (en) {
+          const s = document.createElement('small');
+          s.className = 'toast-en';
+          s.lang = 'en';
+          s.textContent = en;
+          box.append(s);
+        }
+      }
+      nodes.push(box);
+      el.replaceChildren(...nodes);
+    } else {
+      const b = document.createElement('b');
+      b.textContent = item.title;
+      el.replaceChildren(b, item.body);
+      // 0.1.5 中文 + English: the notice in English too, in a small line
+      if (isBi()) {
+        const en = [english(item.title), english(item.body)].filter(Boolean).join(' · ');
+        if (en) {
+          const s = document.createElement('small');
+          s.className = 'toast-en';
+          s.lang = 'en';
+          s.textContent = en;
+          el.append(s);
+        }
       }
     }
     el.classList.add('show');
     if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => {
       this.toastTimer = null;
-      el.classList.remove('show');
+      el.classList.remove('show', 'has-portrait', 'is-advance');
       const next = this.toastQ.shift();
-      if (next) window.setTimeout(() => this.showToast(next[0], next[1]), 160);
-    }, this.toastQ.length ? 2200 : 3000);
+      if (next) window.setTimeout(() => this.showToast(next), 160);
+    }, this.toastQ.length ? 2400 : (hasRich ? 3400 : 3000));
   }
 
   private grid = new ItemGrid();
@@ -1634,6 +1722,7 @@ export class UI {
   private readonly trackers = new QuestTrackers({
     el: (sel) => this.el(sel),
     onOpenQuests: () => this.openJournalTab('quests'),
+    onMainAdvance: (vm) => this.showTrackAdvance({ name: vm.name, objective: vm.objective, portraitUrl: vm.portrait, label: vm.line || '主線' }),
   });
 
   setTracker(vm: TrackerVM | null): void {

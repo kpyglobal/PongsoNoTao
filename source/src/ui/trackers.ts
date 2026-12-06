@@ -86,11 +86,13 @@ export function trackersHtml(): string {
 export interface QuestTrackersHost {
   el(sel: string): HTMLElement;
   onOpenQuests(slot: TrackerSlot): void;
+  onMainAdvance?: (vm: TrackerVM) => void;
 }
 
 export class QuestTrackers {
   private vms: Record<TrackerSlot, TrackerVM | null> = { main: null, side: null };
   private keys: Record<TrackerSlot, string> = { main: '', side: '' };
+  private lastMainSig = '';
   private hiddenPref: Record<TrackerSlot, boolean> = {
     main: readHidden('main'),
     side: readHidden('side'),
@@ -134,6 +136,17 @@ export class QuestTrackers {
     const key = slotKey(vm);
     const prev = this.vms[slot];
     this.vms[slot] = vm;
+    if (slot === 'main') {
+      if (!vm) {
+        this.lastMainSig = '';
+      } else {
+        const sig = `${vm.name}|${vm.objective}`;
+        if (this.lastMainSig && sig !== this.lastMainSig) {
+          this.host.onMainAdvance?.(vm);
+        }
+        this.lastMainSig = sig;
+      }
+    }
     if (key === this.keys[slot] && (prev === null) === (vm === null)) {
       this.syncVisibility();
       return;
