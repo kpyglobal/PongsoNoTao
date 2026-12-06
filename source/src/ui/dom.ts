@@ -400,6 +400,16 @@ export class UI {
         </div>
         <button type="button" class="btn-primary go" id="mg-hit">把握時機</button>
       </div>
+      <div class="confirm-backdrop" id="confirm-backdrop" hidden>
+        <div class="confirm-dialog" id="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-msg">
+          <h3 id="confirm-title">確認</h3>
+          <p class="confirm-msg" id="confirm-msg"></p>
+          <div class="confirm-actions">
+            <button type="button" class="btn-ghost" id="confirm-cancel">取消</button>
+            <button type="button" class="btn-primary" id="confirm-ok">確定</button>
+          </div>
+        </div>
+      </div>
     `;
     this.bindStatic();
     this.setOverlayOpen(true);
@@ -1004,10 +1014,75 @@ export class UI {
     else if (this.screenShown('title')) window.setTimeout(() => this.leaveTitle(), 0);
   }
 
+  private confirmResolve: ((ok: boolean) => void) | null = null;
+  private confirmCleanup: (() => void) | null = null;
+
+  /** S1 0.14: in-game confirmation modal (replaces native window.confirm) */
+  confirm(message: string, opts?: { title?: string; ok?: string; cancel?: string }): Promise<boolean> {
+    if (this.confirmResolve) {
+      const prev = this.confirmResolve;
+      this.confirmResolve = null;
+      this.confirmCleanup?.();
+      this.confirmCleanup = null;
+      prev(false);
+    }
+    const bd = this.el('#confirm-backdrop');
+    const titleEl = this.el('#confirm-title');
+    const msgEl = this.el('#confirm-msg');
+    const okBtn = this.el('#confirm-ok') as HTMLButtonElement;
+    const cancelBtn = this.el('#confirm-cancel') as HTMLButtonElement;
+    titleEl.textContent = opts?.title ?? '確認';
+    msgEl.textContent = message;
+    okBtn.textContent = opts?.ok ?? '確定';
+    cancelBtn.textContent = opts?.cancel ?? '取消';
+    this.rememberFocus();
+    bd.hidden = false;
+    bd.classList.add('open');
+    this.focusIn('#confirm-cancel');
+    return new Promise<boolean>((resolve) => {
+      const finish = (ok: boolean): void => {
+        if (this.confirmResolve !== resolve) return;
+        this.confirmResolve = null;
+        this.confirmCleanup?.();
+        this.confirmCleanup = null;
+        bd.classList.remove('open');
+        bd.hidden = true;
+        this.restoreFocus();
+        resolve(ok);
+      };
+      const stopPtr = (e: Event): void => e.stopPropagation();
+      const onOk = (e: Event): void => { e.stopPropagation(); finish(true); };
+      const onCancel = (e: Event): void => { e.stopPropagation(); finish(false); };
+      const onBackdrop = (e: Event): void => { e.stopPropagation(); if (e.target === bd) finish(false); };
+      const onKey = (e: KeyboardEvent): void => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          finish(false);
+        }
+      };
+      bd.addEventListener('pointerdown', stopPtr);
+      bd.addEventListener('pointerup', stopPtr);
+      bd.addEventListener('click', onBackdrop);
+      okBtn.addEventListener('click', onOk);
+      cancelBtn.addEventListener('click', onCancel);
+      window.addEventListener('keydown', onKey, true);
+      this.confirmResolve = resolve;
+      this.confirmCleanup = () => {
+        bd.removeEventListener('pointerdown', stopPtr);
+        bd.removeEventListener('pointerup', stopPtr);
+        bd.removeEventListener('click', onBackdrop);
+        okBtn.removeEventListener('click', onOk);
+        cancelBtn.removeEventListener('click', onCancel);
+        window.removeEventListener('keydown', onKey, true);
+      };
+    });
+  }
+
   private rememberFocus(): void {
     const a = document.activeElement as HTMLElement | null;
     // never "return" focus into a layer that is about to close
-    this.returnFocus = a && a !== document.body && !a.closest?.('#dialogue, #minigame, #journal-backdrop, #travel-sheet, #help-sheet') ? a : null;
+    this.returnFocus = a && a !== document.body && !a.closest?.('#dialogue, #minigame, #journal-backdrop, #travel-sheet, #help-sheet, #confirm-backdrop') ? a : null;
   }
 
   private focusIn(sel: string): void {

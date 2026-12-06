@@ -377,4 +377,9 @@ export const EN: Record<string, string> = {
   '族語拼寫採教育部原住民族語言書寫系統；文化、食譜、營養與歌謠內容為教學原型，各部落與各家做法不同，細節仍待族人與社群審閱。': "Tao spelling follows the Ministry of Education's Indigenous writing system. Culture, recipe, nutrition and song content is a teaching prototype; village and family customs differ and details remain subject to community review.",
   '族語拼寫採教育部原住民族語言書寫系統；文化、食譜、營養與歌謠內容為教學原型，各部落與各家做法不同，細節仍待族人與社群審閱。 版本 {0}': "Tao spelling follows the Ministry of Education's Indigenous writing system. Culture, recipe, nutrition and song content is a teaching prototype; village and family customs differ and details remain subject to community review. Version {0}",
   '點 ⓘ 看來源。': 'Tap ⓘ for the source.',
+  '確認': 'Confirm',
+  '重新開始': 'Start over',
+  '先保留': 'Keep save',
+  '確定': 'OK',
+  '取消': 'Cancel',
 };

@@ -1279,3 +1279,32 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 
 .nb-guide-btn { appearance: none; border: 1px solid rgba(44,33,24,0.2); border-radius: 999px; padding: 4px 12px; background: rgba(255,252,243,0.6); font: inherit; cursor: pointer; justify-self: start; }
 .nb-guide-btn.on { background: var(--teal-deep); color: var(--foam); }
+
+/* S1 0.14: in-game confirmation modal (replaces native window.confirm) */
+.confirm-backdrop {
+  position: fixed; inset: 0; z-index: 70;
+  background: rgba(10, 16, 22, 0.55);
+  display: flex; align-items: center; justify-content: center;
+  padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l));
+  pointer-events: auto;
+}
+.confirm-backdrop[hidden] { display: none; }
+.confirm-dialog {
+  width: min(420px, 100%);
+  background: linear-gradient(180deg, rgba(250, 243, 226, 0.98), rgba(241, 230, 203, 0.98));
+  border: 1.5px solid rgba(44, 33, 24, 0.72);
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px rgba(250, 243, 226, 0.45), 0 18px 42px rgba(8, 14, 20, 0.42);
+  padding: 18px 20px 16px;
+  color: var(--ink);
+  font-family: var(--font);
+}
+.confirm-dialog h3 { margin: 0 0 8px; font-family: var(--serif); font-size: calc(18px * var(--ts, 1)); color: var(--teal-deep); }
+.confirm-msg { margin: 0 0 16px; font-size: calc(14px * var(--ts, 1)); line-height: 1.65; white-space: pre-line; color: var(--ink); }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.confirm-actions .btn-ghost {
+  appearance: none; border: 1px solid rgba(44, 33, 24, 0.35); background: rgba(255, 252, 243, 0.9); color: var(--ink);
+  border-radius: 4px; padding: 8px 16px; font: 600 calc(14px * var(--ts, 1)) var(--serif); cursor: pointer; touch-action: manipulation;
+}
+.confirm-actions .btn-ghost:hover { background: #fffaf0; border-color: var(--teal); }
+.confirm-actions .btn-primary { padding: 8px 18px; font-size: calc(14px * var(--ts, 1)); }
