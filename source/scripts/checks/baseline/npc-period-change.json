@@ -1,0 +1,69 @@
+{
+  "changes": [
+    {
+      "from": "day",
+      "to": "dusk",
+      "visiblePops": 0,
+      "snappedOffscreen": true,
+      "fadingOnScreen": 0,
+      "walkingOnScreen": "some",
+      "pops": []
+    },
+    {
+      "from": "dusk",
+      "to": "night",
+      "visiblePops": 0,
+      "snappedOffscreen": true,
+      "fadingOnScreen": 0,
+      "walkingOnScreen": "some",
+      "pops": []
+    },
+    {
+      "from": "night",
+      "to": "dawn",
+      "visiblePops": 0,
+      "snappedOffscreen": true,
+      "fadingOnScreen": 0,
+      "walkingOnScreen": "some",
+      "pops": []
+    },
+    {
+      "from": "dawn",
+      "to": "day",
+      "visiblePops": 0,
+      "snappedOffscreen": true,
+      "fadingOnScreen": 0,
+      "walkingOnScreen": "some",
+      "pops": []
+    },
+    {
+      "from": "day",
+      "to": "dusk",
+      "visiblePops": 0,
+      "snappedOffscreen": true,
+      "fadingOnScreen": 0,
+      "walkingOnScreen": "some",
+      "pops": []
+    }
+  ],
+  "farScene": {
+    "id": "geologist",
+    "onScreenAtStart": true,
+    "minAlpha": 0,
+    "maxJumpWhileShown": 0,
+    "endsAtPost": true,
+    "mode": "fade",
+    "hadSprite": true
+  },
+  "nearScene": {
+    "id": "elder_yayo",
+    "onScreenAtStart": true,
+    "minAlpha": 1,
+    "maxJumpWhileShown": 0.21,
+    "endsAtPost": true,
+    "mode": "walk",
+    "hadSprite": true
+  },
+  "totalVisiblePops": 0,
+  "camDist": 19
+}

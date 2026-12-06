@@ -14,6 +14,10 @@ import { LANDMARKS } from '../world/layout';
 import { fixRoute, separateSpawn, type P } from '../world/standValidator';
 import { leashOf } from './npcRoles';
 
+/** 4.4: on screen, a new post closer than this (m) is walked to; farther is a fade out / fade in */
+export const NEAR_WALK = 16;
+const FADE_SECONDS = 0.5;
+
 /** 0.7: two NPCs never start (or take their first stop) closer than this */
 const SPAWN_SEP = 1.0;
 import { WALK_SPEED } from './player';
@@ -85,6 +89,9 @@ export class NpcActor {
   homeZ = 0;
   /** 4.1 / 4.2: max distance from the work point (m); 0 = stays put, Infinity = free roaming */
   leash = Infinity;
+  /** 4.4 fade state: opacity share (1 = fully shown) and the pending fade-out / fade-in */
+  alpha = 1;
+  private fade: { phase: 'out' | 'in'; to: { x: number; z: number } } | null = null;
   interactId: string;
   private synced = { x: NaN, z: NaN, yaw: NaN };
 
@@ -188,6 +195,10 @@ export class NpcActor {
     const spr = this.sprite;
     const rate = npcWalkRate(this.pace);
     if (spr) spr.walkRate = rate;
+    if (this.fade) {
+      this.tickFade(dt);
+      return;
+    }
 
     if (!canStand(this.x, this.z, NPC_RADIUS) || hitsSolid(this.x, this.z, NPC_RADIUS * 0.85)) {
       const safe = findSafeStand(this.x, this.z, NPC_RADIUS);
@@ -295,6 +306,70 @@ export class NpcActor {
     if (!spr) return;
     this.sync();
     spr.updateBillboard(camera, dt, true);
+    this.applyAlpha(dt);
+  }
+
+  /** 4.4: fade out where it stands, then fade in at `to`. Nothing else moves it meanwhile. */
+  startFade(to: { x: number; z: number }): void {
+    this.fade = { phase: this.sprite && this.alpha > 0 ? 'out' : 'in', to: { x: to.x, z: to.z } };
+    if (this.fade.phase === 'in') this.finishFadeOut();
+  }
+
+  get fading(): boolean {
+    return !!this.fade;
+  }
+
+  private finishFadeOut(): void {
+    const f = this.fade;
+    if (!f) return;
+    this.x = f.to.x;
+    this.z = f.to.z;
+    this.wait = 0;
+    this.stuck = 0;
+    this.wpIndex = 0;
+    this.fade = { phase: 'in', to: f.to };
+    this.sync();
+  }
+
+  private tickFade(dt: number): void {
+    const f = this.fade;
+    if (!f) return;
+    if (this.sprite) this.sprite.walking = false;
+    if (!this.sprite) {
+      // streamed out: nobody sees it, finish at once
+      this.finishFadeOut();
+      this.alpha = 1;
+      this.fade = null;
+      return;
+    }
+    if (f.phase === 'out') {
+      this.alpha = Math.max(0, this.alpha - dt / FADE_SECONDS);
+      if (this.alpha <= 0) this.finishFadeOut();
+    } else {
+      this.alpha = Math.min(1, this.alpha + dt / FADE_SECONDS);
+      if (this.alpha >= 1) this.fade = null;
+    }
+  }
+
+  /** 2.3: other NPCs near the tracked target dim to this share while it is the focus */
+  dimTarget = 1;
+  private dim = 1;
+  private shownAlpha = 1;
+
+  /** push fade alpha (4.4) x focus dim (2.3) onto the sprite; the sprite's own overlap fade is kept as the base */
+  private applyAlpha(dt: number): void {
+    const spr = this.sprite;
+    if (!spr || !this.shadow) return;
+    this.dim += (this.dimTarget - this.dim) * (1 - Math.exp(-dt * 8));
+    if (Math.abs(this.dim - this.dimTarget) < 0.01) this.dim = this.dimTarget;
+    const a = this.alpha * this.dim;
+    if (a === 1 && this.shownAlpha === 1) return;
+    this.shownAlpha = a;
+    const mat = spr.mesh.material as THREE.MeshBasicMaterial;
+    const base = spr.opacityValue;
+    mat.opacity = base * a;
+    mat.alphaTest = 0.55 * base * a;
+    (this.shadow.mesh.material as THREE.MeshBasicMaterial).opacity = 0.18 * a;
   }
 }
 
@@ -381,7 +456,8 @@ export class NpcSystem {
     return this.actors.filter((a) => a.loaded).map((a) => a.def.id);
   }
 
-  applySchedule(period: Period, season: Season): void {
+  /** `snap`: world set-up / load, everyone is placed at the post at once (no walking, no fade) */
+  applySchedule(period: Period, season: Season, snap = false): void {
     const claimed: P[] = [];
     for (const a of this.actors) {
       const rule =
@@ -432,15 +508,37 @@ export class NpcSystem {
       a.setRoute(pts);
       if (pts[0]) { a.homeX = pts[0].x; a.homeZ = pts[0].z; }
       a.wait = idlePause(a.def.kind) * Math.random();
+      // 4.4: how the NPC gets to its new post depends on who can see it (also gates the old start-snap)
       const start = pts[0];
-      // 0.1.4: a schedule across the island (e.g. the geologist's day) moves him there between periods
-      // instead of walking cross-country
-      if (start && (!canStand(a.x, a.z, NPC_RADIUS) || Math.hypot(a.x - start.x, a.z - start.z) > span)) {
-        a.x = start.x;
-        a.z = start.z;
-        a.sync();
-      }
+      if (start && a.pace !== 'escort') this.moveToPost(a, start, snap || !this.scheduled);
     }
+    this.scheduled = true;
+  }
+
+  /** false until the first applySchedule (world set-up: everybody is placed, nobody is watching) */
+  private scheduled = false;
+
+  /**
+   * 4.4 period change. Off screen (or at set-up): snap to the new post. On screen and near: walk there. On screen and
+   * far: fade out where it stands, fade in at the post. An NPC never pops or teleports in view.
+   */
+  private moveToPost(a: NpcActor, post: P, setup: boolean): void {
+    const dist = Math.hypot(a.x - post.x, a.z - post.z);
+    const blocked = !canStand(a.x, a.z, NPC_RADIUS);
+    if (dist < 0.6 && !blocked) return;
+    const seen = !setup && !!this.isOnScreen && (this.isOnScreen(a.x, a.z) || this.isOnScreen(post.x, post.z));
+    if (!seen) {
+      a.x = post.x;
+      a.z = post.z;
+      a.wait = 0;
+      a.sync();
+      return;
+    }
+    if (dist <= NEAR_WALK && !blocked) {
+      a.wait = 0;
+      return;
+    }
+    a.startFade(post);
   }
 
   /** set by Game: is this ground point inside the camera view? Stuck NPCs only snap when it says no (0.5) */

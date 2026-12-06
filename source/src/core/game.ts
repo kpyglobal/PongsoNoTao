@@ -938,8 +938,8 @@ export class Game {
       this.snapCam = true;
       this.activity = 'explore';
       this.ui.hideOverlaysStart();
-      this.setPeriod(this.state.period);
-      this.setSeason(this.state.season);
+      this.setPeriod(this.state.period, true);
+      this.setSeason(this.state.season, true);
       this.setLang(this.state.lang);
       this.syncQuestCtx();
       this.handleQuestEvents(this.quests.refresh(), true); // M4: silent, but marks the log dirty
@@ -962,25 +962,25 @@ export class Game {
     }
   }
 
-  private setPeriod(p: Period): void {
+  private setPeriod(p: Period, snap = false): void {
     // gathering: daily limits reset when the night ends
     if (this.quests && Gathering.newDay(this.state.period, p)) this.gathering.resetDay(this.quests.counters);
     this.state.period = p;
     this.state.seenTimes.add(p);
     if (this.state.seenTimes.size === 4) this.maybeMilestone('all-times', this.content.text.allTimesTitle, this.content.text.allTimesBody);
     this.applyAtmosphere();
-    this.npcs.applySchedule(p, this.state.season);
+    this.npcs.applySchedule(p, this.state.season, snap);
     this.goats?.setPeriod(p);
     this.ui.syncChips(p, this.state.season, this.state.lang);
     this.onClockChange();
   }
 
-  private setSeason(s: Season): void {
+  private setSeason(s: Season, snap = false): void {
     this.state.season = s;
     this.state.seenSeasons.add(s);
     if (this.state.seenSeasons.size === 4) this.maybeMilestone('all-seasons', this.content.text.allSeasonsTitle, this.content.text.allSeasonsBody);
     this.applyAtmosphere();
-    this.npcs.applySchedule(this.state.period, s);
+    this.npcs.applySchedule(this.state.period, s, snap);
     this.ui.syncChips(this.state.period, s, this.state.lang);
     this.onClockChange();
   }
@@ -2355,7 +2355,7 @@ export class Game {
     resolveQuests(this.db.quests, h, this.quests.file.elders);
     // the a akes (女性長輩) of the 主人家 and of the 族女's home wait on their family porch (J1–J3 / Q07, 芋田／織布)
     if (this.npcs) {
-      this.npcs.applySchedule(this.state.period, this.state.season);
+      this.npcs.applySchedule(this.state.period, this.state.season, true);
       for (const v of new Set([h.host, h.f])) {
         const id = this.hostFemaleId(v);
         const porch = v === h.host ? P.host_weave : P[`host_weave@${v}`];

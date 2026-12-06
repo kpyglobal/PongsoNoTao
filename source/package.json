@@ -16,7 +16,7 @@
     "peek": "node scripts/dev/peek.mjs",
     "sprites:chars": "python3 scripts/generate_octo.py walk ride canoe",
     "verify": "node scripts/verify-phase1.mjs",
-    "checks": "node scripts/checks/npc-teleports.mjs && node scripts/checks/guide-arrow.mjs && node scripts/checks/interact-target.mjs && node scripts/checks/quest-unlock-batches.mjs && node scripts/checks/npc-spawns.mjs && node scripts/checks/fast-travel-landing.mjs && node scripts/checks/npc-roles.mjs"
+    "checks": "node scripts/checks/npc-teleports.mjs && node scripts/checks/guide-arrow.mjs && node scripts/checks/interact-target.mjs && node scripts/checks/quest-unlock-batches.mjs && node scripts/checks/npc-spawns.mjs && node scripts/checks/fast-travel-landing.mjs && node scripts/checks/npc-roles.mjs && node scripts/checks/npc-period-change.mjs"
   },
   "dependencies": {
     "three": "^0.170.0"
