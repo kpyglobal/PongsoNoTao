@@ -1,0 +1,52 @@
+{
+  "sameGlobal": true,
+  "contentIds": [],
+  "listBefore": [],
+  "getLocked": null,
+  "openNoUi": false,
+  "hasPaperNoUi": false,
+  "hasPaper": true,
+  "openUi": true,
+  "opened": [
+    "story:test",
+    "story:test",
+    "story:test",
+    "story:photos-villages"
+  ],
+  "first": [
+    "story:test"
+  ],
+  "listAfter": [
+    {
+      "id": "story:test",
+      "title": {
+        "zh": "測試故事",
+        "en": "Test story"
+      },
+      "narrator": "@host",
+      "source": "quest",
+      "placeholder": false,
+      "illustrations": 1
+    }
+  ],
+  "getSeen": 2,
+  "openUnknown": false,
+  "reopen": true,
+  "afterReset": 0,
+  "afterLoad": [
+    "story:test"
+  ],
+  "badLoad": 0,
+  "noField": 0,
+  "rewardId": "story:photos-villages",
+  "rewardBefore": [],
+  "rewardUnclaimed": [],
+  "rewardAfter": [
+    "story:photos-villages:collection:true"
+  ],
+  "rewardGet": {
+    "zh": "部落的長輩故事",
+    "paras": 0
+  },
+  "rewardReopen": true
+}

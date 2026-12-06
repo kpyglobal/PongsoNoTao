@@ -36,6 +36,7 @@ import { Gathering, type LiveNode } from '../systems/gathering';
 import { PhotoSpots } from '../systems/photoSpots';
 import { Collections } from '../systems/collections';
 import { wireS3 } from '../systems/s3Bridge';
+import { Stories } from '../systems/stories';
 import { Recipes } from '../systems/recipes';
 import { Outfits } from '../systems/outfits';
 import { fitClock, seasonTag } from '../systems/timeWindow';
@@ -185,6 +186,8 @@ export class Game {
   photos!: PhotoSpots;
   /** S3 5.4 / 5.7: grouped collections (photos, ingredients, recipes, words, marine) and their group rewards */
   collections!: Collections;
+  /** S4 7.1 / 7.4: story paper data (window.__TAO_STORIES__ / __TAO_RPG__.stories) */
+  stories!: Stories;
   private pushCollections: () => void = () => {};
   private recipeSys!: Recipes;
   private outfits!: Outfits;
@@ -648,6 +651,8 @@ export class Game {
       },
       this.db.photoSpots,
     );
+    this.stories = new Stories(() => this.collections);
+    (window as unknown as { __TAO_STORIES__: Stories }).__TAO_STORIES__ = this.stories;
     this.quests.collectionHost = this.collections.questHost();
     // a claimed group reward is a quest flag, so content reqs ({ flag }) and the UI can read it: reward:<reward id>
     this.collections.onClaim = (r) => this.quests.flags.add(`reward:${r.id}`);
@@ -902,6 +907,7 @@ export class Game {
       this.ui.hideOverlaysStart();
       this.quests.reset();
       this.collections.reset();
+      this.stories.reset();
       this.quests.flags.add('party_created');
       this.quests.flags.add(`arrived_${this.state.arrival}`); // Q01's lines (StepLine.if) follow the choice
       this.memberKey = {};
@@ -935,6 +941,7 @@ export class Game {
       this.setHostPlaces();
       this.quests.load(sv.quests);
       this.collections.load(sv.collections);
+      this.stories.load(sv.stories);
       this.collections.migrateQuests(this.quests.legacyCollected);
       this.pushCollections();
       this.seedCards();
@@ -986,6 +993,7 @@ export class Game {
       Object.assign(this.state, new GameState(), { lang: this.state.lang });
       this.quests.reset();
       this.collections.reset();
+      this.stories.reset();
       this.state.started = false;
       this.activity = 'cover';
       this.ui.showOrigin();
@@ -2464,6 +2472,7 @@ export class Game {
       party: { controlled: this.party.controlled, pos: this.party.positions(this.player), scooter: this.player.scooter },
       quests: this.quests.toJSON(),
       collections: this.collections.toJSON(),
+      stories: this.stories.toJSON(),
     };
   }
 
@@ -3470,6 +3479,7 @@ export class Game {
       /** S2 3.2 check: the quest engine (separate main / side tracker state) */
       questEngine: this.quests,
       collections: this.collections,
+      stories: this.stories,
       /** S2 check: track a quest like the HUD tracker button does */
       trackQuest: (id: string) => {
         this.quests.tracked = id;
