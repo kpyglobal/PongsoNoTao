@@ -1,4 +1,5 @@
-import { Typewriter } from './typewriter';
+import type { Typewriter } from './typewriter';
+import { DialogueBox } from './dialogueBox';
 import { sfxShutter } from '../systems/audio/sfx';
 import { menuSfx } from './menuSound';
 import { assetUrl } from '../core/paths';
@@ -1029,57 +1030,30 @@ export class UI {
     }
   }
 
+  /** the dialogue box lives in ui/dialogueBox.ts (S0.4); these stay as the public surface */
+  private readonly dlg = new DialogueBox({
+    el: (sel) => this.el(sel),
+    hasOverlay: () => !!this.overlay,
+    rememberFocus: () => this.rememberFocus(),
+    focusIn: (sel) => this.focusIn(sel),
+    restoreFocus: () => this.restoreFocus(),
+    taoText,
+  });
+  get typer(): Typewriter {
+    return this.dlg.typer;
+  }
+
   openDialogue(who: string, zh: string, tao: string, lang: LangMode, last: boolean, portrait?: string): void {
-    const box = this.el('#dialogue');
-    const wasOpen = box.classList.contains('open');
-    box.classList.add('open');
-    const fig = this.el('#dlg-portrait');
-    const img = fig.querySelector('img') as HTMLImageElement;
-    if (portrait) {
-      const src = assetUrl(`assets/portraits/${portrait}.webp`);
-      // portraits load on demand; a missing one (new data-only NPC without art yet) just hides the frame
-      img.onerror = () => box.classList.remove('has-portrait');
-      if (img.getAttribute('src') !== src) {
-        img.setAttribute('src', src);
-        fig.classList.remove('pop');
-        void fig.offsetWidth; // restart the little entrance bounce
-        fig.classList.add('pop');
-      }
-    }
-    box.classList.toggle('has-portrait', !!portrait);
-    this.el('#dlg-who').textContent = who;
-    this.el('#dlg-zh').textContent = zh;
-    this.el('#dlg-tao').textContent = taoText(tao);
-    // always keep at least one line visible: fall back to 繁中 if the Tao line is empty
-    const taoEmpty = !tao.trim();
-    this.el('#dlg-zh').classList.toggle('hidden', lang === 'tao' && !taoEmpty);
-    this.el('#dlg-tao').classList.toggle('hidden', lang === 'zh' || taoEmpty);
-    // 0.1.5 中文 + English: a small English line under the Chinese one (whenever the Chinese line shows)
-    const enEl = this.el('#dlg-en');
-    const en = isBi() ? english(zh) : null;
-    enEl.textContent = en ?? '';
-    enEl.classList.toggle('hidden', !en || this.el('#dlg-zh').classList.contains('hidden'));
-    // 0.1.4: type the visible line(s) out with a soft blip
-    this.typer.start([this.el('#dlg-zh'), enEl, this.el('#dlg-tao')].filter((e) => !e.classList.contains('hidden')));
-    this.el('#dlg-next').textContent = last ? '結束對話' : '繼續';
-    if (!wasOpen && !this.overlay) {
-      this.rememberFocus();
-      this.focusIn('#dlg-next');
-    }
+    this.dlg.open(who, zh, tao, lang, last, portrait);
   }
 
   /** 0.1.4: a tap / key while a dialogue line is typing shows the rest instead of advancing */
-  readonly typer = new Typewriter();
   finishTyping(): boolean {
-    return this.typer.finish();
+    return this.dlg.finishTyping();
   }
 
   closeDialogue(): void {
-    const box = this.el('#dialogue');
-    if (!box.classList.contains('open')) return;
-    this.typer.finish();
-    box.classList.remove('open');
-    if (box.contains(document.activeElement)) this.restoreFocus();
+    this.dlg.close();
   }
 
   private toastQ: [string, string][] = [];
