@@ -1,0 +1,40 @@
+# map 1.5× offline data prototype
+
+Offline only. **Nothing here is imported by the live game** (`source/src/world/*` is untouched; `MAP_SCALE` stays 1.4).
+It prepares data for a later integration (plan items 8.3+, `MAP_SCALE` 2.1, `WORLD_REV=5`).
+
+## Source and license
+
+- Elevation: SRTM 1-arc-second tiles `N22E121` and `N21E121`, fetched from AWS Terrain Tiles (skadi). SRTM is a
+  public-domain NASA/USGS product. See `~/agent-worktrees/dem/SOURCE.txt`.
+- Coast / villages / landmarks: OpenStreetMap contributors (ODbL 1.0), as already used by `outline.ts` / `layout.ts`.
+- Raw `.hgt.gz` files are **not** in the repo. Set `MAP15_DEM_DIR` to the folder holding them
+  (default `~/agent-worktrees/dem`).
+
+## Rebuild
+
+Needs python3 with numpy, scipy, matplotlib (`/Users/larryslai/miniforge3/bin/python3`). From the repo root:
+
+```
+npm --prefix source run map-1.5
+```
+
+or run in order: `bake.py` (8.1), `smooth.py` (8.2), `layout_table.py` (layout table).
+
+## Files
+
+| file | what |
+|---|---|
+| `common.py` | constants (same projection as `outline.ts geo()`), DEM reader |
+| `bake.py` | 8.1: resample to a game x/z grid at 23.52 u/km, 0.5 u cells (21.26 m); writes `grid-elev.npz`, `grid-meta.json` |
+| `grid-elev.npz` | bands `elev_m` (unsmoothed metres), masks `land`, `main`, `xiao` |
+| `grid-meta.json` | shape, cell size (u and m), bbox, origin, source, island stats |
+
+Grid axes: `array[iz, ix]`, `x = x0_u + ix*cell_u` (+x east), `z = z0_u + iz*cell_u` (+z south).
+
+## Known data quirks
+
+- The skadi tiles carry fake smooth "halo" heights over the sea around both islands (plus a ~150 m dome NW of
+  小蘭嶼). So land is cut with a coast mask, not a height threshold: 蘭嶼 = inside the OSM outline polygon from
+  `outline.ts`; 小蘭嶼 = DEM ≥ 20 m inside a hand-set box (≈0.9 km², real ≈1.5 km²; approximate).
+- SRTM 30 m bilinear peak on 蘭嶼 is 534.9 m versus 紅頭山 548 m.
