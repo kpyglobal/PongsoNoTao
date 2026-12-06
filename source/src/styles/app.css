@@ -1617,3 +1617,49 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 }
 .sp-clear-btn:hover, .sp-clear-btn:focus-visible { border-color: var(--teal); color: var(--teal-deep); outline: none; }
 .sp-pick-btn { padding: 7px 16px; font-size: calc(14px * var(--ts, 1)); }
+
+/* ===== S3 3.5: Notebook page-flip animation with reduced-motion fallback ===== */
+.notebook { perspective: 1400px; }
+.nb-spread { transform-style: preserve-3d; }
+.nb-spread .nb-left { transform-origin: right center; }
+.nb-spread .nb-right { transform-origin: left center; }
+
+.nb-spread.nb-flip-next .nb-left { animation: nb-turn-next 220ms cubic-bezier(0.22, 0.85, 0.36, 1) both; }
+.nb-spread.nb-flip-prev .nb-left { animation: nb-turn-prev 220ms cubic-bezier(0.22, 0.85, 0.36, 1) both; }
+.nb-spread.nb-flip-tab .nb-left { animation: nb-turn-next 210ms cubic-bezier(0.22, 0.85, 0.36, 1) both; }
+.nb-spread.nb-flip-tab .nb-right { animation: nb-turn-right-in 210ms cubic-bezier(0.22, 0.85, 0.36, 1) both; }
+.nb-spread.nb-flip-detail .nb-right { animation: nb-turn-right-in 220ms cubic-bezier(0.22, 0.85, 0.36, 1) both; }
+.nb-spread.nb-flip-back .nb-left { animation: nb-turn-prev 200ms cubic-bezier(0.22, 0.85, 0.36, 1) both; }
+
+@keyframes nb-turn-next {
+  0% { transform: rotateY(-18deg); opacity: 0.72; box-shadow: inset -36px 0 32px -12px rgba(70, 45, 15, 0.36); }
+  100% { transform: rotateY(0deg); opacity: 1; }
+}
+@keyframes nb-turn-prev {
+  0% { transform: rotateY(16deg); opacity: 0.72; box-shadow: inset -18px 0 28px -14px rgba(70, 45, 15, 0.32); }
+  100% { transform: rotateY(0deg); opacity: 1; }
+}
+@keyframes nb-turn-right-in {
+  0% { transform: rotateY(18deg); opacity: 0.72; box-shadow: inset 36px 0 32px -12px rgba(70, 45, 15, 0.36); }
+  100% { transform: rotateY(0deg); opacity: 1; }
+}
+
+/* Reduced-motion fallback: subtle fade only, never 3D flip/rotate */
+.nb-spread.nb-flip-reduced .nb-page {
+  animation: nb-fade-soft 90ms ease-out both;
+}
+@keyframes nb-fade-soft {
+  0% { opacity: 0.82; }
+  100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nb-spread.nb-flip-next .nb-left,
+  .nb-spread.nb-flip-prev .nb-left,
+  .nb-spread.nb-flip-tab .nb-left,
+  .nb-spread.nb-flip-tab .nb-right,
+  .nb-spread.nb-flip-detail .nb-right,
+  .nb-spread.nb-flip-back .nb-left {
+    animation: nb-fade-soft 90ms ease-out both;
+    transform: none !important;
+  }
+}

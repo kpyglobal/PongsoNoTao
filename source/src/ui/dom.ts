@@ -34,6 +34,7 @@ import {
   writeStoredActiveSide,
   type SideQuestApi,
 } from './sidePicker';
+import { runPageFlip } from './pageFlip';
 import { getCapturedAlbumVM } from './phase1b';
 import { onLangPick, syncLangToggles } from './lang';
 import { english, isBi, isEn } from './i18n';
@@ -1509,7 +1510,10 @@ export class UI {
   private nbAnim = 0;
   private nbInst: NotebookV2 | null = null;
   private get nb(): NotebookV2 {
-    if (!this.nbInst) this.nbInst = new NotebookV2(this.el('#nb-list'), this.el('#nb-head'), this.el('#nb-detail'), this.el('#journal'), this.el('#nb-pager'));
+    if (!this.nbInst) {
+      this.nbInst = new NotebookV2(this.el('#nb-list'), this.el('#nb-head'), this.el('#nb-detail'), this.el('#journal'), this.el('#nb-pager'));
+      this.nbInst.setFlipHooks({ onFlip: runPageFlip });
+    }
     return this.nbInst;
   }
   private filtersOpen = false;
