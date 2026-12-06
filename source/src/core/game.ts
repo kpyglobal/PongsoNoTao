@@ -6,6 +6,7 @@ import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { Assets } from './assets';
 import { CAM_DEFAULT } from './camera';
 import { CameraArm } from './cameraArm';
+import { updateOccluderFade } from '../render/occluderFade';
 import { Input, type InputAction } from './input';
 import { GameState, isLangMode, readStoredLang, writeStoredLang, type ArrivalWay, type Gender, type LangMode } from './state';
 import { arrivalSpawn, buildArrivalProps } from '../world/arrival';
@@ -196,6 +197,7 @@ export class Game {
   private chatTurn = new Map<string, number>();
   /** spring-arm: hills between the camera and the party shorten the boom / raise the pitch (core/cameraArm.ts) */
   private arm = new CameraArm();
+  private armOn = false;
   private camYaw = 0.62;
   private camPitch = 0.6;
   private camDist = CAM_DEFAULT.dist;
@@ -2689,6 +2691,7 @@ export class Game {
     const ground = this.island.heightAt(this.camera.position.x, this.camera.position.z);
     if (this.camera.position.y < ground + 1.2) this.camera.position.y = ground + 1.2;
     this.camera.lookAt(c.x, c.y, c.z);
+    updateOccluderFade(dt, c.x, c.y, c.z, this.armOn); // trees between the camera and the party go see-through
     this.sky.follow(c.x, c.y, c.z);
     this.sky.setShadowSpan(c.dist * 0.95 + 8);
     const fog = this.scene.fog as THREE.Fog;
@@ -2764,7 +2767,8 @@ export class Game {
 
   /** the orbit after the spring-arm (only in normal play: not on the cover, arrival, cut-scenes or the wide map view) */
   private armOrbit(c: { x: number; y: number; z: number; yaw: number; pitch: number; dist: number }, dt: number, snap: boolean): { pitch: number; dist: number } {
-    if (this.state.started && !this.arrival && this.camFy === null && c.dist < CAM_MAX_DIST * 1.25) return this.arm.resolve(c.x, c.y, c.z, c.yaw, c.pitch, c.dist, dt, snap);
+    this.armOn = this.state.started && !this.arrival && this.camFy === null && c.dist < CAM_MAX_DIST * 1.25;
+    if (this.armOn) return this.arm.resolve(c.x, c.y, c.z, c.yaw, c.pitch, c.dist, dt, snap);
     this.arm.reset();
     return { pitch: c.pitch, dist: c.dist };
   }
