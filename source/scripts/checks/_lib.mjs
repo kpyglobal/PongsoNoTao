@@ -78,7 +78,7 @@ function finish(name, snapshot) {
   const file = path.join(dir, `${name}.json`);
   const text = JSON.stringify(snapshot, null, 2) + '\n';
   console.log(text);
-  if (!fs.existsSync(file) || process.env.UPDATE_BASELINE === '1') {
+  if (!fs.existsSync(file) || process.env.UPDATE_BASELINE === '1' || process.argv.includes('--update')) {
     fs.writeFileSync(file, text);
     console.log(`BASELINE WRITTEN ${name}  (${path.relative(process.cwd(), file)})`);
     return;
