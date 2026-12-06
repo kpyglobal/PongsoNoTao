@@ -1486,7 +1486,14 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   background: radial-gradient(circle at 50% 42%, rgba(255, 250, 238, 0.92), rgba(226, 211, 178, 0.55));
 }
 .nb-cell-art.is-portrait .nb-cell-img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 2px 3px rgba(40, 26, 14, 0.2)); }
-.nb-cell.st-locked .nb-cell-art.is-portrait .nb-cell-img { filter: grayscale(1) brightness(0.72) contrast(0.85); opacity: 0.45; }
+/* Locked / unmet people: solid flat ink silhouette of the portrait shape, no facial detail */
+.nb-cell.st-locked .nb-cell-art.is-silhouette.is-person .nb-cell-img,
+.nb-cell.st-locked .nb-cell-art.is-portrait .nb-cell-img {
+  width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%;
+  filter: brightness(0);
+  opacity: 0.42;
+}
+.nb-giver-chip.is-locked .nb-giver-ava { filter: brightness(0); opacity: 0.42; }
 .nb-cell-art.is-icon .nb-cell-img { width: 82%; height: 82%; object-fit: contain; }
 .nb-cell-art.is-thumb .nb-cell-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .nb-cell-art.is-silhouette { background: #e8dec5; }

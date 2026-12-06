@@ -37,6 +37,8 @@ export interface NbChip {
   label: string;
   count?: string;
   portrait?: string;
+  /** unmet giver: chip avatar is an ink silhouette, not a recognizable face */
+  locked?: boolean;
   active: boolean;
   onClick: () => void;
 }
@@ -221,7 +223,7 @@ export class NotebookV2 {
       for (const ch of pg.chips) {
         const b = h(
           'button',
-          `${pg.chipsStyle === 'portraits' ? 'nb-giver-chip' : 'nb-chip'}${ch.active ? ' on' : ''}`,
+          `${pg.chipsStyle === 'portraits' ? 'nb-giver-chip' : 'nb-chip'}${ch.active ? ' on' : ''}${ch.locked ? ' is-locked' : ''}`,
         ) as HTMLButtonElement;
         b.type = 'button';
         b.dataset.chip = ch.id;
@@ -264,7 +266,8 @@ export class NotebookV2 {
       if (c.artStyle) b.dataset.art = c.artStyle;
       for (const [dk, dv] of Object.entries(c.data ?? {})) b.dataset[dk] = dv;
 
-      const artBox = h('span', `nb-cell-art is-${c.artStyle ?? 'icon'}`);
+      const personSil = c.artStyle === 'silhouette' && !!c.art && /(?:^|\/)portraits\//.test(c.art);
+      const artBox = h('span', `nb-cell-art is-${c.artStyle ?? 'icon'}${personSil ? ' is-person' : ''}`);
       artBox.setAttribute('aria-hidden', 'true');
       if (c.art) {
         const img = document.createElement('img');

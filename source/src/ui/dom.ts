@@ -1930,7 +1930,7 @@ export class UI {
         title: q.name,
         mark: q.status,
         art: resolvePortrait(portraitKey),
-        artStyle: 'portrait',
+        artStyle: q.status === 'locked' ? 'silhouette' : 'portrait',
         tracked: q.tracked,
         data: { qid: q.id, line: q.line, chapter: ch.id },
         render: (box) => this.questDetail(box, q, lineZh[q.line] ?? '主線'),

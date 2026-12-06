@@ -13,6 +13,9 @@
     "mainSingleLine": true,
     "detailFilled": true,
     "selectedMainKey": "Q03",
+    "lockedCellCount": 9,
+    "lockedUseSilhouette": true,
+    "lockedNonePortrait": true,
     "codex": {
       "allCellsOnPage": 9,
       "inRange": true,

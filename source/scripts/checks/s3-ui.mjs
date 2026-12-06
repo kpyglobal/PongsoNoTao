@@ -47,6 +47,25 @@ await withGame('s3-ui', 4192, async (page, ev) => {
     };
   });
 
+  // Locked / unmet people must use the silhouette art class, never a recognizable portrait
+  await ev(() => document.querySelector('#journal-tabs [data-tab="main"]')?.click());
+  await sleep(200);
+  await ev(() => document.querySelector('.nb-filter-btn')?.click());
+  await sleep(200);
+  await ev(() => document.querySelector('.qf[data-qf="locked"]')?.click());
+  await sleep(250);
+  const lockedPortraits = await ev(() => {
+    const lockedCells = [...document.querySelectorAll('#nb-list .nb-cell.st-locked')];
+    return {
+      lockedCellCount: lockedCells.length,
+      lockedUseSilhouette: lockedCells.length > 0
+        && lockedCells.every((c) => !!c.querySelector('.nb-cell-art.is-silhouette')),
+      lockedNonePortrait: lockedCells.every((c) => !c.querySelector('.nb-cell-art.is-portrait')),
+    };
+  });
+  await ev(() => document.querySelector('.qf[data-qf="all"]')?.click());
+  await sleep(200);
+
   // Switch to encyclopedia (codex) tab, verify image grid & recipe dish art
   await ev(() => document.querySelector('#journal-tabs [data-tab="codex"]')?.click());
   await sleep(300);
@@ -87,6 +106,7 @@ await withGame('s3-ui', 4192, async (page, ev) => {
 
   out.fourTabNotebook = {
     ...fourTab,
+    ...lockedPortraits,
     codex: { ...codexCheck, ...codexDish },
     reopenRemembered: reopenRemembered.tab === 'codex' && reopenRemembered.detailKey === 'dish:rc-boiled-taro',
   };

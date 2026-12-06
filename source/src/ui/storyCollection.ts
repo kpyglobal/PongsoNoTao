@@ -147,7 +147,7 @@ export function buildStoriesPage(inp: StoryCollectionInput): NbGridPage {
       title,
       mark: !unlocked ? 'locked' : story.read ? 'done' : 'active',
       art: teller.portraitUrl,
-      artStyle: 'portrait',
+      artStyle: unlocked ? 'portrait' : 'silhouette',
       crestText: '故',
       data: { storyId: story.id, elder: teller.id, unlocked: unlocked ? '1' : '0' },
       render: (box) => renderStoryDetail(box, story, inp.onOpenStory),
