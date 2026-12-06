@@ -6,8 +6,8 @@ import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { Assets } from './assets';
 import { CAM_DEFAULT } from './camera';
 import { CameraArm } from './cameraArm';
-import { updateOccluderFade } from '../render/occluderFade';
-import { updatePartyOutline } from '../render/partyOutline';
+import { occluderFadeState, updateOccluderFade } from '../render/occluderFade';
+import { partyGhostCount, updatePartyOutline } from '../render/partyOutline';
 import { Input, type InputAction } from './input';
 import { GameState, isLangMode, readStoredLang, writeStoredLang, type ArrivalWay, type Gender, type LangMode } from './state';
 import { arrivalSpawn, buildArrivalProps } from '../world/arrival';
@@ -3130,7 +3130,16 @@ export class Game {
       playerPos: () => ({ x: this.player.x, z: this.player.z, yaw: this.player.yaw, scooter: this.player.scooter, mode: this.player.mode }),
       cam: () => ({ yaw: this.camYaw, pitch: this.camPitch, dist: this.camDist }),
       /** spring-arm state: the asked orbit vs the one the camera really uses, and what the last resolve cost */
-      camArm: () => ({ active: this.arm.out.active, share: this.arm.distMul, pitchAdd: this.arm.pitchAdd, passes: this.arm.passes, dist: this.camera.position.distanceTo(new THREE.Vector3(this.camCur.x, this.camCur.y, this.camCur.z)), pitch: this.arm.out.pitch }),
+      camArm: () => {
+        const passes = this.arm.passes; // read before the clear test below adds its own pass
+        const c = this.camCur;
+        const cp = this.camera.position;
+        const dx = cp.x - c.x, dy = cp.y - c.y, dz = cp.z - c.z;
+        const len = Math.hypot(dx, dy, dz);
+        // is the line from the look target to the real camera free of terrain (no margin)?
+        const clear = this.arm.firstBlock(c.x, c.y, c.z, Math.atan2(dx, dz), Math.asin(dy / len), len, 0.15) < 0;
+        return { active: this.arm.out.active, share: this.arm.distMul, pitchAdd: this.arm.pitchAdd, passes, dist: len, pitch: this.arm.out.pitch, clear, fade: occluderFadeState().on, ghosts: partyGhostCount() };
+      },
       camLimits: () => ({ min: CAM_MIN_DIST, def: CAM_DEFAULT.dist, max: CAM_MAX_DIST, scale: charZoomScale(this.camDist) }),
       /** zoom like the wheel / pinch (clamped to the limits) */
       zoomTo: (d: number) => { this.camDist = clamp(d, CAM_MIN_DIST, CAM_MAX_DIST); },

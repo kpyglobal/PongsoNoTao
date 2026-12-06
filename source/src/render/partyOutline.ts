@@ -74,3 +74,8 @@ export function updatePartyOutline(dt: number, enabled: boolean, player: Player,
     sync(f.ride, on);
   }
 }
+
+/** debug / checks: how many party sprites carry a ghost quad */
+export function partyGhostCount(): number {
+  return ghosts.size;
+}
