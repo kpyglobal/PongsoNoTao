@@ -27,7 +27,7 @@
     "pitchAdd": 0
   },
   "fx": {
-    "fade": 0.84,
+    "fadeOn": true,
     "ghosts": 7
   },
   "ok": true

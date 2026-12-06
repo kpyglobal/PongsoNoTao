@@ -74,7 +74,7 @@ await withGame('camera-occlusion', 4195, async (page, ev) => {
 
   // 5. effects are on in play: tree / roof fade strength, one ghost per party sprite
   const fx = await ev(() => window.__TAO_RPG__.camArm());
-  out.fx = { fade: round(fx.fade), ghosts: fx.ghosts };
+  out.fx = { fadeOn: fx.fade > 0.8, ghosts: fx.ghosts }; // (fade strength itself ramps with frame timing: 0.84..0.87)
   expect(fx.fade > 0.8, 'fade: occluder fade is enabled during play');
   expect(fx.ghosts >= 5, 'ghost: the party sprites carry a see-through ghost quad');
 

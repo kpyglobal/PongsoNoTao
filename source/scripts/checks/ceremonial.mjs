@@ -7,7 +7,7 @@ import { withGame } from './_lib.mjs';
 if (process.argv.includes('--update')) process.env.UPDATE_BASELINE = '1';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-await withGame('ceremonial', 4196, async (_page, ev) => {
+await withGame('ceremonial', 4196, async (page, ev) => {
   const out = {};
   const dlgSrc = () => ev(() => document.querySelector('#dlg-portrait img')?.getAttribute('src') ?? null);
   const stem = (u) => (u ? u.replace(/^.*\/assets\//, 'assets/') : u);
@@ -61,7 +61,12 @@ await withGame('ceremonial', 4196, async (_page, ev) => {
       };
     });
     r.dialogue = { elder: await talk('elder_yayo'), child: await talk('villager_yayo_c'), iraraley: await talk('elder_f_iraraley') };
+    // withGame pauses the sim loop; the party bar only redraws on a running quest frame, so let a few frames run
+    await ev(() => window.__TAO_RPG__.pauseSim?.(false));
+    const f0 = await ev(() => window.__TAO_RPG__.renderInfo().frame);
+    await page.waitForFunction((f) => window.__TAO_RPG__.renderInfo().frame > f + 4, { timeout: 90000, polling: 200 }, f0);
     await sleep(1800); // headless runs ~2 fps; the party bar redraws on the next quest frame
+    await ev(() => window.__TAO_RPG__.pauseSim?.(true));
     r.protagonist = await ev(() => window.__TAO_RPG__.portrait());
     r.party = await ev(() => [...document.querySelectorAll('#party-bar img')].map((i) => i.getAttribute('src')?.replace(/^.*\/assets\//, 'assets/')));
     out.forced[id] = r;
