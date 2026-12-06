@@ -445,4 +445,10 @@ export const EN: Record<string, string> = {
   '這篇故事正在整理中。': 'This story is being prepared.',
   '說書人': 'Storyteller',
   '點一下紙面一次看完全文': 'Tap paper to reveal all at once',
+  '故事集': 'Stories',
+  '全部故事': 'All stories',
+  '展開故事紙': 'Open story paper',
+  '重看故事': 'Read again',
+  '還沒聽過這篇故事。多和島上的長輩聊聊，聽完後就會收進這裡。': 'You have not heard this story yet. Talk with island elders to collect it here.',
+  '還沒有收錄長輩的故事。在島上和長輩聊聊，聽過的故事都會留在這裡。': 'No elder stories collected yet. Chat with elders on the island to keep their stories here.',
 };

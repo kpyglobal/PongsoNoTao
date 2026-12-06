@@ -21,6 +21,7 @@ import {
 } from './collectionsContract';
 import { h, nbTitle, resolvePortrait, type NbCell, type NbChip, type NbGridPage } from './notebookV2';
 import { applySilhouetteToImg, cachedSilhouette } from './silhouette';
+import type { StoryEntry } from './storyContract';
 
 export interface AlbumViewInput {
   state: GameState;
@@ -30,9 +31,15 @@ export interface AlbumViewInput {
   activeGroupId: string;
   onSelectGroup: (groupId: string) => void;
   onShowDetail?: (render: (box: HTMLElement) => void) => void;
+  onOpenStory?: (storyOrId: StoryEntry | string) => void;
 }
 
-function renderRewardDetail(box: HTMLElement, groupTitle: string, reward: CollectionRewardVM): void {
+function renderRewardDetail(
+  box: HTMLElement,
+  groupTitle: string,
+  reward: CollectionRewardVM,
+  onOpenStory?: (storyOrId: StoryEntry | string) => void,
+): void {
   const kindLabel = REWARD_KIND_ZH[reward.kind];
   nbTitle(box, `${groupTitle}｜${kindLabel}`, reward.title);
   if (reward.portrait) {
@@ -50,6 +57,24 @@ function renderRewardDetail(box: HTMLElement, groupTitle: string, reward: Collec
   }
   if (reward.detail) {
     box.append(h('p', 'nd-body', reward.detail));
+  }
+  if (reward.kind === 'story' && onOpenStory) {
+    const actions = h('div', 'sc-actions');
+    const btn = h('button', 'btn-primary sc-open-btn', '展開故事紙') as HTMLButtonElement;
+    btn.type = 'button';
+    btn.addEventListener('click', () => {
+      const entry: StoryEntry = {
+        id: reward.id ?? `reward_${groupTitle}`,
+        title: reward.title,
+        kicker: `${groupTitle}｜${kindLabel}`,
+        narrator: reward.portrait,
+        body: reward.detail ? [reward.detail] : [],
+        illustrations: reward.spot ? [{ spot: reward.spot, caption: reward.title }] : [],
+      };
+      onOpenStory(entry);
+    });
+    actions.append(btn);
+    box.append(actions);
   }
 }
 
@@ -229,7 +254,7 @@ export function buildAlbumPage(inp: AlbumViewInput): NbGridPage {
 
   const banner = activeGroup
     ? buildGroupBanner(activeGroup, (gTitle, reward) => {
-        inp.onShowDetail?.((box) => renderRewardDetail(box, gTitle, reward));
+        inp.onShowDetail?.((box) => renderRewardDetail(box, gTitle, reward, inp.onOpenStory));
       })
     : null;
 

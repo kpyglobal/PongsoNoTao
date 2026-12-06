@@ -43,6 +43,7 @@ import { QuestTrackers, trackersHtml, type TrackerSlot, type TrackerVM } from '.
 import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
 import { StoryPaper } from './storyPaper';
 import type { StoriesApi, StoryEntry } from './storyContract';
+import { buildStoriesPage } from './storyCollection';
 export type { TrackerSlot, TrackerVM, TrailMode };
 export type { CollectionsSnapshot, CollectionGroupVM, CollectionItemVM, CollectionRewardVM } from './collectionsContract';
 export type { SideQuestApi } from './sidePicker';
@@ -197,6 +198,7 @@ export class UI {
   private sideShowAll = false;
   private codexCat: CodexCategoryId = 'all';
   private albumGroupId = '';
+  private storyFilter = 'all';
   private collectionsSnap: CollectionsSnapshot | null = null;
   /** S3 3.4: optional logic hook for single-active side quest (quests/engine.ts post-merge) */
   sideQuestApi: SideQuestApi | null = null;
@@ -451,7 +453,10 @@ export class UI {
             <section class="nb-page nb-left">
               <header class="nb-top">
                 <h2 id="journal-title">圖鑑手札</h2>
-                <button type="button" class="nb-gear" id="nb-settings-btn" data-tab="save" aria-label="設定與存檔" title="設定與存檔">⚙ 設定</button>
+                <div class="nb-top-actions">
+                  <button type="button" class="nb-stories-btn" id="nb-stories-btn" data-tab="stories" aria-label="故事集" title="故事集">故事集</button>
+                  <button type="button" class="nb-gear" id="nb-settings-btn" data-tab="save" aria-label="設定與存檔" title="設定與存檔">⚙ 設定</button>
+                </div>
               </header>
               <div class="nb-head" id="nb-head"></div>
               <div class="nb-list" id="nb-list"></div>
@@ -492,6 +497,11 @@ export class UI {
       taoText,
       rememberFocus: () => this.rememberFocus(),
       restoreFocus: () => this.restoreFocus(),
+      onVisibilityChange: (open) => {
+        if (!open && this.overlay === 'journal' && this.journalTab === 'stories' && this.lastJournalState && this.lastJournalData) {
+          this.renderJournal(this.lastJournalState, this.lastJournalData);
+        }
+      },
     });
     this.bindStatic();
     this.setOverlayOpen(true);
@@ -572,6 +582,10 @@ export class UI {
       const t = btn?.dataset.tab;
       if (!t) return;
       this.selectJournalTab(t);
+      this.hooks.onJournalTab();
+    });
+    this.el('#nb-stories-btn').addEventListener('click', () => {
+      this.selectJournalTab('stories');
       this.hooks.onJournalTab();
     });
     this.el('#nb-settings-btn').addEventListener('click', () => {
@@ -1535,6 +1549,7 @@ export class UI {
     if (raw === 'main' || raw === 'quests') return 'main';
     if (raw === 'side') return 'side';
     if (raw === 'album') return 'album';
+    if (raw === 'stories' || raw === 'story') return 'stories';
     if (raw === 'save') return 'save';
     if (raw === 'food' || raw === 'recipes' || raw === 'clinic') {
       this.codexCat = 'dish';
@@ -1560,6 +1575,9 @@ export class UI {
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', String(on));
     });
+    const storiesBtn = this.el('#nb-stories-btn');
+    storiesBtn.classList.toggle('on', next === 'stories');
+    storiesBtn.setAttribute('aria-pressed', String(next === 'stories'));
     const gear = this.el('#nb-settings-btn');
     gear.classList.toggle('on', next === 'save');
     gear.setAttribute('aria-pressed', String(next === 'save'));
@@ -1609,6 +1627,29 @@ export class UI {
             this.el('#nb-detail').replaceChildren(box);
             this.el('#nb-detail').scrollTop = 0;
             this.nb.flip(true, true);
+          },
+          onOpenStory: (storyOrId) => {
+            if (typeof storyOrId === 'string') this.openStory(storyOrId);
+            else if (storyOrId.id && this.storyPaper.get(storyOrId.id)) this.openStory(storyOrId.id);
+            else this.openStory(storyOrId);
+          },
+        }),
+      );
+      return;
+    }
+    if (tab === 'stories') {
+      this.nb.showGrid(
+        'stories',
+        buildStoriesPage({
+          stories: this.getStoriesList(),
+          activeFilter: this.storyFilter,
+          onSelectFilter: (fid) => {
+            this.storyFilter = fid;
+            this.nb.resetPage('stories');
+            if (this.lastJournalState && this.lastJournalData) this.renderJournal(this.lastJournalState, this.lastJournalData);
+          },
+          onOpenStory: (story) => {
+            this.openStory(story);
           },
         }),
       );
@@ -1750,6 +1791,9 @@ export class UI {
   /** S4 7.1: register logic-side stories API (list / get / onOpen); falls back to window globals or UI stub */
   setStoriesApi(api: StoriesApi | null): void {
     this.storyPaper.setApi(api);
+    if (this.overlay === 'journal' && this.journalTab === 'stories' && this.lastJournalState && this.lastJournalData) {
+      this.renderJournal(this.lastJournalState, this.lastJournalData);
+    }
   }
 
   /** S4 7.1: open the story paper view for a StoryEntry or story id */

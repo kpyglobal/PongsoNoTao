@@ -8,7 +8,7 @@ import { assetUrl } from '../core/paths';
 import type { QuestCardVM } from './dom';
 
 export type NbMark = 'active' | 'done' | 'locked' | 'none';
-export type NotebookTabId = 'main' | 'side' | 'album' | 'codex' | 'save';
+export type NotebookTabId = 'main' | 'side' | 'album' | 'codex' | 'stories' | 'save';
 export type CellArtStyle = 'portrait' | 'icon' | 'thumb' | 'silhouette' | 'crest';
 
 export interface NbCell {

@@ -1890,3 +1890,59 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
     transform: none;
   }
 }
+
+/* ===== S4 7.4: Notebook Stories Collection section ===== */
+.nb-top-actions {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+}
+.nb-stories-btn {
+  appearance: none; border: 1px solid rgba(179, 58, 50, 0.38); border-radius: 999px;
+  background: rgba(255, 250, 238, 0.85); color: var(--red, #b33a32);
+  padding: 3px 10px; cursor: pointer;
+  font: 600 calc(12.5px * var(--ts, 1)) var(--hand, var(--serif));
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.nb-stories-btn:hover, .nb-stories-btn:focus-visible {
+  border-color: var(--red, #b33a32); background: rgba(179, 58, 50, 0.1); outline: none;
+}
+.nb-stories-btn.on {
+  background: var(--red, #b33a32); color: #fffaf0; border-color: var(--red, #b33a32);
+}
+
+.sc-teller-row {
+  margin: 10px 0 12px; display: flex; align-items: center; gap: 9px;
+  padding: 6px 10px; border-radius: 10px;
+  background: rgba(255, 250, 238, 0.72); border: 1px solid rgba(90, 70, 54, 0.2);
+}
+.sc-teller-ava {
+  width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: 50% 18%;
+  background: #f5e6c4; border: 1px solid rgba(47, 36, 27, 0.24); flex: none;
+}
+.sc-teller-label {
+  font: 600 calc(13.5px * var(--ts, 1)) var(--hand, var(--serif)); color: var(--teal-deep);
+}
+.sc-detail-illus {
+  margin: 10px 0 12px; max-width: 300px; border-radius: 8px; overflow: hidden;
+  border: 1px solid rgba(90, 70, 54, 0.26); background: #fffaf0; padding: 5px; box-sizing: border-box;
+  box-shadow: 0 3px 10px rgba(40, 28, 16, 0.12);
+}
+.sc-detail-img {
+  width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; display: block;
+}
+.sc-detail-cap {
+  margin-top: 5px; font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); text-align: center;
+}
+.sc-excerpt {
+  color: var(--ink); line-height: 1.8;
+}
+.sc-actions {
+  margin-top: 16px; display: flex; align-items: center; gap: 10px;
+}
+.sc-open-btn {
+  padding: 7px 18px; font-size: calc(14.5px * var(--ts, 1));
+  font-family: var(--hand, var(--serif));
+}
+
+@media (max-width: 720px) {
+  .nb-stories-btn { padding: 2px 8px; font-size: calc(11.5px * var(--ts, 1)); }
+}
