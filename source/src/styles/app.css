@@ -402,9 +402,13 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 }
 .travel-map canvas { display: block; width: 100%; height: 100%; border-radius: 10px; }
 .travel-you {
-  position: absolute; width: 0; height: 0; pointer-events: none; z-index: 1;
-  border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 15px solid #b33a32;
+  position: absolute; width: 28px; height: 28px; pointer-events: none; z-index: 1;
+  border: 0; background: center / contain no-repeat;
   filter: drop-shadow(0 0 1.5px #fffaf0) drop-shadow(0 0 1.5px #fffaf0);
+}
+.travel-you:not(.has-art) {
+  width: 0; height: 0; background: none;
+  border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 15px solid #b33a32;
 }
 .travel-pin {
   position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none;
@@ -727,6 +731,10 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   background: rgba(154, 91, 19, 0.14); border: 1px solid rgba(154, 91, 19, 0.36); color: #7a460b;
 }
 .quest-tracker .qt-wait[hidden] { display: none; }
+.quest-tracker .qt-wait-ico {
+  width: 16px; height: 16px; object-fit: contain; display: block; flex: 0 0 auto;
+}
+.quest-tracker .qt-wait-ico[hidden] { display: none; }
 .quest-tracker .qt-wait-tag {
   background: #8a5111; color: var(--foam); border-radius: 999px; padding: 0 6px; line-height: 1.45;
 }

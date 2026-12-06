@@ -70,7 +70,8 @@ export function wordCard(c: CardCtx, ids: string[]): PostcardData | null {
   if (es.length === 1) {
     const e = es[0];
     const it = wordItem(c, e.tao);
-    return { key: `w:${e.id}`, kicker: '新的族語詞', img: it ? itemIcon(it) : undefined, tao: tao(e.tao), name: e.zh, line: short(e.detail) };
+    const img = CARD_ICONS.has(e.id) ? CARD_ART.illus(e.id) : (it ? itemIcon(it) : undefined);
+    return { key: `w:${e.id}`, kicker: '新的族語詞', img, tao: tao(e.tao), name: e.zh, line: short(e.detail) };
   }
   return {
     key: `w:${es.map((e) => e.id).join('+')}`,

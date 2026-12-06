@@ -7,7 +7,7 @@ import type { GameState } from '../core/state';
 import type { GlossaryEntry, MilestoneEntry } from '../core/content';
 import type { ItemDef, RecipeDef } from '../content/types';
 import { codexCells, type CodexVM } from './codex';
-import { CARD_ART } from './cards';
+import { CARD_ART, CARD_ICONS } from './cards';
 import { h, nbMore, nbSource, nbTitle, stripInGameDisclaimers, type NbCell, type NbChip, type NbGridPage } from './notebookV2';
 
 export type CodexCategoryId = 'all' | 'dish' | 'ingredient' | 'items' | 'outfit' | 'observe' | 'glossary' | 'milestone';
@@ -148,18 +148,31 @@ export function buildEncyclopediaPage(inp: EncyclopediaInput): NbGridPage {
     const matchedItem = inp.codexVM?.card.items
       ? [...inp.codexVM.card.items.values()].find((it) => it.name.tao && it.name.tao.trim().toLowerCase() === e.tao.trim().toLowerCase())
       : undefined;
+    const hasWordArt = CARD_ICONS.has(e.id);
     allCells.push({
       key: `word:${e.id}`,
       cat: 'glossary',
       title: e.zh,
       mark: have ? 'done' : 'locked',
-      art: have && matchedItem ? CARD_ART.icon(matchedItem.id) : undefined,
-      artStyle: have && matchedItem ? 'icon' : 'crest',
+      art: have ? (hasWordArt ? CARD_ART.icon(e.id) : (matchedItem ? CARD_ART.icon(matchedItem.id) : undefined)) : undefined,
+      artStyle: have && (hasWordArt || matchedItem) ? 'icon' : 'crest',
       crestText: have ? tao(e.tao).slice(0, 8) : '？',
       data: { cat: 'glossary', wordId: e.id },
       render: (box) => {
         if (!have) return lockedDetail(box, '族語詞卡');
         nbTitle(box, `族語詞卡${e.category ? `｜${e.category}` : ''}`, tao(e.tao));
+        if (hasWordArt) {
+          const fig = h('figure', 'nd-dish');
+          const img = document.createElement('img');
+          img.className = 'nd-dish-img';
+          img.src = CARD_ART.illus(e.id);
+          img.alt = e.zh;
+          img.decoding = 'async';
+          img.draggable = false;
+          img.onerror = () => fig.remove();
+          fig.append(img);
+          box.append(fig);
+        }
         box.append(h('div', 'nd-zh', e.zh), h('p', 'nd-body', stripInGameDisclaimers(e.detail)));
         const src = (e as GlossaryEntry & { source?: string }).source;
         if (src) box.append(nbSource(src));

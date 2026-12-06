@@ -2241,6 +2241,8 @@ export class UI {
       you.style.left = `${(((m.x - box.xMin) / bw) * 100).toFixed(2)}%`;
       you.style.top = `${(((m.z - box.zMin) / bh) * 100).toFixed(2)}%`;
       you.style.transform = `translate(-50%, -50%) rotate(${m.yaw}rad)`;
+      you.style.backgroundImage = `url("${assetUrl('assets/hud/hud_you_are_here.webp')}")`;
+      you.classList.add('has-art');
     } else you.style.display = 'none';
   }
 

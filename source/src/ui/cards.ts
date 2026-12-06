@@ -24,6 +24,10 @@ export const CARD_ART = {
   sketch: (recipe: string) => assetUrl(`assets/cards/sketch/${recipe}.webp`),
   photo: (spot: string) => assetUrl(`assets/cards/photos/${spot}.webp`),
   thumb: (spot: string) => assetUrl(`assets/cards/thumbs/${spot}.webp`),
+  /** S3 3.7: glossary / village watercolor (detail + unlock cards) */
+  illus: (id: string) => assetUrl(`assets/items/illus_${id}.webp`),
+  /** S3 3.7 HUD icons (not the scenic-spot camera, which stays a drawn SVG) */
+  hud: (name: string) => assetUrl(`assets/hud/${name}.webp`),
 };
 
 /** icons that exist in cards-v1 (item ids + a few extras) */
@@ -31,6 +35,9 @@ export const CARD_ICONS = new Set([
   'acc_bag_strap', 'acc_woven_band', 'alibangbang', 'cloth_scrap', 'coconut', 'cotton_thread', 'goat', 'headlamp', 'hermit_crab',
   'land_crab', 'lifejacket', 'lunch_bundle', 'millet', 'ovi', 'ramie_thread', 'scooter', 'scops_owl', 'seaweed', 'shellfish', 'soli',
   'sunscreen', 'taro_seedling', 'tatala', 'wakay', 'water', 'woven_cloth',
+  'akokey', 'alibaong', 'cinedkeran', 'ciriciring', 'jimagaod', 'kalang', 'kois',
+  'manoyotoyon', 'meyvanwa', 'orthography', 'pongso-no-tao', 'rayon', 'tagakal', 'wawa',
+  'v_imorod', 'v_iranmeylek', 'v_iraraley', 'v_iratay', 'v_ivalino', 'v_yayo',
 ]);
 
 /** CSS custom properties resolve url() against the stylesheet, so card art goes in as an absolute URL */

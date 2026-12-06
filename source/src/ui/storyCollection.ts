@@ -5,6 +5,7 @@
  * Hooks directly to `stories.list()` when `window.__TAO_STORIES__` or `__TAO_RPG__.stories` exists.
  */
 import { isEn } from './i18n';
+import { CARD_ART } from './cards';
 import { h, nbTitle, type NbCell, type NbChip, type NbGridPage } from './notebookV2';
 import {
   buildStoryBlocks,
@@ -118,13 +119,17 @@ export function buildStoriesPage(inp: StoryCollectionInput): NbGridPage {
             active: inp.activeFilter === 'all',
             onClick: () => inp.onSelectFilter('all'),
           },
-          ...[...villages.entries()].map(([vid, count]) => ({
-            id: vid,
-            label: villageLabel(vid),
-            count: String(count),
-            active: inp.activeFilter === vid,
-            onClick: () => inp.onSelectFilter(vid),
-          })),
+          ...[...villages.entries()].map(([vid, count]) => {
+            const iconId = vid.startsWith('v_') ? vid : `v_${vid}`;
+            return {
+              id: vid,
+              label: villageLabel(vid),
+              count: String(count),
+              portrait: CARD_ART.icon(iconId),
+              active: inp.activeFilter === vid,
+              onClick: () => inp.onSelectFilter(vid),
+            };
+          }),
         ]
       : [];
 

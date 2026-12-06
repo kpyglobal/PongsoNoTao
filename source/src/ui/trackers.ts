@@ -3,6 +3,7 @@
  * Each slot has its own state, dedup key, and persisted hide toggle in localStorage
  * so updating one slot never overwrites or jumps the other.
  */
+import { CARD_ART } from './cards';
 
 export type TrackerSlot = 'main' | 'side';
 
@@ -115,7 +116,7 @@ export function trackersHtml(): string {
             <span class="qt-name" id="qt-name"></span>
             <span class="qt-dist" id="qt-dist" hidden></span>
           </span>
-          <span class="qt-wait" id="qt-wait" hidden><span class="qt-wait-tag">等待</span><span class="qt-wait-label" id="qt-wait-label"></span></span>
+          <span class="qt-wait" id="qt-wait" hidden><img class="qt-wait-ico" id="qt-wait-ico" alt="" hidden><span class="qt-wait-tag">等待</span><span class="qt-wait-label" id="qt-wait-label"></span></span>
           <span class="qt-obj" id="qt-obj"></span>
           <span class="qt-warn" id="qt-warn" hidden></span>
         </button>
@@ -128,7 +129,7 @@ export function trackersHtml(): string {
             <span class="qt-name" id="qt-side-name"></span>
             <span class="qt-dist" id="qt-side-dist" hidden></span>
           </span>
-          <span class="qt-wait" id="qt-side-wait" hidden><span class="qt-wait-tag">等待</span><span class="qt-wait-label" id="qt-side-wait-label"></span></span>
+          <span class="qt-wait" id="qt-side-wait" hidden><img class="qt-wait-ico" id="qt-side-wait-ico" alt="" hidden><span class="qt-wait-tag">等待</span><span class="qt-wait-label" id="qt-side-wait-label"></span></span>
           <span class="qt-obj" id="qt-side-obj"></span>
           <span class="qt-warn" id="qt-side-warn" hidden></span>
         </button>
@@ -305,10 +306,12 @@ export class QuestTrackers {
     const vm = this.vms[slot];
     const waitEl = this.host.el(`${p}-wait`);
     const labelEl = this.host.el(`${p}-wait-label`);
+    const icoEl = this.host.el(`${p}-wait-ico`) as HTMLImageElement;
     const warnEl = this.host.el(`${p}-warn`);
     const cardWrap = this.host.el(slot === 'main' ? '#quest-tracker-main' : '#quest-tracker-side');
     if (!vm) {
       waitEl.hidden = true;
+      icoEl.hidden = true;
       warnEl.hidden = true;
       cardWrap.classList.remove('is-waiting');
       return;
@@ -319,6 +322,15 @@ export class QuestTrackers {
       waitEl.hidden = false;
       waitEl.dataset.waitKind = badge.kind;
       labelEl.textContent = badge.label;
+      const hudName = badge.kind === 'night' ? 'hud_waiting_moon' : badge.kind === 'day' ? 'hud_waiting_sun' : badge.kind === 'season' ? 'hud_waiting_season' : null;
+      if (hudName) {
+        icoEl.hidden = false;
+        icoEl.src = CARD_ART.hud(hudName);
+        icoEl.onerror = () => { icoEl.hidden = true; };
+      } else {
+        icoEl.removeAttribute('src');
+        icoEl.hidden = true;
+      }
       cardWrap.classList.add('is-waiting');
       // Avoid duplicating the same time/season wait text in .qt-warn
       const dupWarn = !!extractWaitFromWarn(vm.warn);
@@ -326,6 +338,7 @@ export class QuestTrackers {
       warnEl.hidden = dupWarn || !vm.warn;
     } else {
       waitEl.hidden = true;
+      icoEl.hidden = true;
       delete waitEl.dataset.waitKind;
       cardWrap.classList.remove('is-waiting');
       warnEl.textContent = vm.warn;
