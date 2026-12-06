@@ -40,6 +40,8 @@ export interface QuestSaveJSON {
   tracked: string | null;
   /** S2 3.2 (optional so older saves still load): the side tracker and which trackers are hidden */
   trackedSide?: string | null;
+  /** S3 3.4: the one picked side quest (optional; an older save falls back to its side tracker) */
+  sideStarted?: string | null;
   trackHidden?: { main?: boolean; side?: boolean };
   /** batch 1b (optional so batch 1 saves still load) */
   collect?: string[];
@@ -204,6 +206,7 @@ export class QuestEngine {
   openSteps(q: QuestDef): { st: QuestStep; sub: number }[] {
     const st = this.step(q);
     if (!st) return [];
+    if (!this.sideWorkable(q)) return []; // S3 3.4: an unpicked side quest has no open step (talk / spot / guide skip it)
     if (st.kind !== 'tasks' || !st.tasks) return [{ st, sub: -1 }];
     return st.tasks.map((t, k) => ({ t, k })).filter(({ k }) => !this.taskDone(q, k)).map(({ t, k }) => ({ st: taskStep(t), sub: k }));
   }
@@ -312,6 +315,7 @@ export class QuestEngine {
     }
     if (this.tracked && !this.active.has(this.tracked)) this.tracked = null;
     if (this.trackedSide && !this.active.has(this.trackedSide)) this.trackedSide = null;
+    if (this.sideStarted && !this.active.has(this.sideStarted)) this.sideStarted = null;
     return ev;
   }
 
@@ -367,6 +371,59 @@ export class QuestEngine {
    * itself. Each tracker can be hidden on its own; hiding does not untrack.
    */
   trackedSide: string | null = null;
+
+  /**
+   * S3 3.4 one active side quest. Unlocked side quests all sit in `active` as before; with `oneSide` on, only the one
+   * the player picked (`sideStarted`) has open steps, so talking / spots / guidance ignore the rest until the player
+   * swaps. Progress of a swapped-out quest is kept (its step index stays in `active`). Feature flag, off by default:
+   * turn it on together with the picker UI (otherwise no side quest could be started).
+   */
+  oneSide = false;
+  sideStarted: string | null = null;
+
+  /** a side quest the rule applies to: playable, visible, not a collection item (main quests and story beats are exempt) */
+  isSideQuest(q: QuestDef): boolean {
+    return q.line === 'side' && q.playable && !q.silent && !this.isCollectionItem(q);
+  }
+
+  /** may the player work on this quest now? (always true unless oneSide is on and q is a side quest nobody picked) */
+  sideWorkable(q: QuestDef): boolean {
+    return !this.oneSide || !this.isSideQuest(q) || this.sideStarted === q.id;
+  }
+
+  /** the picked side quest (null when none is picked or it ended) */
+  sideCurrent(): QuestDef | null {
+    const q = this.sideStarted && this.active.has(this.sideStarted) ? this.byId.get(this.sideStarted) : undefined;
+    return q ?? null;
+  }
+
+  /**
+   * the short list for the picker: unlocked side quests that are not the picked one, those with progress first, then
+   * content order; `limit` caps the list (default 6). `more` is how many were left out.
+   */
+  sideChoices(limit = 6): { current: QuestDef | null; choices: QuestDef[]; more: number } {
+    const cur = this.sideCurrent();
+    const all = this.defs.filter((q) => this.active.has(q.id) && this.isSideQuest(q) && q.id !== cur?.id);
+    const progress = (q: QuestDef): number => ((this.active.get(q.id) ?? 0) > 0 ? 0 : 1);
+    const sorted = all.map((q, i) => ({ q, i })).sort((a, b) => progress(a.q) - progress(b.q) || a.i - b.i).map((x) => x.q);
+    return { current: cur, choices: sorted.slice(0, limit), more: Math.max(0, sorted.length - limit) };
+  }
+
+  /** pick a side quest to work on; if another one was picked it is swapped out (progress kept). Returns the swapped-out quest id */
+  startSide(id: string): { ok: boolean; replaced: string | null } {
+    const q = this.byId.get(id);
+    if (!q || !this.active.has(id) || !this.isSideQuest(q)) return { ok: false, replaced: null };
+    const replaced = this.sideStarted && this.sideStarted !== id ? this.sideStarted : null;
+    this.sideStarted = id;
+    this.trackedSide = id; // the side tracker follows the pick
+    return { ok: true, replaced };
+  }
+
+  /** put the picked side quest down (it stays unlocked, with its progress) */
+  stopSide(): void {
+    if (this.sideStarted && this.trackedSide === this.sideStarted) this.trackedSide = null;
+    this.sideStarted = null;
+  }
   hidden = { main: false, side: false };
 
   track(id: string | null): void {
@@ -418,6 +475,7 @@ export class QuestEngine {
       translated: [...this.translated],
       tracked: this.tracked,
       trackedSide: this.trackedSide,
+      sideStarted: this.sideStarted,
       trackHidden: { ...this.hidden },
       collect: [...this.collect],
       outfits: [...this.outfits],
@@ -455,6 +513,10 @@ export class QuestEngine {
     this.translated = new Set(strs(j.translated));
     this.tracked = typeof j.tracked === 'string' && this.active.has(j.tracked) ? j.tracked : null;
     this.trackedSide = typeof j.trackedSide === 'string' && this.active.has(j.trackedSide) ? j.trackedSide : null;
+    // 3.4: the picked side quest; a save from before falls back to the side quest the player was tracking
+    const pick = typeof j.sideStarted === 'string' ? j.sideStarted : this.trackedSide;
+    const pq = pick ? this.byId.get(pick) : undefined;
+    this.sideStarted = pq && this.active.has(pq.id) && this.isSideQuest(pq) ? pq.id : null;
     this.hidden = { main: j.trackHidden?.main === true, side: j.trackHidden?.side === true };
     // 2026-11: one underwater picture per spot (uw:A:<outfit> → uw:A) and a 3-photo POV set
     this.collect = new Set(
