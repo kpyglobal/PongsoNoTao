@@ -39,6 +39,7 @@ import { Outfits } from '../systems/outfits';
 import { fitClock, seasonTag } from '../systems/timeWindow';
 import { yieldToUi } from './frame';
 import { lastPaintMs, Island, WORLD_BOX } from '../world/island';
+import { separateSpawn } from '../world/standValidator';
 import { initCollision, canStand, findSafeStand, PLAYER_RADIUS, NPC_RADIUS } from '../world/collision';
 import { buildShade, shadeAt, shadeStats } from '../world/shade';
 import type { SpriteBillboard } from '../entities/billboard';
@@ -2885,7 +2886,10 @@ export class Game {
       z = p.z + 2.2;
       zh = p.zh;
     }
-    this.player.spawn(x, z);
+    // 0.8: do not land on top of somebody (clinic: two people 0.35 m apart); pick the nearest free standing spot
+    const land = findSafeStand(x, z, PLAYER_RADIUS);
+    const free = separateSpawn(land, this.npcs.actors.map((a) => ({ x: a.x, z: a.z })), 1.8, PLAYER_RADIUS);
+    this.player.spawn(free.x, free.z);
     this.party.snapAround(this.player);
     this.streamTick = 0;
     this.resetView();
