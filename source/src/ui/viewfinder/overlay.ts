@@ -19,6 +19,7 @@ import {
   type VfShot,
 } from './data';
 import { drawScene, loadLayerSet, type LayerSet } from './render';
+import { BubbleField } from './bubbles';
 
 export interface VfOpenOpts {
   spot: string;
@@ -44,6 +45,8 @@ export interface VfState {
   win: { w: number; h: number };
   frame: { x: number; y: number; w: number; h: number };
   scale: number;
+  /** bubbles in the underwater overlay (0 for parallax views) */
+  bubbles: number;
 }
 
 export interface VfHandle {
@@ -184,7 +187,10 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
   }
   layout();
 
-  function paint(): void {
+  /** underwater single-layer views get a drifting bubble overlay (held still under reduced motion) */
+  const bubbles = kind === 'single' ? new BubbleField(opts.spot) : null;
+
+  function paint(t = 0): void {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.fillStyle = '#1b1712';
@@ -193,6 +199,7 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
     const fr = frameRegion();
     // the window shows the layer around the frame centre
     drawScene(ctx, set, o, { cx: fr.cx, cy: fr.cy, w: geo.winW / geo.s }, { x: 0, y: 0, w: canvas.width, h: canvas.height });
+    bubbles?.draw(ctx, canvas.width, canvas.height, t);
   }
 
   function refreshCue(): void {
@@ -313,9 +320,9 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
       o = [clamp(o[0] + Math.sign(vx) * sp), clamp(o[1] + Math.sign(vy) * sp)];
       dirty = true;
     }
-    if (dirty) {
+    if (dirty || (bubbles && !bubbles.still)) {
       refreshCue();
-      paint();
+      paint(now / 1000);
       dirty = false;
     }
     raf = requestAnimationFrame(tick);
@@ -389,6 +396,7 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
       win: { w: geo.winW, h: geo.winH },
       frame: { x: geo.frameX, y: geo.frameY, w: geo.frameW, h: geo.frameH },
       scale: geo.s,
+      bubbles: bubbles?.count ?? 0,
     }),
   };
 }
