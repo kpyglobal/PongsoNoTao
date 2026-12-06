@@ -338,10 +338,10 @@ export class Game {
     this.input.onAction = (a) => this.onAction(a);
     this.input.onAnyKey = () => this.ui.onAnyKey();
     this.ui.hooks = {
-      onOrigin: (id, idF, gender) => {
+      onOrigin: async (id, idF, gender) => {
         // S2: one save slot — ask before a new journey replaces it
         const meta = this.saveMeta(readSave());
-        if (meta && !window.confirm(tr(`開始新旅程會覆蓋現有存檔：\n${meta}\n\n確定要重新開始嗎？（想保留可以先到手札「存檔」匯出）`))) return;
+        if (meta && !(await this.ui.confirm(tr(`開始新旅程會覆蓋現有存檔：\n${meta}\n\n確定要重新開始嗎？（想保留可以先到手札「存檔」匯出）`), { ok: '重新開始', cancel: '先保留' }))) return;
         // 0.1.4: next, how the party reaches the island (off: straight to 開元港, as before)
         if (introEnabled()) {
           this.pendingStart = { id, idF, gender };
@@ -2235,6 +2235,7 @@ export class Game {
         name: q.name.zh,
         objective: st.text + (prog ? `（${prog.have}/${prog.need}）` : ''),
         warn,
+        portrait: q.line === 'main' ? ((q.giver ? this.npcs.byId(this.giverId(q))?.def.portrait : (st.npc ? this.npcs.byId(this.npcFor(st.npc, q))?.def.portrait : undefined)) ?? this.npcs.byId(this.giverId(q))?.def.portrait) : undefined,
       });
     } else this.ui.setTracker(null);
     if (cards && this.overlay === 'journal') this.ui.setQuests(this.questCards());

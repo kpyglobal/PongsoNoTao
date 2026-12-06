@@ -13,18 +13,13 @@ html[data-ui="en"] .nb-items, html[data-ui="en"] .nb-list { min-width: 0; max-wi
 /* desktop notebook ribbons: English runs sideways (Chinese stands upright, one character per line) */
 html[data-ui="en"] .nb-ribbons button { text-orientation: mixed; letter-spacing: 0.04em; white-space: nowrap; padding: 12px 14px 14px 12px; }
 
-/* 0.1.5 中文 + English (html[data-ui="zhen"]): the Chinese line a little smaller, the English line under it much
-   smaller, so two languages fit in the same box. 中文 only / English only keep the normal sizes. Fonts unchanged. */
-.dialogue .line-en { display: block; color: var(--ink-soft); font-size: calc(11.8px * var(--ts, 1)); line-height: 1.45; margin-top: 2px; letter-spacing: 0.01em; }
+/* 0.1.5 + S1 1.2: dialogue shows one language at a time; .line-en uses full primary text styling when active. */
+.dialogue .line-en { display: block; color: var(--ink); font-size: calc(15px * var(--ts, 1)); line-height: 1.7; margin-top: 0; letter-spacing: 0.01em; }
 .dialogue .line-en.hidden { display: none; }
-html[data-ui="zhen"] .dialogue .line-zh { font-size: calc(14px * var(--ts, 1)); line-height: 1.6; }
-html[data-ui="zhen"] .dialogue .line-tao { font-size: calc(12.5px * var(--ts, 1)); }
 .unlock-toast .toast-en { display: block; margin-top: 3px; color: var(--ink-soft); font-size: calc(11px * var(--ts, 1)); line-height: 1.35; }
 html[data-ui="zhen"] .unlock-toast { font-size: calc(12.5px * var(--ts, 1)); }
 @media (max-width: 640px) {
-  html[data-ui="zhen"] .dialogue .line-zh { font-size: calc(13px * var(--ts, 1)); line-height: 1.55; }
-  html[data-ui="zhen"] .dialogue .line-tao { font-size: calc(12px * var(--ts, 1)); }
-  .dialogue .line-en { font-size: calc(11px * var(--ts, 1)); line-height: 1.4; }
+  .dialogue .line-en { font-size: calc(14px * var(--ts, 1)); line-height: 1.65; }
   html[data-ui="zhen"] .unlock-toast { font-size: calc(12px * var(--ts, 1)); }
   .unlock-toast .toast-en { font-size: calc(10px * var(--ts, 1)); }
 }

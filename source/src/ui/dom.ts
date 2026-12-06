@@ -1,5 +1,5 @@
 import type { Typewriter } from './typewriter';
-import { DialogueBox } from './dialogueBox';
+import { DialogueBox, type DlgViewLang } from './dialogueBox';
 import { sfxShutter } from '../systems/audio/sfx';
 import { menuSfx } from './menuSound';
 import { assetUrl } from '../core/paths';
@@ -7,13 +7,47 @@ import type { Gender, GameState, LangMode } from '../core/state';
 import { PERIODS, SEASONS, type Period, type Season } from '../core/timeSeason';
 import type { GlossaryEntry, MilestoneEntry, PlayableOrigin, UiContent } from '../core/content';
 import type { ItemDef, RecipeDef } from '../content/types';
-import { codexCells, type CodexVM } from './codex';
-import { ItemGrid } from './itemGrid';
+import type { CodexVM } from './codex';
 import { fxOn, zoomButton } from './fly';
 import { TERRAIN_BOX } from '../world/height';
-import { Notebook, h, nbTitle, nbMore, nbSource, type NbItem } from './notebook';
+import {
+  NotebookV2,
+  MAIN_CHAPTERS,
+  chapterForQuest,
+  giverForQuest,
+  resolvePortrait,
+  h,
+  nbTitle,
+  nbMore,
+  type NbCell,
+  type NbChip,
+  type NbItem,
+  type NotebookTabId,
+} from './notebookV2';
+import { buildEncyclopediaPage, type CodexCategoryId } from './encyclopedia';
+import { buildAlbumPage } from './albumView';
+import type { CollectionsSnapshot } from './collectionsContract';
+import {
+  buildSideQuestPage,
+  probeGlobalSideApi,
+  resolveActiveSideId,
+  writeStoredActiveSide,
+  type SideQuestApi,
+} from './sidePicker';
+import { runPageFlip } from './pageFlip';
+import { getCapturedAlbumVM } from './phase1b';
 import { onLangPick, syncLangToggles } from './lang';
-import { english, isBi } from './i18n';
+import { english, isBi, isEn } from './i18n';
+import { cardTapGuard } from './cards';
+import { QuestTrackers, trackersHtml, type TrackerSlot, type TrackerVM } from './trackers';
+import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
+import { StoryPaper } from './storyPaper';
+import type { StoriesApi, StoryEntry } from './storyContract';
+import { buildStoriesPage } from './storyCollection';
+export type { TrackerSlot, TrackerVM, TrailMode };
+export type { CollectionsSnapshot, CollectionGroupVM, CollectionItemVM, CollectionRewardVM } from './collectionsContract';
+export type { SideQuestApi } from './sidePicker';
+export type { StoriesApi, StoryEntry, StoryIllustration, StoryText } from './storyContract';
 
 /** Modal layers drawn over the world; Game owns which one is open (at most one at a time). */
 
@@ -51,6 +85,8 @@ export interface UiHooks {
   onScooter: () => void;
   /** 0.1.6: the guide arrow on / off (menu + notebook settings) */
   onGuide?: (on: boolean) => void;
+  /** S2 2.4: three-way ground-trail mode ('auto' | 'on' | 'off'); independent from edge guide arrow */
+  onTrailMode?: (mode: TrailMode) => void;
   /** 0.1.6: title screen 繼續上次的旅程 (straight to the island) */
   onTitleContinue?: () => void;
   onFastTravel: (id: string) => void;
@@ -102,15 +138,39 @@ export interface QuestCardVM {
   giver?: string;
   /** batch 1b: activity song (first line, text only) + ⓘ source */
   song?: { title: string; tao: string; zh: string; source: string } | null;
+  /** S3 optional metadata (logic agent can populate; UI falls back to quest id/hint mapping) */
+  giverPortrait?: string;
+  giverNpcName?: string;
+  arc?: string;
+  /** S3 5.4 / S4 item 0: collection-item quests (P-quests) stay in album, hidden from quest log */
+  isCollectionItem?: boolean;
 }
 
-export interface TrackerVM {
-  line: string;
+
+
+export interface TrackAdvanceOpts {
   name: string;
   objective: string;
-  warn: string;
+  /** existing portrait id (e.g. 'elder_yayo') or asset URL */
+  portraitUrl?: string;
+  /** optional small tag label (defaults to '主線') */
+  label?: string;
 }
 
+interface ToastItem {
+  title: string;
+  body: string;
+  portraitUrl?: string;
+  label?: string;
+}
+
+function resolvePortraitUrl(p?: string): string | null {
+  if (!p) return null;
+  const v = p.trim();
+  if (!v) return null;
+  if (v.includes('/') || v.includes('.') || v.includes(':')) return v;
+  return assetUrl(`assets/portraits/${v}.webp`);
+}
 
 /** last button activated by a pointer (ghost-click guard in bindActivate) */
 let lastPointerActivate: { at: number; el: HTMLElement | null } = { at: 0, el: null };
@@ -126,13 +186,29 @@ export class UI {
   private overlay: Overlay | null = null;
   /** element focused before a dialog layer took focus (restored when it closes) */
   private returnFocus: HTMLElement | null = null;
-  private journalTab = 'quests';
+  private journalTab: NotebookTabId = 'main';
   /** batch 1b: pages drawn outside this file (相簿與水下, 存檔) */
   tabRenderers: Record<string, (pages: HTMLElement) => void> = {};
   /** 背包／圖鑑 page data (Game sets it) */
   codexVM: (() => CodexVM) | null = null;
   private questFilter: 'all' | 'active' | 'done' | 'locked' = 'all';
-  private questLine: 'all' | 'main' | 'side' | 'photo' = 'all';
+  private mainChapter = 'all';
+  private mainIncludeAllLines = false;
+  private sideGiver = 'all';
+  private sideShowAll = false;
+  private codexCat: CodexCategoryId = 'all';
+  private albumGroupId = '';
+  private storyFilter = 'all';
+  private collectionsSnap: CollectionsSnapshot | null = null;
+  /** S3 3.4: optional logic hook for single-active side quest (quests/engine.ts post-merge) */
+  sideQuestApi: SideQuestApi | null = null;
+  private lastJournalState: GameState | null = null;
+  private lastJournalData: {
+    glossary: GlossaryEntry[];
+    ingredients: ItemDef[];
+    recipes: RecipeDef[];
+    milestones: MilestoneEntry[];
+  } | null = null;
   private lastQuests: QuestCardVM[] = [];
   /** Game hook: track a quest in the HUD */
   onTrack: ((id: string) => void) | null = null;
@@ -143,6 +219,7 @@ export class UI {
   private promptText: string | null | undefined = undefined;
   private mmLast = { x: NaN, z: NaN, yaw: NaN };
   private elCache = new Map<string, HTMLElement>();
+  private storyPaper!: StoryPaper;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -172,7 +249,7 @@ export class UI {
           </div>
           <p class="title-note">會播放音樂，可以在遊戲裡按 ♪ 調整音量。</p>
         </div>
-        <p class="cover-foot">族語拼寫採教育部原住民族語言書寫系統；文化內容為教學原型，待部落審閱。<span class="app-ver" id="app-ver">　版本 ${__APP_VERSION__}</span></p>
+        <p class="cover-foot">族語拼寫採教育部原住民族語言書寫系統；文化、食譜、營養與歌謠內容為教學原型，各部落與各家做法不同，細節仍待族人與社群審閱。<span class="app-ver" id="app-ver">　版本 ${__APP_VERSION__}</span></p>
       </div>
       <div class="overlay-screen is-cover" id="arrival-screen" style="display:none">
         <div class="cover-card arrival-card">
@@ -249,15 +326,16 @@ export class UI {
             <button type="button" class="btn-primary" id="origin-go">踏上 Pongso no Tao</button>
           </div>
         </div>
-        <p class="cover-foot">族語拼寫採教育部原住民族語言書寫系統；文化內容為教學原型，待部落審閱。　版本 ${__APP_VERSION__}</p>
+        <p class="cover-foot">族語拼寫採教育部原住民族語言書寫系統；文化、食譜、營養與歌謠內容為教學原型，各部落與各家做法不同，細節仍待族人與社群審閱。　版本 ${__APP_VERSION__}</p>
       </div>
       <div class="hud-top" id="hud" style="display:none">
         <div class="hud-left">
           <div class="hud-brand" aria-hidden="true"><b>Pongso no Tao</b><span>蘭嶼文化島</span></div>
-          <div class="chipbar" role="group" aria-label="時段與歲時">
-            <div class="chip-row" id="time-chips" aria-label="時段"></div>
+          <div class="chipbar" role="group" aria-label="切換時段與歲時">
+            <span class="chip-cue" aria-hidden="true">⇄</span>
+            <div class="chip-row" id="time-chips" role="group" aria-label="切換時段"></div>
             <div class="chip-sep"></div>
-            <div class="chip-row" id="season-chips" aria-label="歲時"></div>
+            <div class="chip-row" id="season-chips" role="group" aria-label="切換歲時"></div>
           </div>
           <div class="party-row">
             <div class="party-bar" id="party-bar" role="group" aria-label="隊伍：點頭像切換操控的隊員"></div>
@@ -267,10 +345,7 @@ export class UI {
             <span class="ps-text" id="ps-text"></span>
             <button type="button" class="ps-abort" id="btn-solo-abort" hidden>放棄出海</button>
           </div>
-          <button type="button" class="quest-tracker" id="quest-tracker" hidden aria-label="打開任務頁">
-            <span class="qt-line" id="qt-line"></span><span class="qt-name" id="qt-name"></span>
-            <span class="qt-obj" id="qt-obj"></span><span class="qt-warn" id="qt-warn"></span>
-          </button>
+          ${trackersHtml()}
         </div>
         <div class="hud-right">
           <button type="button" class="journal-btn" id="btn-journal"><span class="ico">✎</span>圖鑑手札</button>
@@ -310,6 +385,12 @@ export class UI {
             <button type="button" data-ts="m" role="radio" aria-checked="true">中</button>
             <button type="button" data-ts="l" role="radio" aria-checked="false">大</button>
           </div>
+          <div class="text-size trail-setting" id="help-trail-mode" role="radiogroup" aria-label="地面導引">
+            <span class="ts-label">地面導引</span>
+            <button type="button" data-trail-mode="auto" role="radio" aria-checked="true" class="on">自動</button>
+            <button type="button" data-trail-mode="on" role="radio" aria-checked="false">永遠開</button>
+            <button type="button" data-trail-mode="off" role="radio" aria-checked="false">關</button>
+          </div>
         </div>
       </div>
       <button type="button" class="interact-prompt" id="interact-prompt"><kbd>E</kbd><span id="interact-label">交談</span><span class="prompt-go" aria-hidden="true">›</span></button>
@@ -339,6 +420,7 @@ export class UI {
         </div>
       </div>
       <div class="guide-arrow" id="guide-arrow" hidden aria-hidden="true"><i class="ga-head"></i><span class="ga-dist" id="guide-dist"></span></div>
+      <div class="target-name-pop" id="target-name-pop" hidden role="status" aria-live="polite"><i class="tn-dot" aria-hidden="true"></i><span class="tn-text" id="target-name-text"></span></div>
       <div class="bg-load" id="bg-load" hidden role="status" aria-live="off"><i class="bg-load-ring"></i><span id="bg-load-label">背景下載</span></div>
       <div class="dialogue" id="dialogue" role="dialog" aria-modal="false" aria-labelledby="dlg-who" aria-describedby="dlg-zh">
         <figure class="dlg-portrait" id="dlg-portrait" aria-hidden="true"><img alt="" decoding="async" /></figure>
@@ -348,6 +430,11 @@ export class UI {
         <div class="line-en hidden" id="dlg-en" lang="en"></div>
         <div class="line-tao" id="dlg-tao" lang="tao"></div>
         <div class="dialogue-bar">
+          <div class="dlg-lang-toggle" id="dlg-lang-toggle" role="radiogroup" aria-label="對話語言" data-keep-lang>
+            <button type="button" data-dlg-lang="tao" role="radio" aria-checked="false" lang="tao">${isEn() ? 'Tao' : '族語'}</button>
+            <button type="button" data-dlg-lang="zh" role="radio" aria-checked="true" lang="zh-Hant">繁中</button>
+            <button type="button" data-dlg-lang="en" role="radio" aria-checked="false" lang="en">EN</button>
+          </div>
           <button type="button" class="next" id="dlg-next">繼續</button>
         </div>
         </div>
@@ -356,19 +443,20 @@ export class UI {
       <div id="loot-layer" aria-live="polite"></div>
       <div class="journal-backdrop" id="journal-backdrop">
         <div class="journal notebook" id="journal" role="dialog" aria-modal="true" aria-labelledby="journal-title">
-          <nav class="nb-ribbons" id="journal-tabs" aria-label="手札分頁">
-            <button type="button" data-tab="quests" class="on r1">任務</button>
-            <button type="button" data-tab="glossary" class="r2">族語</button>
-            <button type="button" data-tab="food" class="r3">食材與營養</button>
-            <button type="button" data-tab="album" class="r4">相簿與水下</button>
-            <button type="button" data-tab="bag" class="r7">背包</button>
-            <button type="button" data-tab="milestones" class="r5">成就</button>
-            <button type="button" data-tab="save" class="r6">存檔</button>
+          <nav class="nb-ribbons" id="journal-tabs" role="tablist" aria-label="手札分頁">
+            <button type="button" data-tab="main" role="tab" aria-selected="true" class="on r1">主線</button>
+            <button type="button" data-tab="side" role="tab" aria-selected="false" class="r2">支線</button>
+            <button type="button" data-tab="album" role="tab" aria-selected="false" class="r4">相簿</button>
+            <button type="button" data-tab="codex" role="tab" aria-selected="false" class="r3">圖鑑</button>
           </nav>
           <div class="nb-spread">
             <section class="nb-page nb-left">
               <header class="nb-top">
                 <h2 id="journal-title">圖鑑手札</h2>
+                <div class="nb-top-actions">
+                  <button type="button" class="nb-stories-btn" id="nb-stories-btn" data-tab="stories" aria-label="故事集" title="故事集">故事集</button>
+                  <button type="button" class="nb-gear" id="nb-settings-btn" data-tab="save" aria-label="設定與存檔" title="設定與存檔">⚙ 設定</button>
+                </div>
               </header>
               <div class="nb-head" id="nb-head"></div>
               <div class="nb-list" id="nb-list"></div>
@@ -393,9 +481,31 @@ export class UI {
         </div>
         <button type="button" class="btn-primary go" id="mg-hit">把握時機</button>
       </div>
+      <div class="confirm-backdrop" id="confirm-backdrop" hidden>
+        <div class="confirm-dialog" id="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-msg">
+          <h3 id="confirm-title">確認</h3>
+          <p class="confirm-msg" id="confirm-msg"></p>
+          <div class="confirm-actions">
+            <button type="button" class="btn-ghost" id="confirm-cancel">取消</button>
+            <button type="button" class="btn-primary" id="confirm-ok">確定</button>
+          </div>
+        </div>
+      </div>
     `;
+    this.storyPaper = new StoryPaper({
+      root: this.root,
+      taoText,
+      rememberFocus: () => this.rememberFocus(),
+      restoreFocus: () => this.restoreFocus(),
+      onVisibilityChange: (open) => {
+        if (!open && this.overlay === 'journal' && this.journalTab === 'stories' && this.lastJournalState && this.lastJournalData) {
+          this.renderJournal(this.lastJournalState, this.lastJournalData);
+        }
+      },
+    });
     this.bindStatic();
     this.setOverlayOpen(true);
+    if (new URLSearchParams(location.search).has('debug')) (window as { __TAO_UI__?: UI }).__TAO_UI__ = this;
   }
 
   private bindStatic(): void {
@@ -432,7 +542,7 @@ export class UI {
     for (const w of ['plane', 'boat'] as const) this.bindActivate(this.el(`#btn-arrive-${w}`), () => this.hooks.onArrival(w));
     this.bindActivate(this.el('#btn-arrive-back'), () => this.hooks.onArrivalBack());
     this.el('#arrival-intro').addEventListener('pointerup', () => this.hooks.onArrivalSkip());
-    this.el('#quest-tracker').addEventListener('click', () => this.openJournalTab('quests'));
+    this.trackers.bind();
 
     const times = this.el('#time-chips');
     for (const p of PERIODS) {
@@ -443,7 +553,8 @@ export class UI {
       const icon = document.createElement('i');
       icon.textContent = p.icon;
       b.append(icon, p.zh);
-      b.title = p.zh;
+      b.title = `切換時段：${p.zh}`;
+      b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', () => this.hooks.onPeriod(p.id));
       times.appendChild(b);
     }
@@ -456,7 +567,8 @@ export class UI {
       const dot = document.createElement('i');
       dot.className = 'dot';
       b.append(dot, s.zh);
-      b.title = s.tao ? `${s.zh} ${s.tao}` : s.zh;
+      b.title = s.tao ? `切換歲時：${s.zh} ${s.tao}` : `切換歲時：${s.zh}`;
+      b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', () => this.hooks.onSeason(s.id));
       seas.appendChild(b);
     }
@@ -466,10 +578,18 @@ export class UI {
       if (e.target === this.el('#journal-backdrop')) this.hooks.onOverlay('journal', false);
     });
     this.el('#journal-tabs').addEventListener('click', (e) => {
-      const t = (e.target as HTMLElement).dataset.tab;
+      const btn = (e.target as HTMLElement).closest?.('button[data-tab]') as HTMLElement | null;
+      const t = btn?.dataset.tab;
       if (!t) return;
-      this.journalTab = t;
-      this.el('#journal-tabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.tab === t));
+      this.selectJournalTab(t);
+      this.hooks.onJournalTab();
+    });
+    this.el('#nb-stories-btn').addEventListener('click', () => {
+      this.selectJournalTab('stories');
+      this.hooks.onJournalTab();
+    });
+    this.el('#nb-settings-btn').addEventListener('click', () => {
+      this.selectJournalTab('save');
       this.hooks.onJournalTab();
     });
     this.el('#btn-help').addEventListener('click', () => {
@@ -484,14 +604,60 @@ export class UI {
     this.el('#help-sheet').addEventListener('click', (e) => {
       if (e.target === this.el('#help-sheet')) this.hooks.onOverlay('help', false);
     });
-    this.el('#dlg-next').addEventListener('click', () => {
-      if (!this.typer.finish()) this.hooks.onDialogueNext(); // 0.1.4: first tap shows the rest of a typing line
+    let lastDlgPointerAt = -Infinity;
+    const advanceDialogueUi = (): void => {
+      if (cardTapGuard()) return; // 0.9: card tap must not fire 繼續
+      if (!this.el('#dialogue').classList.contains('open')) return;
+      if (!this.typer.finish()) this.hooks.onDialogueNext(); // 1.1: first tap finishes typing, next tap advances
+    };
+    const dlgEl = this.el('#dialogue');
+    dlgEl.addEventListener('pointerdown', (e: PointerEvent) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if ((e.target as HTMLElement | null)?.closest?.('#dlg-lang-toggle')) return;
+      if (cardTapGuard()) return;
+      e.stopPropagation();
+      lastDlgPointerAt = performance.now();
+      advanceDialogueUi();
+    });
+    this.el('#dlg-next').addEventListener('click', (e) => {
+      if (cardTapGuard()) return;
+      e.stopPropagation();
+      if (performance.now() - lastDlgPointerAt < 400) return; // already handled on pointerdown
+      advanceDialogueUi();
+    });
+    // 1.1: handle dialogue advance directly on keydown (instead of waiting for per-frame input polling)
+    window.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      if (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'KeyE' && e.code !== 'KeyF') return;
+      if (!dlgEl.classList.contains('open') || this.overlay || cardTapGuard()) return;
+      if (this.storyPaper?.isOpen) return;
+      if (this.el('#minigame').classList.contains('open')) return;
+      if (document.querySelector('.confirm-backdrop.open')) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA') return;
+      if (target?.closest?.('#dlg-lang-toggle')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (this.helpTimer !== null) this.dismissHelpToast();
+      advanceDialogueUi();
+    }, true);
+    const dlgLangToggle = this.el('#dlg-lang-toggle');
+    for (const ev of ['pointerdown', 'pointerup'] as const) {
+      dlgLangToggle.addEventListener(ev, (e) => e.stopPropagation());
+    }
+    dlgLangToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const b = (e.target as HTMLElement).closest?.('button[data-dlg-lang]') as HTMLButtonElement | null;
+      if (!b || b.disabled) return;
+      const v = b.dataset.dlgLang as DlgViewLang | undefined;
+      if (v === 'tao' || v === 'zh' || v === 'en') this.dlg.setViewLang(v);
     });
     this.el('#text-size').addEventListener('click', (e) => {
       const ts = (e.target as HTMLElement).dataset.ts;
       if (ts === 's' || ts === 'm' || ts === 'l') this.setTextSize(ts, true);
     });
     this.setTextSize(readTextSize(), false);
+    this.setTrailMode(readTrailMode(), false);
     onLangPick((m) => this.hooks.onLang(m));
     this.root.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest?.('.lang-toggle [data-lang]') as HTMLElement | null;
@@ -529,6 +695,8 @@ export class UI {
     this.root.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest?.('[data-guide-toggle]');
       if (b) this.hooks.onGuide?.(!this.guideOn);
+      const t = (e.target as HTMLElement).closest?.('[data-trail-mode]') as HTMLElement | null;
+      if (t && isTrailMode(t.dataset.trailMode)) this.setTrailMode(t.dataset.trailMode, true);
     });
     // a tap on the island folds the menu again
     document.getElementById('game-canvas')?.addEventListener('pointerdown', () => { if (this.camDrawerOpen) this.setCamDrawer(false); });
@@ -824,6 +992,23 @@ export class UI {
     }
   }
 
+  /** S2 2.4: ground-trail mode ('auto' | 'on' | 'off'); persisted in localStorage['tao-trail-mode'], never disables edge guide arrow */
+  trailMode: TrailMode = readTrailMode();
+  setTrailMode(mode: TrailMode, save = true): void {
+    this.trailMode = mode;
+    document.documentElement.dataset.trailMode = mode;
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-trail-mode]')) {
+      const on = b.dataset.trailMode === mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+    if (save) {
+      writeTrailMode(mode);
+      this.hooks?.onTrailMode?.(mode);
+      window.dispatchEvent(new CustomEvent('tao:trail-mode', { detail: mode }));
+    }
+  }
+
   /** 0.1.6: background download chip (hidden when nothing is loading) */
   setBgLoad(done: number, total: number): void {
     const el = this.el('#bg-load');
@@ -831,16 +1016,81 @@ export class UI {
     if (!el.hidden) this.el('#bg-load-label').textContent = `背景下載 ${Math.round((done / total) * 100)}%`;
   }
 
+  private explicitGuideDist = false;
+
+  /** S2 2.2: show mid-range distance (in meters) on the tracked quest card; null hides it */
+  setGuideDistance(meters: number | null, slot?: TrackerSlot): void {
+    this.explicitGuideDist = meters !== null;
+    this.trackers.setDistance(meters, slot);
+  }
+
   /** 0.1.6 guide arrow: screen position (px), angle (deg, 0 = up), distance text; null hides it */
   setGuideArrow(p: { x: number; y: number; deg: number; dist: string; near: boolean } | null): void {
     const el = this.el('#guide-arrow');
-    if (!p) { el.hidden = true; return; }
+    if (!p) {
+      el.hidden = true;
+      if (!this.explicitGuideDist) this.trackers.setDistance(null);
+      return;
+    }
     el.hidden = false;
     el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
     el.style.setProperty('--ga', `${p.deg.toFixed(1)}deg`);
     el.classList.toggle('near', p.near);
     const d = this.el('#guide-dist');
     if (d.textContent !== p.dist) d.textContent = p.dist;
+    if (!this.explicitGuideDist) {
+      const m = Number.parseFloat(p.dist);
+      this.trackers.setDistance(Number.isFinite(m) ? m : null);
+    }
+  }
+
+  private targetNameTimer: number | null = null;
+  private targetNameFadeTimer: number | null = null;
+
+  /** S2 2.3: brief auto-hiding name popup when approaching the tracked target */
+  showTargetName(name: string, durationMs = 2400): void {
+    const clean = name.trim();
+    if (!clean) {
+      this.hideTargetName();
+      return;
+    }
+    if (this.targetNameTimer !== null) {
+      window.clearTimeout(this.targetNameTimer);
+      this.targetNameTimer = null;
+    }
+    if (this.targetNameFadeTimer !== null) {
+      window.clearTimeout(this.targetNameFadeTimer);
+      this.targetNameFadeTimer = null;
+    }
+    const el = this.el('#target-name-pop');
+    this.el('#target-name-text').textContent = clean;
+    el.hidden = false;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+    const ms = Math.max(200, durationMs);
+    this.targetNameTimer = window.setTimeout(() => {
+      this.targetNameTimer = null;
+      el.classList.remove('show');
+      this.targetNameFadeTimer = window.setTimeout(() => {
+        this.targetNameFadeTimer = null;
+        el.hidden = true;
+      }, 220);
+    }, ms);
+  }
+
+  hideTargetName(): void {
+    if (this.targetNameTimer !== null) {
+      window.clearTimeout(this.targetNameTimer);
+      this.targetNameTimer = null;
+    }
+    if (this.targetNameFadeTimer !== null) {
+      window.clearTimeout(this.targetNameFadeTimer);
+      this.targetNameFadeTimer = null;
+    }
+    const el = this.el('#target-name-pop');
+    el.classList.remove('show');
+    el.hidden = true;
   }
 
   setCamDrawer(open: boolean): void {
@@ -951,10 +1201,75 @@ export class UI {
     else if (this.screenShown('title')) window.setTimeout(() => this.leaveTitle(), 0);
   }
 
+  private confirmResolve: ((ok: boolean) => void) | null = null;
+  private confirmCleanup: (() => void) | null = null;
+
+  /** S1 0.14: in-game confirmation modal (replaces native window.confirm) */
+  confirm(message: string, opts?: { title?: string; ok?: string; cancel?: string }): Promise<boolean> {
+    if (this.confirmResolve) {
+      const prev = this.confirmResolve;
+      this.confirmResolve = null;
+      this.confirmCleanup?.();
+      this.confirmCleanup = null;
+      prev(false);
+    }
+    const bd = this.el('#confirm-backdrop');
+    const titleEl = this.el('#confirm-title');
+    const msgEl = this.el('#confirm-msg');
+    const okBtn = this.el('#confirm-ok') as HTMLButtonElement;
+    const cancelBtn = this.el('#confirm-cancel') as HTMLButtonElement;
+    titleEl.textContent = opts?.title ?? '確認';
+    msgEl.textContent = message;
+    okBtn.textContent = opts?.ok ?? '確定';
+    cancelBtn.textContent = opts?.cancel ?? '取消';
+    this.rememberFocus();
+    bd.hidden = false;
+    bd.classList.add('open');
+    this.focusIn('#confirm-cancel');
+    return new Promise<boolean>((resolve) => {
+      const finish = (ok: boolean): void => {
+        if (this.confirmResolve !== resolve) return;
+        this.confirmResolve = null;
+        this.confirmCleanup?.();
+        this.confirmCleanup = null;
+        bd.classList.remove('open');
+        bd.hidden = true;
+        this.restoreFocus();
+        resolve(ok);
+      };
+      const stopPtr = (e: Event): void => e.stopPropagation();
+      const onOk = (e: Event): void => { e.stopPropagation(); finish(true); };
+      const onCancel = (e: Event): void => { e.stopPropagation(); finish(false); };
+      const onBackdrop = (e: Event): void => { e.stopPropagation(); if (e.target === bd) finish(false); };
+      const onKey = (e: KeyboardEvent): void => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          finish(false);
+        }
+      };
+      bd.addEventListener('pointerdown', stopPtr);
+      bd.addEventListener('pointerup', stopPtr);
+      bd.addEventListener('click', onBackdrop);
+      okBtn.addEventListener('click', onOk);
+      cancelBtn.addEventListener('click', onCancel);
+      window.addEventListener('keydown', onKey, true);
+      this.confirmResolve = resolve;
+      this.confirmCleanup = () => {
+        bd.removeEventListener('pointerdown', stopPtr);
+        bd.removeEventListener('pointerup', stopPtr);
+        bd.removeEventListener('click', onBackdrop);
+        okBtn.removeEventListener('click', onOk);
+        cancelBtn.removeEventListener('click', onCancel);
+        window.removeEventListener('keydown', onKey, true);
+      };
+    });
+  }
+
   private rememberFocus(): void {
     const a = document.activeElement as HTMLElement | null;
     // never "return" focus into a layer that is about to close
-    this.returnFocus = a && a !== document.body && !a.closest?.('#dialogue, #minigame, #journal-backdrop, #travel-sheet, #help-sheet') ? a : null;
+    this.returnFocus = a && a !== document.body && !a.closest?.('#dialogue, #minigame, #journal-backdrop, #travel-sheet, #help-sheet, #confirm-backdrop, #story-paper-backdrop') ? a : null;
   }
 
   private focusIn(sel: string): void {
@@ -1002,13 +1317,24 @@ export class UI {
   }
 
   syncChips(period: Period, season: Season, lang: LangMode): void {
-    PERIODS.forEach((p) => this.el(`#time-${p.id}`).classList.toggle('on', p.id === period));
-    SEASONS.forEach((s) => this.el(`#season-${s.id}`).classList.toggle('on', s.id === season));
+    PERIODS.forEach((p) => {
+      const b = this.el(`#time-${p.id}`);
+      const on = p.id === period;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    SEASONS.forEach((s) => {
+      const b = this.el(`#season-${s.id}`);
+      const on = s.id === season;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
     this.syncLang(lang);
   }
 
   syncLang(lang: LangMode): void {
     syncLangToggles(this.root, lang);
+    this.dlg.onHostLang(lang);
   }
 
   setPrompt(text: string | null): void {
@@ -1056,7 +1382,8 @@ export class UI {
     this.dlg.close();
   }
 
-  private toastQ: [string, string][] = [];
+  private toastQ: ToastItem[] = [];
+  private lastAdvance = { sig: '', at: 0 };
   private loots: { el: HTMLElement; x: number; z: number; y: number; t: number }[] = [];
 
   /**
@@ -1102,11 +1429,32 @@ export class UI {
 
   /** queued: several toasts in a row (quest done + new quests) each get their moment */
   toast(title: string, body: string): void {
+    this.enqueueToast({ title, body });
+  }
+
+  /** S2 3.3+5.2: short toast when main-line advances or assigns a new step, with optional existing giver portrait */
+  showTrackAdvance(opts: TrackAdvanceOpts): void {
+    const name = opts.name?.trim();
+    const objective = opts.objective?.trim();
+    if (!name && !objective) return;
+    const sig = `${name}|${objective}`;
+    const now = performance.now();
+    if (sig === this.lastAdvance.sig && now - this.lastAdvance.at < 2500) return;
+    this.lastAdvance = { sig, at: now };
+    this.enqueueToast({
+      title: name || '主線',
+      body: objective,
+      portraitUrl: opts.portraitUrl,
+      label: opts.label ?? '主線',
+    });
+  }
+
+  private enqueueToast(item: ToastItem): void {
     if (this.toastTimer !== null) {
-      if (this.toastQ.length < 4) this.toastQ.push([title, body]);
+      if (this.toastQ.length < 4) this.toastQ.push(item);
       return;
     }
-    this.showToast(title, body);
+    this.showToast(item);
   }
 
   /** camera-shutter flash (photo quests) */
@@ -1118,168 +1466,242 @@ export class UI {
     window.setTimeout(() => f.remove(), 420);
   }
 
-  private showToast(title: string, body: string): void {
+  private showToast(item: ToastItem): void {
     const el = this.el('#unlock-toast');
-    const b = document.createElement('b');
-    b.textContent = title;
-    el.replaceChildren(b, body);
-    // 0.1.5 中文 + English: the notice in English too, in a small line
-    if (isBi()) {
-      const en = [english(title), english(body)].filter(Boolean).join(' · ');
-      if (en) {
-        const s = document.createElement('small');
-        s.className = 'toast-en';
-        s.lang = 'en';
-        s.textContent = en;
-        el.append(s);
+    const src = resolvePortraitUrl(item.portraitUrl);
+    const hasRich = !!src || !!item.label;
+    el.classList.toggle('has-portrait', !!src);
+    el.classList.toggle('is-advance', hasRich);
+    if (hasRich) {
+      const nodes: HTMLElement[] = [];
+      if (src) {
+        const fig = document.createElement('figure');
+        fig.className = 'ut-portrait';
+        fig.setAttribute('aria-hidden', 'true');
+        const img = document.createElement('img');
+        img.alt = '';
+        img.decoding = 'async';
+        img.src = src;
+        img.onerror = () => {
+          fig.remove();
+          el.classList.remove('has-portrait');
+        };
+        fig.append(img);
+        nodes.push(fig);
+      }
+      const box = document.createElement('div');
+      box.className = 'ut-body';
+      if (item.label) box.append(span('ut-kicker', item.label));
+      const b = document.createElement('b');
+      b.textContent = item.title;
+      box.append(b);
+      if (item.body) box.append(span('ut-text', item.body));
+      if (isBi()) {
+        const en = [english(item.title), english(item.body)].filter(Boolean).join(' · ');
+        if (en) {
+          const s = document.createElement('small');
+          s.className = 'toast-en';
+          s.lang = 'en';
+          s.textContent = en;
+          box.append(s);
+        }
+      }
+      nodes.push(box);
+      el.replaceChildren(...nodes);
+    } else {
+      const b = document.createElement('b');
+      b.textContent = item.title;
+      el.replaceChildren(b, item.body);
+      // 0.1.5 中文 + English: the notice in English too, in a small line
+      if (isBi()) {
+        const en = [english(item.title), english(item.body)].filter(Boolean).join(' · ');
+        if (en) {
+          const s = document.createElement('small');
+          s.className = 'toast-en';
+          s.lang = 'en';
+          s.textContent = en;
+          el.append(s);
+        }
       }
     }
     el.classList.add('show');
     if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => {
       this.toastTimer = null;
-      el.classList.remove('show');
+      el.classList.remove('show', 'has-portrait', 'is-advance');
       const next = this.toastQ.shift();
-      if (next) window.setTimeout(() => this.showToast(next[0], next[1]), 160);
-    }, this.toastQ.length ? 2200 : 3000);
+      if (next) window.setTimeout(() => this.showToast(next), 160);
+    }, this.toastQ.length ? 2400 : (hasRich ? 3400 : 3000));
   }
 
-  private grid = new ItemGrid();
   private nbAnim = 0;
-  private nbInst: Notebook | null = null;
-  private get nb(): Notebook {
-    if (!this.nbInst) this.nbInst = new Notebook(this.el('#nb-list'), this.el('#nb-head'), this.el('#nb-detail'), this.el('#journal'), this.el('#nb-pager'));
+  private nbInst: NotebookV2 | null = null;
+  private get nb(): NotebookV2 {
+    if (!this.nbInst) {
+      this.nbInst = new NotebookV2(this.el('#nb-list'), this.el('#nb-head'), this.el('#nb-detail'), this.el('#journal'), this.el('#nb-pager'));
+      this.nbInst.setFlipHooks({ onFlip: runPageFlip });
+    }
     return this.nbInst;
   }
   private filtersOpen = false;
 
-  /** 圖鑑手札 (notebook): left page = short list, right page = the selected item (see ui/notebook.ts) */
+  private normalizeJournalTab(raw: string): NotebookTabId {
+    if (raw === 'main' || raw === 'quests') return 'main';
+    if (raw === 'side') return 'side';
+    if (raw === 'album') return 'album';
+    if (raw === 'stories' || raw === 'story') return 'stories';
+    if (raw === 'save') return 'save';
+    if (raw === 'food' || raw === 'recipes' || raw === 'clinic') {
+      this.codexCat = 'dish';
+      return 'codex';
+    }
+    if (raw === 'glossary') {
+      this.codexCat = 'glossary';
+      return 'codex';
+    }
+    if (raw === 'milestones') {
+      this.codexCat = 'milestone';
+      return 'codex';
+    }
+    if (raw === 'bag' || raw === 'codex') return 'codex';
+    return 'main';
+  }
+
+  private selectJournalTab(raw: string): void {
+    const next = this.normalizeJournalTab(raw);
+    this.journalTab = next;
+    this.el('#journal-tabs').querySelectorAll('button[data-tab]').forEach((b) => {
+      const on = (b as HTMLElement).dataset.tab === next;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    const storiesBtn = this.el('#nb-stories-btn');
+    storiesBtn.classList.toggle('on', next === 'stories');
+    storiesBtn.setAttribute('aria-pressed', String(next === 'stories'));
+    const gear = this.el('#nb-settings-btn');
+    gear.classList.toggle('on', next === 'save');
+    gear.setAttribute('aria-pressed', String(next === 'save'));
+  }
+
+  /** S3 3.1: Four-tab visual notebook (主線 / 支線 / 相簿 / 圖鑑 + ⚙ 設定與存檔) */
   renderJournal(state: GameState, data: {
     glossary: GlossaryEntry[];
     ingredients: ItemDef[];
     recipes: RecipeDef[];
     milestones: MilestoneEntry[];
   }): void {
-    let tab = this.journalTab;
-    if (tab === 'recipes' || tab === 'clinic') tab = this.journalTab = 'food';
-    const lockedNote = '在島上向族人請教、下田或走進衛生所後，就會記錄在這裡。';
-    const lockedDetail = (box: HTMLElement): void => {
-      nbTitle(box, '', '？？？');
-      box.append(h('p', 'nd-body muted', lockedNote));
-    };
-    if (tab === 'quests') {
-      this.renderQuests(this.lastQuests);
+    this.lastJournalState = state;
+    this.lastJournalData = data;
+    const tab = this.journalTab;
+    this.selectJournalTab(tab);
+
+    if (tab === 'main') {
+      this.renderMainQuests(this.lastQuests);
       return;
     }
-    if (tab === 'glossary') {
-      const got = data.glossary.filter((e) => state.glossary.has(e.id)).length;
-      this.nb.show(tab, {
-        heading: '族語詞卡',
-        sub: `記下 ${got} / ${data.glossary.length} 個詞`,
-        items: data.glossary.map((e) => {
-          const have = state.glossary.has(e.id);
-          return {
-            key: e.id,
-            title: e.zh,
-            tao: taoText(e.tao),
-            mark: have ? 'done' : 'locked',
-            render: (box) => {
-              if (!have) return lockedDetail(box);
-              nbTitle(box, `族語詞卡${e.category ? `｜${e.category}` : ''}`, taoText(e.tao));
-              box.append(h('div', 'nd-zh', e.zh), h('p', 'nd-body', e.detail));
-              const src = (e as GlossaryEntry & { source?: string }).source;
-              if (src) box.append(nbSource(src));
-            },
-          };
-        }),
-      });
+    if (tab === 'side') {
+      this.renderSideQuests(this.lastQuests);
       return;
     }
-    if (tab === 'food') {
-      const items: NbItem[] = [];
-      for (const e of data.ingredients) {
-        const have = state.ingredients.has(e.id);
-        items.push({
-          key: `i:${e.id}`, title: e.name.zh, tao: taoText(e.name.tao), mark: have ? 'done' : 'locked',
-          render: (box) => {
-            if (!have) return lockedDetail(box);
-            nbTitle(box, '傳統食材', e.name.zh, taoText(e.name.tao));
-            box.append(h('div', 'nd-label', '營養'), h('p', 'nd-body', e.nutrition ?? ''));
-          },
-        });
-      }
-      for (const e of data.recipes) {
-        const have = state.recipes.has(e.id);
-        items.push({
-          key: `r:${e.id}`, title: e.name.zh, tao: taoText(e.name.tao), mark: have ? 'done' : 'locked',
-          render: (box) => {
-            if (!have) return lockedDetail(box);
-            nbTitle(box, e.clinicNote ? '傳統食譜｜衛生所筆記' : '傳統食譜', e.name.zh, taoText(e.name.tao));
-            box.append(h('p', 'nd-body', e.steps));
-            box.append(nbMore(e.clinicNote ? '營養與健康（衛生所筆記）' : '營養', [h('p', 'nd-body', e.nutrition)]));
-          },
-        });
-      }
-      const got = items.filter((i) => i.mark !== 'locked').length;
-      this.nb.show(tab, { heading: '食材與營養', sub: `記下 ${got} / ${items.length} 頁`, items });
-      return;
-    }
-    if (tab === 'bag') {
-      if (this.codexVM) {
-        const { cells, sub } = codexCells(this.codexVM());
-        this.nb.showCustom(tab, (host) => this.grid.render(host, cells, sub));
-      }
-      return;
-    }
-    if (tab === 'milestones') {
-      const list = data.milestones.filter((m) => !m.hidden || state.milestones.has(m.id));
-      this.nb.show(tab, {
-        heading: '成就',
-        sub: `達成 ${list.filter((m) => state.milestones.has(m.id)).length} / ${list.length}`,
-        items: list.map((m) => {
-          const have = state.milestones.has(m.id);
-          return {
-            key: m.id, title: m.zh, mark: have ? 'done' : 'locked',
-            render: (box) => {
-              if (!have) return lockedDetail(box);
-              nbTitle(box, '成就', m.zh, m.tao ? taoText(m.tao) : undefined);
-              box.append(h('p', 'nd-body', m.detail));
-            },
-          };
-        }),
-      });
-      return;
-    }
-    if (tab === 'album' || tab === 'save') {
-      // batch 1b renderers draw sections; each section becomes one notebook item
+    if (tab === 'album') {
       const tmp = document.createElement('div');
-      this.tabRenderers[tab]?.(tmp);
-      const secs = [...tmp.querySelectorAll<HTMLElement>(tab === 'album' ? '.album-sec' : '.save-sec')];
-      const note = tab === 'save' ? tmp.querySelector<HTMLElement>('.save-warn') : null;
+      tmp.dataset.captureOnly = '1';
+      this.tabRenderers.album?.(tmp);
+      const spots = this.codexVM?.().card.spots ?? [];
+      this.nb.showGrid(
+        'album',
+        buildAlbumPage({
+          state,
+          spots,
+          albumVM: getCapturedAlbumVM(),
+          snapshot: this.collectionsSnap,
+          activeGroupId: this.albumGroupId,
+          onSelectGroup: (gid) => {
+            this.albumGroupId = gid;
+            this.nb.resetPage('album');
+            if (this.lastJournalState && this.lastJournalData) this.renderJournal(this.lastJournalState, this.lastJournalData);
+          },
+          onShowDetail: (render) => {
+            const box = h('div', 'nb-detail-in alb-reward-detail');
+            render(box);
+            this.el('#nb-detail').replaceChildren(box);
+            this.el('#nb-detail').scrollTop = 0;
+            this.nb.flip(true, true);
+          },
+          onOpenStory: (storyOrId) => {
+            if (typeof storyOrId === 'string') this.openStory(storyOrId);
+            else if (storyOrId.id && this.storyPaper.get(storyOrId.id)) this.openStory(storyOrId.id);
+            else this.openStory(storyOrId);
+          },
+        }),
+      );
+      return;
+    }
+    if (tab === 'stories') {
+      this.nb.showGrid(
+        'stories',
+        buildStoriesPage({
+          stories: this.getStoriesList(),
+          activeFilter: this.storyFilter,
+          onSelectFilter: (fid) => {
+            this.storyFilter = fid;
+            this.nb.resetPage('stories');
+            if (this.lastJournalState && this.lastJournalData) this.renderJournal(this.lastJournalState, this.lastJournalData);
+          },
+          onOpenStory: (story) => {
+            this.openStory(story);
+          },
+        }),
+      );
+      return;
+    }
+    if (tab === 'codex') {
+      const codexVM = this.codexVM ? this.codexVM() : null;
+      this.nb.showGrid(
+        'codex',
+        buildEncyclopediaPage({
+          state,
+          glossary: data.glossary,
+          ingredients: data.ingredients,
+          recipes: data.recipes,
+          milestones: data.milestones,
+          codexVM,
+          activeCat: this.codexCat,
+          onSelectCat: (cat) => {
+            this.codexCat = cat;
+            this.nb.resetPage('codex');
+            if (this.lastJournalState && this.lastJournalData) this.renderJournal(this.lastJournalState, this.lastJournalData);
+          },
+        }),
+      );
+      return;
+    }
+    if (tab === 'save') {
+      const tmp = document.createElement('div');
+      this.tabRenderers.save?.(tmp);
+      const secs = [...tmp.querySelectorAll<HTMLElement>('.save-sec')];
+      const note = tmp.querySelector<HTMLElement>('.save-warn');
       const items: NbItem[] = secs.map((sec, i) => {
         const title = sec.querySelector('h3')?.textContent ?? `第 ${i + 1} 頁`;
-        const missing = tab === 'album' && /（0\//.test(title);
-        const saveKind = tab === 'save' ? sec.dataset.save : undefined;
+        const saveKind = sec.dataset.save;
         return {
-          key: `${tab}:${i}`,
-          title: title.replace(/（\d+\/\d+）$/, ''),
-          tao: tab === 'album' ? (title.match(/（\d+\/\d+）$/)?.[0].slice(1, -1) ?? '') : undefined,
-          mark: tab === 'album' ? (missing ? 'none' : 'done') : 'none',
+          key: `save:${i}`,
+          title,
+          mark: 'none',
           data: saveKind ? { save: saveKind } : undefined,
           render: (box) => {
-            nbTitle(box, tab === 'album' ? `相簿與水下${title.match(/（\d+\/\d+）$/)?.[0] ?? ''}` : '存檔', title.replace(/（\d+\/\d+）$/, ''));
+            nbTitle(box, '存檔', title);
             box.append(sec);
           },
         };
       });
-      this.nb.show(tab, {
-        heading: tab === 'album' ? '相簿與水下' : '存檔',
-        sub: tab === 'album' ? '照片、水下美景與活動歌謠' : '設定、匯出備份，或在別台裝置匯入',
+      this.nb.show('save', {
+        heading: '存檔與設定',
+        sub: '設定、匯出備份，或在別台裝置匯入',
         note,
         items,
-        preferKey: tab === 'save' ? items.find((i) => i.data?.save === 'settings')?.key : undefined,
+        preferKey: items.find((i) => i.data?.save === 'settings')?.key,
       });
-      return;
     }
   }
 
@@ -1307,8 +1729,7 @@ export class UI {
 
     /** open the journal straight on a tab (quest tracker, L key) */
   openJournalTab(tab: string): void {
-    this.journalTab = tab;
-    this.el('#journal-tabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.tab === tab));
+    this.selectJournalTab(tab);
     this.hooks.onOverlay('journal', true);
     this.hooks.onJournalTab();
   }
@@ -1317,29 +1738,165 @@ export class UI {
     return this.journalTab;
   }
 
-  setQuests(list: QuestCardVM[]): void {
-    this.lastQuests = list;
-    if (this.overlay === 'journal' && this.journalTab === 'quests') this.renderQuests(list);
+  /** S3 5.7: push a grouped collections snapshot (from systems/collections.ts post-merge) into the Album UI */
+  setCollectionsSnapshot(snap: CollectionsSnapshot | null): void {
+    this.collectionsSnap = snap;
+    if (this.overlay === 'journal' && this.journalTab === 'album' && this.lastJournalState && this.lastJournalData) {
+      this.renderJournal(this.lastJournalState, this.lastJournalData);
+    }
   }
 
-  /** 任務 page: short list (title + status mark); filters tucked behind 篩選; details on the right page */
-  private renderQuests(list: QuestCardVM[]): void {
+  getCollectionsSnapshot(): CollectionsSnapshot | null {
+    return this.collectionsSnap;
+  }
+
+  /** S3 3.4: register logic-side single-active side-quest API (post-merge hook) */
+  setSideQuestApi(api: SideQuestApi | null): void {
+    this.sideQuestApi = api;
+    if (this.overlay === 'journal' && this.journalTab === 'side') this.renderSideQuests(this.lastQuests);
+  }
+
+  /** S3 3.4: pick a single side quest as the active one (hooks logic API if present, else persists locally) */
+  pickSideQuest(id: string): void {
+    const q = this.lastQuests.find((x) => x.id === id && x.line === 'side');
+    const api = this.sideQuestApi ?? probeGlobalSideApi();
+    if (api?.pickSide) api.pickSide(id);
+    else writeStoredActiveSide(id);
+    if (q) {
+      this.setSideTracker({
+        line: '支線',
+        lineKind: 'side',
+        name: q.name,
+        objective: q.objective + (q.progress ? `（${q.progress}）` : ''),
+        warn: q.blocks[0] ?? '',
+      });
+    }
+    this.onTrack?.(id);
+    if (this.overlay === 'journal' && this.journalTab === 'side') this.renderSideQuests(this.lastQuests);
+  }
+
+  /** S3 3.4: pause / clear the current active side quest */
+  clearActiveSideQuest(): void {
+    const api = this.sideQuestApi ?? probeGlobalSideApi();
+    if (api?.clearSide) api.clearSide();
+    else writeStoredActiveSide(null);
+    this.setSideTracker(null);
+    if (this.overlay === 'journal' && this.journalTab === 'side') this.renderSideQuests(this.lastQuests);
+  }
+
+  getActiveSideQuestId(): string | null {
+    return resolveActiveSideId(this.lastQuests.filter((q) => q.line === 'side'), this.sideQuestApi);
+  }
+
+  /** S4 7.1: register logic-side stories API (list / get / onOpen); falls back to window globals or UI stub */
+  setStoriesApi(api: StoriesApi | null): void {
+    this.storyPaper.setApi(api);
+    if (this.overlay === 'journal' && this.journalTab === 'stories' && this.lastJournalState && this.lastJournalData) {
+      this.renderJournal(this.lastJournalState, this.lastJournalData);
+    }
+  }
+
+  /** S4 7.1: open the story paper view for a StoryEntry or story id */
+  openStory(storyOrId: StoryEntry | string): boolean {
+    return this.storyPaper.open(storyOrId);
+  }
+
+  closeStory(): void {
+    this.storyPaper.close();
+  }
+
+  /** S4 7.3: reveal all story text and illustrations at once */
+  revealStoryAll(): boolean {
+    return this.storyPaper.revealAll(true);
+  }
+
+  isStoryOpen(): boolean {
+    return this.storyPaper.isOpen;
+  }
+
+  getStoriesList(): StoryEntry[] {
+    return this.storyPaper.list();
+  }
+
+  syncStoriesSubscription(): void {
+    this.storyPaper.syncSubscription();
+  }
+
+  private isCollectionQuestCard(q: QuestCardVM): boolean {
+    if (q.isCollectionItem) return true;
+    const rpg = (
+      window as unknown as {
+        __TAO_RPG__?: { quests?: { isCollectionItem?: (x: unknown) => boolean; get?: (id: string) => unknown } };
+      }
+    ).__TAO_RPG__;
+    try {
+      if (rpg?.quests?.isCollectionItem) {
+        const raw = rpg.quests.get?.(q.id) ?? q;
+        if (rpg.quests.isCollectionItem(raw)) return true;
+      }
+    } catch {
+      /* ignore */
+    }
+    return q.line === 'photo' && /^P\d+/i.test(q.id);
+  }
+
+  setQuests(list: QuestCardVM[]): void {
+    const visible = list.filter((q) => !this.isCollectionQuestCard(q));
+    this.lastQuests = visible;
+    if (this.overlay === 'journal' && this.journalTab === 'main') this.renderMainQuests(visible);
+    else if (this.overlay === 'journal' && this.journalTab === 'side') this.renderSideQuests(visible);
+  }
+
+  /** S3 3.1 Tab 1: Main-line chapters grid (6–9 cells/page, <= 1 line/cell, details on tap) */
+  private renderMainQuests(list: QuestCardVM[]): void {
+    const mainOnly = list.filter((q) => q.line === 'main');
+    const source = this.mainIncludeAllLines ? list : mainOnly;
     const counts = { active: 0, done: 0, locked: 0 };
-    for (const q of list) counts[q.status]++;
+    for (const q of mainOnly) counts[q.status]++;
     const order = { active: 0, done: 1, locked: 2 } as const;
-    const shown = list
-      .filter((q) => (this.questFilter === 'all' || q.status === this.questFilter) && (this.questLine === 'all' || q.line === this.questLine))
+
+    const shown = source
+      .filter((q) => {
+        if (this.questFilter !== 'all' && q.status !== this.questFilter) return false;
+        if (!this.mainIncludeAllLines && this.mainChapter !== 'all' && chapterForQuest(q).id !== this.mainChapter) return false;
+        return true;
+      })
       .map((q, i) => ({ q, i }))
       .sort((a, b) => Number(b.q.tracked) - Number(a.q.tracked) || order[a.q.status] - order[b.q.status] || a.i - b.i)
       .map((x) => x.q);
+
     const lineZh: Record<string, string> = { main: '主線', side: '支線', photo: '相簿水下' };
-    // tucked-away filters
+    const chips: NbChip[] = [
+      {
+        id: 'all',
+        label: '全部章節',
+        active: !this.mainIncludeAllLines && this.mainChapter === 'all',
+        onClick: () => {
+          this.mainIncludeAllLines = false;
+          this.mainChapter = 'all';
+          this.nb.resetPage('main');
+          this.renderMainQuests(this.lastQuests);
+        },
+      },
+      ...MAIN_CHAPTERS.map((ch) => ({
+        id: ch.id,
+        label: ch.label,
+        active: !this.mainIncludeAllLines && this.mainChapter === ch.id,
+        onClick: () => {
+          this.mainIncludeAllLines = false;
+          this.mainChapter = ch.id;
+          this.nb.resetPage('main');
+          this.renderMainQuests(this.lastQuests);
+        },
+      })),
+    ];
+
     const tools = h('div', `nb-tools${this.filtersOpen ? ' open' : ''}`);
     const tg = h('button', 'nb-filter-btn', this.filtersOpen ? '收起篩選' : '篩選') as HTMLButtonElement;
     tg.type = 'button';
     tg.addEventListener('click', () => {
       this.filtersOpen = !this.filtersOpen;
-      this.renderQuests(this.lastQuests);
+      this.renderMainQuests(this.lastQuests);
     });
     const legend = h('span', 'nb-legend', '● 進行中　✓ 完成　？？？ 未解鎖');
     tools.append(legend, tg);
@@ -1352,45 +1909,98 @@ export class UI {
         b.dataset.qf = k;
         b.addEventListener('click', () => {
           this.questFilter = k;
-          this.nb.resetPage('quests');
-          this.renderQuests(this.lastQuests);
+          this.mainIncludeAllLines = k === 'all';
+          this.nb.resetPage('main');
+          this.renderMainQuests(this.lastQuests);
         });
         seg.append(b);
       }
-      const lines = h('div', 'qf-lines');
-      const lineLabels: Record<string, string> = { all: '全部', main: '主線', side: '支線', photo: '相簿與水下' };
-      for (const k of ['all', 'main', 'side', 'photo'] as const) {
-        const b = h('button', `ql ${this.questLine === k ? 'on' : ''}`, lineLabels[k]) as HTMLButtonElement;
-        b.type = 'button';
-        b.dataset.ql = k;
-        b.addEventListener('click', () => {
-          this.questLine = k;
-          this.nb.resetPage('quests');
-          this.renderQuests(this.lastQuests);
-        });
-        lines.append(b);
-      }
-      tools.append(seg, lines);
+      tools.append(seg);
     }
-    const cur = list.find((q) => q.tracked) ?? list.find((q) => q.status === 'active');
-    this.nb.show('quests', {
-      heading: '任務',
-      sub: `進行中 ${counts.active}・完成 ${counts.done}・未解鎖 ${counts.locked}`,
-      items: shown.map((q) => ({
+
+    const cur = shown.find((q) => q.tracked) ?? shown.find((q) => q.status === 'active');
+    const cells: NbCell[] = shown.map((q) => {
+      const ch = chapterForQuest(q);
+      const gv = giverForQuest(q);
+      const portraitKey = q.line === 'main' ? (q.status === 'locked' ? ch.portrait : gv.portrait) : gv.portrait;
+      return {
         key: q.id,
         title: q.name,
         mark: q.status,
+        art: resolvePortrait(portraitKey),
+        artStyle: 'portrait',
         tracked: q.tracked,
-        data: { qid: q.id, line: q.line },
-        render: (box) => this.questDetail(box, q, lineZh[q.line]),
-      })),
+        data: { qid: q.id, line: q.line, chapter: ch.id },
+        render: (box) => this.questDetail(box, q, lineZh[q.line] ?? '主線'),
+      };
+    });
+
+    this.nb.showGrid('main', {
+      heading: '主線章節',
+      sub: `進行中 ${counts.active}・完成 ${counts.done}・未解鎖 ${counts.locked}`,
+      chips,
+      chipsStyle: 'pills',
+      cells,
       tools,
       preferKey: cur?.id,
       empty: this.questFilter === 'done' ? '還沒有完成的任務。' : this.questFilter === 'locked' ? '沒有未解鎖的任務。' : '目前沒有任務。',
     });
   }
 
-  private questDetail(box: HTMLElement, q: QuestCardVM, lineZh: string): void {
+  /** S3 3.1 + 3.4 Tab 2: Single-active side-quest picker grouped by giver portraits */
+  private renderSideQuests(list: QuestCardVM[]): void {
+    this.nb.showGrid(
+      'side',
+      buildSideQuestPage({
+        quests: list,
+        api: this.sideQuestApi,
+        selectedGiver: this.sideGiver,
+        showAllMode: this.sideShowAll,
+        onSelectGiver: (gid) => {
+          this.sideGiver = gid;
+          this.nb.resetPage('side');
+          this.renderSideQuests(this.lastQuests);
+        },
+        onToggleShowAll: () => {
+          this.sideShowAll = !this.sideShowAll;
+          if (!this.sideShowAll) this.sideGiver = 'all';
+          this.nb.resetPage('side');
+          this.renderSideQuests(this.lastQuests);
+        },
+        onPick: (q) => this.pickSideQuest(q.id),
+        onClear: () => this.clearActiveSideQuest(),
+        onFocusQuest: (id) => {
+          this.nb.select('side', id);
+          this.renderSideQuests(this.lastQuests);
+          this.nb.flip(true, true);
+        },
+        renderDetail: (box, q, picked, hasOtherActive) => this.sideQuestDetail(box, q, picked, hasOtherActive),
+      }),
+    );
+  }
+
+  private sideQuestDetail(box: HTMLElement, q: QuestCardVM, picked: boolean, hasOtherActive: boolean): void {
+    this.questDetail(box, q, '支線', true);
+    if (q.status !== 'active' || q.placeholder) return;
+    const actions = h('div', 'sp-detail-actions');
+    if (picked) {
+      actions.append(h('span', 'sp-picked-tag', '✓ 目前進行中'));
+      const clearBtn = h('button', 'sp-clear-btn', '換別的支線') as HTMLButtonElement;
+      clearBtn.type = 'button';
+      clearBtn.dataset.sideClear = '1';
+      clearBtn.addEventListener('click', () => this.clearActiveSideQuest());
+      actions.append(clearBtn);
+    } else {
+      const pickBtn = h('button', 'btn-primary sp-pick-btn', hasOtherActive ? '改做這個支線' : '接取這個支線') as HTMLButtonElement;
+      pickBtn.type = 'button';
+      pickBtn.dataset.sidePick = q.id;
+      pickBtn.addEventListener('click', () => this.pickSideQuest(q.id));
+      actions.append(pickBtn);
+    }
+    box.append(actions);
+  }
+
+  private questDetail(box: HTMLElement, q: QuestCardVM, lineZh: string, hideTrackBtn = false): void {
     box.dataset.qid = q.id;
     if (q.status === 'locked') {
       nbTitle(box, lineZh, '？？？');
@@ -1407,7 +2017,6 @@ export class UI {
     if (q.status === 'active') {
       box.append(h('div', 'nd-label', '目標'), h('p', 'nd-body nd-obj', q.objective + (q.progress ? `（${q.progress}）` : '')));
       for (const b of q.blocks) box.append(h('p', 'nd-block', b));
-      if (q.placeholder) box.append(h('p', 'nd-tbd', '內容待後續版本'));
       if (q.hint) {
         box.append(h('div', 'nd-label', '提示'), h('p', 'nd-body nd-hint', q.hint.text));
         const more: HTMLElement[] = [];
@@ -1424,7 +2033,7 @@ export class UI {
       box.append(h('p', 'nd-body muted', `已完成：${q.objective}`));
     }
     if (q.song) box.append(songBlock(q.song));
-    if (q.status === 'active' && !q.placeholder) {
+    if (!hideTrackBtn && q.status === 'active' && !q.placeholder) {
       const tb = h('button', `qc-track nd-track${q.tracked ? ' on' : ''}`, q.tracked ? '✓ 追蹤中' : '在畫面上追蹤') as HTMLButtonElement;
       tb.type = 'button';
       tb.addEventListener('click', () => this.onTrack?.(q.id));
@@ -1468,11 +2077,19 @@ export class UI {
     });
   }
 
-  /** party split banner: who is where, regroup point, and the 放棄出海 button while a solo trip runs */
+  /** party split banner (0.13): concise one-line summary (full details on hover/title) + 放棄出海 while solo */
   setSplit(text: string | null, canAbort: boolean): void {
     const box = this.el('#party-split');
     box.hidden = !text;
-    if (text) this.el('#ps-text').textContent = text;
+    if (text) {
+      box.title = text;
+      const parts = text.split('｜').map((s) => s.trim()).filter(Boolean);
+      const meet = parts.find((p) => p.startsWith('集合點'));
+      const short = parts.length <= 1 ? text : meet ? `${parts[0]}｜${meet}` : `${parts[0]}｜${parts[1].split('；')[0]}`;
+      this.el('#ps-text').textContent = short;
+    } else {
+      box.title = '';
+    }
     this.el('#btn-solo-abort').hidden = !canAbort;
   }
 
@@ -1482,20 +2099,41 @@ export class UI {
     if (text) el.textContent = text;
   }
 
-  private trackerKey = '';
+  private readonly trackers = new QuestTrackers({
+    el: (sel) => this.el(sel),
+    onOpenQuests: (slot) => this.openJournalTab(slot === 'side' ? 'side' : 'main'),
+    onMainAdvance: (vm) => this.showTrackAdvance({ name: vm.name, objective: vm.objective, portraitUrl: vm.portrait, label: vm.line || '主線' }),
+  });
+
   setTracker(vm: TrackerVM | null): void {
-    const key = vm ? `${vm.line}|${vm.name}|${vm.objective}|${vm.warn}` : '';
-    if (key === this.trackerKey) return;
-    this.trackerKey = key;
-    const el = this.el('#quest-tracker');
-    el.hidden = !vm;
-    if (!vm) return;
-    this.el('#qt-line').textContent = vm.line;
-    this.el('#qt-name').textContent = vm.name;
-    this.el('#qt-obj').textContent = vm.objective;
-    const w = this.el('#qt-warn');
-    w.textContent = vm.warn;
-    w.hidden = !vm.warn;
+    this.trackers.setLegacy(vm);
+  }
+
+  /** S2 3.2: set both main-line and side-quest trackers independently */
+  setTrackers(vms: { main: TrackerVM | null; side: TrackerVM | null }): void {
+    this.trackers.setBoth(vms);
+  }
+
+  /** S2 3.2: update a single tracker slot ('main' or 'side') */
+  setMainTracker(vm: TrackerVM | null): void {
+    this.trackers.setSlot('main', vm);
+  }
+
+  setSideTracker(vm: TrackerVM | null): void {
+    this.trackers.setSlot('side', vm);
+  }
+
+  setTrackerHidden(slot: TrackerSlot, hidden: boolean): void {
+    this.trackers.setHidden(slot, hidden);
+  }
+
+  isTrackerHidden(slot: TrackerSlot): boolean {
+    return this.trackers.isHidden(slot);
+  }
+
+  /** S2 5.6: show 「等待」 + night/day/season text label on the tracker (null clears explicit override) */
+  setTrackerWaiting(reason: string | null, slot?: TrackerSlot): void {
+    this.trackers.setWaiting(reason, slot);
   }
 
   showContinue(meta: string | null): void {

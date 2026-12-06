@@ -5,7 +5,7 @@
  */
 import type { OutfitDef } from '../content/types';
 import { Inventory } from '../systems/inventory';
-import { nbMore, nbTitle, h } from './notebook';
+import { nbMore, nbTitle, h, stripInGameDisclaimers } from './notebook';
 import { postcardEl, recipeEl } from './cards';
 import { CATEGORY_ZH, itemCard, itemIcon, outfitCard, outfitIcon, recipeCard, type CardCtx } from './cardData';
 import { CARD_ART } from './cards';
@@ -40,8 +40,8 @@ export function codexCells(vm: CodexVM): { cells: GridCell[]; sub: string } {
         if (!known) return locked(box, 'dish');
         const rc = recipeCard(vm.card, r.id, '料理');
         if (rc) box.append(recipeEl(rc));
-        box.append(h('div', 'nd-label', '做法'), h('p', 'nd-body', r.steps));
-        if (r.nutrition) box.append(nbMore(r.clinicNote ? '營養與健康（衛生所筆記）' : '營養', [h('p', 'nd-body', r.nutrition)]));
+        box.append(h('div', 'nd-label', '做法'), h('p', 'nd-body', stripInGameDisclaimers(r.steps)));
+        if (r.nutrition) box.append(nbMore(r.clinicNote ? '營養與健康（衛生所筆記）' : '營養', [h('p', 'nd-body', stripInGameDisclaimers(r.nutrition))]));
       },
     });
   }
@@ -80,8 +80,8 @@ function itemCell(vm: CodexVM, id: string): GridCell {
       const pc = itemCard(vm.card, id, CATEGORY_ZH[d.category] ?? '');
       if (pc) box.append(postcardEl(pc));
       if (d.collectible && (n ?? 0) > 0) box.append(h('div', 'nd-label', `背包裡有 ${n} 份`));
-      if (d.codex) box.append(h('p', 'nd-body', d.codex));
-      if (d.nutrition) box.append(nbMore('營養', [h('p', 'nd-body', d.nutrition)]));
+      if (d.codex) box.append(h('p', 'nd-body', stripInGameDisclaimers(d.codex)));
+      if (d.nutrition) box.append(nbMore('營養', [h('p', 'nd-body', stripInGameDisclaimers(d.nutrition))]));
     },
   };
 }

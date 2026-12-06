@@ -1,0 +1,56 @@
+{
+  "dialogueLang": {
+    "exactlyOneDefault": true,
+    "hasThreeToggleBtns": true,
+    "zhOnlySingleLine": true,
+    "inlineEnSingleLine": true,
+    "inlineEnLoaded": true
+  },
+  "dialogueTap": {
+    "wasTyping": true,
+    "firstTapFinishesTypingWithoutAdvancing": true,
+    "secondTapAdvances": true
+  },
+  "cards": {
+    "cardOpenNow": true,
+    "cardStillOpenAfter3s": true,
+    "cardClosedAfterTap": true
+  },
+  "recipeAndDisclaimers": {
+    "hasDishImg": true,
+    "dishSrcMatch": true,
+    "dishLoaded": true,
+    "noRecipeDisclaimer": true,
+    "entryHasDisclaimer": true
+  },
+  "splitBanner": {
+    "visible": true,
+    "text": "分頭行動｜集合點：椰油",
+    "hasMeet": true,
+    "singleLineHeightOk": true,
+    "hasFullTitle": true
+  },
+  "phoneHud": {
+    "vw": 390,
+    "allTopRightInView": true,
+    "rects": [
+      {
+        "id": "btn-journal",
+        "inView": true
+      },
+      {
+        "id": "btn-bgm",
+        "inView": true
+      },
+      {
+        "id": "btn-help",
+        "inView": true
+      }
+    ],
+    "hasAriaPressed": true
+  },
+  "confirmModal": {
+    "exists": true,
+    "hiddenByDefault": true
+  }
+}

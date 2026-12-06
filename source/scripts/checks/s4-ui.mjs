@@ -1,0 +1,207 @@
+// S4 UI regression check (item 0 wiring leftovers, 7.1 story paper, 7.2 storyteller, 7.3 tap-reveal & reduced motion, 7.4 notebook stories).
+// Run `npm run build` first, then `node scripts/checks/s4-ui.mjs` (pass `--update` or UPDATE_BASELINE=1 to refresh baseline).
+import { withGame } from './_lib.mjs';
+
+if (process.argv.includes('--update')) process.env.UPDATE_BASELINE = '1';
+
+await withGame('s4-ui', 4194, async (page, ev) => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const out = {};
+
+  // ---- Item 0: S3 wiring leftovers (hide P-quest collection items; adapt __TAO_RPG__.collections.snapshot) ----
+  await ev(() => {
+    const g = window.__TAO_RPG__;
+    g.completeQuest?.('Q01');
+    g.completeQuest?.('Q02');
+    g.openJournal();
+  });
+  await sleep(350);
+
+  const wiring = await ev(() => {
+    // Expand filters and click "全部" to make sure P-quests never sneak into the quest log
+    document.querySelector('#nb-list .nb-filter-btn')?.click();
+    document.querySelector('#nb-list [data-qf="all"]')?.click();
+    const cells = [...document.querySelectorAll('#nb-list .nb-cell')];
+    const hasPhotoPQuest = cells.some((c) => /^P\d+/i.test(c.dataset.qid ?? ''));
+
+    // Test logic-shape __TAO_RPG__.collections.snapshot() adapter
+    const rpg = window.__TAO_RPG__;
+    const prevCol = rpg.collections;
+    rpg.collections = {
+      snapshot: () => ({
+        groups: [
+          {
+            id: 'mock-north',
+            kind: 'photos',
+            name: { zh: '北岸風景', en: 'North coast' },
+            items: [
+              { id: 'ps_p01', found: true },
+              { id: 'ps_p02', found: false },
+            ],
+            complete: false,
+            reward: { kind: 'elder-story', id: 'story_harbor_welcome', name: { zh: '北岸長輩故事' } },
+          },
+        ],
+      }),
+    };
+    document.querySelector('#journal-tabs [data-tab="album"]')?.click();
+    const adaptedHeading = document.querySelector('#nb-list .alb-gb-name')?.textContent?.trim() ?? '';
+    const adaptedCount = document.querySelector('#nb-list .alb-gb-count')?.textContent?.trim() ?? '';
+    if (prevCol === undefined) delete rpg.collections;
+    else rpg.collections = prevCol;
+    return {
+      noPhotoPQuestInLog: !hasPhotoPQuest,
+      adaptedLogicCollections: adaptedHeading === '北岸風景' && adaptedCount === '1 / 2',
+    };
+  });
+  out.s3WiringLeftovers = wiring;
+  await ev(() => window.__TAO_RPG__.closeJournal());
+  await sleep(200);
+
+  // ---- 7.1 + 7.2 + 7.3: Story paper UI, storyteller portrait, dimmed backdrop, tap-to-reveal, reduced-motion ----
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
+
+  const openStub = await ev(() => {
+    const ui = window.__TAO_UI__;
+    const opened = ui.openStory('story_harbor_welcome');
+    const bd = document.getElementById('story-paper-backdrop');
+    const paper = document.getElementById('story-paper');
+    const teller = document.getElementById('story-teller');
+    const tellerImg = document.getElementById('sp-teller-img');
+    const blocks = [...document.querySelectorAll('#sp-flow .sp-block')];
+    const paras = document.querySelectorAll('#sp-flow .sp-para').length;
+    const illus = document.querySelectorAll('#sp-flow .sp-illus-slot').length;
+    return {
+      opened,
+      backdropOpen: !!bd?.classList.contains('open'),
+      dimmed: !!bd?.classList.contains('is-dimmed'),
+      phase: paper?.dataset.storyPhase ?? '',
+      motion: paper?.dataset.storyMotion ?? '',
+      blockCount: blocks.length,
+      paras,
+      illus,
+      initiallyPartial: blocks.length > 1 && blocks[0]?.dataset.revealed === '1' && blocks[blocks.length - 1]?.dataset.revealed === '0',
+      elderId: teller?.dataset.elderId ?? '',
+      portraitKey: teller?.dataset.portraitKey ?? '',
+      portraitMatches: tellerImg?.getAttribute('src')?.includes('elder_yayo.webp') ?? false,
+      tellerNameNonEmpty: (document.getElementById('sp-teller-name')?.textContent ?? '').trim().length > 0,
+    };
+  });
+
+  // 7.3 Tap on paper skips slow scroll and reveals all text + images at once without closing
+  const tapReveal = await ev(() => {
+    const vp = document.getElementById('sp-viewport');
+    vp?.click();
+    const paper = document.getElementById('story-paper');
+    const blocks = [...document.querySelectorAll('#sp-flow .sp-block')];
+    return {
+      stillOpen: window.__TAO_UI__.isStoryOpen(),
+      phaseAfterTap: paper?.dataset.storyPhase ?? '',
+      skipUsed: paper?.dataset.skipUsed ?? '',
+      allBlocksRevealed: blocks.length > 0 && blocks.every((b) => b.dataset.revealed === '1'),
+    };
+  });
+
+  // 7.3 prefers-reduced-motion: opens fully revealed immediately, no slow scroll
+  await ev(() => window.__TAO_UI__.closeStory());
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  const reducedOpen = await ev(() => {
+    window.__TAO_UI__.openStory('story_dongqing_dawn');
+    const paper = document.getElementById('story-paper');
+    const teller = document.getElementById('story-teller');
+    const tellerImg = document.getElementById('sp-teller-img');
+    const blocks = [...document.querySelectorAll('#sp-flow .sp-block')];
+    const res = {
+      motion: paper?.dataset.storyMotion ?? '',
+      phase: paper?.dataset.storyPhase ?? '',
+      skipUsed: paper?.dataset.skipUsed ?? '',
+      allBlocksImmediate: blocks.length > 0 && blocks.every((b) => b.dataset.revealed === '1'),
+      elderSwitched: teller?.dataset.elderId === 'elder_iranmeylek' && (tellerImg?.getAttribute('src')?.includes('elder_iranmeylek.webp') ?? false),
+    };
+    window.__TAO_UI__.closeStory();
+    return res;
+  });
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
+
+  out.storyPaper = { openStub, tapReveal, reducedOpen };
+
+  // ---- 7.1 + 7.2 Live API feature-detection (window.__TAO_STORIES__ with list / get / onOpen) ----
+  const liveApiCheck = await ev(() => {
+    let openListener = null;
+    const customStories = [
+      {
+        id: 'live_s1',
+        title: { zh: '朗島海風的故事', en: 'Story of Iraraley Sea Wind' },
+        kicker: { zh: '朗島・女性長輩口述' },
+        narrator: 'elder_f_iraraley',
+        village: 'iraraley',
+        body: ['第一段故事內容。', '第二段故事內容。', '第三段故事內容。'],
+        illustrations: [{ spot: 'ps_p13', caption: '東清灣晨光' }],
+      },
+    ];
+    window.__TAO_STORIES__ = {
+      list: () => customStories,
+      get: (id) => customStories.find((s) => s.id === id) ?? null,
+      onOpen: (cb) => {
+        openListener = cb;
+        return () => {
+          openListener = null;
+        };
+      },
+    };
+    window.__TAO_UI__.syncStoriesSubscription();
+    openListener?.('live_s1');
+    const paper = document.getElementById('story-paper');
+    const teller = document.getElementById('story-teller');
+    const tellerImg = document.getElementById('sp-teller-img');
+    const res = {
+      openedViaOnOpen: window.__TAO_UI__.isStoryOpen() && paper?.dataset.storyId === 'live_s1',
+      titleMatched: (document.getElementById('sp-title')?.textContent ?? '') === '朗島海風的故事',
+      elderMatched: teller?.dataset.elderId === 'elder_f_iraraley' && (tellerImg?.getAttribute('src')?.includes('elder_f_iraraley.webp') ?? false),
+      listHookCount: window.__TAO_UI__.getStoriesList().length,
+    };
+    window.__TAO_UI__.closeStory();
+    delete window.__TAO_STORIES__;
+    window.__TAO_UI__.syncStoriesSubscription();
+    return res;
+  });
+  out.liveStoriesApi = liveApiCheck;
+
+  // ---- 7.4: Notebook stories collection section (6-9 cells, <= 1 line/cell, details on tap, reopen story paper) ----
+  await ev(() => {
+    window.__TAO_RPG__.openJournal();
+    document.getElementById('nb-stories-btn')?.click();
+  });
+  await sleep(300);
+
+  const notebookStories = await ev(() => {
+    const tab = window.__TAO_UI__.currentJournalTab;
+    const cells = [...document.querySelectorAll('#nb-list .nb-cell')];
+    const singleLine = cells.every((c) => {
+      const t = c.querySelector('.nb-cell-t');
+      if (!t) return false;
+      const r = t.getBoundingClientRect();
+      return r.height > 0 && r.height <= 28;
+    });
+    // Tap second story cell and reopen its story paper
+    cells[1]?.click();
+    const detailHasOpenBtn = !!document.querySelector('#nb-detail [data-story-open]');
+    const clickedStoryId = cells[1]?.dataset.storyId ?? '';
+    document.querySelector('#nb-detail [data-story-open]')?.click();
+    const reopenedId = document.getElementById('story-paper')?.dataset.storyId ?? '';
+    const reopenedOpen = window.__TAO_UI__.isStoryOpen();
+    window.__TAO_UI__.closeStory();
+    window.__TAO_RPG__.closeJournal();
+    return {
+      tab,
+      cellsOnPage: cells.length,
+      inRange: cells.length >= 6 && cells.length <= 9,
+      singleLine,
+      detailHasOpenBtn,
+      reopenMatchesCell: reopenedOpen && !!clickedStoryId && reopenedId === clickedStoryId,
+    };
+  });
+  out.notebookStories = notebookStories;
+
+  return out;
+});
