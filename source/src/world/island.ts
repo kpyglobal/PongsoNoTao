@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { seasonLook } from '../render/look';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Flora } from './flora';
-import { tallFloraScatter } from './floraClear';
+import { tallFloraScatter, plantOnWater } from './floraClear';
 import {
   grid,
   GRID_NX,
@@ -548,6 +548,7 @@ export class Island {
       const s = sample(x, z);
       if (s.mask < 0.6 || s.height < 0.25 || s.height > 2.2 || s.road > 0.1 || s.path > 0.05 || s.village > 0.4 || s.cliff > 0.5) continue;
       if (Math.abs(x - HARBOUR_QUAY.x) < HARBOUR_QUAY.hx * 0.62 && Math.abs(z - HARBOUR_QUAY.z) < HARBOUR_QUAY.hz * 0.62) continue; // paved quay
+      if (plantOnWater(x, z)) continue;
       if (s.beach > 0.35 && r() < 0.5) { this.flora.add('morning_glory', x, z, 0.32 + r() * 0.18); n++; }
       else if (s.beach > 0.1 && s.beach < 0.6 && r() < 0.18) { this.flora.add('lily', x, z, 0.55 + r() * 0.25); n++; }
     }
@@ -639,7 +640,14 @@ export class Island {
       const s = sample(x, z);
       if (s.mask < 0.9 || s.height < 0.6 || s.slope > 1.0 || s.road > 0.1 || s.path > 0.05 || s.village > 0.3 || s.terrace > 0.05 || s.forest > 0.5) continue;
       if (s.beach > 0.5) continue;
-      this.flora.add('grass', x, z, 0.32 + r() * 0.3, { tint: 0.85 + r() * 0.25 });
+      if (plantOnWater(x, z)) continue;
+      // map 1.5 zoom polish: on steep ground, grass tufts read oversized at close zoom
+      let th = 0.32 + r() * 0.3;
+      if (s.slope > 0.45) {
+        if (r() < 0.40) continue;
+        th *= 0.65;
+      }
+      this.flora.add('grass', x, z, th, { tint: 0.85 + r() * 0.25 });
       n++;
     }
   }

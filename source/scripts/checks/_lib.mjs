@@ -22,18 +22,8 @@ export async function withGame(name, port, fn) {
   try {
     browser = await launchBrowser();
     const page = await browser.newPage();
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(String(e)));
-    page.on('dialog', (d) => d.accept());
-    await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
-    await page.goto(debugUrl(srv.base), { waitUntil: 'load', timeout: 120000 });
-    await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
-    const ev = (f, a) => page.evaluate(f, a);
-    await ev(() => {
-      const g = window.__TAO_RPG__;
-      g.clearSave?.();
-      g.selectOrigin?.('yayo', 'm', 'boat');
-      // deterministic randomness for NPC wandering etc. (page only)
+    // Seed Math.random before any game JS runs (debug / checks only; players are unaffected).
+    await page.evaluateOnNewDocument(() => {
       let s = 123456789;
       Math.random = () => {
         s = (s + 0x6d2b79f5) | 0;
@@ -42,9 +32,22 @@ export async function withGame(name, port, fn) {
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       };
     });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('dialog', (d) => d.accept());
+    await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
+    await page.goto(debugUrl(srv.base), { waitUntil: 'load', timeout: 120000 });
+    await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
+    const ev = (f, a) => page.evaluate(f, a);
+    // Stop the real-time loop so it cannot consume Math.random or walk NPCs while the check runs.
+    await ev(() => { window.__TAO_RPG__.pauseSim?.(true); });
+    await ev(() => {
+      const g = window.__TAO_RPG__;
+      g.clearSave?.();
+      g.selectOrigin?.('yayo', 'm', 'boat');
+    });
     await page.waitForFunction(() => window.__TAO_RPG__.state.started, { timeout: 60000, polling: 250 });
-    await new Promise((r) => setTimeout(r, 1500));
-    // leave the opening dialogue and any arrival / card, then let the world stream a few frames
+    // leave the opening dialogue and any arrival / card
     await ev(() => {
       const g = window.__TAO_RPG__;
       g.skipArrival?.();
@@ -53,8 +56,22 @@ export async function withGame(name, port, fn) {
         if (g.dialogueLeft() > 0) { g.finishTyping(); g.advanceDialogue(); }
       }
     });
-    // map 1.5: the bigger island boots and streams slower; NPC sprites load asynchronously, so give them a few seconds
-    await new Promise((r) => setTimeout(r, 6000));
+    // Snap NPCs back to their period posts so a variable number of real-time frames cannot walk them around.
+    // Positions then depend only on the seeded Math.random used by applySchedule (jitter / route picks).
+    await ev(() => {
+      // Reseed here so a variable number of Math.random calls during boot cannot shift NPC jitter.
+      let s = 123456789;
+      Math.random = () => {
+        s = (s + 0x6d2b79f5) | 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      const g = window.__TAO_RPG__;
+      const c = g.clock();
+      g.npcSys.applySchedule(c.period, c.season, true);
+      g.closeAll();
+    });
     const snapshot = await fn(page, ev);
     if (errors.length) snapshot._pageErrors = errors.slice(0, 5);
     return finish(name, snapshot);

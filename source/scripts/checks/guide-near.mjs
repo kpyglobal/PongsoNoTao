@@ -24,7 +24,6 @@ await withGame('guide-near', 8889, async (_page, ev) => {
     sys.place(others[1].def.id, t.x - 2.5, t.z + 1);
     const farId = others[2].def.id;
     sys.place(farId, t.x + 30, t.z);
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const snap = async (dist) => {
       let placed = false;
       for (let k = 0; k < 8 && !placed; k++) {
@@ -35,8 +34,8 @@ await withGame('guide-near', 8889, async (_page, ev) => {
       }
       g.setCamera({ yaw: 0, dist: 12, snap: true });
       g.v016.sync();
-      await sleep(900); // the game's own frames refresh the tracked people twice a second
-      g.v016.stepAuto(0.016, 2);
+      // fixed ticks instead of wall-clock: focus/dim refresh is driven by the game loop
+      g.v016.stepAuto(0.1, 10);
       const el = document.getElementById('guide-arrow');
       return {
         arrowHidden: el.hidden,

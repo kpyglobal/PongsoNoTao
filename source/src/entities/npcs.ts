@@ -9,6 +9,7 @@ import {
   slideMove,
   NPC_RADIUS,
 } from '../world/collision';
+import { nearestRoadPoint, roadPolylines } from '../world/height';
 import type { Period, Season } from '../core/timeSeason';
 import { LANDMARKS } from '../world/layout';
 import { fixRoute, separateSpawn, type P } from '../world/standValidator';
@@ -261,6 +262,15 @@ export class NpcActor {
     if (this.keepOut) {
       const k = nearestKey(this.keepOut, this.x, this.z);
       if (k && k.d < KEY_NPC_EXCLUSION) {
+        // off screen (and tests): snap to a clear stand immediately so they never loiter inside the radius
+        if (!(onScreen && onScreen(this.x, this.z))) {
+          const free = clearOfKeys({ x: this.x, z: this.z }, this.keepOut, this, true);
+          this.x = free.x;
+          this.z = free.z;
+          this.stuck = 0;
+          if (spr) spr.walking = false;
+          return;
+        }
         const sp = npcWalkSpeed(this.pace);
         const base = Math.atan2(this.x - k.a.x, this.z - k.a.z);
         // straight away first; when a wall is in the way, 60 / 120 degrees to either side
@@ -275,8 +285,8 @@ export class NpcActor {
         }
         // cornered for a while and nobody is looking: step out of the radius
         this.stuck += dt;
-        if (this.stuck > 2 && !(onScreen && onScreen(this.x, this.z))) {
-          const free = clearOfKeys({ x: this.x, z: this.z }, this.keepOut, this);
+        if (this.stuck > 2) {
+          const free = clearOfKeys({ x: this.x, z: this.z }, this.keepOut, this, true);
           this.x = free.x;
           this.z = free.z;
           this.stuck = 0;
@@ -451,23 +461,60 @@ function nearestKey(keys: NpcActor[], x: number, z: number): { a: NpcActor; d: n
   return best;
 }
 
-/** 4.5: `p`, or the nearest standable spot outside the exclusion radius of every key NPC's post (rings of 12 angles) */
-export function clearOfKeys(p: P, keys: NpcActor[], self: NpcActor): P {
-  const bad = (q: P): boolean =>
-    keys.some((k) => {
-      if (k === self) return false;
-      const post = k.waypoints[0] ?? k;
-      return Math.hypot(q.x - post.x, q.z - post.z) < KEY_NPC_EXCLUSION + 0.3 || Math.hypot(q.x - k.x, q.z - k.z) < KEY_NPC_EXCLUSION + 0.3;
-    });
-  if (!bad(p)) return p;
-  for (let r = 1.5; r <= 14; r += 1.5) {
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const q = findSafeStand(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, NPC_RADIUS);
-      if (canStand(q.x, q.z, NPC_RADIUS) && !hitsSolid(q.x, q.z, NPC_RADIUS + 0.25) && !bad(q)) return q;
+/** how close `q` is to a key NPC's current position and every scheduled stop (not the whole path: roads are shared) */
+function distToKeyExclusion(q: P, k: NpcActor, nowOnly = false): number {
+  let d = Math.hypot(q.x - k.x, q.z - k.z);
+  if (nowOnly) return d;
+  for (const w of k.waypoints) d = Math.min(d, Math.hypot(q.x - w.x, q.z - w.z));
+  return d;
+}
+
+/** 4.5: `p`, or a standable spot outside KEY_NPC_EXCLUSION of every key NPC. `nowOnly` = only their current position (runtime flee). */
+export function clearOfKeys(p: P, keys: NpcActor[], self: NpcActor, nowOnly = false): P {
+  const margin = KEY_NPC_EXCLUSION + 0.3;
+  const score = (q: P): number => {
+    let m = Infinity;
+    for (const k of keys) if (k !== self) m = Math.min(m, distToKeyExclusion(q, k, nowOnly));
+    return m;
+  };
+  if (score(p) >= margin && canStand(p.x, p.z, NPC_RADIUS)) return p;
+  let best: P | null = null;
+  let bestScore = -1;
+  const consider = (q: P) => {
+    if (!canStand(q.x, q.z, NPC_RADIUS) || hitsSolid(q.x, q.z, NPC_RADIUS + 0.25)) return;
+    const s = score(q);
+    if (s > bestScore) {
+      bestScore = s;
+      best = q;
+    }
+  };
+  for (let r = 1.5; r <= 28; r += 1.5) {
+    const n = r <= 12 ? 16 : 20;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      consider(findSafeStand(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, NPC_RADIUS));
+    }
+    if (best && bestScore >= margin) return best;
+  }
+  // along the ring / cross roads: a 4 u gap along the road is always standable even when the shoulder is a cliff
+  const origin = nearestRoadPoint(p.x, p.z);
+  consider(origin);
+  for (const pl of roadPolylines()) {
+    for (let i = 0; i < pl.length - 1; i++) {
+      const ax = pl[i][0], az = pl[i][1], bx = pl[i + 1][0], bz = pl[i + 1][1];
+      const len = Math.hypot(bx - ax, bz - az);
+      const step = 2;
+      for (let t = 0; t <= len; t += step) {
+        const u = len < 1e-6 ? 0 : t / len;
+        const q = { x: ax + (bx - ax) * u, z: az + (bz - az) * u };
+        if (Math.hypot(q.x - p.x, q.z - p.z) > 40) continue;
+        consider(q);
+      }
     }
   }
-  return p;
+  if (best && bestScore >= margin) return best;
+  if (best && bestScore > score(p)) return best;
+  return best ?? p;
 }
 
 /** a standable spot within `radius` of the work point (radius 0 = the work point itself) */
@@ -577,15 +624,15 @@ export class NpcSystem {
       for (let i = 1; i < pts.length; i++) {
         if (p0 && Math.hypot(pts[i].x - p0.x, pts[i].z - p0.z) > span) pts[i] = roamNear(p0.x, p0.z, span * 0.45);
       }
-      // 4.5: no stop of a passer-by lies inside a key NPC's exclusion radius
-      if (a.keepOut) for (let i = 0; i < pts.length; i++) pts[i] = clearOfKeys(pts[i], a.keepOut, a);
       // 0.6 / 0.7: first stops do not overlap; every other stop must be walkable from the first (auto-corrected)
       if (pts[0]) {
         pts[0] = separateSpawn(pts[0], claimed, SPAWN_SEP, NPC_RADIUS);
-        claimed.push(pts[0]);
       }
       const fixed = fixRoute(pts, NPC_RADIUS);
       pts.splice(0, pts.length, ...fixed);
+      // 4.5 last: no passer-by stop stays inside a key NPC's exclusion (after separate/fixRoute, so they cannot undo it)
+      if (a.keepOut) for (let i = 0; i < pts.length; i++) pts[i] = clearOfKeys(pts[i], a.keepOut, a);
+      if (pts[0]) claimed.push(pts[0]);
       // 4.1 / 4.2: leashed NPCs keep to the work point (staff: only the post itself)
       a.leash = leashOf(a.def);
       if (a.leash === 0) pts.splice(1);
@@ -669,13 +716,29 @@ export class NpcSystem {
   /** set by Game: is this ground point inside the camera view? Stuck NPCs only snap when it says no (0.5) */
   isOnScreen: ((x: number, z: number) => boolean) | null = null;
 
+  /** After everyone has moved, snap off-screen passers-by still inside a key NPC's radius (a key can walk up after the passer-by has already stepped). */
+  private enforcePasserbyKeepOut(): void {
+    for (const a of this.actors) {
+      if (!a.keepOut) continue;
+      if (this.isOnScreen && this.isOnScreen(a.x, a.z)) continue;
+      const k = nearestKey(a.keepOut, a.x, a.z);
+      if (!k || k.d >= KEY_NPC_EXCLUSION) continue;
+      const free = clearOfKeys({ x: a.x, z: a.z }, a.keepOut, a, true);
+      a.x = free.x;
+      a.z = free.z;
+      a.sync();
+    }
+  }
+
   update(dt: number, camera: THREE.Camera, follow?: { x: number; z: number } | null): void {
     for (const a of this.actors) a.update(dt, camera, a.pace === 'escort' ? follow : null, this.isOnScreen);
+    this.enforcePasserbyKeepOut();
   }
 
   /** Advance movement only (tests / audit), no billboards required. */
   tickMoves(dt: number, follow?: { x: number; z: number } | null): void {
     for (const a of this.actors) a.tickMove(dt, a.pace === 'escort' ? follow : null, this.isOnScreen);
+    this.enforcePasserbyKeepOut();
   }
 
   byId(id: string): NpcActor | undefined {

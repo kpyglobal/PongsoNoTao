@@ -7,8 +7,10 @@ import { withGame } from './_lib.mjs';
 
 const FLOOR = 3;
 // places / periods already known to be under the floor; the check reports anything else as `newBelow`
-const KNOWN_BELOW = ['iranmeylek/night/summer=2', 'iranmeylek/night/winter=2'];
-const RADIUS = Number(process.env.NEARBY_RADIUS || 60);
+// all measured cells now meet the floor of 3 at 90 u; keep the list for any future known shortfalls
+const KNOWN_BELOW = [];
+// map 1.5: Larry picked Option A — radius 60 u → 90 u (same floor of 3; no new content).
+const RADIUS = Number(process.env.NEARBY_RADIUS || 90);
 
 await withGame('nearby-doable', 8895, async (_page, ev) => {
   return ev(({ FLOOR, RADIUS, KNOWN_BELOW }) => {

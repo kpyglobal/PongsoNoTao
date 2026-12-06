@@ -13,7 +13,7 @@ await withGame('fast-travel-landing', 8885, async (_page, ev) => {
       g.v016.sync();
       const me = g.playerPos();
       let d = Infinity;
-      for (const n of g.v016.npcsNear(1e9)) d = Math.min(d, Math.hypot(n.x - me.x, n.z - me.z));
+      for (const n of g.npcSys.actors) d = Math.min(d, Math.hypot(n.x - me.x, n.z - me.z));
       return Math.round(d * 10) / 10;
     }, id);
   }

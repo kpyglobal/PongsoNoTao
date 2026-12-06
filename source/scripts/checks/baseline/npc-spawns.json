@@ -1,46 +1,46 @@
 {
-  "npcs": 17,
-  "pairsUnder1m": 1,
+  "npcs": 56,
+  "pairsUnder1m": 11,
   "closest": [
     {
-      "a": "kid_tourist_girl",
-      "b": "pb_middle_f",
-      "d": 0.92
-    },
-    {
-      "a": "villager_harbor",
-      "b": "tourist_b",
-      "d": 1.08
-    },
-    {
-      "a": "elder_f_yayo",
-      "b": "elder_yayo",
-      "d": 1.15
-    },
-    {
-      "a": "harbor_staff",
-      "b": "tourist_b",
-      "d": 1.3
+      "a": "pb_couple_m",
+      "b": "pb_couple_f",
+      "d": 0.2
     },
     {
       "a": "pb_middle_f",
       "b": "pb_family_dad",
-      "d": 1.44
+      "d": 0.25
     },
     {
-      "a": "villager_yayo_c",
-      "b": "villager_yayo_a",
-      "d": 1.53
+      "a": "villager_iranmeylek",
+      "b": "villager_iranmeylek_c",
+      "d": 0.69
     },
     {
-      "a": "villager_yayo_a",
-      "b": "elder_yayo",
-      "d": 1.56
+      "a": "elder_ivalino",
+      "b": "villager_ivalino_a",
+      "d": 0.78
     },
     {
-      "a": "elder_f_yayo",
-      "b": "villager_yayo_b",
-      "d": 1.65
+      "a": "pb_family_dad",
+      "b": "pb_family_mom",
+      "d": 0.82
+    },
+    {
+      "a": "villager_iraraley_a",
+      "b": "elder_f_iraraley",
+      "d": 0.89
+    },
+    {
+      "a": "pb_middle_m",
+      "b": "pb_family_mom",
+      "d": 0.89
+    },
+    {
+      "a": "villager_iranmeylek",
+      "b": "elder_f_iranmeylek",
+      "d": 0.91
     }
   ]
 }
