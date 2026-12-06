@@ -3346,6 +3346,22 @@ export class Game {
         const p = this.spotPos(st);
         return p ? { kind: st.kind, x: p.x, z: p.z, r: st.r ?? 6 } : null;
       },
+      /** S3 5.3 (check use): what is doable right now - one entry per quest with an open step whose window is open, plus live gather nodes */
+      doableNow: () => {
+        const quests: { id: string; kind: string; x: number; z: number }[] = [];
+        for (const q of this.quests.defs) {
+          if (!this.quests.active.has(q.id) || !q.playable || q.silent || !this.questWindow(q).ok) continue;
+          for (const { st } of this.quests.openSteps(q)) {
+            const a = st.kind === 'talk' ? this.npcs.byId(this.npcFor(st.npc, q)) : null;
+            const p = st.kind === 'talk' ? (a ? { x: a.x, z: a.z } : null) : st.kind === 'spot' || st.kind === 'photo' ? this.spotPos(st) : null;
+            if (p) {
+              quests.push({ id: q.id, kind: st.kind, x: p.x, z: p.z });
+              break;
+            }
+          }
+        }
+        return { quests, gather: this.gatherSpots().filter((n) => !n.blocked).map((n) => ({ id: n.id, x: n.x, z: n.z })) };
+      },
       useSpot: () => {
         const s2 = this.nearestQuestSpot(this.player.x, this.player.z);
         if (s2) this.useQuestSpot(s2.q, s2.st, s2.sub);
