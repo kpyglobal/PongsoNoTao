@@ -369,4 +369,9 @@ export const EN: Record<string, string> = {
   '還沒有拍過照片。帶著旅人走到景點，就會拍下來。': "No photos yet. Walk to a scenic spot with the traveller and one gets taken.",
   // --- S1 UI
   '這一句沒有族語': 'No Tao line for this sentence',
+  '切換時段與歲時': 'Switch time and season',
+  '切換時段': 'Switch time',
+  '切換歲時': 'Switch season',
+  '切換時段：{0}': 'Switch time: {0}',
+  '切換歲時：{0}': 'Switch season: {0}',
 };

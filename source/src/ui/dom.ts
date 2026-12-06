@@ -255,10 +255,11 @@ export class UI {
       <div class="hud-top" id="hud" style="display:none">
         <div class="hud-left">
           <div class="hud-brand" aria-hidden="true"><b>Pongso no Tao</b><span>蘭嶼文化島</span></div>
-          <div class="chipbar" role="group" aria-label="時段與歲時">
-            <div class="chip-row" id="time-chips" aria-label="時段"></div>
+          <div class="chipbar" role="group" aria-label="切換時段與歲時">
+            <span class="chip-cue" aria-hidden="true">⇄</span>
+            <div class="chip-row" id="time-chips" role="group" aria-label="切換時段"></div>
             <div class="chip-sep"></div>
-            <div class="chip-row" id="season-chips" aria-label="歲時"></div>
+            <div class="chip-row" id="season-chips" role="group" aria-label="切換歲時"></div>
           </div>
           <div class="party-row">
             <div class="party-bar" id="party-bar" role="group" aria-label="隊伍：點頭像切換操控的隊員"></div>
@@ -449,7 +450,8 @@ export class UI {
       const icon = document.createElement('i');
       icon.textContent = p.icon;
       b.append(icon, p.zh);
-      b.title = p.zh;
+      b.title = `切換時段：${p.zh}`;
+      b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', () => this.hooks.onPeriod(p.id));
       times.appendChild(b);
     }
@@ -462,7 +464,8 @@ export class UI {
       const dot = document.createElement('i');
       dot.className = 'dot';
       b.append(dot, s.zh);
-      b.title = s.tao ? `${s.zh} ${s.tao}` : s.zh;
+      b.title = s.tao ? `切換歲時：${s.zh} ${s.tao}` : `切換歲時：${s.zh}`;
+      b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', () => this.hooks.onSeason(s.id));
       seas.appendChild(b);
     }
@@ -1052,8 +1055,18 @@ export class UI {
   }
 
   syncChips(period: Period, season: Season, lang: LangMode): void {
-    PERIODS.forEach((p) => this.el(`#time-${p.id}`).classList.toggle('on', p.id === period));
-    SEASONS.forEach((s) => this.el(`#season-${s.id}`).classList.toggle('on', s.id === season));
+    PERIODS.forEach((p) => {
+      const b = this.el(`#time-${p.id}`);
+      const on = p.id === period;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    SEASONS.forEach((s) => {
+      const b = this.el(`#season-${s.id}`);
+      const on = s.id === season;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
     this.syncLang(lang);
   }
 
