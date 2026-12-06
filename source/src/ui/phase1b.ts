@@ -123,7 +123,14 @@ export interface AlbumVM {
   songs: (SongVM & { have: boolean })[];
 }
 
+let capturedAlbumVM: AlbumVM | null = null;
+export function getCapturedAlbumVM(): AlbumVM | null {
+  return capturedAlbumVM;
+}
+
 export function renderAlbum(pages: HTMLElement, vm: AlbumVM): void {
+  capturedAlbumVM = vm;
+  if (pages.dataset.captureOnly === '1') return;
   const root = el('div', 'album');
   // underwater: illustration thumbnails, tap for the full image
   const thumb = (id: string, label: string, have: boolean, title: string): HTMLElement => {

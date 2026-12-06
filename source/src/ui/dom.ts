@@ -7,14 +7,29 @@ import type { Gender, GameState, LangMode } from '../core/state';
 import { PERIODS, SEASONS, type Period, type Season } from '../core/timeSeason';
 import type { GlossaryEntry, MilestoneEntry, PlayableOrigin, UiContent } from '../core/content';
 import type { ItemDef, RecipeDef } from '../content/types';
-import { codexCells, type CodexVM } from './codex';
-import { ItemGrid } from './itemGrid';
+import type { CodexVM } from './codex';
 import { fxOn, zoomButton } from './fly';
 import { TERRAIN_BOX } from '../world/height';
-import { Notebook, h, nbTitle, nbMore, nbSource, stripInGameDisclaimers, type NbItem } from './notebook';
+import {
+  NotebookV2,
+  MAIN_CHAPTERS,
+  chapterForQuest,
+  giverForQuest,
+  resolvePortrait,
+  h,
+  nbTitle,
+  nbMore,
+  type NbCell,
+  type NbChip,
+  type NbItem,
+  type NotebookTabId,
+} from './notebookV2';
+import { buildEncyclopediaPage, type CodexCategoryId } from './encyclopedia';
+import { buildAlbumPage } from './albumView';
+import { getCapturedAlbumVM } from './phase1b';
 import { onLangPick, syncLangToggles } from './lang';
 import { english, isBi, isEn } from './i18n';
-import { CARD_ART, cardTapGuard } from './cards';
+import { cardTapGuard } from './cards';
 import { QuestTrackers, trackersHtml, type TrackerSlot, type TrackerVM } from './trackers';
 import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
 export type { TrackerSlot, TrackerVM, TrailMode };
@@ -108,6 +123,10 @@ export interface QuestCardVM {
   giver?: string;
   /** batch 1b: activity song (first line, text only) + ⓘ source */
   song?: { title: string; tao: string; zh: string; source: string } | null;
+  /** S3 optional metadata (logic agent can populate; UI falls back to quest id/hint mapping) */
+  giverPortrait?: string;
+  giverNpcName?: string;
+  arc?: string;
 }
 
 
@@ -150,13 +169,23 @@ export class UI {
   private overlay: Overlay | null = null;
   /** element focused before a dialog layer took focus (restored when it closes) */
   private returnFocus: HTMLElement | null = null;
-  private journalTab = 'quests';
+  private journalTab: NotebookTabId = 'main';
   /** batch 1b: pages drawn outside this file (相簿與水下, 存檔) */
   tabRenderers: Record<string, (pages: HTMLElement) => void> = {};
   /** 背包／圖鑑 page data (Game sets it) */
   codexVM: (() => CodexVM) | null = null;
   private questFilter: 'all' | 'active' | 'done' | 'locked' = 'all';
-  private questLine: 'all' | 'main' | 'side' | 'photo' = 'all';
+  private mainChapter = 'all';
+  private mainIncludeAllLines = false;
+  private sideGiver = 'all';
+  private codexCat: CodexCategoryId = 'all';
+  private lastJournalState: GameState | null = null;
+  private lastJournalData: {
+    glossary: GlossaryEntry[];
+    ingredients: ItemDef[];
+    recipes: RecipeDef[];
+    milestones: MilestoneEntry[];
+  } | null = null;
   private lastQuests: QuestCardVM[] = [];
   /** Game hook: track a quest in the HUD */
   onTrack: ((id: string) => void) | null = null;
@@ -390,19 +419,17 @@ export class UI {
       <div id="loot-layer" aria-live="polite"></div>
       <div class="journal-backdrop" id="journal-backdrop">
         <div class="journal notebook" id="journal" role="dialog" aria-modal="true" aria-labelledby="journal-title">
-          <nav class="nb-ribbons" id="journal-tabs" aria-label="手札分頁">
-            <button type="button" data-tab="quests" class="on r1">任務</button>
-            <button type="button" data-tab="glossary" class="r2">族語</button>
-            <button type="button" data-tab="food" class="r3">食材與營養</button>
-            <button type="button" data-tab="album" class="r4">相簿與水下</button>
-            <button type="button" data-tab="bag" class="r7">背包</button>
-            <button type="button" data-tab="milestones" class="r5">成就</button>
-            <button type="button" data-tab="save" class="r6">存檔</button>
+          <nav class="nb-ribbons" id="journal-tabs" role="tablist" aria-label="手札分頁">
+            <button type="button" data-tab="main" role="tab" aria-selected="true" class="on r1">主線</button>
+            <button type="button" data-tab="side" role="tab" aria-selected="false" class="r2">支線</button>
+            <button type="button" data-tab="album" role="tab" aria-selected="false" class="r4">相簿</button>
+            <button type="button" data-tab="codex" role="tab" aria-selected="false" class="r3">圖鑑</button>
           </nav>
           <div class="nb-spread">
             <section class="nb-page nb-left">
               <header class="nb-top">
                 <h2 id="journal-title">圖鑑手札</h2>
+                <button type="button" class="nb-gear" id="nb-settings-btn" data-tab="save" aria-label="設定與存檔" title="設定與存檔">⚙ 設定</button>
               </header>
               <div class="nb-head" id="nb-head"></div>
               <div class="nb-list" id="nb-list"></div>
@@ -513,10 +540,14 @@ export class UI {
       if (e.target === this.el('#journal-backdrop')) this.hooks.onOverlay('journal', false);
     });
     this.el('#journal-tabs').addEventListener('click', (e) => {
-      const t = (e.target as HTMLElement).dataset.tab;
+      const btn = (e.target as HTMLElement).closest?.('button[data-tab]') as HTMLElement | null;
+      const t = btn?.dataset.tab;
       if (!t) return;
-      this.journalTab = t;
-      this.el('#journal-tabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.tab === t));
+      this.selectJournalTab(t);
+      this.hooks.onJournalTab();
+    });
+    this.el('#nb-settings-btn').addEventListener('click', () => {
+      this.selectJournalTab('save');
       this.hooks.onJournalTab();
     });
     this.el('#btn-help').addEventListener('click', () => {
@@ -1460,152 +1491,123 @@ export class UI {
     }, this.toastQ.length ? 2400 : (hasRich ? 3400 : 3000));
   }
 
-  private grid = new ItemGrid();
   private nbAnim = 0;
-  private nbInst: Notebook | null = null;
-  private get nb(): Notebook {
-    if (!this.nbInst) this.nbInst = new Notebook(this.el('#nb-list'), this.el('#nb-head'), this.el('#nb-detail'), this.el('#journal'), this.el('#nb-pager'));
+  private nbInst: NotebookV2 | null = null;
+  private get nb(): NotebookV2 {
+    if (!this.nbInst) this.nbInst = new NotebookV2(this.el('#nb-list'), this.el('#nb-head'), this.el('#nb-detail'), this.el('#journal'), this.el('#nb-pager'));
     return this.nbInst;
   }
   private filtersOpen = false;
 
-  /** 圖鑑手札 (notebook): left page = short list, right page = the selected item (see ui/notebook.ts) */
+  private normalizeJournalTab(raw: string): NotebookTabId {
+    if (raw === 'main' || raw === 'quests') return 'main';
+    if (raw === 'side') return 'side';
+    if (raw === 'album') return 'album';
+    if (raw === 'save') return 'save';
+    if (raw === 'food' || raw === 'recipes' || raw === 'clinic') {
+      this.codexCat = 'dish';
+      return 'codex';
+    }
+    if (raw === 'glossary') {
+      this.codexCat = 'glossary';
+      return 'codex';
+    }
+    if (raw === 'milestones') {
+      this.codexCat = 'milestone';
+      return 'codex';
+    }
+    if (raw === 'bag' || raw === 'codex') return 'codex';
+    return 'main';
+  }
+
+  private selectJournalTab(raw: string): void {
+    const next = this.normalizeJournalTab(raw);
+    this.journalTab = next;
+    this.el('#journal-tabs').querySelectorAll('button[data-tab]').forEach((b) => {
+      const on = (b as HTMLElement).dataset.tab === next;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    const gear = this.el('#nb-settings-btn');
+    gear.classList.toggle('on', next === 'save');
+    gear.setAttribute('aria-pressed', String(next === 'save'));
+  }
+
+  /** S3 3.1: Four-tab visual notebook (主線 / 支線 / 相簿 / 圖鑑 + ⚙ 設定與存檔) */
   renderJournal(state: GameState, data: {
     glossary: GlossaryEntry[];
     ingredients: ItemDef[];
     recipes: RecipeDef[];
     milestones: MilestoneEntry[];
   }): void {
-    let tab = this.journalTab;
-    if (tab === 'recipes' || tab === 'clinic') tab = this.journalTab = 'food';
-    const lockedNote = '在島上向族人請教、下田或走進衛生所後，就會記錄在這裡。';
-    const lockedDetail = (box: HTMLElement): void => {
-      nbTitle(box, '', '？？？');
-      box.append(h('p', 'nd-body muted', lockedNote));
-    };
-    if (tab === 'quests') {
-      this.renderQuests(this.lastQuests);
+    this.lastJournalState = state;
+    this.lastJournalData = data;
+    const tab = this.journalTab;
+    this.selectJournalTab(tab);
+
+    if (tab === 'main') {
+      this.renderMainQuests(this.lastQuests);
       return;
     }
-    if (tab === 'glossary') {
-      const got = data.glossary.filter((e) => state.glossary.has(e.id)).length;
-      this.nb.show(tab, {
-        heading: '族語詞卡',
-        sub: `記下 ${got} / ${data.glossary.length} 個詞`,
-        items: data.glossary.map((e) => {
-          const have = state.glossary.has(e.id);
-          return {
-            key: e.id,
-            title: e.zh,
-            tao: taoText(e.tao),
-            mark: have ? 'done' : 'locked',
-            render: (box) => {
-              if (!have) return lockedDetail(box);
-              nbTitle(box, `族語詞卡${e.category ? `｜${e.category}` : ''}`, taoText(e.tao));
-              box.append(h('div', 'nd-zh', e.zh), h('p', 'nd-body', stripInGameDisclaimers(e.detail)));
-              const src = (e as GlossaryEntry & { source?: string }).source;
-              if (src) box.append(nbSource(src));
-            },
-          };
-        }),
-      });
+    if (tab === 'side') {
+      this.renderSideQuests(this.lastQuests);
       return;
     }
-    if (tab === 'food') {
-      const items: NbItem[] = [];
-      for (const e of data.ingredients) {
-        const have = state.ingredients.has(e.id);
-        items.push({
-          key: `i:${e.id}`, title: e.name.zh, tao: taoText(e.name.tao), mark: have ? 'done' : 'locked',
-          render: (box) => {
-            if (!have) return lockedDetail(box);
-            nbTitle(box, '傳統食材', e.name.zh, taoText(e.name.tao));
-            box.append(h('div', 'nd-label', '營養'), h('p', 'nd-body', stripInGameDisclaimers(e.nutrition ?? '')));
-          },
-        });
-      }
-      for (const e of data.recipes) {
-        const have = state.recipes.has(e.id);
-        items.push({
-          key: `r:${e.id}`, title: e.name.zh, tao: taoText(e.name.tao), mark: have ? 'done' : 'locked',
-          render: (box) => {
-            if (!have) return lockedDetail(box);
-            nbTitle(box, e.clinicNote ? '傳統食譜｜衛生所筆記' : '傳統食譜', e.name.zh, taoText(e.name.tao));
-            const fig = h('figure', 'nd-dish');
-            const img = document.createElement('img');
-            img.className = 'nd-dish-img';
-            img.src = CARD_ART.dish(e.id);
-            img.alt = e.name.zh;
-            img.decoding = 'async';
-            img.draggable = false;
-            img.onerror = () => fig.remove();
-            fig.append(img);
-            box.append(fig);
-            box.append(h('p', 'nd-body', stripInGameDisclaimers(e.steps)));
-            box.append(nbMore(e.clinicNote ? '營養與健康（衛生所筆記）' : '營養', [h('p', 'nd-body', stripInGameDisclaimers(e.nutrition))]));
-          },
-        });
-      }
-      const got = items.filter((i) => i.mark !== 'locked').length;
-      this.nb.show(tab, { heading: '食材與營養', sub: `記下 ${got} / ${items.length} 頁`, items });
-      return;
-    }
-    if (tab === 'bag') {
-      if (this.codexVM) {
-        const { cells, sub } = codexCells(this.codexVM());
-        this.nb.showCustom(tab, (host) => this.grid.render(host, cells, sub));
-      }
-      return;
-    }
-    if (tab === 'milestones') {
-      const list = data.milestones.filter((m) => !m.hidden || state.milestones.has(m.id));
-      this.nb.show(tab, {
-        heading: '成就',
-        sub: `達成 ${list.filter((m) => state.milestones.has(m.id)).length} / ${list.length}`,
-        items: list.map((m) => {
-          const have = state.milestones.has(m.id);
-          return {
-            key: m.id, title: m.zh, mark: have ? 'done' : 'locked',
-            render: (box) => {
-              if (!have) return lockedDetail(box);
-              nbTitle(box, '成就', m.zh, m.tao ? taoText(m.tao) : undefined);
-              box.append(h('p', 'nd-body', m.detail));
-            },
-          };
-        }),
-      });
-      return;
-    }
-    if (tab === 'album' || tab === 'save') {
-      // batch 1b renderers draw sections; each section becomes one notebook item
+    if (tab === 'album') {
       const tmp = document.createElement('div');
-      this.tabRenderers[tab]?.(tmp);
-      const secs = [...tmp.querySelectorAll<HTMLElement>(tab === 'album' ? '.album-sec' : '.save-sec')];
-      const note = tab === 'save' ? tmp.querySelector<HTMLElement>('.save-warn') : null;
+      tmp.dataset.captureOnly = '1';
+      this.tabRenderers.album?.(tmp);
+      const spots = this.codexVM?.().card.spots ?? [];
+      this.nb.showGrid('album', buildAlbumPage({ state, spots, albumVM: getCapturedAlbumVM() }));
+      return;
+    }
+    if (tab === 'codex') {
+      const codexVM = this.codexVM ? this.codexVM() : null;
+      this.nb.showGrid(
+        'codex',
+        buildEncyclopediaPage({
+          state,
+          glossary: data.glossary,
+          ingredients: data.ingredients,
+          recipes: data.recipes,
+          milestones: data.milestones,
+          codexVM,
+          activeCat: this.codexCat,
+          onSelectCat: (cat) => {
+            this.codexCat = cat;
+            this.nb.resetPage('codex');
+            if (this.lastJournalState && this.lastJournalData) this.renderJournal(this.lastJournalState, this.lastJournalData);
+          },
+        }),
+      );
+      return;
+    }
+    if (tab === 'save') {
+      const tmp = document.createElement('div');
+      this.tabRenderers.save?.(tmp);
+      const secs = [...tmp.querySelectorAll<HTMLElement>('.save-sec')];
+      const note = tmp.querySelector<HTMLElement>('.save-warn');
       const items: NbItem[] = secs.map((sec, i) => {
         const title = sec.querySelector('h3')?.textContent ?? `第 ${i + 1} 頁`;
-        const missing = tab === 'album' && /（0\//.test(title);
-        const saveKind = tab === 'save' ? sec.dataset.save : undefined;
+        const saveKind = sec.dataset.save;
         return {
-          key: `${tab}:${i}`,
-          title: title.replace(/（\d+\/\d+）$/, ''),
-          tao: tab === 'album' ? (title.match(/（\d+\/\d+）$/)?.[0].slice(1, -1) ?? '') : undefined,
-          mark: tab === 'album' ? (missing ? 'none' : 'done') : 'none',
+          key: `save:${i}`,
+          title,
+          mark: 'none',
           data: saveKind ? { save: saveKind } : undefined,
           render: (box) => {
-            nbTitle(box, tab === 'album' ? `相簿與水下${title.match(/（\d+\/\d+）$/)?.[0] ?? ''}` : '存檔', title.replace(/（\d+\/\d+）$/, ''));
+            nbTitle(box, '存檔', title);
             box.append(sec);
           },
         };
       });
-      this.nb.show(tab, {
-        heading: tab === 'album' ? '相簿與水下' : '存檔',
-        sub: tab === 'album' ? '照片、水下美景與活動歌謠' : '設定、匯出備份，或在別台裝置匯入',
+      this.nb.show('save', {
+        heading: '存檔與設定',
+        sub: '設定、匯出備份，或在別台裝置匯入',
         note,
         items,
-        preferKey: tab === 'save' ? items.find((i) => i.data?.save === 'settings')?.key : undefined,
+        preferKey: items.find((i) => i.data?.save === 'settings')?.key,
       });
-      return;
     }
   }
 
@@ -1633,8 +1635,7 @@ export class UI {
 
     /** open the journal straight on a tab (quest tracker, L key) */
   openJournalTab(tab: string): void {
-    this.journalTab = tab;
-    this.el('#journal-tabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.tab === tab));
+    this.selectJournalTab(tab);
     this.hooks.onOverlay('journal', true);
     this.hooks.onJournalTab();
   }
@@ -1645,27 +1646,60 @@ export class UI {
 
   setQuests(list: QuestCardVM[]): void {
     this.lastQuests = list;
-    if (this.overlay === 'journal' && this.journalTab === 'quests') this.renderQuests(list);
+    if (this.overlay === 'journal' && this.journalTab === 'main') this.renderMainQuests(list);
+    else if (this.overlay === 'journal' && this.journalTab === 'side') this.renderSideQuests(list);
   }
 
-  /** 任務 page: short list (title + status mark); filters tucked behind 篩選; details on the right page */
-  private renderQuests(list: QuestCardVM[]): void {
+  /** S3 3.1 Tab 1: Main-line chapters grid (6–9 cells/page, <= 1 line/cell, details on tap) */
+  private renderMainQuests(list: QuestCardVM[]): void {
+    const mainOnly = list.filter((q) => q.line === 'main');
+    const source = this.mainIncludeAllLines ? list : mainOnly;
     const counts = { active: 0, done: 0, locked: 0 };
-    for (const q of list) counts[q.status]++;
+    for (const q of mainOnly) counts[q.status]++;
     const order = { active: 0, done: 1, locked: 2 } as const;
-    const shown = list
-      .filter((q) => (this.questFilter === 'all' || q.status === this.questFilter) && (this.questLine === 'all' || q.line === this.questLine))
+
+    const shown = source
+      .filter((q) => {
+        if (this.questFilter !== 'all' && q.status !== this.questFilter) return false;
+        if (!this.mainIncludeAllLines && this.mainChapter !== 'all' && chapterForQuest(q).id !== this.mainChapter) return false;
+        return true;
+      })
       .map((q, i) => ({ q, i }))
       .sort((a, b) => Number(b.q.tracked) - Number(a.q.tracked) || order[a.q.status] - order[b.q.status] || a.i - b.i)
       .map((x) => x.q);
+
     const lineZh: Record<string, string> = { main: '主線', side: '支線', photo: '相簿水下' };
-    // tucked-away filters
+    const chips: NbChip[] = [
+      {
+        id: 'all',
+        label: '全部章節',
+        active: !this.mainIncludeAllLines && this.mainChapter === 'all',
+        onClick: () => {
+          this.mainIncludeAllLines = false;
+          this.mainChapter = 'all';
+          this.nb.resetPage('main');
+          this.renderMainQuests(this.lastQuests);
+        },
+      },
+      ...MAIN_CHAPTERS.map((ch) => ({
+        id: ch.id,
+        label: ch.label,
+        active: !this.mainIncludeAllLines && this.mainChapter === ch.id,
+        onClick: () => {
+          this.mainIncludeAllLines = false;
+          this.mainChapter = ch.id;
+          this.nb.resetPage('main');
+          this.renderMainQuests(this.lastQuests);
+        },
+      })),
+    ];
+
     const tools = h('div', `nb-tools${this.filtersOpen ? ' open' : ''}`);
     const tg = h('button', 'nb-filter-btn', this.filtersOpen ? '收起篩選' : '篩選') as HTMLButtonElement;
     tg.type = 'button';
     tg.addEventListener('click', () => {
       this.filtersOpen = !this.filtersOpen;
-      this.renderQuests(this.lastQuests);
+      this.renderMainQuests(this.lastQuests);
     });
     const legend = h('span', 'nb-legend', '● 進行中　✓ 完成　？？？ 未解鎖');
     tools.append(legend, tg);
@@ -1678,41 +1712,116 @@ export class UI {
         b.dataset.qf = k;
         b.addEventListener('click', () => {
           this.questFilter = k;
-          this.nb.resetPage('quests');
-          this.renderQuests(this.lastQuests);
+          this.mainIncludeAllLines = k === 'all';
+          this.nb.resetPage('main');
+          this.renderMainQuests(this.lastQuests);
         });
         seg.append(b);
       }
-      const lines = h('div', 'qf-lines');
-      const lineLabels: Record<string, string> = { all: '全部', main: '主線', side: '支線', photo: '相簿與水下' };
-      for (const k of ['all', 'main', 'side', 'photo'] as const) {
-        const b = h('button', `ql ${this.questLine === k ? 'on' : ''}`, lineLabels[k]) as HTMLButtonElement;
-        b.type = 'button';
-        b.dataset.ql = k;
-        b.addEventListener('click', () => {
-          this.questLine = k;
-          this.nb.resetPage('quests');
-          this.renderQuests(this.lastQuests);
-        });
-        lines.append(b);
-      }
-      tools.append(seg, lines);
+      tools.append(seg);
     }
-    const cur = list.find((q) => q.tracked) ?? list.find((q) => q.status === 'active');
-    this.nb.show('quests', {
-      heading: '任務',
-      sub: `進行中 ${counts.active}・完成 ${counts.done}・未解鎖 ${counts.locked}`,
-      items: shown.map((q) => ({
+
+    const cur = shown.find((q) => q.tracked) ?? shown.find((q) => q.status === 'active');
+    const cells: NbCell[] = shown.map((q) => {
+      const ch = chapterForQuest(q);
+      const gv = giverForQuest(q);
+      const portraitKey = q.line === 'main' ? (q.status === 'locked' ? ch.portrait : gv.portrait) : gv.portrait;
+      return {
         key: q.id,
         title: q.name,
         mark: q.status,
+        art: resolvePortrait(portraitKey),
+        artStyle: 'portrait',
         tracked: q.tracked,
-        data: { qid: q.id, line: q.line },
-        render: (box) => this.questDetail(box, q, lineZh[q.line]),
-      })),
+        data: { qid: q.id, line: q.line, chapter: ch.id },
+        render: (box) => this.questDetail(box, q, lineZh[q.line] ?? '主線'),
+      };
+    });
+
+    this.nb.showGrid('main', {
+      heading: '主線章節',
+      sub: `進行中 ${counts.active}・完成 ${counts.done}・未解鎖 ${counts.locked}`,
+      chips,
+      chipsStyle: 'pills',
+      cells,
       tools,
       preferKey: cur?.id,
       empty: this.questFilter === 'done' ? '還沒有完成的任務。' : this.questFilter === 'locked' ? '沒有未解鎖的任務。' : '目前沒有任務。',
+    });
+  }
+
+  /** S3 3.1 Tab 2: Side quests grouped by giver portraits (6–9 cells/page, <= 1 line/cell) */
+  private renderSideQuests(list: QuestCardVM[]): void {
+    const sides = list.filter((q) => q.line === 'side');
+    const groups = new Map<string, { id: string; label: string; portrait: string; quests: QuestCardVM[] }>();
+    for (const q of sides) {
+      const g = giverForQuest(q);
+      const rec = groups.get(g.id) ?? { ...g, quests: [] };
+      rec.quests.push(q);
+      groups.set(g.id, rec);
+    }
+    const orderedGroups = [...groups.values()].sort((a, b) => {
+      const aAct = a.quests.filter((q) => q.status === 'active').length;
+      const bAct = b.quests.filter((q) => q.status === 'active').length;
+      return bAct - aAct || b.quests.length - a.quests.length;
+    });
+
+    const chips: NbChip[] = [
+      {
+        id: 'all',
+        label: '全部',
+        count: String(sides.length),
+        active: this.sideGiver === 'all',
+        onClick: () => {
+          this.sideGiver = 'all';
+          this.nb.resetPage('side');
+          this.renderSideQuests(this.lastQuests);
+        },
+      },
+      ...orderedGroups.map((g) => ({
+        id: g.id,
+        label: g.label,
+        count: String(g.quests.length),
+        portrait: g.portrait,
+        active: this.sideGiver === g.id,
+        onClick: () => {
+          this.sideGiver = g.id;
+          this.nb.resetPage('side');
+          this.renderSideQuests(this.lastQuests);
+        },
+      })),
+    ];
+
+    const order = { active: 0, done: 1, locked: 2 } as const;
+    const shown = (this.sideGiver === 'all' ? sides : (groups.get(this.sideGiver)?.quests ?? []))
+      .map((q, i) => ({ q, i }))
+      .sort((a, b) => Number(b.q.tracked) - Number(a.q.tracked) || order[a.q.status] - order[b.q.status] || a.i - b.i)
+      .map((x) => x.q);
+
+    const activeCount = sides.filter((q) => q.status === 'active').length;
+    const doneCount = sides.filter((q) => q.status === 'done').length;
+    const cells: NbCell[] = shown.map((q) => {
+      const gv = giverForQuest(q);
+      return {
+        key: q.id,
+        title: q.name,
+        mark: q.status,
+        art: resolvePortrait(gv.portrait),
+        artStyle: 'portrait',
+        tracked: q.tracked,
+        data: { qid: q.id, line: 'side', giver: gv.id },
+        render: (box) => this.questDetail(box, q, '支線'),
+      };
+    });
+
+    this.nb.showGrid('side', {
+      heading: '支線任務',
+      sub: `可接 ${activeCount}・完成 ${doneCount}`,
+      chips,
+      chipsStyle: 'portraits',
+      cells,
+      preferKey: shown.find((q) => q.tracked)?.id ?? shown.find((q) => q.status === 'active')?.id,
+      empty: '目前沒有支線任務。',
     });
   }
 
@@ -1817,7 +1926,7 @@ export class UI {
 
   private readonly trackers = new QuestTrackers({
     el: (sel) => this.el(sel),
-    onOpenQuests: () => this.openJournalTab('quests'),
+    onOpenQuests: (slot) => this.openJournalTab(slot === 'side' ? 'side' : 'main'),
     onMainAdvance: (vm) => this.showTrackAdvance({ name: vm.name, objective: vm.objective, portraitUrl: vm.portrait, label: vm.line || '主線' }),
   });
 
