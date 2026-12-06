@@ -1,6 +1,7 @@
 /**
- * Album photo-slot silhouettes: painter's `poster-soft`, then a dark ink/brown duotone
- * so the place shape is readable but the photo detail is hidden.
+ * Album photo-slot silhouettes: painter's `poster-soft`, then a warm mid-brown / aged-paper
+ * duotone so the place shape is readable but the photo detail is hidden.
+ * Look: a faded old photo in a dim drawer — warm and gentle, not near-black.
  *
  * Happy path: pre-generated WebP files at `assets/cards/silhouettes/<spot>.webp`, built by
  * `source/scripts/silhouette-style/build_silhouettes.py` using `POSTER_SOFT_STRENGTH` below.
@@ -15,11 +16,11 @@ export type PosterSoftStrength = 'light' | 'medium' | 'heavy';
 export const POSTER_SOFT_STRENGTH: PosterSoftStrength = 'heavy';
 
 /**
- * Extra darken after poster-soft (0 = raw poster-soft, 1 = almost flat deep ink).
+ * Extra duotone after poster-soft (0 = raw poster-soft).
  * build_silhouettes.py reads this single constant and applies the same duotone.
- * 0.68: deep ink/brown, shape still readable, no longer a sepia photograph.
+ * 0.42: halfway from the light v1 sepia toward the darker v2 ink, warm and gentle.
  */
-export const SILHOUETTE_DARKEN = 0.68;
+export const SILHOUETTE_DARKEN = 0.42;
 
 const SIL_W = 240;
 const SIL_H = 180;
@@ -41,24 +42,29 @@ const mixRgb = (a: readonly [number, number, number], b: readonly [number, numbe
   a[2] * (1 - t) + b[2] * t,
 ];
 
-/** Deep ink/brown duotone: compress highlights toward dim paper and shadows toward #2A1C16. */
-const DEEP_INK = [0x2a, 0x1c, 0x16] as const;
+/**
+ * Warmer mid-brown / dim-drawer paper duotone (must match build_silhouettes.py).
+ * Shadows stay a lifted brown (#4C3226), not near-black; highlights are muted warm paper.
+ */
+const WARM_INK = [0x4c, 0x32, 0x26] as const;     // #4C3226
+const WARM_PAPER = [0xb4, 0x9e, 0x7c] as const;   // #B49E7C
+const TONE_GAMMA = 1.15;
+const CONTRAST_SOFTEN = 0.20;
+const SHADOW_LIFT = 0.05;
+const HIGHLIGHT_TAME = 0.06;
 
 function darkenDuotone(r: number, g: number, b: number, amount: number): [number, number, number] {
   const lum = Math.min(1, Math.max(0, (0.299 * r + 0.587 * g + 0.114 * b) / 255));
-  const t = lum ** (1 + 2.6 * amount);
-  const paperW = 0.35 + 0.25 * (1 - amount);
-  const deepW = 0.15 + 0.20 * (1 - amount);
-  const paperDim = [
-    DEEP_INK[0] * deepW + 253 * paperW,
-    DEEP_INK[1] * deepW + 251 * paperW,
-    DEEP_INK[2] * deepW + 247 * paperW,
-  ] as const;
-  const sink = 1 - 0.22 * amount;
+  let t = lum ** (1 + TONE_GAMMA * amount);
+  t = 0.5 + (t - 0.5) * (1 - CONTRAST_SOFTEN * amount);
+  const lo = SHADOW_LIFT;
+  const hi = 1 - HIGHLIGHT_TAME;
+  t = lo + Math.min(1, Math.max(0, t)) * (hi - lo);
+  t = Math.min(1, Math.max(0, t));
   return [
-    (DEEP_INK[0] * (1 - t) + paperDim[0] * t) * sink,
-    (DEEP_INK[1] * (1 - t) + paperDim[1] * t) * sink,
-    (DEEP_INK[2] * (1 - t) + paperDim[2] * t) * sink,
+    WARM_INK[0] * (1 - t) + WARM_PAPER[0] * t,
+    WARM_INK[1] * (1 - t) + WARM_PAPER[1] * t,
+    WARM_INK[2] * (1 - t) + WARM_PAPER[2] * t,
   ];
 }
 

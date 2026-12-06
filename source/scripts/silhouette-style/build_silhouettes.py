@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Batch-generate dark poster-soft album silhouette WebPs for all 34 photo spots.
+"""Batch-generate warm poster-soft album silhouette WebPs for all 34 photo spots.
 
 Reads POSTER_SOFT_STRENGTH and SILHOUETTE_DARKEN from source/src/ui/silhouette.ts
 so changing those constants and re-running this script regenerates all assets.
 
 Usage:
-  python3 source/scripts/silhouette-style/build_silhouettes.py [--strength light|medium|heavy] [--darken 0.68]
+  python3 source/scripts/silhouette-style/build_silhouettes.py [--strength light|medium|heavy] [--darken 0.42]
 """
 
 from __future__ import annotations
@@ -31,9 +31,13 @@ OUT_SIZE = (480, 360)
 WEBP_QUALITY = 80
 WEBP_METHOD = 6
 
-# Same deep ink as source/src/ui/silhouette.ts darkenDuotone
-DEEP_INK = np.array([0x2A, 0x1C, 0x16], dtype=np.float32)
-PAPER = np.array([253.0, 251.0, 247.0], dtype=np.float32)
+# Must match source/src/ui/silhouette.ts darkenDuotone
+WARM_INK = np.array([0x4C, 0x32, 0x26], dtype=np.float32)    # #4C3226 lifted mid-brown
+WARM_PAPER = np.array([0xB4, 0x9E, 0x7C], dtype=np.float32)  # #B49E7C dim-drawer paper
+TONE_GAMMA = 1.15
+CONTRAST_SOFTEN = 0.20
+SHADOW_LIFT = 0.05
+HIGHLIGHT_TAME = 0.06
 
 sys.path.insert(0, str(HERE))
 import make_silhouette  # noqa: E402
@@ -41,7 +45,7 @@ import make_silhouette  # noqa: E402
 
 def read_ts_constants() -> tuple[str, float]:
     strength = "heavy"
-    darken = 0.68
+    darken = 0.42
     if SILHOUETTE_TS.exists():
         text = SILHOUETTE_TS.read_text(encoding="utf-8")
         m = re.search(r"const\s+POSTER_SOFT_STRENGTH\b[^=\n]*=\s*['\"](light|medium|heavy)['\"]", text)
@@ -54,23 +58,24 @@ def read_ts_constants() -> tuple[str, float]:
 
 
 def apply_darken(im: Image.Image, amount: float) -> Image.Image:
-    """Lower-contrast deep ink/brown duotone on top of poster-soft. amount 0 leaves the image unchanged."""
+    """Warm mid-brown / aged-paper duotone on top of poster-soft. amount 0 leaves the image unchanged."""
     if amount <= 0:
         return im
     arr = np.asarray(im.convert("RGB"), dtype=np.float32)
     lum = np.clip((0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]) / 255.0, 0.0, 1.0)
-    t = np.power(lum, 1.0 + 2.6 * amount)
-    paper_w = 0.35 + 0.25 * (1.0 - amount)
-    deep_w = 0.15 + 0.20 * (1.0 - amount)
-    paper_dim = DEEP_INK * deep_w + PAPER * paper_w
-    out = DEEP_INK[None, None, :] * (1.0 - t)[..., None] + paper_dim[None, None, :] * t[..., None]
-    out *= 1.0 - 0.22 * amount
+    t = np.power(lum, 1.0 + TONE_GAMMA * amount)
+    t = 0.5 + (t - 0.5) * (1.0 - CONTRAST_SOFTEN * amount)
+    lo = SHADOW_LIFT
+    hi = 1.0 - HIGHLIGHT_TAME
+    t = lo + np.clip(t, 0.0, 1.0) * (hi - lo)
+    t = np.clip(t, 0.0, 1.0)
+    out = WARM_INK[None, None, :] * (1.0 - t)[..., None] + WARM_PAPER[None, None, :] * t[..., None]
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB")
 
 
 def main() -> int:
     defaults = read_ts_constants()
-    ap = argparse.ArgumentParser(description="Generate dark poster-soft WebP silhouettes for album photo spots.")
+    ap = argparse.ArgumentParser(description="Generate warm poster-soft WebP silhouettes for album photo spots.")
     ap.add_argument("--strength", choices=make_silhouette.STRENGTHS, default=None,
                     help="Override POSTER_SOFT_STRENGTH from source/src/ui/silhouette.ts")
     ap.add_argument("--darken", type=float, default=None,
