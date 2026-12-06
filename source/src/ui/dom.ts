@@ -15,6 +15,8 @@ import { Notebook, h, nbTitle, nbMore, nbSource, stripInGameDisclaimers, type Nb
 import { onLangPick, syncLangToggles } from './lang';
 import { english, isBi, isEn } from './i18n';
 import { CARD_ART, cardTapGuard } from './cards';
+import { QuestTrackers, trackersHtml, type TrackerSlot, type TrackerVM } from './trackers';
+export type { TrackerSlot, TrackerVM };
 
 /** Modal layers drawn over the world; Game owns which one is open (at most one at a time). */
 
@@ -105,12 +107,6 @@ export interface QuestCardVM {
   song?: { title: string; tao: string; zh: string; source: string } | null;
 }
 
-export interface TrackerVM {
-  line: string;
-  name: string;
-  objective: string;
-  warn: string;
-}
 
 
 /** last button activated by a pointer (ghost-click guard in bindActivate) */
@@ -269,10 +265,7 @@ export class UI {
             <span class="ps-text" id="ps-text"></span>
             <button type="button" class="ps-abort" id="btn-solo-abort" hidden>放棄出海</button>
           </div>
-          <button type="button" class="quest-tracker" id="quest-tracker" hidden aria-label="打開任務頁">
-            <span class="qt-line" id="qt-line"></span><span class="qt-name" id="qt-name"></span>
-            <span class="qt-obj" id="qt-obj"></span><span class="qt-warn" id="qt-warn"></span>
-          </button>
+          ${trackersHtml()}
         </div>
         <div class="hud-right">
           <button type="button" class="journal-btn" id="btn-journal"><span class="ico">✎</span>圖鑑手札</button>
@@ -449,7 +442,7 @@ export class UI {
     for (const w of ['plane', 'boat'] as const) this.bindActivate(this.el(`#btn-arrive-${w}`), () => this.hooks.onArrival(w));
     this.bindActivate(this.el('#btn-arrive-back'), () => this.hooks.onArrivalBack());
     this.el('#arrival-intro').addEventListener('pointerup', () => this.hooks.onArrivalSkip());
-    this.el('#quest-tracker').addEventListener('click', () => this.openJournalTab('quests'));
+    this.trackers.bind();
 
     const times = this.el('#time-chips');
     for (const p of PERIODS) {
@@ -1638,20 +1631,35 @@ export class UI {
     if (text) el.textContent = text;
   }
 
-  private trackerKey = '';
+  private readonly trackers = new QuestTrackers({
+    el: (sel) => this.el(sel),
+    onOpenQuests: () => this.openJournalTab('quests'),
+  });
+
   setTracker(vm: TrackerVM | null): void {
-    const key = vm ? `${vm.line}|${vm.name}|${vm.objective}|${vm.warn}` : '';
-    if (key === this.trackerKey) return;
-    this.trackerKey = key;
-    const el = this.el('#quest-tracker');
-    el.hidden = !vm;
-    if (!vm) return;
-    this.el('#qt-line').textContent = vm.line;
-    this.el('#qt-name').textContent = vm.name;
-    this.el('#qt-obj').textContent = vm.objective;
-    const w = this.el('#qt-warn');
-    w.textContent = vm.warn;
-    w.hidden = !vm.warn;
+    this.trackers.setLegacy(vm);
+  }
+
+  /** S2 3.2: set both main-line and side-quest trackers independently */
+  setTrackers(vms: { main: TrackerVM | null; side: TrackerVM | null }): void {
+    this.trackers.setBoth(vms);
+  }
+
+  /** S2 3.2: update a single tracker slot ('main' or 'side') */
+  setMainTracker(vm: TrackerVM | null): void {
+    this.trackers.setSlot('main', vm);
+  }
+
+  setSideTracker(vm: TrackerVM | null): void {
+    this.trackers.setSlot('side', vm);
+  }
+
+  setTrackerHidden(slot: TrackerSlot, hidden: boolean): void {
+    this.trackers.setHidden(slot, hidden);
+  }
+
+  isTrackerHidden(slot: TrackerSlot): boolean {
+    return this.trackers.isHidden(slot);
   }
 
   showContinue(meta: string | null): void {

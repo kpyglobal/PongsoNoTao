@@ -382,4 +382,12 @@ export const EN: Record<string, string> = {
   '先保留': 'Keep save',
   '確定': 'OK',
   '取消': 'Cancel',
+  // --- S2 UI
+  '隱藏': 'Hide',
+  '隱藏主線追蹤': 'Hide main quest tracker',
+  '隱藏支線追蹤': 'Hide side quest tracker',
+  '顯示主線追蹤': 'Show main quest tracker',
+  '顯示支線追蹤': 'Show side quest tracker',
+  '主線 +': 'Main +',
+  '支線 +': 'Side +',
 };
