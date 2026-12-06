@@ -27,28 +27,29 @@ await withGame('s4-ui', 4194, async (page, ev) => {
     // Test logic-shape __TAO_RPG__.collections.snapshot() adapter
     const rpg = window.__TAO_RPG__;
     const prevCol = rpg.collections;
-    rpg.collections = {
-      snapshot: () => ({
-        groups: [
-          {
-            id: 'mock-north',
-            kind: 'photos',
-            name: { zh: '北岸風景', en: 'North coast' },
-            items: [
-              { id: 'ps_p01', found: true },
-              { id: 'ps_p02', found: false },
-            ],
-            complete: false,
-            reward: { kind: 'elder-story', id: 'story_harbor_welcome', name: { zh: '北岸長輩故事' } },
-          },
-        ],
-      }),
+    const mockSnap = {
+      groups: [
+        {
+          id: 'mock-north',
+          kind: 'photos',
+          name: { zh: '北岸風景', en: 'North coast' },
+          items: [
+            { id: 'ps_p01', found: true },
+            { id: 'ps_p02', found: false },
+          ],
+          complete: false,
+          reward: { kind: 'elder-story', id: 'story_harbor_welcome', name: { zh: '北岸長輩故事' } },
+        },
+      ],
     };
+    rpg.collections = { snapshot: () => mockSnap };
+    window.__TAO_UI__.setCollectionsSnapshot(mockSnap);
     document.querySelector('#journal-tabs [data-tab="album"]')?.click();
     const adaptedHeading = document.querySelector('#nb-list .alb-gb-name')?.textContent?.trim() ?? '';
     const adaptedCount = document.querySelector('#nb-list .alb-gb-count')?.textContent?.trim() ?? '';
     if (prevCol === undefined) delete rpg.collections;
     else rpg.collections = prevCol;
+    window.__TAO_UI__.setCollectionsSnapshot(prevCol?.snapshot?.() ?? null);
     return {
       noPhotoPQuestInLog: !hasPhotoPQuest,
       adaptedLogicCollections: adaptedHeading === '北岸風景' && adaptedCount === '1 / 2',
@@ -59,6 +60,69 @@ await withGame('s4-ui', 4194, async (page, ev) => {
   await sleep(200);
 
   // ---- 7.1 + 7.2 + 7.3: Story paper UI, storyteller portrait, dimmed backdrop, tap-to-reveal, reduced-motion ----
+
+  // After logic+UI merge, Game wires the live stories API (list may be empty).
+  // This check still needs a known 6-story fixture for paper + notebook UI.
+  const installTestStories = (stories) => ev((list) => {
+    const api = {
+      list: () => list,
+      get: (id) => list.find((s) => s.id === id) ?? null,
+      onOpen: (cb) => {
+        api._cb = cb;
+        return () => { api._cb = null; };
+      },
+    };
+    window.__TAO_UI__.setStoriesApi(api);
+    return true;
+  }, stories);
+
+  const TEST_STORIES = [
+    {
+      id: 'story_harbor_welcome',
+      title: { zh: '開元港的風向與潮水' },
+      narrator: 'elder_yayo',
+      body: ['靠岸之前，長輩總是先看海面的顏色與風的方向。', '剛踏上島嶼的人往往急著趕路。', '遇見正在工作的族人，先打聲招呼。'],
+      illustrations: [{ spot: 'ps_p01', caption: '岸邊的岩石與海面' }],
+    },
+    {
+      id: 'story_taro_water',
+      title: { zh: '水芋田裡流動的山水' },
+      narrator: 'villager_taro',
+      body: ['順著山坡往下看，每一塊水芋田都連著細細的水路。'],
+      illustrations: [{ spot: 'ps_p04' }],
+    },
+    {
+      id: 'story_canoe_wood',
+      title: { zh: '上山看樹與拼板舟' },
+      narrator: 'elder_iraraley',
+      body: ['造一艘拼板舟不是從海邊開始，而是從山裡的樹林開始。'],
+      illustrations: [{ spot: 'ps_p09' }],
+    },
+    {
+      id: 'story_dongqing_dawn',
+      title: { zh: '東清灣的第一道光' },
+      narrator: 'elder_iranmeylek',
+      body: ['天還沒亮透，海面上就先亮起一條淡金色的線。', '白天的太陽升起後，海的顏色會從深藍轉成清透的綠。'],
+      illustrations: [{ spot: 'ps_p13', caption: '東清灣的晨光' }],
+    },
+    {
+      id: 'story_weaving_hands',
+      title: { zh: '苧麻線與織布的節奏' },
+      narrator: 'weaver_elder',
+      body: ['從採下植物、取出纖維到曬乾捻線，織布前的準備往往比坐上織布機花上更多時間。'],
+      illustrations: [{ spot: 'ps_p15' }],
+    },
+    {
+      id: 'story_tide_gathering',
+      title: { zh: '退潮時的礁岩與海菜' },
+      narrator: 'elder_f_iranmeylek',
+      body: ['退潮的時候，礁岩露出淺淺的水池。'],
+      illustrations: [{ spot: 'ps_p20' }],
+    },
+  ];
+
+  await installTestStories(TEST_STORIES);
+
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
 
   const openStub = await ev(() => {
@@ -149,7 +213,7 @@ await withGame('s4-ui', 4194, async (page, ev) => {
         };
       },
     };
-    window.__TAO_UI__.syncStoriesSubscription();
+    window.__TAO_UI__.setStoriesApi(window.__TAO_STORIES__);
     openListener?.('live_s1');
     const paper = document.getElementById('story-paper');
     const teller = document.getElementById('story-teller');
@@ -161,11 +225,10 @@ await withGame('s4-ui', 4194, async (page, ev) => {
       listHookCount: window.__TAO_UI__.getStoriesList().length,
     };
     window.__TAO_UI__.closeStory();
-    delete window.__TAO_STORIES__;
-    window.__TAO_UI__.syncStoriesSubscription();
     return res;
   });
   out.liveStoriesApi = liveApiCheck;
+  await installTestStories(TEST_STORIES);
 
   // ---- 7.4: Notebook stories collection section (6-9 cells, <= 1 line/cell, details on tap, reopen story paper) ----
   await ev(() => {

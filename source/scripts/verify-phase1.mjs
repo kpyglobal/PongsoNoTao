@@ -184,13 +184,25 @@ try {
       await ev(() => window.__TAO_RPG__.switchMember('t'));
       await ev(() => window.__TAO_RPG__.setTime('night'));
       await ev(() => window.__TAO_RPG__.switchMember('f'));
+      // oneSide is on: a side quest has no open steps until it is picked
+      const pickC1 = () => ev(() => {
+        const side = window.__TAO_SIDE_QUESTS__;
+        if (side?.pickSide) return side.pickSide('C1');
+        const q = window.__TAO_RPG__?.quests;
+        if (q?.startSide) return q.startSide('C1');
+        return null;
+      });
+      await pickC1();
       const c1 = await ev(() => window.__TAO_RPG__.questTarget('C1'));
       await ev((p) => { const g = window.__TAO_RPG__; g.teleport(p.x, p.z); g.gatherParty(); g.useSpot(); }, c1);
       await drain();
       check(`${T}: C1 blocked without headlamp`, (await q('C1')).status === 'active');
       await ev(() => window.__TAO_RPG__.setTime('day'));
+      // S1 (buy headlamp) is also a side quest; talking to the shop replaces C1 as the active side
       await talk('shop_yayo');
       await ev(() => window.__TAO_RPG__.setTime('night'));
+      await ev(() => window.__TAO_RPG__.switchMember('f'));
+      await pickC1();
       await ev((p) => { const g = window.__TAO_RPG__; g.closeAll(); g.teleport(p.x, p.z); g.gatherParty(); g.useSpot(); }, c1);
       await drain();
       check(`${T}: C1 done with headlamp at night`, (await q('C1')).status === 'done');
