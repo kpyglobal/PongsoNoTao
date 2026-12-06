@@ -26,7 +26,7 @@ import { Player, type PlayerMode } from '../entities/player';
 import { NpcSystem, NPC_LOAD_AHEAD, type NpcActor, type NpcPace, npcWalkRate, npcWalkSpeed } from '../entities/npcs';
 import { UI, type Overlay } from '../ui/dom';
 import { isIOS, preferredPixelRatio } from './device';
-import { quality } from './quality';
+import { quality, effectiveDpr, FrameMeter } from './quality';
 import { clamp } from './math';
 import { checkShape, fmt, type DialogueNode, type DialogueUnlocks, type PlayableOrigin, type UiContent } from './content';
 import { content, type ContentDB } from '../content/loader';
@@ -239,6 +239,9 @@ export class Game {
   private walkMark: HTMLElement | null = null;
   readonly gv = new THREE.Vector3();
   private readonly sv = new THREE.Vector3();
+  private readonly frameMeter = new FrameMeter();
+  private lastRenderAt = 0;
+  private modalSkip = 0;
 
   /** ground point (x, z) is inside the camera view (with a small margin); false when behind the camera */
   isOnScreen(x: number, z: number): boolean {
@@ -276,7 +279,8 @@ export class Game {
       this.ui.setLoad(1, '這個瀏覽器無法啟動 3D 畫面，請改用 Safari 或 Chrome 再試一次。');
       throw err;
     }
-    this.renderer.setPixelRatio(preferredPixelRatio());
+    quality(); // resolve the tier first: software GL / an earlier demote also sets the DPR ceiling
+    this.renderer.setPixelRatio(effectiveDpr(preferredPixelRatio()));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
@@ -1714,6 +1718,13 @@ export class Game {
     this.questDirty = true;
   }
 
+  /** the party's own home elders (the men's and women's villages and the host family) */
+  ownElders(): Set<string> {
+    const h = this.homes();
+    const el = this.quests.file.elders;
+    return new Set([elderM(h.m, el), elderF(h.m, el), elderM(h.f, el), elderF(h.f, el), elderM(h.host, el), elderF(h.host, el)]);
+  }
+
   private hostId(): string {
     return elderM(this.homes().host, this.quests.file.elders);
   }
@@ -1732,9 +1743,11 @@ export class Game {
       const q = this.quests.get(qid)!;
       for (const o of this.quests.openSteps(q)) {
         if (o.st.kind === 'talk' && this.npcFor(o.st.npc, q) === id) {
-          // 0.14: chatting with an elder (the @giver / @host aliases all resolve to elders) must not finish a main-line
-          // visit the player is not tracking (K4 was completed by a casual hello); track it or pick it from the tracker
-          if (npc.def.kind === 'elder' && q.line === 'main' && q.id !== prefer && q !== this.quests.current()) {
+          // 0.14: a "visit village X" main quest (it has a `village`: K1–K9 …) must not be finished by a casual hello
+          // to one of the party's own home elders (K4 was: the player lives with them and chats every day); track it
+          // or pick it from the tracker first. Visiting another village's elder, and quests whose elder comes from a
+          // @giver / @host alias (no `village`), are unchanged.
+          if (q.village && q.line === 'main' && q.id !== prefer && q !== this.quests.current() && this.ownElders().has(id)) {
             held = held ?? q;
             continue;
           }
@@ -2530,6 +2543,10 @@ export class Game {
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const t = this.clock.elapsedTime;
     this.input.beginFrame();
+    // S1.P: time between two fully rendered explore frames feeds the slow-machine auto-demote
+    const nowMs = performance.now();
+    const sincePrev = this.lastRenderAt ? nowMs - this.lastRenderAt : 0;
+    this.lastRenderAt = 0;
     // 0.1.4: title / party / arrival screens and the painted ride run on the light intro scene
     if (this.intro && !this.state.started && (!this.arrival || this.arrival.phase === 'intro')) {
       this.input.consumeInteract();
@@ -2556,6 +2573,9 @@ export class Game {
       this.scenicTick(false);
       if (this.state.started && !this.arrival) this.villageTick();
     }
+    // S1.P: while a dialogue / card / sheet covers the world, draw it only every 4th frame (DOM stays at full rate)
+    if (this.state.started && !this.arrival && this.isModalOpen() && !this.mg && !this.diveOpen && this.modalSkip++ % 4 !== 0) return;
+    if (!this.isModalOpen()) this.modalSkip = 0;
     const blocked = !this.state.started || this.isModalOpen();
     this.player.update(dt, this.input, this.camera, blocked);
     if (this.state.started) this.party.update(dt, this.camera, this.player);
@@ -2647,6 +2667,11 @@ export class Game {
 
     this.post.render(dt);
     this.labelRenderer.render(this.scene, this.camera);
+    // S1.P: only count frames that followed another full frame (a skipped modal frame would read as a slow one)
+    if (this.state.started && !this.isModalOpen()) {
+      this.lastRenderAt = performance.now();
+      if (sincePrev > 0 && this.frameMeter.add(sincePrev)) this.resize(); // demoted: DPR 1 applies now
+    }
   };
 
   /** coalesce bursts of resize events (iOS URL bar, window drags) into one per frame */
@@ -2664,7 +2689,7 @@ export class Game {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     // DPR can change when moving between monitors or zooming
-    this.renderer.setPixelRatio(preferredPixelRatio());
+    this.renderer.setPixelRatio(effectiveDpr(preferredPixelRatio()));
     this.renderer.setSize(w, h);
     this.post?.setSize(w, h);
     this.intro?.resize(w / h);
