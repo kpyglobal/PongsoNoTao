@@ -135,6 +135,33 @@ export function drawScene(ctx: CanvasRenderingContext2D, set: LayerSet, o: [numb
   ctx.restore();
 }
 
+/**
+ * pre-scale every layer to the on-screen size once (k = destination px per layer px), so dragging only blits
+ * 1:1 canvases (cheap even on a phone without GPU canvas); the originals stay for polaroids
+ */
+export function prescale(set: LayerSet, k: number): LayerSet {
+  const w = Math.max(1, Math.round(VF.layer.w * VF.scale * k));
+  const h = Math.max(1, Math.round(VF.layer.h * VF.scale * k));
+  const out: LayerSet = { spot: set.spot, mode: set.mode, order: [...set.order], img: {}, missing: [...set.missing] };
+  for (const n of set.order) {
+    const im = set.img[n];
+    if (!im) continue;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const x = c.getContext('2d');
+    if (!x) {
+      out.img[n] = im;
+      continue;
+    }
+    x.imageSmoothingEnabled = true;
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(im, 0, 0, w, h);
+    out.img[n] = c;
+  }
+  return out;
+}
+
 /** draw the polaroid crop (the frame region) of a saved shot into a canvas; layers load lazily */
 export function drawShot(canvas: HTMLCanvasElement, spot: string, shot: VfShot): Promise<boolean> {
   return loadLayerSet(spot, shot.m).then((set) => {

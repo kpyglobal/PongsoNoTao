@@ -18,7 +18,7 @@ import {
   type VfMode,
   type VfShot,
 } from './data';
-import { drawScene, loadLayerSet, type LayerSet } from './render';
+import { drawScene, loadLayerSet, prescale, type LayerSet } from './render';
 import { BubbleField } from './bubbles';
 
 export interface VfOpenOpts {
@@ -187,6 +187,18 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
   }
   layout();
 
+  let drawSet: LayerSet | null = null;
+  let scaledFor = '';
+  /** (re)build the on-screen-size copies of the layers when the window size changed */
+  function rescale(): void {
+    if (!set) return;
+    const k = geo.dpr * geo.s;
+    const key = `${set.spot}:${set.mode}:${k.toFixed(4)}`;
+    if (key === scaledFor) return;
+    scaledFor = key;
+    drawSet = prescale(set, k);
+  }
+
   /** underwater single-layer views get a drifting bubble overlay (held still under reduced motion) */
   const bubbles = kind === 'single' ? new BubbleField(opts.spot) : null;
 
@@ -197,8 +209,8 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (!set) return;
     const fr = frameRegion();
-    // the window shows the layer around the frame centre
-    drawScene(ctx, set, o, { cx: fr.cx, cy: fr.cy, w: geo.winW / geo.s }, { x: 0, y: 0, w: canvas.width, h: canvas.height });
+    // the window shows the layer around the frame centre (pre-scaled layers: 1:1 blits while dragging)
+    drawScene(ctx, drawSet ?? set, o, { cx: fr.cx, cy: fr.cy, w: geo.winW / geo.s }, { x: 0, y: 0, w: canvas.width, h: canvas.height });
     bubbles?.draw(ctx, canvas.width, canvas.height, t);
   }
 
@@ -289,7 +301,10 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
   closeBtn.addEventListener('click', () => close());
   shutterBtn.addEventListener('click', () => shutter());
   root.addEventListener('contextmenu', (e) => e.preventDefault());
-  const onResize = (): void => layout();
+  const onResize = (): void => {
+    layout();
+    rescale();
+  };
   window.addEventListener('resize', onResize);
 
   // ---- loop
@@ -332,6 +347,7 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
   const ready = loadLayerSet(opts.spot, mode).then((s) => {
     if (closed) return;
     set = s;
+    rescale();
     dirty = true;
     refreshCue();
     if (!s) status.textContent = '這張畫暫時打不開。';

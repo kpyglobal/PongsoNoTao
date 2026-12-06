@@ -3189,6 +3189,7 @@ export class Game {
         if (this.activity === 'dialogue') open.push('dialogue');
         if (this.overlay) open.push(this.overlay);
         if (this.diveOpen) open.push('dive');
+        if (this.vf) open.push('viewfinder');
         return open;
       },
       /** test hooks for the P1 regressions (fish hand-off, dialogue queue, stuck input) */
