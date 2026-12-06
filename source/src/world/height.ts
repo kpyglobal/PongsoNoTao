@@ -730,10 +730,21 @@ export function pathTargets(): PathTarget[] {
   out.push({ id: 'terminal', box: fb[1] });
   for (const l of LANDMARKS) {
     if (!l.at) continue;
-    if (l.build === 'station') out.push({ id: `station:${l.id}`, box: { x: l.at.x, z: l.at.z, yaw: 0, hw: 1.5, hd: 1.2 } });
+    if (l.build === 'station') out.push({ id: `station:${l.id}`, box: { x: l.at.x, z: l.at.z, yaw: 0, hw: 1.5, hd: 1.2 }, trail: true });
     if (l.build === 'lighthouse') out.push({ id: `lighthouse:${l.id}`, box: { x: l.at.x, z: l.at.z, yaw: 0, hw: 1.3, hd: 1.3 } });
   }
+  // map 1.5 (plan 8.7): the 大天池 lookout gets a mountain trail from the road below (the lake is not near a road)
+  for (const lk of LAKES) if (lk.id === 'big_lake') out.push({ id: `trail:${lk.id}`, box: { x: lk.view.x, z: lk.view.z, yaw: 0, hw: 0.3, hd: 0.3 }, trail: true });
   return out;
+}
+
+/** extra cost a mountain trail pays per step on steep ground (the baked relief; steeper than ~0.3 costs more and more) */
+function trailCost(x: number, z: number): number {
+  const e = 0.7;
+  const gx = (terrainHeight(x + e, z) - terrainHeight(x - e, z)) / (2 * e);
+  const gz = (terrainHeight(x, z + e) - terrainHeight(x, z - e)) / (2 * e);
+  const s = Math.hypot(gx, gz);
+  return s > 0.3 ? 14 * Math.pow(s - 0.3, 1.5) : 0;
 }
 
 /** solid boxes the paths keep clear of (buildings, clinic, terminal, plane, yacht, built landmarks) */
@@ -763,7 +774,7 @@ export function pathBlocked(x: number, z: number): boolean {
 let FOOT: { paths: Footpath[]; failed: string[] } | null = null;
 /** the planned footpaths (door → road / another path) */
 export function footpaths(): { paths: Footpath[]; failed: string[] } {
-  if (!FOOT) FOOT = planFootpaths(pathTargets(), { boxes: pathSolidBoxes(), blocked: pathBlocked, roadDist: distToRing, roadPoint: nearestRoadPoint });
+  if (!FOOT) FOOT = planFootpaths(pathTargets(), { boxes: pathSolidBoxes(), blocked: pathBlocked, roadDist: distToRing, roadPoint: nearestRoadPoint, cost: trailCost });
   return FOOT;
 }
 
