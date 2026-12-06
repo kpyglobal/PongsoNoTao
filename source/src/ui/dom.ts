@@ -138,6 +138,8 @@ export interface QuestCardVM {
   giverPortrait?: string;
   giverNpcName?: string;
   arc?: string;
+  /** S3 5.4 / S4 item 0: collection-item quests (P-quests) stay in album, hidden from quest log */
+  isCollectionItem?: boolean;
 }
 
 
@@ -1734,10 +1736,29 @@ export class UI {
     return resolveActiveSideId(this.lastQuests.filter((q) => q.line === 'side'), this.sideQuestApi);
   }
 
+  private isCollectionQuestCard(q: QuestCardVM): boolean {
+    if (q.isCollectionItem) return true;
+    const rpg = (
+      window as unknown as {
+        __TAO_RPG__?: { quests?: { isCollectionItem?: (x: unknown) => boolean; get?: (id: string) => unknown } };
+      }
+    ).__TAO_RPG__;
+    try {
+      if (rpg?.quests?.isCollectionItem) {
+        const raw = rpg.quests.get?.(q.id) ?? q;
+        if (rpg.quests.isCollectionItem(raw)) return true;
+      }
+    } catch {
+      /* ignore */
+    }
+    return q.line === 'photo' && /^P\d+/i.test(q.id);
+  }
+
   setQuests(list: QuestCardVM[]): void {
-    this.lastQuests = list;
-    if (this.overlay === 'journal' && this.journalTab === 'main') this.renderMainQuests(list);
-    else if (this.overlay === 'journal' && this.journalTab === 'side') this.renderSideQuests(list);
+    const visible = list.filter((q) => !this.isCollectionQuestCard(q));
+    this.lastQuests = visible;
+    if (this.overlay === 'journal' && this.journalTab === 'main') this.renderMainQuests(visible);
+    else if (this.overlay === 'journal' && this.journalTab === 'side') this.renderSideQuests(visible);
   }
 
   /** S3 3.1 Tab 1: Main-line chapters grid (6–9 cells/page, <= 1 line/cell, details on tap) */

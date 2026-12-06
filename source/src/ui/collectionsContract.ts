@@ -82,12 +82,153 @@ const ROCK_IDS = new Set([
 ]);
 const SKY_IDS = new Set(['ps_p09', 'ps_p13', 'ps_p20', 'ps_p28', 'ps_p29', 'ps_p30']);
 
-/** Feature-detect optional global collections bridge if logic branch exposes one on window. */
-export function probeGlobalCollections(): CollectionsSnapshot | null {
-  const w = window as unknown as { __TAO_COLLECTIONS__?: { snapshot?: () => CollectionsSnapshot | null } };
+interface LogicCollectionReward {
+  kind: 'elder-story' | 'story' | 'card' | 'lookout';
+  id?: string;
+  name?: { zh?: string; en?: string } | string;
+  title?: string;
+  detail?: string;
+  portrait?: string;
+  spot?: string;
+  unlocked?: boolean;
+  claimed?: boolean;
+}
+
+interface LogicCollectionGroup {
+  id: string;
+  kind?: string;
+  name?: { zh?: string; en?: string } | string;
+  title?: string;
+  items?: Array<{
+    id: string;
+    name?: string | { zh?: string; en?: string };
+    found?: boolean;
+    collected?: boolean;
+    spot?: string;
+    thumb?: string;
+    note?: string;
+  }>;
+  found?: number;
+  collected?: number;
+  total?: number;
+  complete?: boolean;
+  completed?: boolean;
+  reward?: LogicCollectionReward | null;
+}
+
+function adaptLogicSnapshot(
+  raw: { groups?: LogicCollectionGroup[] } | null | undefined,
+  spots?: PhotoSpotDef[],
+): CollectionsSnapshot | null {
+  if (!raw || !Array.isArray(raw.groups) || raw.groups.length === 0) return null;
+  const spotById = new Map<string, PhotoSpotDef>();
+  if (spots) {
+    for (const sp of spots) spotById.set(sp.id, sp);
+  }
+  const groups: CollectionGroupVM[] = [];
+  for (const g of raw.groups) {
+    const rawItems = Array.isArray(g.items) ? g.items : [];
+    const title =
+      typeof g.title === 'string' && g.title
+        ? g.title
+        : typeof g.name === 'string'
+          ? g.name
+          : (g.name?.zh ?? g.name?.en ?? g.id);
+    const kindNorm = g.kind ?? '';
+    const category: CollectionGroupVM['category'] =
+      kindNorm === 'photos' || kindNorm === 'photo'
+        ? 'photo'
+        : kindNorm === 'underwater'
+          ? 'underwater'
+          : kindNorm === 'marine'
+            ? 'marine'
+            : kindNorm === 'song' || kindNorm === 'songs'
+              ? 'song'
+              : kindNorm === 'ingredients' || kindNorm === 'ingredient'
+                ? 'ingredient'
+                : kindNorm === 'recipes' || kindNorm === 'recipe'
+                  ? 'recipe'
+                  : kindNorm === 'words' || kindNorm === 'word'
+                    ? 'word'
+                    : undefined;
+
+    const items: CollectionItemVM[] = rawItems.map((it) => {
+      const sp = spotById.get(it.spot ?? it.id);
+      const isUw = it.id === 'uw:A' || it.id === 'uw:B';
+      const uwKind = it.id === 'uw:A' ? 'A' : it.id === 'uw:B' ? 'B' : undefined;
+      const itemName =
+        typeof it.name === 'string' && it.name
+          ? it.name
+          : typeof it.name === 'object' && it.name
+            ? (it.name.zh ?? it.name.en ?? it.id)
+            : sp
+              ? cleanSpotName(sp.name.zh)
+              : isUw
+                ? (uwKind === 'A' ? '水下美景 A' : '水下美景 B')
+                : it.id;
+      const spotId = it.spot ?? (sp ? sp.id : /^ps_/.test(it.id) ? it.id : undefined);
+      return {
+        id: it.id,
+        name: itemName,
+        collected: Boolean(it.collected ?? it.found),
+        spot: spotId,
+        thumb: it.thumb ?? (spotId ? CARD_ART.thumb(spotId) : uwKind ? diveUrl(diveImageIds(uwKind)[0], true) : undefined),
+        note: it.note ?? (sp && sp.name.zh !== cleanSpotName(sp.name.zh) ? sp.name.zh : undefined),
+        uwKind,
+      };
+    });
+
+    let reward: CollectionRewardVM | null = null;
+    if (g.reward) {
+      const rk: CollectionRewardKind =
+        g.reward.kind === 'elder-story' || g.reward.kind === 'story'
+          ? 'story'
+          : g.reward.kind === 'lookout'
+            ? 'lookout'
+            : 'card';
+      const rTitle =
+        g.reward.title ??
+        (typeof g.reward.name === 'string' ? g.reward.name : (g.reward.name?.zh ?? g.reward.name?.en ?? REWARD_KIND_ZH[rk]));
+      reward = {
+        kind: rk,
+        id: g.reward.id,
+        title: rTitle,
+        detail: g.reward.detail,
+        portrait: g.reward.portrait,
+        spot: g.reward.spot,
+      };
+    }
+
+    groups.push({
+      id: g.id,
+      title,
+      category,
+      items,
+      collected: g.collected ?? g.found,
+      total: g.total,
+      completed: g.completed ?? g.complete,
+      reward,
+    });
+  }
+  return groups.length > 0 ? { groups } : null;
+}
+
+/** Feature-detect optional global collections bridge (`__TAO_COLLECTIONS__` or `__TAO_RPG__.collections`). */
+export function probeGlobalCollections(spots?: PhotoSpotDef[]): CollectionsSnapshot | null {
+  const w = window as unknown as {
+    __TAO_COLLECTIONS__?: { snapshot?: () => CollectionsSnapshot | null };
+    __TAO_RPG__?: { collections?: { snapshot?: () => { groups?: LogicCollectionGroup[] } | null } };
+  };
   try {
     const snap = w.__TAO_COLLECTIONS__?.snapshot?.();
     if (snap && Array.isArray(snap.groups) && snap.groups.length > 0) return snap;
+  } catch {
+    /* ignore */
+  }
+  try {
+    const logicSnap = w.__TAO_RPG__?.collections?.snapshot?.();
+    const adapted = adaptLogicSnapshot(logicSnap, spots);
+    if (adapted) return adapted;
   } catch {
     /* ignore */
   }

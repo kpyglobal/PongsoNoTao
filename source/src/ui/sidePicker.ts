@@ -65,9 +65,44 @@ export function writeStoredActiveSide(id: string | null): void {
   }
 }
 
+interface LogicQuestSideHost {
+  oneSide?: boolean;
+  sideCurrent?: () => { id?: string } | string | null;
+  sideChoices?: (limit?: number) => { choices?: Array<{ id?: string } | string> } | null;
+  startSide?: (questId: string) => { ok?: boolean } | boolean | void;
+  stopSide?: () => void;
+}
+
 export function probeGlobalSideApi(): SideQuestApi | null {
-  const w = window as unknown as { __TAO_SIDE_QUESTS__?: SideQuestApi };
-  return w.__TAO_SIDE_QUESTS__ ?? null;
+  const w = window as unknown as {
+    __TAO_SIDE_QUESTS__?: SideQuestApi;
+    __TAO_RPG__?: { quests?: LogicQuestSideHost };
+  };
+  if (w.__TAO_SIDE_QUESTS__) return w.__TAO_SIDE_QUESTS__;
+  const q = w.__TAO_RPG__?.quests;
+  if (q && q.oneSide && typeof q.sideCurrent === 'function' && typeof q.startSide === 'function') {
+    return {
+      currentSide: () => {
+        const cur = q.sideCurrent?.();
+        if (!cur) return null;
+        return typeof cur === 'string' ? cur : (cur.id ?? null);
+      },
+      availableSides:
+        typeof q.sideChoices === 'function'
+          ? () => {
+              const res = q.sideChoices?.(SHORT_LIST_LIMIT);
+              const list = res?.choices ?? [];
+              return list.map((c) => (typeof c === 'string' ? c : (c.id ?? ''))).filter(Boolean);
+            }
+          : undefined,
+      pickSide: (questId: string) => {
+        const r = q.startSide?.(questId);
+        return typeof r === 'boolean' ? r : r?.ok;
+      },
+      clearSide: typeof q.stopSide === 'function' ? () => q.stopSide?.() : undefined,
+    };
+  }
+  return null;
 }
 
 /** Resolve the single active side-quest id from logic API (if present) or UI fallback storage. */

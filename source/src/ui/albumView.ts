@@ -207,7 +207,7 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
 }
 
 export function buildAlbumPage(inp: AlbumViewInput): NbGridPage {
-  const snap = inp.snapshot ?? probeGlobalCollections() ?? buildFallbackAlbumSnapshot(inp.state, inp.spots, inp.albumVM);
+  const snap = inp.snapshot ?? probeGlobalCollections(inp.spots) ?? buildFallbackAlbumSnapshot(inp.state, inp.spots, inp.albumVM);
   const groups = snap.groups;
   const activeGroup = groups.find((g) => g.id === inp.activeGroupId) ?? groups[0] ?? null;
 
