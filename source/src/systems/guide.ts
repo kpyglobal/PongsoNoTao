@@ -1,4 +1,6 @@
 import type { Game } from '../core/game';
+import type { QuestStep } from '../quests/types';
+import { Recipes } from './recipes';
 
 /** where the tracked quest goes next: its first open step the controlled member can do (NPC / spot / regroup point) */
 export function guidePoint(g: Game): { x: number; z: number } | null {
@@ -16,7 +18,22 @@ export function guidePoint(g: Game): { x: number; z: number } | null {
     return a ? { x: a.x, z: a.z } : null;
   }
   if (st.kind === 'spot' || st.kind === 'photo') return g.spotPos(st);
+  if (st.kind === 'auto') return gatherPoint(g, st.until);
   return null;
+}
+
+/** auto step waiting on items (recipe ingredients): the nearest live gather / observe node that supplies one of them */
+function gatherPoint(g: Game, until: QuestStep['until']): { x: number; z: number } | null {
+  const want = new Set(Recipes.itemReqs(until).filter((r) => g.inv.count(r.item) < r.min).map((r) => r.item));
+  if (!want.size) return null;
+  const pl = g.player;
+  let best: { x: number; z: number; d: number } | null = null;
+  for (const n of g.gatherSpots()) {
+    if (!want.has(n.item)) continue;
+    const d = Math.hypot(n.x - pl.x, n.z - pl.z) + (n.blocked ? 1000 : 0);
+    if (!best || d < best.d) best = { x: n.x, z: n.z, d };
+  }
+  return best ? { x: best.x, z: best.z } : null;
 }
 
 /** keep the guide arrow (and its distance line) off the quest tracker card at the top left */

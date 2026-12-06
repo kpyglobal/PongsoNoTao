@@ -172,7 +172,7 @@ export class Game {
   /** bundled content (content/*.json via src/content/loader.ts) and the systems built on it */
   db!: ContentDB;
   private dlg!: Dialogue;
-  private inv!: Inventory;
+  inv!: Inventory;
   private gathering!: Gathering;
   photos!: PhotoSpots;
   private recipeSys!: Recipes;
