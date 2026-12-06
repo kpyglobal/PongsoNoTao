@@ -1,0 +1,55 @@
+{
+  "rows": [
+    {
+      "dist": 4,
+      "actual": 4,
+      "prints": 0,
+      "visible": false,
+      "poolOk": true
+    },
+    {
+      "dist": 7,
+      "actual": 7,
+      "prints": 0,
+      "visible": false,
+      "poolOk": true
+    },
+    {
+      "dist": 10,
+      "actual": 10,
+      "prints": 10,
+      "visible": true,
+      "poolOk": true
+    },
+    {
+      "dist": 16,
+      "actual": 16,
+      "prints": 6,
+      "visible": true,
+      "poolOk": true
+    },
+    {
+      "dist": 22,
+      "actual": 22,
+      "prints": 3,
+      "visible": true,
+      "poolOk": true
+    },
+    {
+      "dist": 30,
+      "actual": 30,
+      "prints": 3,
+      "visible": false,
+      "poolOk": true
+    },
+    {
+      "dist": 60,
+      "actual": 60,
+      "prints": 3,
+      "visible": false,
+      "poolOk": true
+    }
+  ],
+  "mid": true,
+  "outside": true
+}

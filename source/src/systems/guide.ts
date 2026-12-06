@@ -62,14 +62,41 @@ export function guideClear(g: Game, x: number, y: number): { x: number; y: numbe
   return { x, y };
 }
 
+/** mid guidance band (m): the footprint trail shows from NEAR_GUIDE (2.3 takes over inside it) up to FAR_GUIDE */
+export const NEAR_GUIDE = 8;
+/** how far ahead of the player the trail reaches (m); the pool caps it at FOOT_POOL prints anyway */
+const TRAIL_REACH = 12;
+let trailAt = 0;
+
+/** 2.2: footprint trail toward the tracked target in the mid band (the distance label is on the arrow already) */
+function driveTrail(g: Game, t: { x: number; z: number } | null, dist: number): void {
+  const now = performance.now();
+  const dt = Math.min(0.1, Math.max(0, (now - trailAt) / 1000));
+  trailAt = now;
+  const show = !!t && dist >= NEAR_GUIDE && dist < FAR_GUIDE && trailWanted(g);
+  if (show && t) {
+    const pl = g.player;
+    // the cached route may start a few metres behind the player: restart it at the player
+    const route = guideRoute(pl, t);
+    g.footprints.plan([{ x: pl.x, z: pl.z }, ...(route ? route.slice(1) : [t])], TRAIL_REACH);
+  }
+  g.footprints.update(dt, show);
+}
+
+/** is the ground trail wanted right now? (2.4 replaces this with the auto / always / off setting) */
+function trailWanted(_g: Game): boolean {
+  return true;
+}
+
 /** per frame: pick the tracked target (refreshed twice a second) and place the on-screen / edge guide arrow */
 export function updateGuideArrow(g: Game, w: number, h: number): void {
   const pl = g.player;
   if (g.questTick === 0.5) g.npcs.setTracked(trackedNpcIds(g)); // 4.3
   if (g.questTick === 0.5 || !g.guideTarget) g.guideTarget = g.guideOn ? guidePoint(g) : null;
   const t = g.guideOn && !g.isModalOpen() && g.mode === 'explore' ? g.guideTarget : null;
-  if (!t) { g.ui.setGuideArrow(null); return; }
+  if (!t) { g.ui.setGuideArrow(null); driveTrail(g, null, 0); return; }
   const dist = Math.hypot(t.x - pl.x, t.z - pl.z);
+  driveTrail(g, t, dist);
   if (dist < 6) { g.ui.setGuideArrow(null); return; }
   // 2.1: far away the edge arrow is always shown and points along the road / path, not straight at the target
   const far = dist >= FAR_GUIDE;

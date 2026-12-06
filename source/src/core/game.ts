@@ -68,6 +68,7 @@ import { findWalkPath } from '../systems/autoWalk';
 import { nearestTarget, tryInteract, nearestQuestSpot } from '../systems/interact';
 import { snapEffects, takePhoto, scenicHere, scenicTick } from '../systems/photo';
 import { guidePoint, updateGuideArrow } from '../systems/guide';
+import { Footprints } from '../systems/footprints';
 import { roadGraphInfo, roadRoute } from '../systems/roadRoute';
 
 const ROLE_ZH: Record<Role, string> = { m: '族男', f: '族女', t: '旅人' };
@@ -113,6 +114,8 @@ export class Game {
   renderer: THREE.WebGLRenderer;
   private labelRenderer: CSS2DRenderer;
   private scene = new THREE.Scene();
+  /** S2 2.2 footprint trail (mid-range guidance), driven from systems/guide.ts */
+  readonly footprints = new Footprints(this.scene);
   camera: THREE.PerspectiveCamera;
   private clock = new THREE.Clock();
   private assets = new Assets();
@@ -3040,6 +3043,7 @@ export class Game {
       /** S2 2.1 check: road / footpath route between two points */
       roadRoute: (x0: number, z0: number, x1: number, z1: number) => roadRoute({ x: x0, z: z0 }, { x: x1, z: z1 }),
       roadGraphInfo: () => roadGraphInfo(),
+      footprints: this.footprints,
       /** sheet row the controlled character shows (0.1.1 facing check) */
       facing: () => ({ dir: this.player.active.dir, yaw: this.player.yaw, mode: this.player.mode, walking: this.player.active.walking, eight: this.player.active.eight, rows: this.player.active.rows }),
       /** flora billboards within r of a road centreline (0.1.1 road audit; grass / flowers listed separately) */
