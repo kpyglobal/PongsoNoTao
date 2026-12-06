@@ -56,6 +56,7 @@ const frag = /* glsl */ `
   uniform vec3 uSunColor;
   uniform float uNight;
   uniform float uWave;
+  uniform float uMotion;
   uniform float uPaint;
   uniform float uStreak;
   uniform float uStreakW;
@@ -73,11 +74,29 @@ const frag = /* glsl */ `
     vec2 u = f*f*(3.0-2.0*f);
     return mix(mix(hash(i), hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x),u.y);
   }
-  float ripple(vec2 p) {
-    return sin(p.x*1.7 + p.y*0.7 + uTime*0.8)*0.35
-         + sin(p.x*0.8 - p.y*2.1 - uTime*1.1)*0.28
-         + sin(p.x*4.2 + p.y*3.3 + uTime*1.6)*0.12
-         + sin(p.x*9.0 - p.y*6.3 - uTime*2.1)*0.04;
+  // Layered travelling swell + chop as an analytic slope (xz gradient of the surface): no finite-difference taps.
+  // A light domain warp breaks up the regular sine lattice. Fine layers fade with camera distance (no far shimmer).
+  vec2 waveSlope(vec2 p, float t, float far) {
+    p += 0.9 * vec2(sin(p.y * 0.31 + t * 0.21), cos(p.x * 0.27 - t * 0.17));
+    vec2 g = vec2(0.0);
+    g += vec2(0.92, 0.38) * (0.050 * cos(dot(p, vec2(0.38, 0.16)) + t * 0.55));     // long swell, ~15 u
+    g += vec2(-0.45, 0.89) * (0.065 * cos(dot(p, vec2(-0.31, 0.62)) + t * 0.80));   // cross swell, ~9 u
+    g += vec2(0.86, 0.51) * (0.075 * cos(dot(p, vec2(1.35, 0.80)) + t * 1.25));     // chop, ~4 u
+  #if WAVE_LAYERS > 3
+    g += vec2(0.83, -0.56) * (0.060 * far * cos(dot(p, vec2(3.4, -2.3)) + t * 2.10)); // ripples, ~1.5 u
+  #endif
+    return g;
+  }
+  // a thin travelling shoreline wash: d = water depth in the fine near-shore range (0 at the waterline),
+  // cyc = 0..1 phase of this wave. The band advances to the beach, then falls back and fades; its edge is noise-broken.
+  float washBand(float d, float cyc, vec2 p) {
+    float adv = smoothstep(0.0, 0.62, cyc);
+    float pos = mix(0.40, 0.03, adv) + smoothstep(0.62, 1.0, cyc) * 0.14;
+    float env = smoothstep(0.0, 0.12, cyc) * (1.0 - smoothstep(0.68, 1.0, cyc));
+    float front = 1.0 - smoothstep(0.0, 0.03 + 0.035 * adv, abs(d - pos));
+    float lace = smoothstep(pos, pos - 0.14, d) * smoothstep(0.0, 0.05, d) * 0.38 * adv;
+    float brk = smoothstep(0.26, 0.62, noise(p * vec2(1.7, 1.9) + vec2(cyc * 3.1, -cyc * 2.3)));
+    return env * (front + lace) * brk;
   }
   void main() {
     vec2 p = vWorld.xz;
@@ -85,70 +104,88 @@ const frag = /* glsl */ `
     vec4 land = texture2D(uLand, clamp(uv, 0.0, 1.0));
     bool outside = uv.x<0.0 || uv.y<0.0 || uv.x>1.0 || uv.y>1.0;
     float depth = outside ? 7.0 : (1.0-land.g)*8.0;
-    float shore = outside ? 0.0 : land.b;
-    // wave normal: small enough to stay calm, tight enough to glitter
-    float eps = 0.035;
-    float dx = (ripple(p+vec2(eps,0.0))-ripple(p-vec2(eps,0.0))) / (eps*2.0);
-    float dz = (ripple(p+vec2(0.0,eps))-ripple(p-vec2(0.0,eps))) / (eps*2.0);
-    vec3 N = normalize(vec3(-dx*0.055*uWave,1.0,-dz*0.055*uWave));
+    float dcam = length(cameraPosition - vWorld);
+    float far = 1.0 - smoothstep(60.0, 170.0, dcam);
+    // wave normal: swell + chop, rougher in the monsoon (uWave), damped a little in the shallows
+    vec2 sl = waveSlope(p, uTime, far) * min(uWave, 1.7) * (0.6 + 0.4 * smoothstep(0.0, 1.5, depth)) * (0.55 + 0.45 * far);
+    vec3 N = normalize(vec3(-sl.x, 1.0, -sl.y));
     vec3 V = normalize(cameraPosition-vWorld);
     float fres = pow(1.0-max(dot(N,V),0.0),3.5);
     float shallow = 1.0-smoothstep(0.25,5.5,depth);
     vec3 sea = mix(uDeep,uShallow,shallow);
-    float pattern = noise(p*2.8 + vec2(uTime*0.04,-uTime*0.03));
+    vec3 seaBase = sea;
+    float pattern = noise(p*2.8 + vec2(uTime*0.05,-uTime*0.04));
     float reef = smoothstep(0.2,0.8,land.r) * shallow;
     sea = mix(sea,sea*vec3(0.72,0.92,0.72),reef*0.38);
-    // sunlit caustic ribbons on the reef shelf
-    float cau = abs(sin(p.x*3.0 + sin(p.y*2.2+uTime*0.5)*1.3 + uTime*0.35));
-    cau = pow(1.0-cau,8.0);
+    // sunlit caustic ribbons on the reef shelf (two layers drifting against each other, bent by the swell)
+    float cau = abs(sin(p.x*3.0 + sin(p.y*2.2+uTime*0.5)*1.3 + uTime*0.35 + sl.x*6.0));
+    float cau2 = abs(sin(p.y*3.4 - sin(p.x*2.6-uTime*0.45)*1.1 - uTime*0.3 + sl.y*6.0));
+    cau = pow(1.0-cau,8.0) + 0.7*pow(1.0-cau2,10.0);
     sea += vec3(0.18,0.27,0.14)*cau*shallow*(1.0-uNight)*0.5;
     sea *= 0.94+pattern*0.12;
-
-    vec2 ruv = vReflectUv.xy / vReflectUv.w;
-    vec2 dist = N.xz * (0.012 + 0.02*min(depth/5.0,1.0));
-    vec3 refl = texture2D(tDiffuse, clamp(ruv+dist,0.001,0.999)).rgb;
-    // planar terrain/sky/lantern reflection, strongest at grazing angles
-    float reflW = clamp(0.08+fres*0.7 + uNight*0.18,0.0,0.8);
-    vec3 col = mix(sea,refl,reflW);
-    vec3 H = normalize(V+normalize(uSunDir));
-    float spec = pow(max(dot(N,H),0.0),160.0);
-    col += uSunColor*spec*(1.6-uNight*0.8)*(1.0-uPaint*0.6);
     if (uPaint > 0.5) {
-      // watercolor sea: soft-stepped washes (turquoise shallows → deep blue), reflections kept faint
+      // watercolor sea: soft-stepped washes (turquoise shallows -> deep blue); the reef / caustic detail rides on top
       float sb = shallow*3.0;
       float q = (floor(sb) + smoothstep(0.12,0.88,fract(sb)))/3.0;
       vec3 seaP = mix(uDeep, uShallow, q);
-      col = mix(col, seaP + (col - sea)*0.3, 0.72);
-      // painted ripple strokes: short wavy light dashes with a darker under-stroke (more in rough seas)
+      sea = mix(sea, seaP + (sea - seaBase)*0.6, 0.72);
+    }
+
+    vec2 ruv = vReflectUv.xy / vReflectUv.w;
+    // the swell bends the planar reflection (sky, hills, lanterns wobble on the surface)
+    vec2 dist = N.xz * (0.07 + 0.05*min(depth/5.0,1.0));
+    vec3 refl = texture2D(tDiffuse, clamp(ruv+dist,0.001,0.999)).rgb;
+    // planar terrain/sky/lantern reflection, strongest at grazing angles; a soft sky tint (period colour) on top
+    float reflW = clamp(0.08+fres*0.7 + uNight*0.18,0.0,0.8) * mix(1.0, 0.62, uPaint);
+    vec3 col = mix(sea,refl,reflW);
+    col = mix(col, uFogColor * (1.0 - 0.25*uNight), fres * 0.22);
+    // sun: a broad sheen path plus sharp glints that slide with the swell; dim moonlit glints at night
+    vec3 H = normalize(V+normalize(uSunDir));
+    float nh = max(dot(N,H),0.0);
+    float spec = pow(nh,140.0);
+    float sheen = pow(nh,16.0);
+    float sparkle = pow(max(0.0, sin(dot(p, vec2(7.0,1.4)) + uTime*1.3 + sl.x*40.0) * sin(dot(p, vec2(-2.6,6.1)) - uTime*1.1 + sl.y*40.0)), 2.0);
+    float sunK = (1.0 - uNight*0.55);
+    // sun shadow on the water surface: same shadow map (direction, length, PCF softness) as on land; the
+    // shadowed sea loses the direct sun (glints) and darkens toward the scene's cool shade tone
+    float lit = getShadowMask();
+    float shade = (1.0 - lit) * uShadowK;
+    spec *= lit; sheen *= lit;
+    col *= (1.0 - shade) * (vec3(1.0) - shade * uShadowTint);
+    col += uSunColor*(spec*(1.5 - uNight*0.7)*(0.45 + 0.9*sparkle)*(1.0 - uPaint*0.4) + sheen*0.09*sunK);
+
+    if (uPaint > 0.5) {
+      // painted ripple strokes: short wavy light dashes with a darker under-stroke (more in rough seas), drifting slowly
       float r1 = sin(p.y*3.1 + p.x*0.4 + sin(p.x*0.7+uTime*0.25)*1.6 + uTime*0.4);
-      float dash = smoothstep(0.55,0.75, noise(p*vec2(0.55,2.4)+vec2(uTime*0.05,0.0)));
+      float dash = smoothstep(0.55,0.75, noise(p*vec2(0.55,2.4)+vec2(uTime*0.09,uTime*0.02)));
       float th = 1.0 - uStreakW - 0.015*uWave;
       float lite = smoothstep(th,th+uStreakW,r1)*dash;
       float dark = smoothstep(th,th+uStreakW,-r1)*dash;
       col = mix(col, mix(uShallow, vec3(1.0), 0.5), lite*uStreak*(1.0-uNight*0.6));
       col *= 1.0 - dark*uStreak*0.25*(1.0-shallow*0.5);
     }
-    float shimmer = pow(max(0.0,sin(p.x*7.0 + p.y*1.4 + uTime*1.1)),18.0);
-    // sun shadow on the water surface: same shadow map (direction, length, PCF softness) as on land; the
-    // shadowed sea loses the direct sun (glints) and darkens toward the scene's cool shade tone
-    float lit = getShadowMask();
-    float shade = (1.0 - lit) * uShadowK;
-    spec *= lit;
-    col *= (1.0 - shade) * (vec3(1.0) - shade * uShadowTint);
-    col += uSunColor*shimmer*spec*0.9;
 
-    // thin breathing shore foam with a broken, natural edge
-    float foamNoise = noise(p*2.3 + vec2(uTime*0.12,0.0));
-    float foam = shore * smoothstep(0.38,0.72,foamNoise+sin(uTime*1.3+p.x*0.6+p.y*0.4)*0.15);
-    col = mix(col,vec3(0.82,0.92,0.84),foam*0.65*(1.0-uNight*0.7));
+    // shore: a thin foam fringe plus two travelling wash lines (periodic, noise-broken) in the near-shore depth range.
+    // land.a = fine height (-0.5 .. 0.5 u around the waterline), smooth because it is bilinear and 4 mm per step
+    float foam = 0.0;
+    float d = outside ? 0.5 : (0.5 - land.a);
+    if (d < 0.52) {
+      float nF = noise(p*2.3 + vec2(uTime*0.10,0.0));
+      float fringe = (1.0 - smoothstep(0.005, 0.055, d + (nF-0.5)*0.06)) * smoothstep(0.2, 0.5, nF + 0.25*sin(uTime*1.1 + p.x*0.5 + p.y*0.4));
+      float c1 = fract(uTime*0.105 + noise(p*0.14)*0.9);
+      float c2 = fract(uTime*0.105 + noise(p*0.14 + 7.7)*0.9 + 0.5);
+      float wash = (washBand(d, c1, p) + washBand(d, c2, p + 3.3)) * uMotion;
+      foam = clamp(fringe*0.75 + wash*0.8, 0.0, 1.0);
+    }
+    vec3 foamCol = mix(vec3(0.86,0.94,0.9), uFogColor, 0.18) * (1.0 - 0.3*uNight);
+    col = mix(col, foamCol, foam*0.7*(1.0-uNight*0.65));
     // fine wave crests, subtle
-    float crest = pow(max(0.0,ripple(p*1.25)),10.0);
-    col += vec3(0.15,0.22,0.2)*crest*(1.0-uNight)*0.15;
+    float crest = pow(max(0.0, sin(dot(p, vec2(1.35,0.8))*1.25 + uTime*1.25 + sl.x*4.0)), 10.0);
+    col += vec3(0.15,0.22,0.2)*crest*(1.0-uNight)*0.12*far;
     // water is translucent over the reef shelf; deep ocean stays opaque
     float alpha = mix(0.67,0.97,smoothstep(0.1,3.0,depth));
     alpha = max(alpha,foam*0.92);
-    float fd = length(cameraPosition - vWorld);
-    float fogF = smoothstep(uFogNear, uFogFar, fd);
+    float fogF = smoothstep(uFogNear, uFogFar, dcam);
     col = mix(col, uFogColor, fogF);
     alpha = mix(alpha, 1.0, fogF);
     gl_FragColor = vec4(col,alpha);
@@ -164,6 +201,8 @@ export class Ocean {
   /** mobile tier: the planar reflection is re-rendered every Nth frame (texture + matrix stay paired) */
   private reflectEvery = quality().reflectorEvery;
   private frame = 0;
+  /** prefers-reduced-motion: the sea holds one still pose (no travelling swell, no foam surge) */
+  private reduced: MediaQueryList | null = typeof window !== 'undefined' ? (window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null) : null;
 
   constructor(landTex: THREE.DataTexture, box: { xMin: number; zMin: number; xMax: number; zMax: number }) {
     this.landTex = landTex;
@@ -180,6 +219,7 @@ export class Ocean {
         uSunColor: { value: new THREE.Color('#fff3d0') },
         uNight: { value: 0 },
         uWave: { value: 1 },
+        uMotion: { value: 1 },
         uPaint: { value: 1 },
         uStreak: { value: WATER.streak },
         uStreakW: { value: WATER.streakWidth },
@@ -209,6 +249,8 @@ export class Ocean {
     this.mesh.name = 'reef-ocean-reflector';
     this.mat = this.mesh.material as THREE.ShaderMaterial;
     this.mat.lights = true;
+    // mobile tier: three wave layers instead of four (the finest ripple layer is the extra cost)
+    this.mat.defines = { ...(this.mat.defines ?? {}), WAVE_LAYERS: quality().waveLayers };
     this.mesh.receiveShadow = true;
     this.mat.transparent = true;
     this.mat.depthWrite = false;
@@ -248,7 +290,9 @@ export class Ocean {
   update(t: number, fog?: THREE.Fog | null): void {
     this.frame++;
     const u = this.mat.uniforms;
-    u.uTime.value = t;
+    const still = !!this.reduced?.matches;
+    u.uMotion.value = still ? 0 : 1;
+    u.uTime.value = still ? 4.2 : t;
     u.uPaint.value = worldStyle() === 'watercolor' ? 1 : 0;
     if (fog) {
       (u.uFogColor.value as THREE.Color).copy(fog.color);
