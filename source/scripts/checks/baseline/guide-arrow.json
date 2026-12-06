@@ -3,330 +3,330 @@
     "Q01"
   ],
   "target": {
-    "x": -63.3,
-    "z": -24.1
+    "x": -64.4,
+    "z": -25.1
   },
   "cases": [
     {
       "dist": 8,
       "yawDeg": 0,
       "camDist": 4,
-      "hidden": true,
-      "transform": "",
-      "deg": "",
+      "hidden": false,
+      "transform": "translate(46px, 407.5px)",
+      "deg": "-89.8deg",
       "near": false,
-      "label": "",
+      "label": "8 m",
       "player": {
-        "x": -58,
-        "z": -24.9
+        "x": -56.4,
+        "z": -25.1
       }
     },
     {
       "dist": 8,
       "yawDeg": 0,
       "camDist": 12,
-      "hidden": true,
-      "transform": "",
-      "deg": "",
+      "hidden": false,
+      "transform": "translate(46.2px, 402.6px)",
+      "deg": "-89.3deg",
       "near": false,
-      "label": "",
+      "label": "8 m",
       "player": {
-        "x": -58,
-        "z": -24.9
+        "x": -56.4,
+        "z": -25.1
       }
     },
     {
       "dist": 8,
       "yawDeg": 45,
       "camDist": 4,
-      "hidden": true,
-      "transform": "",
-      "deg": "",
+      "hidden": false,
+      "transform": "translate(248.5px, 190.4px)",
+      "deg": "-60.7deg",
       "near": false,
-      "label": "",
+      "label": "8 m",
       "player": {
-        "x": -58,
-        "z": -24.9
+        "x": -56.4,
+        "z": -25.1
       }
     },
     {
       "dist": 8,
       "yawDeg": 45,
       "camDist": 12,
-      "hidden": true,
-      "transform": "",
-      "deg": "",
-      "near": false,
-      "label": "",
-      "player": {
-        "x": -58,
-        "z": -24.9
-      }
-    },
-    {
-      "dist": 8,
-      "yawDeg": 90,
-      "camDist": 4,
-      "hidden": true,
-      "transform": "",
-      "deg": "",
-      "near": false,
-      "label": "",
-      "player": {
-        "x": -58,
-        "z": -24.9
-      }
-    },
-    {
-      "dist": 8,
-      "yawDeg": 90,
-      "camDist": 12,
-      "hidden": true,
-      "transform": "",
-      "deg": "",
-      "near": false,
-      "label": "",
-      "player": {
-        "x": -58,
-        "z": -24.9
-      }
-    },
-    {
-      "dist": 8,
-      "yawDeg": 180,
-      "camDist": 4,
-      "hidden": true,
-      "transform": "",
-      "deg": "",
-      "near": false,
-      "label": "",
-      "player": {
-        "x": -58,
-        "z": -24.9
-      }
-    },
-    {
-      "dist": 8,
-      "yawDeg": 180,
-      "camDist": 12,
-      "hidden": true,
-      "transform": "",
-      "deg": "",
-      "near": false,
-      "label": "",
-      "player": {
-        "x": -58,
-        "z": -24.9
-      }
-    },
-    {
-      "dist": 8,
-      "yawDeg": -90,
-      "camDist": 4,
-      "hidden": true,
-      "transform": "",
-      "deg": "",
-      "near": false,
-      "label": "",
-      "player": {
-        "x": -58,
-        "z": -24.9
-      }
-    },
-    {
-      "dist": 8,
-      "yawDeg": -90,
-      "camDist": 12,
-      "hidden": true,
-      "transform": "",
-      "deg": "",
-      "near": false,
-      "label": "",
-      "player": {
-        "x": -58,
-        "z": -24.9
-      }
-    },
-    {
-      "dist": 14,
-      "yawDeg": 0,
-      "camDist": 4,
       "hidden": false,
-      "transform": "translate(106.3px, 538.2px)",
-      "deg": "-103.5deg",
-      "near": false,
-      "label": "14 m",
-      "player": {
-        "x": -49.3,
-        "z": -24.1
-      }
-    },
-    {
-      "dist": 14,
-      "yawDeg": 0,
-      "camDist": 12,
-      "hidden": false,
-      "transform": "translate(104.3px, 536.2px)",
-      "deg": "-103.3deg",
-      "near": false,
-      "label": "14 m",
-      "player": {
-        "x": -49.3,
-        "z": -24.1
-      }
-    },
-    {
-      "dist": 14,
-      "yawDeg": 45,
-      "camDist": 4,
-      "hidden": false,
-      "transform": "translate(95.9px, 292.9px)",
-      "deg": "-77.9deg",
-      "near": false,
-      "label": "14 m",
-      "player": {
-        "x": -49.3,
-        "z": -24.1
-      }
-    },
-    {
-      "dist": 14,
-      "yawDeg": 45,
-      "camDist": 12,
-      "hidden": false,
-      "transform": "translate(98.8px, 256px)",
+      "transform": "translate(223.8px, 137.8px)",
       "deg": "180.0deg",
-      "near": false,
-      "label": "14 m",
+      "near": true,
+      "label": "8 m",
       "player": {
-        "x": -49.3,
-        "z": -24.1
+        "x": -56.4,
+        "z": -25.1
       }
     },
     {
-      "dist": 14,
+      "dist": 8,
       "yawDeg": 90,
       "camDist": 4,
       "hidden": false,
-      "transform": "translate(640px, 73.8px)",
-      "deg": "180.0deg",
+      "transform": "translate(640px, 118px)",
+      "deg": "0.0deg",
       "near": false,
-      "label": "14 m",
+      "label": "8 m",
       "player": {
-        "x": -49.3,
-        "z": -24.1
+        "x": -56.4,
+        "z": -25.1
       }
     },
     {
-      "dist": 14,
+      "dist": 8,
       "yawDeg": 90,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(640px, 163.9px)",
+      "transform": "translate(640px, 77.1px)",
       "deg": "180.0deg",
-      "near": false,
-      "label": "14 m",
+      "near": true,
+      "label": "8 m",
       "player": {
-        "x": -49.3,
-        "z": -24.1
+        "x": -56.4,
+        "z": -25.1
       }
     },
     {
-      "dist": 14,
+      "dist": 8,
       "yawDeg": 180,
       "camDist": 4,
       "hidden": false,
-      "transform": "translate(1173.7px, 538.2px)",
-      "deg": "103.5deg",
+      "transform": "translate(1234px, 407.5px)",
+      "deg": "89.8deg",
       "near": false,
-      "label": "14 m",
+      "label": "8 m",
       "player": {
-        "x": -49.3,
-        "z": -24.1
+        "x": -56.4,
+        "z": -25.1
       }
     },
     {
-      "dist": 14,
+      "dist": 8,
       "yawDeg": 180,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(1175.7px, 536.2px)",
-      "deg": "103.3deg",
+      "transform": "translate(1233.8px, 402.6px)",
+      "deg": "89.3deg",
       "near": false,
-      "label": "14 m",
+      "label": "8 m",
       "player": {
-        "x": -49.3,
-        "z": -24.1
+        "x": -56.4,
+        "z": -25.1
       }
     },
     {
-      "dist": 14,
+      "dist": 8,
       "yawDeg": -90,
       "camDist": 4,
       "hidden": false,
       "transform": "translate(640px, 702px)",
-      "deg": "180.0deg",
+      "deg": "-180.0deg",
       "near": false,
-      "label": "14 m",
+      "label": "8 m",
       "player": {
-        "x": -49.3,
-        "z": -24.1
+        "x": -56.4,
+        "z": -25.1
       }
     },
     {
-      "dist": 14,
+      "dist": 8,
       "yawDeg": -90,
       "camDist": 12,
       "hidden": false,
       "transform": "translate(640px, 702px)",
       "deg": "180.0deg",
       "near": false,
-      "label": "14 m",
+      "label": "8 m",
       "player": {
-        "x": -49.3,
-        "z": -24.1
+        "x": -56.4,
+        "z": -25.1
       }
     },
     {
-      "dist": 30,
+      "dist": 14,
       "yawDeg": 0,
       "camDist": 4,
       "hidden": false,
-      "transform": "translate(113.5px, 545.1px)",
-      "deg": "-104.4deg",
+      "transform": "translate(118.6px, 549.9px)",
+      "deg": "-105.0deg",
       "near": false,
-      "label": "26 m",
+      "label": "17 m",
       "player": {
-        "x": -37.6,
-        "z": -20.5
+        "x": -47.9,
+        "z": -26.4
       }
     },
     {
-      "dist": 30,
+      "dist": 14,
       "yawDeg": 0,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(112.3px, 544.1px)",
-      "deg": "-104.3deg",
+      "transform": "translate(116.9px, 548.3px)",
+      "deg": "-104.8deg",
       "near": false,
-      "label": "26 m",
+      "label": "17 m",
       "player": {
-        "x": -37.6,
-        "z": -20.5
+        "x": -47.9,
+        "z": -26.4
       }
     },
     {
-      "dist": 30,
+      "dist": 14,
       "yawDeg": 45,
       "camDist": 4,
       "hidden": false,
-      "transform": "translate(84.3px, 306.9px)",
+      "transform": "translate(82px, 309.9px)",
+      "deg": "-79.8deg",
+      "near": false,
+      "label": "17 m",
+      "player": {
+        "x": -47.9,
+        "z": -26.4
+      }
+    },
+    {
+      "dist": 14,
+      "yawDeg": 45,
+      "camDist": 12,
+      "hidden": false,
+      "transform": "translate(83.9px, 307.4px)",
       "deg": "-79.5deg",
       "near": false,
-      "label": "26 m",
+      "label": "17 m",
       "player": {
-        "x": -37.6,
-        "z": -20.5
+        "x": -47.9,
+        "z": -26.4
+      }
+    },
+    {
+      "dist": 14,
+      "yawDeg": 90,
+      "camDist": 4,
+      "hidden": false,
+      "transform": "translate(569.5px, 120.1px)",
+      "deg": "-13.7deg",
+      "near": false,
+      "label": "17 m",
+      "player": {
+        "x": -47.9,
+        "z": -26.4
+      }
+    },
+    {
+      "dist": 14,
+      "yawDeg": 90,
+      "camDist": 12,
+      "hidden": false,
+      "transform": "translate(582.9px, 64.5px)",
+      "deg": "180.0deg",
+      "near": false,
+      "label": "17 m",
+      "player": {
+        "x": -47.9,
+        "z": -26.4
+      }
+    },
+    {
+      "dist": 14,
+      "yawDeg": 180,
+      "camDist": 4,
+      "hidden": false,
+      "transform": "translate(1198.1px, 509.9px)",
+      "deg": "100.2deg",
+      "near": false,
+      "label": "17 m",
+      "player": {
+        "x": -47.9,
+        "z": -26.4
+      }
+    },
+    {
+      "dist": 14,
+      "yawDeg": 180,
+      "camDist": 12,
+      "hidden": false,
+      "transform": "translate(1199.5px, 508px)",
+      "deg": "99.9deg",
+      "near": false,
+      "label": "17 m",
+      "player": {
+        "x": -47.9,
+        "z": -26.4
+      }
+    },
+    {
+      "dist": 14,
+      "yawDeg": -90,
+      "camDist": 4,
+      "hidden": false,
+      "transform": "translate(670.1px, 701.6px)",
+      "deg": "174.1deg",
+      "near": false,
+      "label": "17 m",
+      "player": {
+        "x": -47.9,
+        "z": -26.4
+      }
+    },
+    {
+      "dist": 14,
+      "yawDeg": -90,
+      "camDist": 12,
+      "hidden": false,
+      "transform": "translate(670.3px, 701.6px)",
+      "deg": "174.1deg",
+      "near": false,
+      "label": "17 m",
+      "player": {
+        "x": -47.9,
+        "z": -26.4
+      }
+    },
+    {
+      "dist": 30,
+      "yawDeg": 0,
+      "camDist": 4,
+      "hidden": false,
+      "transform": "translate(150.5px, 575.4px)",
+      "deg": "-108.7deg",
+      "near": false,
+      "label": "25 m",
+      "player": {
+        "x": -39.2,
+        "z": -24.8
+      }
+    },
+    {
+      "dist": 30,
+      "yawDeg": 0,
+      "camDist": 12,
+      "hidden": false,
+      "transform": "translate(149.3px, 574.5px)",
+      "deg": "-108.5deg",
+      "near": false,
+      "label": "25 m",
+      "player": {
+        "x": -39.2,
+        "z": -24.8
+      }
+    },
+    {
+      "dist": 30,
+      "yawDeg": 45,
+      "camDist": 4,
+      "hidden": false,
+      "transform": "translate(52.9px, 365.7px)",
+      "deg": "-85.7deg",
+      "near": false,
+      "label": "25 m",
+      "player": {
+        "x": -39.2,
+        "z": -24.8
       }
     },
     {
@@ -334,13 +334,13 @@
       "yawDeg": 45,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(91.3px, 271.9px)",
-      "deg": "180.0deg",
+      "transform": "translate(53.5px, 363.6px)",
+      "deg": "-85.5deg",
       "near": false,
-      "label": "26 m",
+      "label": "25 m",
       "player": {
-        "x": -37.6,
-        "z": -20.5
+        "x": -39.2,
+        "z": -24.8
       }
     },
     {
@@ -348,13 +348,13 @@
       "yawDeg": 90,
       "camDist": 4,
       "hidden": false,
-      "transform": "translate(783.1px, 152.9px)",
-      "deg": "180.0deg",
+      "transform": "translate(647.8px, 118px)",
+      "deg": "1.5deg",
       "near": false,
-      "label": "26 m",
+      "label": "25 m",
       "player": {
-        "x": -37.6,
-        "z": -20.5
+        "x": -39.2,
+        "z": -24.8
       }
     },
     {
@@ -362,13 +362,13 @@
       "yawDeg": 90,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(753.7px, 165.5px)",
+      "transform": "translate(648.3px, 205.1px)",
       "deg": "180.0deg",
       "near": false,
-      "label": "26 m",
+      "label": "25 m",
       "player": {
-        "x": -37.6,
-        "z": -20.5
+        "x": -39.2,
+        "z": -24.8
       }
     },
     {
@@ -376,13 +376,13 @@
       "yawDeg": 180,
       "camDist": 4,
       "hidden": false,
-      "transform": "translate(1094.7px, 597.9px)",
-      "deg": "112.5deg",
+      "transform": "translate(1124.2px, 579.2px)",
+      "deg": "109.3deg",
       "near": false,
-      "label": "26 m",
+      "label": "25 m",
       "player": {
-        "x": -37.6,
-        "z": -20.5
+        "x": -39.2,
+        "z": -24.8
       }
     },
     {
@@ -390,13 +390,13 @@
       "yawDeg": 180,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(1095.8px, 597.2px)",
-      "deg": "112.3deg",
+      "transform": "translate(1125.4px, 578.3px)",
+      "deg": "109.1deg",
       "near": false,
-      "label": "26 m",
+      "label": "25 m",
       "player": {
-        "x": -37.6,
-        "z": -20.5
+        "x": -39.2,
+        "z": -24.8
       }
     },
     {
@@ -404,13 +404,13 @@
       "yawDeg": -90,
       "camDist": 4,
       "hidden": false,
-      "transform": "translate(593.8px, 701.1px)",
-      "deg": "-171.0deg",
+      "transform": "translate(636.6px, 702px)",
+      "deg": "-179.3deg",
       "near": false,
-      "label": "26 m",
+      "label": "25 m",
       "player": {
-        "x": -37.6,
-        "z": -20.5
+        "x": -39.2,
+        "z": -24.8
       }
     },
     {
@@ -418,13 +418,13 @@
       "yawDeg": -90,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(593.7px, 701.1px)",
-      "deg": "-171.0deg",
+      "transform": "translate(636.6px, 702px)",
+      "deg": "-179.3deg",
       "near": false,
-      "label": "26 m",
+      "label": "25 m",
       "player": {
-        "x": -37.6,
-        "z": -20.5
+        "x": -39.2,
+        "z": -24.8
       }
     }
   ]

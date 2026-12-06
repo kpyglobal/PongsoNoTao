@@ -89,8 +89,6 @@
     0,
     0,
     0,
-    1,
-    0,
     8,
     0,
     0,
@@ -99,6 +97,8 @@
     1,
     0,
     7,
+    1,
+    0,
     0,
     0,
     0,
@@ -450,15 +450,11 @@
       "newlyActive": 0
     },
     {
-      "completed": "P06",
+      "completed": "P07",
       "newlyActive": 1
     },
     {
       "completed": "H4",
-      "newlyActive": 0
-    },
-    {
-      "completed": "P07",
       "newlyActive": 0
     },
     {
@@ -467,10 +463,6 @@
     },
     {
       "completed": "P09",
-      "newlyActive": 1
-    },
-    {
-      "completed": "B2",
       "newlyActive": 0
     },
     {
@@ -504,6 +496,14 @@
     {
       "completed": "P16",
       "newlyActive": 7
+    },
+    {
+      "completed": "P06",
+      "newlyActive": 1
+    },
+    {
+      "completed": "B2",
+      "newlyActive": 0
     },
     {
       "completed": "P17",
