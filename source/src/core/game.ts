@@ -31,6 +31,7 @@ import { clamp } from './math';
 import { checkShape, fmt, type DialogueNode, type DialogueUnlocks, type PlayableOrigin, type UiContent } from './content';
 import { content, type ContentDB } from '../content/loader';
 import { Dialogue } from '../systems/dialogue';
+import { activeEvent as activeCeremony, ceremonialDebug, npcPortraitKey, playerPortraitKey, setCeremonialCtx } from '../systems/ceremonial';
 import { Inventory } from '../systems/inventory';
 import { Gathering, type LiveNode } from '../systems/gathering';
 import { PhotoSpots } from '../systems/photoSpots';
@@ -235,6 +236,8 @@ export class Game {
   private saveTick = 0;
   private saveWarned = false;
   private questDirty = true;
+  /** the ceremonial event the party bar was last drawn for (portraits swap when it changes) */
+  private cerSeen: string | null = null;
   private markerRoot = new THREE.Group();
   private markers = new Map<string, { obj: CSS2DObject; el: HTMLElement; npc?: NpcActor; key: string }>();
   ready = false;
@@ -638,6 +641,7 @@ export class Game {
     this.party.group.visible = false;
     this.scene.add(this.party.group);
     this.quests = new QuestEngine(this.db.questFile);
+    setCeremonialCtx({ season: () => this.state.season, questStep: (id) => this.quests.active.get(id), flag: (f) => this.quests.flags.has(f) });
     this.inv = new Inventory(this.db.items, () => this.quests);
     this.gathering = new Gathering(this.db.gatherNodes);
     this.photos = new PhotoSpots(this.db.photoSpots);
@@ -1251,7 +1255,14 @@ export class Game {
 
   /** Painted portraits: 族男 local / 族女 local_f; traveller visitor_m / visitor (old 外國 saves migrate in GameState.fromJSON). */
   private rolePortrait(r: Role): string {
-    return this.outfits.look(r, { sheet: this.baseOutfit(r), portrait: this.basePortrait(r) }, this.state.gender === 'f' ? 'f' : 'm').portrait;
+    const p = this.outfits.look(r, { sheet: this.baseOutfit(r), portrait: this.basePortrait(r) }, this.state.gender === 'f' ? 'f' : 'm').portrait;
+    // ceremonial events swap only the plain local portraits (an equipped outfit keeps its own); the traveller never changes
+    return r === 't' ? p : playerPortraitKey(r, p);
+  }
+
+  /** an NPC's portrait key: ceremonial while an event covers it (src/systems/ceremonial.ts), else the normal one */
+  private npcPortrait(def: { id: string; portrait?: string } | undefined): string | undefined {
+    return def?.portrait ? npcPortraitKey(def.id, def.portrait) : def?.portrait;
   }
 
   private basePortrait(r: Role): string {
@@ -1578,13 +1589,13 @@ export class Game {
 
   /** speaker tokens in quest lines → name + portrait */
   private speaker(who: string, npc: NpcActor | null): { who: string; portrait?: string } {
-    if (who === '@npc' && npc) return { who: npc.def.name.zh, portrait: npc.def.portrait };
+    if (who === '@npc' && npc) return { who: npc.def.name.zh, portrait: this.npcPortrait(npc.def) };
     if (who === '@me') return { who: ROLE_ZH[this.party.controlled], portrait: this.protagonistPortrait() };
     // NPC ids (content quests name the speaker directly) and @host / @hostf / @giver tokens
     const id = this.speakerNpcId(who, npc);
     if (id) {
       const d = this.npcs.byId(id)?.def ?? this.db.npcs.find((n) => n.id === id);
-      if (d) return { who: d.name.zh, portrait: d.portrait };
+      if (d) return { who: d.name.zh, portrait: this.npcPortrait(d) };
     }
     if (who === '@m' || who === '@f' || who === '@t') {
       const r = who.slice(1) as Role;
@@ -1765,7 +1776,7 @@ export class Game {
       const ph = q.hint.phrase ? this.quests.file.phrases[q.hint.phrase] : undefined;
       if (!ph) continue;
       ids.push(id);
-      out.push({ who: npc.def.name.zh, portrait: npc.def.portrait, zh: '（長輩只用族語說了一句話。聽不懂……先記進手札，帶去椰油的學校問族語老師。）', tao: ph.tao });
+      out.push({ who: npc.def.name.zh, portrait: this.npcPortrait(npc.def), zh: '（長輩只用族語說了一句話。聽不懂……先記進手札，帶去椰油的學校問族語老師。）', tao: ph.tao });
     }
     return { lines: out, ids };
   }
@@ -1873,7 +1884,7 @@ export class Game {
       }
       return;
     }
-    this.runInteract(npc.interactId, npc.def.name.zh, npc.def.portrait, true);
+    this.runInteract(npc.interactId, npc.def.name.zh, this.npcPortrait(npc.def), true);
   }
 
   spotPos(st: QuestStep): { x: number; z: number } | null {
@@ -2210,6 +2221,11 @@ export class Game {
     if (this.questTick > 0 && !this.questDirty) return;
     this.questTick = 0.5;
     this.syncQuestCtx();
+    const cer = activeCeremony()?.id ?? null;
+    if (cer !== this.cerSeen) {
+      this.cerSeen = cer;
+      this.refreshPartyUi();
+    }
     if (!this.isModalOpen()) {
       this.handleQuestEvents(this.quests.refresh());
       this.runPendingAutoLines();
@@ -2251,7 +2267,7 @@ export class Game {
         name: q.name.zh,
         objective: st.text + (prog ? `（${prog.have}/${prog.need}）` : ''),
         warn,
-        portrait: q.line === 'main' ? ((q.giver ? this.npcs.byId(this.giverId(q))?.def.portrait : (st.npc ? this.npcs.byId(this.npcFor(st.npc, q))?.def.portrait : undefined)) ?? this.npcs.byId(this.giverId(q))?.def.portrait) : undefined,
+        portrait: q.line === 'main' ? this.npcPortrait((q.giver ? this.npcs.byId(this.giverId(q))?.def : (st.npc ? this.npcs.byId(this.npcFor(st.npc, q))?.def : undefined)) ?? this.npcs.byId(this.giverId(q))?.def) : undefined,
       });
     } else this.ui.setTracker(null);
     if (cards && this.overlay === 'journal') this.ui.setQuests(this.questCards());
@@ -3501,6 +3517,11 @@ export class Game {
       /** unlock a quest now (prerequisites skipped), optionally at step k */
       /** S2 3.2 check: the quest engine (separate main / side tracker state) */
       questEngine: this.quests,
+      /** ceremonial portraits: active() / setForce(eventId | null | undefined) / npc() / player() / url() */
+      ceremonial: (() => {
+        const c = ceremonialDebug();
+        return { ...c, setForce: (id: string | null | undefined) => { c.setForce(id); this.questDirty = true; } };
+      })(),
       collections: this.collections,
       stories: this.stories,
       /** S2 check: track a quest like the HUD tracker button does */

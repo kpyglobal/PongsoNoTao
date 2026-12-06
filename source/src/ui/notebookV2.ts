@@ -5,6 +5,7 @@
  * - Remembers the last active tab, selected item, page number, and mobile detail state when reopened.
  */
 import { assetUrl } from '../core/paths';
+import { npcPortraitKey, portraitUrl } from '../systems/ceremonial';
 import type { QuestCardVM } from './dom';
 
 export type NbMark = 'active' | 'done' | 'locked' | 'none';
@@ -266,7 +267,7 @@ export class NotebookV2 {
       if (c.artStyle) b.dataset.art = c.artStyle;
       for (const [dk, dv] of Object.entries(c.data ?? {})) b.dataset[dk] = dv;
 
-      const personSil = c.artStyle === 'silhouette' && !!c.art && /(?:^|\/)portraits\//.test(c.art);
+      const personSil = c.artStyle === 'silhouette' && !!c.art && /(?:^|\/)portraits(?:-ceremonial)?\//.test(c.art);
       const artBox = h('span', `nb-cell-art is-${c.artStyle ?? 'icon'}${personSil ? ' is-person' : ''}`);
       artBox.setAttribute('aria-hidden', 'true');
       if (c.art) {
@@ -551,7 +552,13 @@ export function giverForQuest(q: QuestCardVM): GiverGroupInfo {
   return { id: 'elder_yayo', label: '島嶼同行', portrait: 'elder_yayo' };
 }
 
+/** a giver cell / chip portrait: the ceremonial one during an event, but never for an unmet (locked) person: silhouettes win */
+export function giverPortraitKey(gv: { id: string; portrait: string }, locked: boolean): string {
+  return locked ? gv.portrait : npcPortraitKey(gv.id, gv.portrait);
+}
+
 export function resolvePortrait(keyOrUrl: string): string {
+  if (keyOrUrl.startsWith('ceremonial:')) return portraitUrl(keyOrUrl);
   if (keyOrUrl.includes('/') || keyOrUrl.includes('.') || keyOrUrl.includes(':')) return keyOrUrl;
   return assetUrl(`assets/portraits/${keyOrUrl}.webp`);
 }

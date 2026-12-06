@@ -3,6 +3,7 @@ import { DialogueBox, type DlgViewLang } from './dialogueBox';
 import { sfxShutter } from '../systems/audio/sfx';
 import { menuSfx } from './menuSound';
 import { assetUrl } from '../core/paths';
+import { portraitUrl } from '../systems/ceremonial';
 import type { Gender, GameState, LangMode } from '../core/state';
 import { PERIODS, SEASONS, type Period, type Season } from '../core/timeSeason';
 import type { GlossaryEntry, MilestoneEntry, PlayableOrigin, UiContent } from '../core/content';
@@ -15,6 +16,7 @@ import {
   MAIN_CHAPTERS,
   chapterForQuest,
   giverForQuest,
+  giverPortraitKey,
   resolvePortrait,
   h,
   nbTitle,
@@ -169,6 +171,7 @@ function resolvePortraitUrl(p?: string): string | null {
   if (!p) return null;
   const v = p.trim();
   if (!v) return null;
+  if (v.startsWith('ceremonial:')) return portraitUrl(v);
   if (v.includes('/') || v.includes('.') || v.includes(':')) return v;
   return assetUrl(`assets/portraits/${v}.webp`);
 }
@@ -1924,7 +1927,7 @@ export class UI {
     const cells: NbCell[] = shown.map((q) => {
       const ch = chapterForQuest(q);
       const gv = giverForQuest(q);
-      const portraitKey = q.line === 'main' ? (q.status === 'locked' ? ch.portrait : gv.portrait) : gv.portrait;
+      const portraitKey = q.status === 'locked' ? (q.line === 'main' ? ch.portrait : gv.portrait) : giverPortraitKey(gv, false);
       return {
         key: q.id,
         title: q.name,
@@ -2066,7 +2069,7 @@ export class UI {
       const b = bar.children[i] as HTMLElement;
       b.dataset.role = m.role;
       const img = b.querySelector('img') as HTMLImageElement;
-      const src = assetUrl(`assets/portraits/${m.portrait}.webp`);
+      const src = portraitUrl(m.portrait);
       if (img.getAttribute('src') !== src) img.setAttribute('src', src);
       (b.querySelector('.pm-name') as HTMLElement).textContent = m.label;
       b.classList.toggle('on', m.active);

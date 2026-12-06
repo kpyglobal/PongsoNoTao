@@ -1,0 +1,498 @@
+{
+  "status": "draft",
+  "review": "community",
+  "note": "Draft ceremonial portraits (art by generation). Village stripe patterns are invented, not ethnographic; the Tao community must review every entry before release. Source table: ceremonial-portraits-source.csv.",
+  "dir": "assets/portraits-ceremonial",
+  "npcs": {
+    "elder_yayo": {
+      "base": "elder_yayo",
+      "portrait": "elder_yayo",
+      "village": "yayo",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review"
+      ]
+    },
+    "elder_f_yayo": {
+      "base": "elder_f_yayo",
+      "portrait": "elder_f_yayo",
+      "village": "yayo",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review"
+      ]
+    },
+    "villager_harbor": {
+      "base": "villager_harbor",
+      "portrait": "villager_harbor",
+      "village": "yayo",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review"
+      ]
+    },
+    "villager_yayo_a": {
+      "base": "uncle",
+      "portrait": "villager_yayo_a",
+      "village": "yayo",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "shared-face"
+      ]
+    },
+    "villager_yayo_b": {
+      "base": "youth_f",
+      "portrait": "villager_yayo_b",
+      "village": "yayo",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "youth",
+        "shared-face"
+      ]
+    },
+    "villager_yayo_c": {
+      "base": "boy",
+      "portrait": "villager_yayo_c",
+      "village": "yayo",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "child",
+        "shared-face"
+      ]
+    },
+    "elder_iraraley": {
+      "base": "elder_iraraley",
+      "portrait": "elder_iraraley",
+      "village": "iraraley",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review"
+      ]
+    },
+    "elder_f_iraraley": {
+      "base": "elder_f_iraraley",
+      "portrait": "elder_f_iraraley",
+      "village": "iraraley",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review"
+      ]
+    },
+    "culture_worker": {
+      "base": "culture_worker",
+      "portrait": "culture_worker",
+      "village": "iraraley",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review"
+      ]
+    },
+    "villager_iraraley_a": {
+      "base": "auntie",
+      "portrait": "villager_iraraley_a",
+      "village": "iraraley",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "shared-face",
+        "headwear-removed"
+      ]
+    },
+    "villager_iraraley_b": {
+      "base": "youth_m",
+      "portrait": "villager_iraraley_b",
+      "village": "iraraley",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "youth",
+        "shared-face"
+      ]
+    },
+    "villager_iraraley_c": {
+      "base": "girl",
+      "portrait": "villager_iraraley_c",
+      "village": "iraraley",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "child",
+        "shared-face"
+      ]
+    },
+    "kid_local_ball": {
+      "base": "kid_local_ball",
+      "portrait": "kid_local_ball",
+      "village": "iraraley",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "child"
+      ]
+    },
+    "elder_iranmeylek": {
+      "base": "elder_iranmeylek",
+      "portrait": "elder_iranmeylek",
+      "village": "iranmeylek",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review"
+      ]
+    },
+    "elder_f_iranmeylek": {
+      "base": "elder_f_iranmeylek",
+      "portrait": "elder_f_iranmeylek",
+      "village": "iranmeylek",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "headwear-removed"
+      ]
+    },
+    "villager_iranmeylek": {
+      "base": "villager_iranmeylek",
+      "portrait": "villager_iranmeylek",
+      "village": "iranmeylek",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review"
+      ]
+    },
+    "villager_iranmeylek_b": {
+      "base": "youth_f",
+      "portrait": "villager_iranmeylek_b",
+      "village": "iranmeylek",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "youth",
+        "shared-face"
+      ]
+    },
+    "villager_iranmeylek_c": {
+      "base": "boy",
+      "portrait": "villager_iranmeylek_c",
+      "village": "iranmeylek",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "child",
+        "shared-face"
+      ]
+    },
+    "elder_ivalino": {
+      "base": "elder_ivalino",
+      "portrait": "elder_ivalino",
+      "village": "ivalino",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review"
+      ]
+    },
+    "villager_taro": {
+      "base": "villager_taro",
+      "portrait": "villager_taro",
+      "village": "ivalino",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "headwear-removed"
+      ]
+    },
+    "villager_ivalino_a": {
+      "base": "auntie",
+      "portrait": "villager_ivalino_a",
+      "village": "ivalino",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "shared-face",
+        "headwear-removed"
+      ]
+    },
+    "villager_ivalino_b": {
+      "base": "youth_m",
+      "portrait": "villager_ivalino_b",
+      "village": "ivalino",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "youth",
+        "shared-face"
+      ]
+    },
+    "villager_ivalino_c": {
+      "base": "girl",
+      "portrait": "villager_ivalino_c",
+      "village": "ivalino",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "child",
+        "shared-face"
+      ]
+    },
+    "elder_imorod": {
+      "base": "elder_imorod",
+      "portrait": "elder_imorod",
+      "village": "imorod",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "headwear-removed"
+      ]
+    },
+    "weaver_elder": {
+      "base": "weaver_elder",
+      "portrait": "weaver_elder",
+      "village": "imorod",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review"
+      ]
+    },
+    "villager_imorod_a": {
+      "base": "uncle",
+      "portrait": "villager_imorod_a",
+      "village": "imorod",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "shared-face"
+      ]
+    },
+    "villager_imorod_b": {
+      "base": "youth_f",
+      "portrait": "villager_imorod_b",
+      "village": "imorod",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "youth",
+        "shared-face"
+      ]
+    },
+    "villager_imorod_c": {
+      "base": "boy",
+      "portrait": "villager_imorod_c",
+      "village": "imorod",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "child",
+        "shared-face"
+      ]
+    },
+    "elder_iratay": {
+      "base": "elder_iratay",
+      "portrait": "elder_iratay",
+      "village": "iratay",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review"
+      ]
+    },
+    "elder_f_iratay": {
+      "base": "elder_f_iratay",
+      "portrait": "elder_f_iratay",
+      "village": "iratay",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review"
+      ]
+    },
+    "villager_iratay": {
+      "base": "villager_iratay",
+      "portrait": "villager_iratay",
+      "village": "iratay",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review"
+      ]
+    },
+    "villager_iratay_b": {
+      "base": "youth_m",
+      "portrait": "villager_iratay_b",
+      "village": "iratay",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "youth",
+        "shared-face"
+      ]
+    },
+    "villager_iratay_c": {
+      "base": "girl",
+      "portrait": "villager_iratay_c",
+      "village": "iratay",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "child",
+        "shared-face"
+      ]
+    },
+    "kid_quest_local": {
+      "base": "kid_quest_local",
+      "portrait": "kid_quest_local",
+      "village": "iratay",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "child"
+      ]
+    }
+  },
+  "player": {
+    "m": {
+      "base": "local",
+      "portrait": "player/local",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "player"
+      ]
+    },
+    "f": {
+      "base": "local_f",
+      "portrait": "player/local_f",
+      "status": "draft",
+      "review": "community",
+      "flags": [
+        "draft",
+        "community-review",
+        "player"
+      ]
+    }
+  },
+  "events": [
+    {
+      "id": "meyvanwa",
+      "name": {
+        "zh": "招魚祭",
+        "en": "Fish-calling festival"
+      },
+      "when": {
+        "season": "meyvanwa"
+      },
+      "npcs": "all",
+      "roles": [
+        "m",
+        "f"
+      ],
+      "status": "draft",
+      "review": "community"
+    },
+    {
+      "id": "manoyotoyon",
+      "name": {
+        "zh": "終食祭",
+        "en": "End-of-eating festival"
+      },
+      "when": {
+        "season": "manoyotoyon"
+      },
+      "npcs": "all",
+      "roles": [
+        "m",
+        "f"
+      ],
+      "status": "draft",
+      "review": "community"
+    },
+    {
+      "id": "tatala_launch",
+      "name": {
+        "zh": "新船下水",
+        "en": "New boat launch"
+      },
+      "when": {
+        "questStep": {
+          "quest": "T5",
+          "from": 2,
+          "to": 2
+        }
+      },
+      "npcs": "all",
+      "roles": [
+        "m",
+        "f"
+      ],
+      "status": "draft",
+      "review": "community"
+    }
+  ]
+}

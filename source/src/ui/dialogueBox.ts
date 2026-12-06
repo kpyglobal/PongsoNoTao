@@ -1,5 +1,5 @@
 import { Typewriter } from './typewriter';
-import { assetUrl } from '../core/paths';
+import { portraitUrl } from '../systems/ceremonial';
 import type { LangMode } from '../core/state';
 import { english, isEn, setContentEn, tr } from './i18n';
 
@@ -139,7 +139,7 @@ export class DialogueBox {
     const fig = h.el('#dlg-portrait');
     const img = fig.querySelector('img') as HTMLImageElement;
     if (portrait) {
-      const src = assetUrl(`assets/portraits/${portrait}.webp`);
+      const src = portraitUrl(portrait);
       // portraits load on demand; a missing one (new data-only NPC without art yet) just hides the frame
       img.onerror = () => box.classList.remove('has-portrait');
       if (img.getAttribute('src') !== src) {

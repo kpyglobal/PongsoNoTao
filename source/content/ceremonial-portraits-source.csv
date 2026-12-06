@@ -1,0 +1,37 @@
+﻿npc_id,village,outfit,flags,notes,base_portrait,file
+elder_yayo,椰油 Yayo,無袖手織背心（米白植物纖維布，前襟兩條細繩結），只穿背心；紋樣：三條寬靛藍橫帶,draft; community-review,拿掉漁網（日常工具）,elder_yayo,elder_yayo.webp
+elder_f_yayo,椰油 Yayo,無袖手織圍裹上衣（米白植物纖維布、蓋住雙肩），左肩再斜披一條同款織布；紋樣：三條寬靛藍橫帶,draft; community-review,拿掉鋁鍋與木杓,elder_f_yayo,elder_f_yayo.webp
+villager_harbor,椰油 Yayo,無袖手織背心（米白植物纖維布，前襟兩條細繩結），只穿背心；紋樣：三條寬靛藍橫帶,draft; community-review,拿掉木槳,villager_harbor,villager_harbor.webp
+villager_yayo_a,椰油 Yayo,無袖手織背心（米白植物纖維布，前襟兩條細繩結），只穿背心；紋樣：三條寬靛藍橫帶,draft; community-review; shared-face（同底模的其他村民臉相同，只靠衣服紋樣分辨）,底模 uncle,uncle,villager_yayo_a.webp
+villager_yayo_b,椰油 Yayo,無袖手織圍裹上衣（米白植物纖維布、蓋住雙肩），左肩再斜披一條同款織布；紋樣：三條寬靛藍橫帶,draft; community-review; youth; shared-face（同底模的其他村民臉相同，只靠衣服紋樣分辨）,底模 youth_f；馬尾照原頭像,youth_f,villager_yayo_b.webp
+villager_yayo_c,椰油 Yayo,素面短袖織布上衣（米白），只有胸前細帶；無成人祭儀用品；部落色：一條寬靛藍帶,draft; community-review; child（兒童是否換裝待社群確認）; shared-face（同底模的其他村民臉相同，只靠衣服紋樣分辨）,底模 boy,boy,villager_yayo_c.webp
+elder_iraraley,朗島 Iraraley,無袖手織背心（米白植物纖維布，前襟兩條細繩結），只穿背心；紋樣：成對細靛藍橫紋,draft; community-review,拿掉木手杖與內白背心（第一版生成還留著白背心，重畫）,elder_iraraley,elder_iraraley.webp
+elder_f_iraraley,朗島 Iraraley,無袖手織圍裹上衣（米白植物纖維布、蓋住雙肩），左肩再斜披一條同款織布；紋樣：成對細靛藍橫紋,draft; community-review,拿掉網袋山藥,elder_f_iraraley,elder_f_iraraley.webp
+culture_worker,朗島 Iraraley,無袖手織背心（米白植物纖維布，前襟兩條細繩結），只穿背心；紋樣：成對細靛藍橫紋,draft; community-review,拿掉斜背包（含彩織帶）；文化工作者是族人，照簡報畫,culture_worker,culture_worker.webp
+villager_iraraley_a,朗島 Iraraley,無袖手織圍裹上衣（米白植物纖維布、蓋住雙肩），左肩再斜披一條同款織布；紋樣：成對細靛藍橫紋,draft; community-review; shared-face（同底模的其他村民臉相同，只靠衣服紋樣分辨）; headwear-removed（部分頭髮由生成補畫）,底模 auntie；拿掉遮陽帽與珠鍊，頭髮由生成補畫，臉從眉以下沿用原圖,auntie,villager_iraraley_a.webp
+villager_iraraley_b,朗島 Iraraley,無袖手織背心（米白植物纖維布，前襟兩條細繩結），只穿背心；紋樣：成對細靛藍橫紋,draft; community-review; youth; shared-face（同底模的其他村民臉相同，只靠衣服紋樣分辨）,底模 youth_m,youth_m,villager_iraraley_b.webp
+villager_iraraley_c,朗島 Iraraley,素面短袖織布上衣（米白），只有胸前細帶；無成人祭儀用品；部落色：兩條成對細靛藍紋,draft; community-review; child（兒童是否換裝待社群確認）; shared-face（同底模的其他村民臉相同，只靠衣服紋樣分辨）,底模 girl,girl,villager_iraraley_c.webp
+kid_local_ball,朗島 Iraraley,素面短袖織布上衣（米白），只有胸前細帶；無成人祭儀用品；部落色：兩條成對細靛藍紋,draft; community-review; child（兒童是否換裝待社群確認）,拿掉足球；保留臉頰 OK 繃,kid_local_ball,kid_local_ball.webp
+elder_iranmeylek,東清 Iranmeylek,無袖手織背心（米白植物纖維布，前襟兩條細繩結），只穿背心；紋樣：黑、靛藍相間橫帶,draft; community-review,拿掉繩索,elder_iranmeylek,elder_iranmeylek.webp
+elder_f_iranmeylek,東清 Iranmeylek,無袖手織圍裹上衣（米白植物纖維布、蓋住雙肩），左肩再斜披一條同款織布；紋樣：黑、靛藍相間橫帶,draft; community-review; headwear-removed（部分頭髮由生成補畫）,拿掉草帽、圍裙、貝類盆；頭髮與上半臉由生成補畫，臉型相近但非逐像素原圖,elder_f_iranmeylek,elder_f_iranmeylek.webp
+villager_iranmeylek,東清 Iranmeylek,無袖手織背心（米白植物纖維布，前襟兩條細繩結），只穿背心；紋樣：黑、靛藍相間橫帶,draft; community-review,拿掉頸上白毛巾,villager_iranmeylek,villager_iranmeylek.webp
+villager_iranmeylek_b,東清 Iranmeylek,無袖手織圍裹上衣（米白植物纖維布、蓋住雙肩），左肩再斜披一條同款織布；紋樣：黑、靛藍相間橫帶,draft; community-review; youth; shared-face（同底模的其他村民臉相同，只靠衣服紋樣分辨）,底模 youth_f,youth_f,villager_iranmeylek_b.webp
+villager_iranmeylek_c,東清 Iranmeylek,素面短袖織布上衣（米白），只有胸前細帶；無成人祭儀用品；部落色：一細黑帶＋一細靛藍帶,draft; community-review; child（兒童是否換裝待社群確認）; shared-face（同底模的其他村民臉相同，只靠衣服紋樣分辨）,底模 boy,boy,villager_iranmeylek_c.webp
+elder_ivalino,野銀 Ivalino,無袖手織背心（米白植物纖維布，前襟兩條細繩結），只穿背心；紋樣：靛藍直條,draft; community-review,日常條紋背心換成祭典場合背心；野銀的直條紋與他日常背心相近，需社群確認是否易混,elder_ivalino,elder_ivalino.webp
+villager_taro,野銀 Ivalino,無袖手織圍裹上衣（米白植物纖維布、蓋住雙肩），左肩再斜披一條同款織布；紋樣：靛藍直條,draft; community-review; headwear-removed（部分頭髮由生成補畫）,拿掉印花頭巾與芋葉；灰髮盤髻由生成補畫,villager_taro,villager_taro.webp
+villager_ivalino_a,野銀 Ivalino,無袖手織圍裹上衣（米白植物纖維布、蓋住雙肩），左肩再斜披一條同款織布；紋樣：靛藍直條,draft; community-review; shared-face（同底模的其他村民臉相同，只靠衣服紋樣分辨）; headwear-removed（部分頭髮由生成補畫）,底模 auntie；拿掉遮陽帽與珠鍊，頭髮低束由生成補畫,auntie,villager_ivalino_a.webp
+villager_ivalino_b,野銀 Ivalino,無袖手織背心（米白植物纖維布，前襟兩條細繩結），只穿背心；紋樣：靛藍直條,draft; community-review; youth; shared-face（同底模的其他村民臉相同，只靠衣服紋樣分辨）,底模 youth_m,youth_m,villager_ivalino_b.webp
+villager_ivalino_c,野銀 Ivalino,素面短袖織布上衣（米白），只有胸前細帶；無成人祭儀用品；部落色：幾條細靛藍直條,draft; community-review; child（兒童是否換裝待社群確認）; shared-face（同底模的其他村民臉相同，只靠衣服紋樣分辨）,底模 girl,girl,villager_ivalino_c.webp
+elder_imorod,紅頭 Imorod,無袖手織背心（米白植物纖維布，前襟兩條細繩結），只穿背心；紋樣：寬靛藍帶加細鏽紅邊線,draft; community-review; headwear-removed（部分頭髮由生成補畫）,拿掉卡其棒球帽、眼鏡繩；短灰髮由生成補畫,elder_imorod,elder_imorod.webp
+weaver_elder,紅頭 Imorod,無袖手織圍裹上衣（米白植物纖維布、蓋住雙肩），左肩再斜披一條同款織布；紋樣：寬靛藍帶加細鏽紅邊線,draft; community-review,保留臉上眼鏡；拿掉手上的條紋織布,weaver_elder,weaver_elder.webp
+villager_imorod_a,紅頭 Imorod,無袖手織背心（米白植物纖維布，前襟兩條細繩結），只穿背心；紋樣：寬靛藍帶加細鏽紅邊線,draft; community-review; shared-face（同底模的其他村民臉相同，只靠衣服紋樣分辨）,底模 uncle,uncle,villager_imorod_a.webp
+villager_imorod_b,紅頭 Imorod,無袖手織圍裹上衣（米白植物纖維布、蓋住雙肩），左肩再斜披一條同款織布；紋樣：寬靛藍帶加細鏽紅邊線,draft; community-review; youth; shared-face（同底模的其他村民臉相同，只靠衣服紋樣分辨）,底模 youth_f,youth_f,villager_imorod_b.webp
+villager_imorod_c,紅頭 Imorod,素面短袖織布上衣（米白），只有胸前細帶；無成人祭儀用品；部落色：一條靛藍帶加細鏽紅邊,draft; community-review; child（兒童是否換裝待社群確認）; shared-face（同底模的其他村民臉相同，只靠衣服紋樣分辨）,底模 boy,boy,villager_imorod_c.webp
+elder_iratay,漁人 Iratay,無袖手織背心（米白植物纖維布，前襟兩條細繩結），只穿背心；紋樣：石板灰與靛藍成對細帶,draft; community-review,拿掉藤編魚簍,elder_iratay,elder_iratay.webp
+elder_f_iratay,漁人 Iratay,無袖手織圍裹上衣（米白植物纖維布、蓋住雙肩），左肩再斜披一條同款織布；紋樣：石板灰與靛藍成對細帶,draft; community-review,保留深色髮箍；拿掉地瓜盆,elder_f_iratay,elder_f_iratay.webp
+villager_iratay,漁人 Iratay,無袖手織圍裹上衣（米白植物纖維布、蓋住雙肩），左肩再斜披一條同款織布；紋樣：石板灰與靛藍成對細帶,draft; community-review,保留銀圈耳環（原頭像日常配件）；拿掉托特包,villager_iratay,villager_iratay.webp
+villager_iratay_b,漁人 Iratay,無袖手織背心（米白植物纖維布，前襟兩條細繩結），只穿背心；紋樣：石板灰與靛藍成對細帶,draft; community-review; youth; shared-face（同底模的其他村民臉相同，只靠衣服紋樣分辨）,底模 youth_m,youth_m,villager_iratay_b.webp
+villager_iratay_c,漁人 Iratay,素面短袖織布上衣（米白），只有胸前細帶；無成人祭儀用品；部落色：一細灰帶＋一細靛藍帶,draft; community-review; child（兒童是否換裝待社群確認）; shared-face（同底模的其他村民臉相同，只靠衣服紋樣分辨）,底模 girl,girl,villager_iratay_c.webp
+kid_quest_local,漁人 Iratay,素面短袖織布上衣（米白），只有胸前細帶；無成人祭儀用品；部落色：一細灰帶＋一細靛藍帶,draft; community-review; child（兒童是否換裝待社群確認）,拿掉素描本；保留藍髮夾,kid_quest_local,kid_quest_local.webp
+player/local,玩家（通用） player(generic),無袖手織背心（米白植物纖維布，前襟兩條細繩結），只穿背心；紋樣：素色布身，只有靛藍滾邊,draft; community-review; player（玩家祭典頭像 repo 原無規格，待社群與 Larry 決定）,玩家族男；依 local 頭像的臉；拿掉日常項鍊；與日常傳統服 local_trad（白底藍橫條）刻意區分,local,player/local.webp
+player/local_f,玩家（通用） player(generic),無袖手織圍裹上衣（米白植物纖維布、蓋住雙肩），左肩再斜披一條同款織布；紋樣：素色布身，只有靛藍滾邊,draft; community-review; player（玩家祭典頭像 repo 原無規格，待社群與 Larry 決定）,玩家族女；依 local_f 頭像的臉；拿掉日常項鍊，保留原頭像髮飾；與 local_f_trad（單肩條紋圍裹）區分,local_f,player/local_f.webp
