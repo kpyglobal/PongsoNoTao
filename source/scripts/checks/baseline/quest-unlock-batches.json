@@ -10,10 +10,10 @@
   ],
   "completedInOrder": 152,
   "biggestBatch": {
-    "after": "Q04",
-    "newlyActive": 31
+    "after": "Q02",
+    "newlyActive": 13
   },
-  "q04Batch": 31,
+  "q04Batch": 8,
   "batchSizes": [
     3,
     13,
@@ -76,16 +76,12 @@
     0,
     2,
     0,
-    31,
+    8,
     4,
     0,
     0,
     0,
-    0,
-    0,
-    0,
-    0,
-    1,
+    8,
     0,
     0,
     0,
@@ -93,12 +89,16 @@
     0,
     0,
     0,
+    1,
+    0,
+    8,
+    0,
     0,
     0,
     0,
     1,
     0,
-    0,
+    7,
     0,
     0,
     0,
@@ -415,7 +415,7 @@
     },
     {
       "completed": "Q04",
-      "newlyActive": 31
+      "newlyActive": 8
     },
     {
       "completed": "B1",
@@ -423,10 +423,6 @@
     },
     {
       "completed": "B3",
-      "newlyActive": 0
-    },
-    {
-      "completed": "NT3",
       "newlyActive": 0
     },
     {
@@ -439,6 +435,10 @@
     },
     {
       "completed": "P03",
+      "newlyActive": 8
+    },
+    {
+      "completed": "NT3",
       "newlyActive": 0
     },
     {
@@ -475,7 +475,7 @@
     },
     {
       "completed": "P10",
-      "newlyActive": 0
+      "newlyActive": 8
     },
     {
       "completed": "P11",
@@ -503,7 +503,7 @@
     },
     {
       "completed": "P16",
-      "newlyActive": 0
+      "newlyActive": 7
     },
     {
       "completed": "P17",
