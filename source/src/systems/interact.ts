@@ -4,16 +4,54 @@ import type { NpcActor } from '../entities/npcs';
 import type { LiveNode } from './gathering';
 import type { WorldDecor } from '../world/populate';
 
-/** closest NPC (preferred) or decor interactable in reach, shared by the prompt and the interact action */
+/**
+ * Interact priority rank (lower wins): 0 the tracked quest's target, 1 anyone / any spot with an open quest step,
+ * 2 other named people, 3 passers-by. Distance only breaks ties inside a rank.
+ */
+function npcRanks(g: Game): Map<string, number> {
+  const out = new Map<string, number>();
+  const me = g.party.controlled;
+  const cur = g.quests.current();
+  for (const [qid] of g.quests.active) {
+    const q = g.quests.get(qid);
+    if (!q) continue;
+    for (const { st } of g.quests.openSteps(q)) {
+      if (st.kind !== 'talk' || !(st.actor ?? q.roles).includes(me)) continue;
+      const id = g.npcFor(st.npc, q);
+      const r = q === cur ? 0 : 1;
+      out.set(id, Math.min(out.get(id) ?? 9, r));
+    }
+  }
+  return out;
+}
+
+function pickNpc(g: Game, px: number, pz: number): { npc: NpcActor; rank: number } | null {
+  const near = g.npcs.within(px, pz, 2.4);
+  if (!near.length) return null;
+  const ranks = npcRanks(g);
+  let best: { npc: NpcActor; rank: number; d: number } | null = null;
+  for (const npc of near) {
+    const rank = ranks.get(npc.def.id) ?? (npc.def.role === 'passerby' ? 3 : 2);
+    const d = Math.hypot(npc.x - px, npc.z - pz);
+    if (!best || rank < best.rank || (rank === best.rank && d < best.d)) best = { npc, rank, d };
+  }
+  return best;
+}
+
+/** best NPC (by priority, then distance), quest spot or decor interactable in reach, shared by the prompt and the interact action */
 export function nearestTarget(g: Game): { npc: NpcActor } | { spot: { q: QuestDef; st: QuestStep; sub: number } } | { gather: LiveNode } | { it: WorldDecor['interactables'][number] } | null {
   const px = g.player.x;
   const pz = g.player.z;
-  const npc = g.npcs.nearest(px, pz, 2.4);
+  const pick = pickNpc(g, px, pz);
+  let npc = pick?.npc ?? null;
   // nearest gather spot in range (貝類 / 海菜 share the 東清 shore)
   const gn = g.gatherSpots().filter((s) => Math.hypot(s.x - px, s.z - pz) <= s.r).sort((a, b) => Number(!!a.blocked) - Number(!!b.blocked) || Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))[0];
   // a passer-by wandering over a gather node must not block it (they only have small talk)
-  if (npc && !(gn && npc.def.role === 'passerby')) return { npc };
   const spot = g.nearestQuestSpot(px, pz);
+  // a spot whose step can run now (rank 0 tracked, 1 other) beats a person who has nothing to do with any quest
+  const spotRank = spot?.ready ? (spot.q === g.quests.current() ? 0 : 1) : 9;
+  if (npc && pick && spotRank < pick.rank) npc = null;
+  if (npc && !(gn && npc.def.role === 'passerby')) return { npc };
   // quest spots have wide radii (8–12 m) and would swallow the small gather nodes inside them:
   // a gather node wins when the quest step can't run now, or when the player stands closer to the node
   if (spot && gn && (!spot.ready || Math.hypot(gn.x - px, gn.z - pz) < spot.d)) return { gather: gn };

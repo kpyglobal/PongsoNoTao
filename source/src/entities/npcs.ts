@@ -416,6 +416,11 @@ export class NpcSystem {
     a.wait = 9999;
   }
 
+  /** every interactable NPC within r (unsorted); the interact priority scorer picks among them */
+  within(x: number, z: number, r = 2.2): NpcActor[] {
+    return this.actors.filter((a) => a.interactId && Math.hypot(a.x - x, a.z - z) < r);
+  }
+
   nearest(x: number, z: number, r = 2.2): NpcActor | null {
     let best: NpcActor | null = null;
     let bd = r;
