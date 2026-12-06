@@ -3,6 +3,7 @@ import type { QuestStep } from '../quests/types';
 import { Recipes } from './recipes';
 import { trackedNpcIds } from './interact';
 import { guideRoute, pointAlong } from './roadRoute';
+import { getTrailMode, TrailAuto } from './trailMode';
 
 /** beyond this distance (m) the edge arrow follows the road route and is always shown (2.1) */
 export const FAR_GUIDE = 24;
@@ -68,24 +69,36 @@ export const NEAR_GUIDE = 8;
 const TRAIL_REACH = 12;
 let trailAt = 0;
 
-/** 2.2: footprint trail toward the tracked target in the mid band (the distance label is on the arrow already) */
-function driveTrail(g: Game, t: { x: number; z: number } | null, dist: number): void {
+const trailAuto = new TrailAuto();
+let trailKey = '';
+
+/**
+ * 2.2 / 2.4: footprint trail toward the tracked target, from NEAR_GUIDE out (closer, the bouncing arrow does it; the
+ * distance label is on the arrow already). Setting: 'on' always, 'off' never, 'auto' (default) after the player stood
+ * still, took a wrong turn or is blocked. The edge arrow is separate and always on.
+ */
+function driveTrail(g: Game, t: { x: number; z: number } | null, dist: number, frameDt: number): void {
   const now = performance.now();
-  const dt = Math.min(0.1, Math.max(0, (now - trailAt) / 1000));
+  const dt = frameDt > 0 ? Math.min(0.25, frameDt) : Math.min(0.1, Math.max(0, (now - trailAt) / 1000));
   trailAt = now;
-  const show = !!t && dist >= NEAR_GUIDE && dist < FAR_GUIDE && trailWanted(g);
-  if (show && t) {
-    const pl = g.player;
+  const mode = getTrailMode();
+  const pl = g.player;
+  const eligible = !!t && dist >= NEAR_GUIDE && mode !== 'off';
+  let show = false;
+  if (t && eligible) {
     // the cached route may start a few metres behind the player: restart it at the player
     const route = guideRoute(pl, t);
-    g.footprints.plan([{ x: pl.x, z: pl.z }, ...(route ? route.slice(1) : [t])], TRAIL_REACH);
+    const path = [{ x: pl.x, z: pl.z }, ...(route ? route.slice(1) : [t])];
+    const key = `${Math.round(t.x / 2)},${Math.round(t.z / 2)}`;
+    if (key !== trailKey) { trailKey = key; trailAuto.reset(); }
+    const ahead = pointAlong(path, 6);
+    const why = trailAuto.update(dt, pl.x, pl.z, !!pl.active.walking, { x: ahead.x - pl.x, z: ahead.z - pl.z });
+    show = mode === 'on' || why !== '';
+    if (show) g.footprints.plan(path, TRAIL_REACH);
+  } else {
+    trailAuto.reset();
   }
   g.footprints.update(dt, show);
-}
-
-/** is the ground trail wanted right now? (2.4 replaces this with the auto / always / off setting) */
-function trailWanted(_g: Game): boolean {
-  return true;
 }
 
 /** closer than this (m) the target is in talking range and the arrow goes away */
@@ -125,7 +138,7 @@ function driveFocus(g: Game, t: { x: number; z: number } | null, dist: number): 
 }
 
 /** per frame: pick the tracked target (refreshed twice a second) and place the on-screen / edge guide arrow */
-export function updateGuideArrow(g: Game, w: number, h: number): void {
+export function updateGuideArrow(g: Game, w: number, h: number, dt = 0): void {
   const pl = g.player;
   if (g.questTick === 0.5) {
     trackedIds = trackedNpcIds(g);
@@ -133,9 +146,9 @@ export function updateGuideArrow(g: Game, w: number, h: number): void {
   }
   if (g.questTick === 0.5 || !g.guideTarget) g.guideTarget = g.guideOn ? guidePoint(g) : null;
   const t = g.guideOn && !g.isModalOpen() && g.mode === 'explore' ? g.guideTarget : null;
-  if (!t) { g.ui.setGuideArrow(null); driveTrail(g, null, 0); driveFocus(g, null, 0); return; }
+  if (!t) { g.ui.setGuideArrow(null); driveTrail(g, null, 0, dt); driveFocus(g, null, 0); return; }
   const dist = Math.hypot(t.x - pl.x, t.z - pl.z);
-  driveTrail(g, t, dist);
+  driveTrail(g, t, dist, dt);
   const focus = driveFocus(g, t, dist);
   if (dist < ARRIVED) { g.ui.setGuideArrow(null); return; }
   // 2.1: far away the edge arrow is always shown and points along the road / path, not straight at the target

@@ -69,6 +69,7 @@ import { nearestTarget, tryInteract, nearestQuestSpot } from '../systems/interac
 import { snapEffects, takePhoto, scenicHere, scenicTick } from '../systems/photo';
 import { guidePoint, updateGuideArrow } from '../systems/guide';
 import { Footprints } from '../systems/footprints';
+import { getTrailMode, setTrailMode, TrailAuto, type TrailMode } from '../systems/trailMode';
 import { roadGraphInfo, roadRoute } from '../systems/roadRoute';
 
 const ROLE_ZH: Record<Role, string> = { m: '族男', f: '族女', t: '旅人' };
@@ -2784,7 +2785,6 @@ export class Game {
 
   /** per frame (playing): guide arrow, tap-to-walk marker and arrival */
   private frame016(dt: number): void {
-    void dt;
     const w = this.renderer.domElement.clientWidth;
     const h = this.renderer.domElement.clientHeight;
     // tap-to-walk
@@ -2811,7 +2811,7 @@ export class Game {
       const v = this.gv.set(g.x, Math.max(0, this.island.heightAt(g.x, g.z)) + 0.05, g.z).project(this.camera);
       this.walkMark.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * h).toFixed(1)}px)`;
     }
-    updateGuideArrow(this, w, h);
+    updateGuideArrow(this, w, h, dt);
   }
 
   guideAvoid: DOMRect | null = null;
@@ -3044,6 +3044,7 @@ export class Game {
       roadRoute: (x0: number, z0: number, x1: number, z1: number) => roadRoute({ x: x0, z: z0 }, { x: x1, z: z1 }),
       roadGraphInfo: () => roadGraphInfo(),
       footprints: this.footprints,
+      trailMode: { get: () => getTrailMode(), set: (m: TrailMode) => setTrailMode(m), Auto: TrailAuto },
       /** sheet row the controlled character shows (0.1.1 facing check) */
       facing: () => ({ dir: this.player.active.dir, yaw: this.player.yaw, mode: this.player.mode, walking: this.player.active.walking, eight: this.player.active.eight, rows: this.player.active.rows }),
       /** flora billboards within r of a road centreline (0.1.1 road audit; grass / flowers listed separately) */

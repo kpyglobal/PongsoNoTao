@@ -1,55 +1,97 @@
 {
+  "default": "auto",
   "rows": [
     {
+      "label": "off @15 after 3.2 s",
+      "dist": 15,
+      "actual": 15,
+      "shown": false,
+      "prints": 0,
+      "poolOk": true
+    },
+    {
+      "label": "on",
       "dist": 4,
       "actual": 4,
+      "shown": false,
       "prints": 0,
-      "visible": false,
       "poolOk": true
     },
     {
-      "dist": 7,
-      "actual": 6,
-      "prints": 0,
-      "visible": false,
-      "poolOk": true
-    },
-    {
+      "label": "on",
       "dist": 10,
       "actual": 10,
+      "shown": true,
       "prints": 10,
-      "visible": true,
       "poolOk": true
     },
     {
+      "label": "on",
       "dist": 16,
       "actual": 16,
-      "prints": 7,
-      "visible": true,
+      "shown": true,
+      "prints": 5,
       "poolOk": true
     },
     {
+      "label": "on",
       "dist": 22,
       "actual": 22,
-      "prints": 3,
-      "visible": true,
+      "shown": true,
+      "prints": 4,
       "poolOk": true
     },
     {
-      "dist": 30,
-      "actual": 30,
-      "prints": 3,
-      "visible": false,
+      "label": "on",
+      "dist": 40,
+      "actual": 42,
+      "shown": true,
+      "prints": 10,
       "poolOk": true
     },
     {
-      "dist": 60,
-      "actual": 60,
-      "prints": 3,
-      "visible": false,
+      "label": "auto @15 just arrived",
+      "dist": 15,
+      "actual": 15,
+      "shown": false,
+      "prints": 10,
+      "poolOk": true
+    },
+    {
+      "label": "auto @15 after standing 3.4 s",
+      "dist": 15,
+      "actual": 15,
+      "shown": true,
+      "prints": 7,
+      "poolOk": true
+    },
+    {
+      "label": "auto @4 (near)",
+      "dist": 4,
+      "actual": 4,
+      "shown": false,
+      "prints": 7,
       "poolOk": true
     }
   ],
-  "mid": true,
-  "outside": true
+  "triggers": {
+    "stillFor2s": "",
+    "stillFor3s": "still",
+    "walkingRight": "",
+    "walkingAway1s": "",
+    "walkingAway3s": "wrong",
+    "pushingAgainstWall1s": "",
+    "pushingAgainstWall2s": "blocked",
+    "releasedAfterTurningBack": true
+  },
+  "ok": {
+    "triggersOk": true,
+    "defaultAuto": true,
+    "offNever": true,
+    "onMidAndFar": true,
+    "onNotNear": true,
+    "autoWaitsThenShows": true,
+    "autoNotNear": true,
+    "poolCapped": true
+  }
 }
