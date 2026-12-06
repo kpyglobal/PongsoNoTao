@@ -228,7 +228,7 @@ try {
 
     // 9) quest log
     const counts = await ev(() => window.__TAO_RPG__.questCounts());
-    check(`${T}: 163 quests (41/88/34: content/)`, counts.total === 163 && counts.main === 41 && counts.side === 88 && counts.photo === 34, counts);
+    check(`${T}: 165 quests (41/90/34: content/)`, counts.total === 165 && counts.main === 41 && counts.side === 90 && counts.photo === 34, counts);
     await ev(() => { const g = window.__TAO_RPG__; g.closeAll(); g.fastTravel('yayo'); });
     await sleep(1500);
     await shot('08-hud-tracker', 600);

@@ -6,7 +6,7 @@
  * `localStorage['tao-active-side-quest']` until the logic branch is merged.
  */
 import type { QuestCardVM } from './dom';
-import { giverForQuest, h, resolvePortrait, type NbCell, type NbChip, type NbGridPage } from './notebookV2';
+import { giverForQuest, giverPortraitKey, h, resolvePortrait, type NbCell, type NbChip, type NbGridPage } from './notebookV2';
 
 export const ACTIVE_SIDE_STORAGE_KEY = 'tao-active-side-quest';
 const SHORT_LIST_LIMIT = 6;
@@ -221,7 +221,7 @@ function buildActiveSlotBanner(
     go.type = 'button';
     const img = document.createElement('img');
     img.className = 'sp-slot-ava';
-    img.src = resolvePortrait(gv.portrait);
+    img.src = resolvePortrait(giverPortraitKey(gv, false));
     img.alt = '';
     img.decoding = 'async';
     img.onerror = () => img.remove();
@@ -282,7 +282,7 @@ export function buildSideQuestPage(inp: SidePickerInput): NbGridPage {
       id: g.id,
       label: g.label,
       count: String(g.quests.length),
-      portrait: g.portrait,
+      portrait: giverPortraitKey(g, g.quests.every((q) => q.status === 'locked')),
       locked: g.quests.every((q) => q.status === 'locked'),
       active: inp.selectedGiver === g.id,
       onClick: () => inp.onSelectGiver(g.id),
@@ -311,7 +311,7 @@ export function buildSideQuestPage(inp: SidePickerInput): NbGridPage {
       key: q.id,
       title: q.name,
       mark,
-      art: resolvePortrait(gv.portrait),
+      art: resolvePortrait(giverPortraitKey(gv, q.status === 'locked')),
       artStyle: q.status === 'locked' ? 'silhouette' : 'portrait',
       tracked: isPicked,
       badge: !isPicked && q.status === 'active' ? '可選' : undefined,

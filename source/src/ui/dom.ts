@@ -3,6 +3,7 @@ import { DialogueBox, type DlgViewLang } from './dialogueBox';
 import { sfxShutter } from '../systems/audio/sfx';
 import { menuSfx } from './menuSound';
 import { assetUrl } from '../core/paths';
+import { portraitUrl } from '../systems/ceremonial';
 import type { Gender, GameState, LangMode } from '../core/state';
 import { PERIODS, SEASONS, type Period, type Season } from '../core/timeSeason';
 import type { GlossaryEntry, MilestoneEntry, PlayableOrigin, UiContent } from '../core/content';
@@ -15,6 +16,7 @@ import {
   MAIN_CHAPTERS,
   chapterForQuest,
   giverForQuest,
+  giverPortraitKey,
   resolvePortrait,
   h,
   nbTitle,
@@ -169,6 +171,7 @@ function resolvePortraitUrl(p?: string): string | null {
   if (!p) return null;
   const v = p.trim();
   if (!v) return null;
+  if (v.startsWith('ceremonial:')) return portraitUrl(v);
   if (v.includes('/') || v.includes('.') || v.includes(':')) return v;
   return assetUrl(`assets/portraits/${v}.webp`);
 }
@@ -424,6 +427,7 @@ export class UI {
       <div class="target-name-pop" id="target-name-pop" hidden role="status" aria-live="polite"><i class="tn-dot has-art" aria-hidden="true"><img class="tn-ico" src="${CARD_ART.hud('hud_target')}" alt="" decoding="async" draggable="false" /></i><span class="tn-text" id="target-name-text"></span></div>
       <div class="bg-load" id="bg-load" hidden role="status" aria-live="off"><i class="bg-load-ring"></i><span id="bg-load-label">背景下載</span></div>
       <div class="dialogue" id="dialogue" role="dialog" aria-modal="false" aria-labelledby="dlg-who" aria-describedby="dlg-zh">
+        <figure class="dlg-art" id="dlg-art" aria-hidden="true"><img alt="" decoding="async" /></figure>
         <figure class="dlg-portrait" id="dlg-portrait" aria-hidden="true"><img alt="" decoding="async" /></figure>
         <div class="dlg-body">
         <div class="who" id="dlg-who"></div>
@@ -1381,8 +1385,8 @@ export class UI {
     return this.dlg.typer;
   }
 
-  openDialogue(who: string, zh: string, tao: string, lang: LangMode, last: boolean, portrait?: string): void {
-    this.dlg.open(who, zh, tao, lang, last, portrait);
+  openDialogue(who: string, zh: string, tao: string, lang: LangMode, last: boolean, portrait?: string, art?: string): void {
+    this.dlg.open(who, zh, tao, lang, last, portrait, art);
   }
 
   /** 0.1.4: a tap / key while a dialogue line is typing shows the rest instead of advancing */
@@ -1935,7 +1939,7 @@ export class UI {
     const cells: NbCell[] = shown.map((q) => {
       const ch = chapterForQuest(q);
       const gv = giverForQuest(q);
-      const portraitKey = q.line === 'main' ? (q.status === 'locked' ? ch.portrait : gv.portrait) : gv.portrait;
+      const portraitKey = q.status === 'locked' ? (q.line === 'main' ? ch.portrait : gv.portrait) : giverPortraitKey(gv, false);
       return {
         key: q.id,
         title: q.name,
@@ -2077,7 +2081,7 @@ export class UI {
       const b = bar.children[i] as HTMLElement;
       b.dataset.role = m.role;
       const img = b.querySelector('img') as HTMLImageElement;
-      const src = assetUrl(`assets/portraits/${m.portrait}.webp`);
+      const src = portraitUrl(m.portrait);
       if (img.getAttribute('src') !== src) img.setAttribute('src', src);
       (b.querySelector('.pm-name') as HTMLElement).textContent = m.label;
       b.classList.toggle('on', m.active);

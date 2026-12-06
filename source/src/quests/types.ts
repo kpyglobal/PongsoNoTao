@@ -75,6 +75,8 @@ export interface QuestStep {
   lines?: StepLine[];
   /** S4 7.1: id in content/stories.json; when a story paper UI is listening it replaces `lines` (which stay as the fallback) */
   story?: string;
+  /** optional illustration shown above the dialogue box while this step's lines play: assets/<art>.webp (e.g. stories/millet_good_month/millet_good_month_01) */
+  art?: string;
   gives?: StepGives;
   translate?: boolean;
   /** auto steps: finish when this is true */
@@ -143,6 +145,8 @@ export interface QuestDef extends Windowed {
   silent?: boolean;
   /** points a Tao cultural consultant still has to confirm (shown nowhere in game) */
   review?: string[];
+  /** content maturity: "draft" = written but waiting for Tao community review (what to check is in review) */
+  status?: "draft";
   labourNote?: string;
   needsItem?: { item: string; from: string };
   /**

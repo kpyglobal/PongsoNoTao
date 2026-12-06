@@ -1,0 +1,195 @@
+{
+  "defs": {
+    "IR-F2": {
+      "line": "side",
+      "village": "iraraley",
+      "seasons": [
+        "summer"
+      ],
+      "time": "day",
+      "req": "IR-F1",
+      "status": "draft",
+      "roles": [
+        "m",
+        "f",
+        "t"
+      ],
+      "review": true,
+      "steps": [
+        {
+          "kind": "talk",
+          "npc": "elder_f_iraraley",
+          "spot": null,
+          "art": null,
+          "taoLines": 0
+        },
+        {
+          "kind": "spot",
+          "npc": null,
+          "spot": "millet_iraraley",
+          "art": "stories/millet_good_month/millet_good_month_01",
+          "taoLines": 0
+        },
+        {
+          "kind": "talk",
+          "npc": "elder_f_iraraley",
+          "spot": null,
+          "art": null,
+          "taoLines": 0
+        }
+      ]
+    },
+    "IR-F3": {
+      "line": "side",
+      "village": "iraraley",
+      "seasons": [
+        "summer"
+      ],
+      "time": "day",
+      "req": "IR-F2",
+      "status": "draft",
+      "roles": [
+        "m",
+        "f",
+        "t"
+      ],
+      "review": true,
+      "steps": [
+        {
+          "kind": "talk",
+          "npc": "elder_f_iraraley",
+          "spot": "iraraley_plaza",
+          "art": "stories/millet_good_month/millet_good_month_02",
+          "taoLines": 0
+        },
+        {
+          "kind": "photo",
+          "npc": null,
+          "spot": "iraraley_plaza",
+          "art": "stories/millet_good_month/millet_good_month_02",
+          "taoLines": 0
+        },
+        {
+          "kind": "talk",
+          "npc": "elder_f_iraraley",
+          "spot": null,
+          "art": "stories/millet_good_month/millet_good_month_03",
+          "taoLines": 0
+        },
+        {
+          "kind": "talk",
+          "npc": "villager_iraraley_a",
+          "spot": null,
+          "art": "stories/millet_good_month/millet_good_month_03",
+          "taoLines": 0
+        },
+        {
+          "kind": "talk",
+          "npc": "elder_f_iraraley",
+          "spot": null,
+          "art": "stories/millet_good_month/millet_good_month_04",
+          "taoLines": 0
+        }
+      ]
+    }
+  },
+  "order": {
+    "before": {
+      "f2": "locked",
+      "f3": "locked"
+    },
+    "afterF1": {
+      "f2": "active",
+      "f3": "locked"
+    }
+  },
+  "fit": {
+    "IR-F2": {
+      "winter": "winter",
+      "season": "rayon",
+      "ok": true
+    },
+    "IR-F3": {
+      "winter": "winter",
+      "season": "rayon",
+      "ok": true
+    }
+  },
+  "f2": {
+    "pick": true,
+    "done": true,
+    "steps": 3,
+    "trace": [
+      {
+        "ok": true,
+        "why": "",
+        "step": 1
+      },
+      {
+        "ok": true,
+        "why": "",
+        "step": 2
+      },
+      {
+        "ok": true,
+        "why": "",
+        "step": null
+      }
+    ],
+    "millet": 2,
+    "invitedFlag": true,
+    "f3": "active"
+  },
+  "f3": {
+    "ceremonial": [
+      {
+        "step": 0,
+        "event": "good_month",
+        "ok": true,
+        "why": ""
+      },
+      {
+        "step": 1,
+        "event": "good_month",
+        "ok": true,
+        "why": ""
+      },
+      {
+        "step": 2,
+        "event": "good_month",
+        "ok": true,
+        "why": ""
+      },
+      {
+        "step": 3,
+        "event": "good_month",
+        "ok": true,
+        "why": ""
+      },
+      {
+        "step": 4,
+        "event": null,
+        "ok": true,
+        "why": ""
+      }
+    ],
+    "side": "IR-F3",
+    "before": "good_month",
+    "art": {
+      "hasArt": true,
+      "src": "assets/stories/millet_good_month/millet_good_month_02.webp",
+      "open": true
+    },
+    "after": {
+      "done": true,
+      "event": null,
+      "share": 0,
+      "doneFlag": true
+    }
+  },
+  "forced": {
+    "iraraley": "ceremonial:elder_f_iraraley",
+    "yayo": "elder_yayo",
+    "player": "ceremonial:player/local_f"
+  }
+}

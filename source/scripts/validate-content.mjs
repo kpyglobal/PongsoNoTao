@@ -150,6 +150,13 @@ function checkGives(g, label) {
 // ------------------------------------------------------------- quests
 for (const q of quests.values()) {
   const L = where(q);
+  if (q.status !== undefined && q.status !== 'draft') err(`${L}: status must be "draft" when present`);
+  if (q.status === 'draft') {
+    if (!Array.isArray(q.review) || !q.review.length) err(`${L}: a draft quest needs its community-review items in "review"`);
+    // draft quests carry no Tao-language text: those slots wait for community-provided words
+    const taoIn = (q.steps ?? []).some((s) => (s.lines ?? []).some((l) => l.tao));
+    if (taoIn) err(`${L}: a draft quest must not contain Tao-language lines (leave tao empty)`);
+  }
   if (!q.name?.zh) err(`${L}: missing name.zh`);
   if (!['main', 'side', 'photo'].includes(q.line)) err(`${L}: bad line "${q.line}"`);
   if (!q.time) err(`${L}: missing time (day / night / any)`);
@@ -173,6 +180,7 @@ for (const q of quests.values()) {
     if (s.kind === 'talk' && !s.npc) err(`${S}: talk step without npc`);
     if (s.npc && !isNpcRef(s.npc)) err(`${S}: npc "${s.npc}" not found`);
     if ((s.kind === 'spot' || s.kind === 'photo') && !s.spot) err(`${S}: ${s.kind} step without spot`);
+    if (s.art && !fs.existsSync(path.join(ROOT, 'public/assets', s.art + '.webp'))) err(`${S}: art "${s.art}" has no image in public/assets`);
     if (s.spot && !PLACES.has(s.spot)) err(`${S}: spot "${s.spot}" is not a place / derived place / landmark`);
     if (s.kind === 'auto' && s.until) checkReq(s.until, S);
     checkRoles(s.actor, S); checkRoleSets(s.need, S); checkRoles(s.requires, S);
@@ -520,6 +528,54 @@ for (const q of quests.values()) {
     });
   }
   if (!args.has('--quiet')) console.log(`English: ${n} player-facing texts checked`);
+}
+
+// ------------------------------------------------------------- ceremonial portraits (draft art, community review)
+{
+  const cp = path.join(C, 'ceremonial.json');
+  if (fs.existsSync(cp)) {
+    const cer = readJson(cp);
+    const PUB = path.join(ROOT, 'public');
+    const need = (o, label) => {
+      if (o.status !== 'draft') err(`ceremonial.json ${label}: status must be "draft"`);
+      if (o.review !== 'community') err(`ceremonial.json ${label}: review must be "community"`);
+    };
+    need(cer, 'file');
+    const png = (stem) => fs.existsSync(path.join(PUB, cer.dir ?? 'assets/portraits-ceremonial', stem + '.webp'));
+    for (const [id, n] of Object.entries(cer.npcs ?? {})) {
+      need(n, `npc ${id}`);
+      const def = npcs.get(id);
+      if (!def) err(`ceremonial.json npc ${id}: no such NPC`);
+      else if (def.portrait !== n.base) err(`ceremonial.json npc ${id}: base "${n.base}" is not the NPC portrait "${def.portrait}"`);
+      if (def && (def.village ?? null) !== (n.village ?? null)) err(`ceremonial.json npc ${id}: village "${n.village}" differs from the NPC ("${def.village}")`);
+      if (!png(n.portrait)) err(`ceremonial.json npc ${id}: missing image ${n.portrait}.webp`);
+      if (!fs.existsSync(path.join(PUB, 'assets/portraits', n.base + '.webp'))) err(`ceremonial.json npc ${id}: missing normal portrait ${n.base}`);
+      for (const f of ['draft', 'community-review']) if (!(n.flags ?? []).includes(f)) err(`ceremonial.json npc ${id}: flag "${f}" missing`);
+    }
+    for (const r of ['m', 'f']) {
+      const p = cer.player?.[r];
+      if (!p) { err(`ceremonial.json player.${r} missing`); continue; }
+      need(p, `player.${r}`);
+      if (!png(p.portrait)) err(`ceremonial.json player.${r}: missing image ${p.portrait}.webp`);
+      if (!fs.existsSync(path.join(PUB, 'assets/portraits', p.base + '.webp'))) err(`ceremonial.json player.${r}: missing normal portrait ${p.base}`);
+      for (const f of ['draft', 'community-review']) if (!(p.flags ?? []).includes(f)) err(`ceremonial.json player.${r}: flag "${f}" missing`);
+    }
+    const evIds = new Set();
+    for (const e of cer.events ?? []) {
+      need(e, `event ${e.id}`);
+      if (evIds.has(e.id)) err(`ceremonial.json: duplicate event ${e.id}`);
+      evIds.add(e.id);
+      const w = e.when ?? {};
+      if (w.season !== undefined) { if (!Object.values(meta.seasons ?? {}).some((x) => (x.gameSeasons ?? []).includes(w.season))) err(`ceremonial.json event ${e.id}: unknown season "${w.season}"`); }
+      else if (w.questStep) {
+        const q = quests.get(w.questStep.quest);
+        if (!q) err(`ceremonial.json event ${e.id}: unknown quest "${w.questStep.quest}"`);
+        else if (!(w.questStep.from >= 0 && w.questStep.to >= w.questStep.from && w.questStep.to < q.steps.length)) err(`ceremonial.json event ${e.id}: step range ${w.questStep.from}-${w.questStep.to} outside quest ${q.id}`);
+      } else if (typeof w.flag !== 'string') err(`ceremonial.json event ${e.id}: when needs season, questStep or flag`);
+      if (e.npcs !== 'all') for (const v of e.npcs?.villages ?? []) if (!VILLAGES.includes(v)) err(`ceremonial.json event ${e.id}: unknown village "${v}"`);
+      checkRoles(e.roles, `ceremonial.json event ${e.id}`);
+    }
+  }
 }
 
 // ------------------------------------------------------------- report

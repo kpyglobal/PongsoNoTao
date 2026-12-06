@@ -1,0 +1,142 @@
+{
+  "events": [
+    "meyvanwa",
+    "manoyotoyon",
+    "tatala_launch",
+    "good_month"
+  ],
+  "keyCount": 36,
+  "noEvent": {
+    "active": null,
+    "elder": "elder_yayo",
+    "player": "local"
+  },
+  "normalDialogue": {
+    "elder": "assets/portraits/elder_yayo.webp",
+    "child": "assets/portraits/boy.webp"
+  },
+  "normalPlayer": "local",
+  "forced": {
+    "meyvanwa": {
+      "active": "meyvanwa",
+      "keys": {
+        "elder": "ceremonial:elder_yayo",
+        "child": "ceremonial:villager_yayo_c",
+        "iraraleyElder": "ceremonial:elder_f_iraraley",
+        "noFile": "teacher_yayo",
+        "playerM": "ceremonial:player/local",
+        "playerF": "ceremonial:player/local_f",
+        "playerOutfit": "local_trad",
+        "traveller": "visitor_m"
+      },
+      "dialogue": {
+        "elder": "assets/portraits-ceremonial/elder_yayo.webp",
+        "child": "assets/portraits-ceremonial/villager_yayo_c.webp",
+        "iraraley": "assets/portraits-ceremonial/elder_f_iraraley.webp"
+      },
+      "protagonist": "ceremonial:player/local",
+      "party": [
+        "assets/portraits-ceremonial/player/local.webp",
+        "assets/portraits-ceremonial/player/local_f.webp",
+        "assets/portraits/visitor_m.webp"
+      ]
+    },
+    "manoyotoyon": {
+      "active": "manoyotoyon",
+      "keys": {
+        "elder": "ceremonial:elder_yayo",
+        "child": "ceremonial:villager_yayo_c",
+        "iraraleyElder": "ceremonial:elder_f_iraraley",
+        "noFile": "teacher_yayo",
+        "playerM": "ceremonial:player/local",
+        "playerF": "ceremonial:player/local_f",
+        "playerOutfit": "local_trad",
+        "traveller": "visitor_m"
+      },
+      "dialogue": {
+        "elder": "assets/portraits-ceremonial/elder_yayo.webp",
+        "child": "assets/portraits-ceremonial/villager_yayo_c.webp",
+        "iraraley": "assets/portraits-ceremonial/elder_f_iraraley.webp"
+      },
+      "protagonist": "ceremonial:player/local",
+      "party": [
+        "assets/portraits-ceremonial/player/local.webp",
+        "assets/portraits-ceremonial/player/local_f.webp",
+        "assets/portraits/visitor_m.webp"
+      ]
+    },
+    "tatala_launch": {
+      "active": "tatala_launch",
+      "keys": {
+        "elder": "ceremonial:elder_yayo",
+        "child": "ceremonial:villager_yayo_c",
+        "iraraleyElder": "ceremonial:elder_f_iraraley",
+        "noFile": "teacher_yayo",
+        "playerM": "ceremonial:player/local",
+        "playerF": "ceremonial:player/local_f",
+        "playerOutfit": "local_trad",
+        "traveller": "visitor_m"
+      },
+      "dialogue": {
+        "elder": "assets/portraits-ceremonial/elder_yayo.webp",
+        "child": "assets/portraits-ceremonial/villager_yayo_c.webp",
+        "iraraley": "assets/portraits-ceremonial/elder_f_iraraley.webp"
+      },
+      "protagonist": "ceremonial:player/local",
+      "party": [
+        "assets/portraits-ceremonial/player/local.webp",
+        "assets/portraits-ceremonial/player/local_f.webp",
+        "assets/portraits/visitor_m.webp"
+      ]
+    },
+    "good_month": {
+      "active": "good_month",
+      "keys": {
+        "elder": "elder_yayo",
+        "child": "boy",
+        "iraraleyElder": "ceremonial:elder_f_iraraley",
+        "noFile": "teacher_yayo",
+        "playerM": "ceremonial:player/local",
+        "playerF": "ceremonial:player/local_f",
+        "playerOutfit": "local_trad",
+        "traveller": "visitor_m"
+      },
+      "dialogue": {
+        "elder": "assets/portraits/elder_yayo.webp",
+        "child": "assets/portraits/boy.webp",
+        "iraraley": "assets/portraits-ceremonial/elder_f_iraraley.webp"
+      },
+      "protagonist": "ceremonial:player/local",
+      "party": [
+        "assets/portraits-ceremonial/player/local.webp",
+        "assets/portraits-ceremonial/player/local_f.webp",
+        "assets/portraits/visitor_m.webp"
+      ]
+    }
+  },
+  "forceNone": {
+    "active": null,
+    "elder": "elder_yayo"
+  },
+  "followGame": null,
+  "seasons": {
+    "meyvanwa": "meyvanwa",
+    "rayon": null,
+    "manoyotoyon": "manoyotoyon",
+    "off": null
+  },
+  "notebook": {
+    "unlockedCells": true,
+    "unlockedAnyCeremonial": true,
+    "unlockedNotSilhouette": true,
+    "lockedCells": true,
+    "lockedAllSilhouette": true,
+    "lockedNeverCeremonial": true
+  },
+  "files": {
+    "total": 36,
+    "bad": [],
+    "normalOk": true
+  },
+  "distinctCeremonialKeys": 5
+}

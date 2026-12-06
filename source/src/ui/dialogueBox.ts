@@ -1,5 +1,6 @@
 import { Typewriter } from './typewriter';
 import { assetUrl } from '../core/paths';
+import { portraitUrl } from '../systems/ceremonial';
 import type { LangMode } from '../core/state';
 import { english, isEn, setContentEn, tr } from './i18n';
 
@@ -126,7 +127,7 @@ export class DialogueBox {
     return this.prefLang ?? defaultViewLang(this.lastHostLang ?? 'zh');
   }
 
-  open(who: string, zh: string, tao: string, lang: LangMode, last: boolean, portrait?: string): void {
+  open(who: string, zh: string, tao: string, lang: LangMode, last: boolean, portrait?: string, art?: string): void {
     const h = this.host;
     const box = h.el('#dialogue');
     const wasOpen = box.classList.contains('open');
@@ -139,7 +140,7 @@ export class DialogueBox {
     const fig = h.el('#dlg-portrait');
     const img = fig.querySelector('img') as HTMLImageElement;
     if (portrait) {
-      const src = assetUrl(`assets/portraits/${portrait}.webp`);
+      const src = portraitUrl(portrait);
       // portraits load on demand; a missing one (new data-only NPC without art yet) just hides the frame
       img.onerror = () => box.classList.remove('has-portrait');
       if (img.getAttribute('src') !== src) {
@@ -150,6 +151,14 @@ export class DialogueBox {
       }
     }
     box.classList.toggle('has-portrait', !!portrait);
+    // optional step illustration above the box (QuestStep.art): a missing file just hides it
+    const artImg = h.el('#dlg-art').querySelector('img') as HTMLImageElement;
+    if (art) {
+      const aSrc = assetUrl(`assets/${art}.webp`);
+      artImg.onerror = () => box.classList.remove('has-art');
+      if (artImg.getAttribute('src') !== aSrc) artImg.setAttribute('src', aSrc);
+    }
+    box.classList.toggle('has-art', !!art);
     h.el('#dlg-who').textContent = who;
     this.renderLine(true);
     h.el('#dlg-next').textContent = last ? '結束對話' : '繼續';

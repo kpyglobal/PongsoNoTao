@@ -1,14 +1,14 @@
 {
   "counts": {
     "main": 41,
-    "side": 88,
+    "side": 90,
     "photo": 34,
-    "total": 163
+    "total": 165
   },
   "activeAtStart": [
     "Q01"
   ],
-  "completedInOrder": 152,
+  "completedInOrder": 154,
   "biggestBatch": {
     "after": "Q02",
     "newlyActive": 13
@@ -47,6 +47,8 @@
     0,
     0,
     0,
+    1,
+    1,
     0,
     0,
     3,
@@ -299,6 +301,14 @@
     },
     {
       "completed": "IR-F1",
+      "newlyActive": 1
+    },
+    {
+      "completed": "IR-F2",
+      "newlyActive": 1
+    },
+    {
+      "completed": "IR-F3",
       "newlyActive": 0
     },
     {

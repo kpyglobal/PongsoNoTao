@@ -294,6 +294,32 @@
       "x": -86.2,
       "z": -51.3,
       "kind": "field"
+    },
+    "millet_iraraley": {
+      "id": "millet_iraraley",
+      "zh": "朗島小米田",
+      "en": "Iraraley millet field",
+      "tao": "",
+      "x": -37,
+      "z": -46.4,
+      "kind": "field",
+      "status": "draft",
+      "needsMapPlacement": true,
+      "anchor": "taro_iraraley",
+      "note": "Dry-field millet, not the wet taro field taro_iraraley. Coordinates not set. Temporarily placed on the existing taro_iraraley anchor; needs a real map position."
+    },
+    "iraraley_plaza": {
+      "id": "iraraley_plaza",
+      "zh": "朗島社區廣場",
+      "en": "Iraraley community plaza",
+      "tao": "",
+      "x": -33.1,
+      "z": -55.8,
+      "kind": "plaza",
+      "status": "draft",
+      "needsMapPlacement": true,
+      "anchor": "iraraley",
+      "note": "Public square for the village gathering. Do not map onto an identifiable household courtyard. Temporarily placed on the existing iraraley anchor; needs a real map position."
     }
   },
   "derived": {
