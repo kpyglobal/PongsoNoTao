@@ -37,6 +37,9 @@ export interface QuestSaveJSON {
   heard: string[];
   translated: string[];
   tracked: string | null;
+  /** S2 3.2 (optional so older saves still load): the side tracker and which trackers are hidden */
+  trackedSide?: string | null;
+  trackHidden?: { main?: boolean; side?: boolean };
   /** batch 1b (optional so batch 1 saves still load) */
   collect?: string[];
   /** unlocked outfits (content/outfits) and what each member wears (optional so older saves still load) */
@@ -286,6 +289,7 @@ export class QuestEngine {
       if (!changed) break;
     }
     if (this.tracked && !this.active.has(this.tracked)) this.tracked = null;
+    if (this.trackedSide && !this.active.has(this.trackedSide)) this.trackedSide = null;
     return ev;
   }
 
@@ -329,6 +333,44 @@ export class QuestEngine {
     return ev;
   }
 
+  /**
+   * S2 3.2 state for two separate trackers (the UI agent draws them; `current()` below is unchanged until it does).
+   * `track(id)` routes by quest line: a main-line quest sets `tracked`, anything else sets `trackedSide`. The side
+   * tracker only ever holds what the player picked: it does not fall back to another quest, so it never jumps by
+   * itself. Each tracker can be hidden on its own; hiding does not untrack.
+   */
+  trackedSide: string | null = null;
+  hidden = { main: false, side: false };
+
+  track(id: string | null): void {
+    if (id === null) { this.tracked = null; this.trackedSide = null; return; }
+    const q = this.byId.get(id);
+    if (!q) return;
+    if (q.line === 'main') this.tracked = id;
+    else this.trackedSide = id;
+  }
+
+  /** untrack a quest whichever tracker holds it */
+  untrack(id: string): void {
+    if (this.tracked === id) this.tracked = null;
+    if (this.trackedSide === id) this.trackedSide = null;
+  }
+
+  /** main tracker: the tracked main-line quest, else the first active playable main quest (hidden: null) */
+  currentMain(): QuestDef | null {
+    if (this.hidden.main) return null;
+    const t = this.tracked && this.active.has(this.tracked) ? this.byId.get(this.tracked) : undefined;
+    if (t && t.line === 'main' && !t.silent) return t;
+    return this.defs.find((q) => q.line === 'main' && this.active.has(q.id) && q.playable && !q.silent) ?? null;
+  }
+
+  /** side tracker: exactly the side quest the player tracked while it is active; never a fallback (hidden: null) */
+  currentSide(): QuestDef | null {
+    if (this.hidden.side) return null;
+    const t = this.trackedSide && this.active.has(this.trackedSide) ? this.byId.get(this.trackedSide) : undefined;
+    return t && !t.silent ? t : null;
+  }
+
   /** the quest the HUD tracker shows: the tracked one, else the first active playable main quest */
   current(): QuestDef | null {
     if (this.tracked && this.active.has(this.tracked) && !this.byId.get(this.tracked)?.silent) return this.byId.get(this.tracked)!;
@@ -348,6 +390,8 @@ export class QuestEngine {
       heard: [...this.heard],
       translated: [...this.translated],
       tracked: this.tracked,
+      trackedSide: this.trackedSide,
+      trackHidden: { ...this.hidden },
       collect: [...this.collect],
       outfits: [...this.outfits],
       wear: { ...this.wear },
@@ -380,6 +424,8 @@ export class QuestEngine {
     this.heard = new Set(strs(j.heard));
     this.translated = new Set(strs(j.translated));
     this.tracked = typeof j.tracked === 'string' && this.active.has(j.tracked) ? j.tracked : null;
+    this.trackedSide = typeof j.trackedSide === 'string' && this.active.has(j.trackedSide) ? j.trackedSide : null;
+    this.hidden = { main: j.trackHidden?.main === true, side: j.trackHidden?.side === true };
     // 2026-11: one underwater picture per spot (uw:A:<outfit> → uw:A) and a 3-photo POV set
     this.collect = new Set(
       strs(j.collect)

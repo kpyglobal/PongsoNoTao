@@ -3423,6 +3423,8 @@ export class Game {
       items: () => ({ ...this.quests.items }),
       recipes: () => ({ recipes: [...this.state.recipes], ingredients: [...this.state.ingredients], need: this.neededIngredients() }),
       /** unlock a quest now (prerequisites skipped), optionally at step k */
+      /** S2 3.2 check: the quest engine (separate main / side tracker state) */
+      questEngine: this.quests,
       /** S2 check: track a quest like the HUD tracker button does */
       trackQuest: (id: string) => {
         this.quests.tracked = id;
