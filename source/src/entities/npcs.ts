@@ -653,6 +653,13 @@ export class NpcSystem {
     a.startFade(post);
   }
 
+  /** 2.3: while the player is near the tracked person, the others within `radius` of them dim to `dim` (null = all normal) */
+  setFocus(focus: { x: number; z: number; id: string } | null, radius = 7, dim = 0.6): void {
+    for (const a of this.actors) {
+      a.dimTarget = focus && a.def.id !== focus.id && Math.hypot(a.x - focus.x, a.z - focus.z) < radius ? dim : 1;
+    }
+  }
+
   /** 4.3: ids of the NPCs the player is tracking now; period movers among them stop walking until untracked */
   setTracked(ids: Iterable<string>): void {
     const set = new Set(ids);

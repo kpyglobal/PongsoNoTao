@@ -1,0 +1,77 @@
+{
+  "tracked": "rental_owner",
+  "at6": {
+    "arrowHidden": false,
+    "near": false,
+    "label": "租車行老闆 · 6 m",
+    "dimmedBystanders": [
+      "dive_coach",
+      "elder_f_yayo",
+      "elder_imorod",
+      "elder_ivalino",
+      "harbor_staff",
+      "kid_tourist_girl",
+      "pb_family_dad",
+      "pb_family_mom",
+      "tourist_b",
+      "villager_harbor",
+      "villager_yayo_a",
+      "villager_yayo_b",
+      "villager_yayo_c"
+    ],
+    "trackedDimmed": false,
+    "farBystanderDimmed": false
+  },
+  "at3": {
+    "arrowHidden": false,
+    "near": true,
+    "label": "租車行老闆 · 3 m",
+    "dimmedBystanders": [
+      "dive_coach",
+      "elder_f_yayo",
+      "elder_imorod",
+      "elder_ivalino",
+      "harbor_staff",
+      "kid_tourist_girl",
+      "pb_family_dad",
+      "pb_family_mom",
+      "tourist_b",
+      "villager_harbor",
+      "villager_yayo_a",
+      "villager_yayo_b",
+      "villager_yayo_c"
+    ],
+    "trackedDimmed": false,
+    "farBystanderDimmed": false
+  },
+  "at12": {
+    "arrowHidden": false,
+    "near": false,
+    "label": "13 m",
+    "dimmedBystanders": [],
+    "trackedDimmed": false,
+    "farBystanderDimmed": false
+  },
+  "at1": {
+    "arrowHidden": true,
+    "near": false,
+    "label": "13 m",
+    "dimmedBystanders": [
+      "dive_coach",
+      "elder_f_yayo",
+      "elder_imorod",
+      "elder_ivalino",
+      "harbor_staff",
+      "kid_tourist_girl",
+      "pb_family_dad",
+      "pb_family_mom",
+      "tourist_b",
+      "villager_harbor",
+      "villager_yayo_a",
+      "villager_yayo_b",
+      "villager_yayo_c"
+    ],
+    "trackedDimmed": false,
+    "farBystanderDimmed": false
+  }
+}

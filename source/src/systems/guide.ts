@@ -88,16 +88,56 @@ function trailWanted(_g: Game): boolean {
   return true;
 }
 
+/** closer than this (m) the target is in talking range and the arrow goes away */
+const ARRIVED = 2.4;
+/** others within this many metres of the tracked person dim while the player is near (2.3) */
+const FOCUS_CROWD_R = 7;
+const FOCUS_DIM = 0.6;
+const NAME_POP_MS = 2500;
+let trackedIds: string[] = [];
+let focusId: string | null = null;
+let namePopUntil = 0;
+
+/**
+ * 2.3 near guidance (same target logic as 0.4: rank-0 tracked people): within NEAR_GUIDE of the tracked person the
+ * other NPCs around them fade to 60 % and the name pops briefly. Returns the name to show (or '').
+ */
+function driveFocus(g: Game, t: { x: number; z: number } | null, dist: number): { name: string } {
+  let id: string | null = null;
+  if (t && dist < NEAR_GUIDE) {
+    for (const tid of trackedIds) {
+      const a = g.npcs.byId(tid);
+      if (a && Math.hypot(a.x - t.x, a.z - t.z) < 1.5) { id = tid; break; }
+    }
+  }
+  if (id !== focusId) {
+    focusId = id;
+    if (id) namePopUntil = performance.now() + NAME_POP_MS;
+    const a = id ? g.npcs.byId(id) : null;
+    g.npcs.setFocus(a ? { x: a.x, z: a.z, id: a.def.id } : null, FOCUS_CROWD_R, FOCUS_DIM);
+  } else if (id) {
+    // the tracked person may walk: keep the crowd around them current
+    const a = g.npcs.byId(id);
+    if (a) g.npcs.setFocus({ x: a.x, z: a.z, id }, FOCUS_CROWD_R, FOCUS_DIM);
+  }
+  const a = id ? g.npcs.byId(id) : null;
+  return { name: a && performance.now() < namePopUntil ? a.def.name.zh : '' };
+}
+
 /** per frame: pick the tracked target (refreshed twice a second) and place the on-screen / edge guide arrow */
 export function updateGuideArrow(g: Game, w: number, h: number): void {
   const pl = g.player;
-  if (g.questTick === 0.5) g.npcs.setTracked(trackedNpcIds(g)); // 4.3
+  if (g.questTick === 0.5) {
+    trackedIds = trackedNpcIds(g);
+    g.npcs.setTracked(trackedIds); // 4.3
+  }
   if (g.questTick === 0.5 || !g.guideTarget) g.guideTarget = g.guideOn ? guidePoint(g) : null;
   const t = g.guideOn && !g.isModalOpen() && g.mode === 'explore' ? g.guideTarget : null;
-  if (!t) { g.ui.setGuideArrow(null); driveTrail(g, null, 0); return; }
+  if (!t) { g.ui.setGuideArrow(null); driveTrail(g, null, 0); driveFocus(g, null, 0); return; }
   const dist = Math.hypot(t.x - pl.x, t.z - pl.z);
   driveTrail(g, t, dist);
-  if (dist < 6) { g.ui.setGuideArrow(null); return; }
+  const focus = driveFocus(g, t, dist);
+  if (dist < ARRIVED) { g.ui.setGuideArrow(null); return; }
   // 2.1: far away the edge arrow is always shown and points along the road / path, not straight at the target
   const far = dist >= FAR_GUIDE;
   let aim = t;
@@ -112,10 +152,11 @@ export function updateGuideArrow(g: Game, w: number, h: number): void {
   const sx = (v.x * 0.5 + 0.5) * w;
   const sy = (-v.y * 0.5 + 0.5) * h;
   const mx = 46, myTop = 96, myBot = 120;
-  const label = `${Math.round(dist)} m`;
+  // 2.3: for a moment after coming near, the name pops next to the distance
+  const label = focus.name ? `${focus.name} · ${Math.round(dist)} m` : `${Math.round(dist)} m`;
   if (!far && inFront && sx > mx && sx < w - mx && sy > myTop && sy < h - myBot) {
-    // on screen: a small arrow just above the place, pointing down at it
-    g.ui.setGuideArrow({ ...guideClear(g, sx, sy - 34), deg: 180, dist: label, near: dist < 14 });
+    // on screen: a small arrow just above the place, pointing down at it (bounces when near)
+    g.ui.setGuideArrow({ ...guideClear(g, sx, sy - 34), deg: 180, dist: label, near: dist < NEAR_GUIDE });
     return;
   }
   // off screen: on an ellipse around the middle of the screen, pointing the way.

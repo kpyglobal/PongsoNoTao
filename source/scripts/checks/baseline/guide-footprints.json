@@ -9,7 +9,7 @@
     },
     {
       "dist": 7,
-      "actual": 7,
+      "actual": 6,
       "prints": 0,
       "visible": false,
       "poolOk": true
@@ -24,7 +24,7 @@
     {
       "dist": 16,
       "actual": 16,
-      "prints": 6,
+      "prints": 7,
       "visible": true,
       "poolOk": true
     },
