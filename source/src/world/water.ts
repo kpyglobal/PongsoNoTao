@@ -13,6 +13,12 @@ import { yieldIfBusy } from '../core/frame';
 import { preferredReflectorSize } from '../core/device';
 import { quality } from '../core/quality';
 import { reflectHooks } from '../render/reflectHooks';
+import { fbm } from './height';
+
+function smoothstep01(a: number, b: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
 
 const vert = /* glsl */ `
   #include <common>
@@ -110,7 +116,7 @@ const frag = /* glsl */ `
     if (uPaint > 0.5) {
       // watercolor sea: soft-stepped washes (turquoise shallows → deep blue), reflections kept faint
       float sb = shallow*3.0;
-      float q = (floor(sb) + smoothstep(0.3,0.7,fract(sb)))/3.0;
+      float q = (floor(sb) + smoothstep(0.12,0.88,fract(sb)))/3.0;
       vec3 seaP = mix(uDeep, uShallow, q);
       col = mix(col, seaP + (col - sea)*0.3, 0.72);
       // painted ripple strokes: short wavy light dashes with a darker under-stroke (more in rough seas)
@@ -267,7 +273,9 @@ function fillLandFieldRows(
       const depth = Math.max(0, -s.height);
       const packed = Math.max(0, Math.min(1, 1 - depth / 8));
       const foam = 1 - Math.min(1, Math.abs(s.height - 0.03) / 0.38);
-      const reef = (Math.sin(x * 1.3 + Math.sin(z * 0.7)) * Math.sin(z * 1.1) * 0.5 + 0.5) * (1 - Math.min(1, depth / 2.8));
+      // reef patches: smooth non-lattice noise. The old `sin(x*1.3 + ..) * sin(z*1.1)` is a checkerboard of ~2.5 x 2.9 u cells
+      // (the square colour mosaic over the lagoon, Larry); fbm blobs have no grid.
+      const reef = smoothstep01(0.36, 0.64, fbm(x * 0.17 + 11.3, z * 0.17 - 4.7, 3)) * (1 - Math.min(1, depth / 2.8));
       const idx = (j * size + i) * 4;
       data[idx] = Math.round(reef * 255);
       data[idx + 1] = Math.round(packed * 255);

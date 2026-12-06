@@ -117,7 +117,8 @@ function tileNoise(x: number, z: number): number {
   const b = NOISE_TILE[iz * S + i1];
   const c = NOISE_TILE[j1 * S + ix];
   const d = NOISE_TILE[j1 * S + i1];
-  return bilerp(a, b, c, d, tx, tz);
+  // smoothstep-eased weights: plain linear interpolation of a random lattice leaves visible square creases / cells
+  return bilerp(a, b, c, d, tx * tx * (3 - 2 * tx), tz * tz * (3 - 2 * tz));
 }
 
 async function paintTerrain(width: number, height: number, onProgress?: (p: number) => void): Promise<{ albedo: THREE.CanvasTexture; mask: THREE.DataTexture }> {
