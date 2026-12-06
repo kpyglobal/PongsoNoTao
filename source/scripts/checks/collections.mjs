@@ -54,13 +54,19 @@ await withGame('collections', 8893, async (_page, ev) => {
     out.legacyNotReopened = !E.active.has('P02') && !E.active.has('P03');
     // a save without the collections field loads empty
     C.load(undefined);
+    // an old save: groups already complete are not announced as new
+    for (const p of ['ps_p26', 'ps_p27']) C.record('photos', p);
+    out.oldSaveQuiet = C.newlyComplete().length;
+    C.load(undefined);
     out.noFieldOk = C.snapshot().groups.every((x) => x.found === 0 || x.kind !== 'photos');
 
     // a group completes: reward unlocked, announced once, claimable once
     C.reset();
     const fired = [];
     C.onGroupComplete = (x) => fired.push(x.id);
+    out.pollEmpty = C.newlyComplete().length;
     C.record('photos', 'ps_p26');
+    out.pollMid = C.newlyComplete().length;
     const mid = C.snapshot().groups.find((x) => x.id === 'photos-villages');
     out.midReward = { unlocked: mid.reward.unlocked, claimed: mid.reward.claimed, found: mid.found };
     out.claimEarly = C.claim('photos-villages');
@@ -68,16 +74,20 @@ await withGame('collections', 8893, async (_page, ev) => {
     C.record('photos', 'ps_p27');
     const done = C.snapshot();
     const gv = done.groups.find((x) => x.id === 'photos-villages');
+    out.pollDone = C.newlyComplete().map((x) => x.id);
+    out.pollAgain = C.newlyComplete().length;
     out.fired = fired;
     out.doneReward = { complete: gv.complete, unlocked: gv.reward.unlocked, claimed: gv.reward.claimed, kind: gv.reward.kind };
     out.pending = done.pending;
     out.claim1 = C.claim('photos-villages')?.id ?? null;
     out.claim2 = C.claim('photos-villages');
+    out.claimFlag = g.questEngine.flags.has('reward:story:photos-villages');
     out.pendingAfter = C.snapshot().pending;
     // save round trip keeps found + claimed
     const j = JSON.parse(JSON.stringify(C.toJSON()));
     C.reset();
     C.load(j);
+    out.announcedKept = C.newlyComplete().length === 0;
     out.roundTrip = { found: C.has('photos', 'ps_p27'), claimed: C.snapshot().groups.find((x) => x.id === 'photos-villages').reward.claimed };
 
     // journal sets are read through: a word learned the old way counts without any record() call

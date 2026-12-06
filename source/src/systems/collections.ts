@@ -38,6 +38,8 @@ export interface CollectionsSaveJSON {
   v: 1;
   found: Partial<Record<CollectionKind, string[]>>;
   claimed: string[];
+  /** groups already reported as complete (missing in a save from before: nothing is announced again) */
+  announced?: string[];
 }
 
 /** live views of the places that already store the items */
@@ -86,8 +88,13 @@ export class Collections {
   private found: Record<CollectionKind, Set<string>> = { photos: new Set(), ingredients: new Set(), recipes: new Set(), words: new Set(), marine: new Set() };
   private claimed = new Set<string>();
   private readonly spotOfQuest = new Map<string, string>();
-  /** fired by record() for the group an item just completed (UI toast / card) */
+  private announced = new Set<string>();
+  /** a save without `announced`: the first newlyComplete() only marks what is already complete */
+  private seedQuiet = false;
+  /** fired by newlyComplete() for each group that just completed (UI toast / card) */
   onGroupComplete?: (g: GroupSnapshot) => void;
+  /** fired by claim() with the reward taken (Game sets the quest flag `reward:<id>`) */
+  onClaim?: (r: RewardDef, groupId: string) => void;
 
   constructor(
     private readonly src: CollectionSources,
@@ -114,20 +121,28 @@ export class Collections {
     return false;
   }
 
-  private completeIds(): Set<string> {
-    return new Set(this.defs.filter((g) => g.items.every((i) => this.has(g.kind, i))).map((g) => g.id));
+  /** an item was found; returns true when it is new. Group completion is reported by newlyComplete() */
+  record(kind: CollectionKind, id: string): boolean {
+    const fresh = !this.has(kind, id);
+    this.found[kind].add(id);
+    return fresh;
   }
 
-  /** an item was found; returns true when it is new. `silent` skips the group-complete callback (migration) */
-  record(kind: CollectionKind, id: string, silent = false): boolean {
-    if (this.has(kind, id)) {
-      this.found[kind].add(id);
-      return false;
+  /**
+   * Groups that became complete since the last call (each is reported once, and kept in the save). One path for every
+   * kind, including the journal sets that fill without record() (words, ingredients, recipes). Game calls it on save.
+   * Groups already complete in a save from before this field existed are not announced again. Fires onGroupComplete.
+   */
+  newlyComplete(): GroupSnapshot[] {
+    const fresh: GroupSnapshot[] = [];
+    for (const d of this.defs) {
+      if (this.announced.has(d.id) || !d.items.every((i) => this.has(d.kind, i))) continue;
+      this.announced.add(d.id);
+      if (!this.seedQuiet) fresh.push(this.group(d));
     }
-    const before = silent ? null : this.completeIds();
-    this.found[kind].add(id);
-    if (before) for (const g of this.defs) if (g.kind === kind && g.items.includes(id) && !before.has(g.id) && this.completeIds().has(g.id)) this.onGroupComplete?.(this.group(g));
-    return true;
+    this.seedQuiet = false;
+    for (const g of fresh) this.onGroupComplete?.(g);
+    return fresh;
   }
 
   private group(g: GroupDef): GroupSnapshot {
@@ -167,6 +182,8 @@ export class Collections {
     const g = this.defs.find((d) => d.id === groupId);
     if (!g?.reward || this.claimed.has(groupId) || !this.group(g).complete) return null;
     this.claimed.add(groupId);
+    this.announced.add(groupId);
+    this.onClaim?.(g.reward, groupId);
     return g.reward;
   }
 
@@ -189,7 +206,7 @@ export class Collections {
   migrateQuests(questIds: readonly string[]): void {
     for (const id of questIds) {
       const s = this.spotOfQuest.get(id);
-      if (s) this.record('photos', s, true);
+      if (s) this.record('photos', s);
     }
   }
 
@@ -198,13 +215,16 @@ export class Collections {
   toJSON(): CollectionsSaveJSON {
     const found: CollectionsSaveJSON['found'] = {};
     for (const k of COLLECTION_KINDS) if (this.found[k].size) found[k] = [...this.found[k]];
-    return { v: 1, found, claimed: [...this.claimed] };
+    return { v: 1, found, claimed: [...this.claimed], announced: [...this.announced] };
   }
 
   /** a missing field (older save) loads as empty; unknown ids are dropped */
   load(j: Partial<CollectionsSaveJSON> | undefined): void {
     this.reset();
-    if (!j || typeof j !== 'object') return;
+    if (!j || typeof j !== 'object') {
+      this.seedQuiet = true; // an older save: what is already complete is not announced
+      return;
+    }
     const f = j.found && typeof j.found === 'object' ? j.found : {};
     for (const k of COLLECTION_KINDS) {
       const known = new Set(this.defs.filter((g) => g.kind === k).flatMap((g) => g.items));
@@ -212,10 +232,14 @@ export class Collections {
     }
     const ids = new Set(this.defs.map((g) => g.id));
     for (const id of strs(j.claimed)) if (ids.has(id)) this.claimed.add(id);
+    for (const id of strs(j.announced)) if (ids.has(id)) this.announced.add(id);
+    this.seedQuiet = !Array.isArray(j.announced);
   }
 
   reset(): void {
     for (const k of COLLECTION_KINDS) this.found[k].clear();
     this.claimed.clear();
+    this.announced.clear();
+    this.seedQuiet = false;
   }
 }

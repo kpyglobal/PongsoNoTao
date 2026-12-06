@@ -647,6 +647,8 @@ export class Game {
       this.db.photoSpots,
     );
     this.quests.collectionHost = this.collections.questHost();
+    // a claimed group reward is a quest flag, so content reqs ({ flag }) and the UI can read it: reward:<reward id>
+    this.collections.onClaim = (r) => this.quests.flags.add(`reward:${r.id}`);
     this.outfits = new Outfits(this.db.outfits, () => this.quests);
     this.ui.codexVM = () => ({
       inv: this.inv,
@@ -2520,6 +2522,7 @@ export class Game {
 
   saveNow(): void {
     if (!this.state.started || !this.party) return;
+    this.collections.newlyComplete(); // S3 5.7: groups finished since the last save (UI listens on collections.onGroupComplete)
     if (!writeSave(this.buildSave()) && !this.saveWarned) {
       // S7: tell the player once that progress is not being kept
       this.saveWarned = true;

@@ -63,13 +63,20 @@
     false
   ],
   "legacyNotReopened": true,
+  "oldSaveQuiet": 0,
   "noFieldOk": true,
+  "pollEmpty": 0,
+  "pollMid": 0,
   "midReward": {
     "unlocked": false,
     "claimed": false,
     "found": 1
   },
   "claimEarly": null,
+  "pollDone": [
+    "photos-villages"
+  ],
+  "pollAgain": 0,
   "fired": [
     "photos-villages"
   ],
@@ -84,7 +91,9 @@
   ],
   "claim1": "story:photos-villages",
   "claim2": null,
+  "claimFlag": true,
   "pendingAfter": [],
+  "announcedKept": true,
   "roundTrip": {
     "found": true,
     "claimed": true
