@@ -1873,3 +1873,20 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   .st-name { font-size: calc(11px * var(--ts, 1)); }
   .sp-foot { padding-left: 98px; }
 }
+
+/* ===== S4 7.3: Tap-to-reveal & prefers-reduced-motion ===== */
+.story-paper[data-story-phase='scrolling'] .sp-paper-viewport {
+  cursor: pointer;
+}
+.sp-block.is-instant {
+  transition: none !important;
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-block {
+    transition: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}

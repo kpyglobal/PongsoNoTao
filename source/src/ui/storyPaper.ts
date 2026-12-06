@@ -4,6 +4,7 @@
  * Hooks into `window.__TAO_STORIES__` or `window.__TAO_RPG__.stories` (list / get / onOpen),
  * with a clean fallback stub until the logic layer provides live story data.
  */
+import { reducedMotion } from './fly';
 import { isEn } from './i18n';
 import {
   buildStoryBlocks,
@@ -55,6 +56,7 @@ export class StoryPaper {
   private lastTs = 0;
   private scrollAccum = 0;
   private userScrolled = false;
+  private ptrDown: { id: number; x: number; y: number } | null = null;
   private keyHandler: ((e: KeyboardEvent) => void) | null = null;
 
   constructor(private readonly host: StoryPaperHost) {
@@ -129,6 +131,37 @@ export class StoryPaper {
     this.viewport.addEventListener('touchmove', () => {
       this.userScrolled = true;
     }, { passive: true });
+
+    // S4 7.3: Tap or click anywhere on the paper skips slow scroll and reveals all text + illustrations at once
+    const isActionBtn = (t: EventTarget | null): boolean =>
+      Boolean((t as HTMLElement | null)?.closest?.('#sp-close, #sp-done'));
+
+    this.sheet.addEventListener('pointerdown', (e: PointerEvent) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (isActionBtn(e.target)) return;
+      this.ptrDown = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    this.sheet.addEventListener('pointerup', (e: PointerEvent) => {
+      if (!this.ptrDown || this.ptrDown.id !== e.pointerId) return;
+      const dx = e.clientX - this.ptrDown.x;
+      const dy = e.clientY - this.ptrDown.y;
+      this.ptrDown = null;
+      if (Math.hypot(dx, dy) > 14) return; // drag/scroll gesture, not a tap
+      if (this.phase === 'scrolling') {
+        e.stopPropagation();
+        this.revealAll(true);
+      }
+    });
+    this.sheet.addEventListener('pointercancel', () => {
+      this.ptrDown = null;
+    });
+    this.sheet.addEventListener('click', (e: MouseEvent) => {
+      if (isActionBtn(e.target)) return;
+      if (this.phase === 'scrolling') {
+        e.stopPropagation();
+        this.revealAll(true);
+      }
+    });
 
     this.syncSubscription();
   }
@@ -246,9 +279,31 @@ export class StoryPaper {
     this.bindKeys();
     this.host.onVisibilityChange?.(true);
 
-    this.startSlowScroll();
+    // S4 7.3: Honor prefers-reduced-motion (reveal everything immediately, no long scroll)
+    const reduced = reducedMotion();
+    this.sheet.dataset.storyMotion = reduced ? 'reduced' : 'scroll';
+    this.sheet.dataset.skipUsed = '0';
+    if (reduced) {
+      this.revealAll(false);
+    } else {
+      this.startSlowScroll();
+    }
     this.doneBtn.focus({ preventScroll: true });
     return true;
+  }
+
+  /** S4 7.3: Immediately reveal all paragraphs and illustrations, stopping the slow scroll. */
+  revealAll(fromUserTap = true): boolean {
+    if (!this.isOpen) return false;
+    const wasScrolling = this.phase === 'scrolling';
+    this.stopAnimation();
+    for (const b of this.blocks) {
+      b.dataset.revealed = '1';
+      b.classList.add('is-revealed', 'is-instant');
+    }
+    if (fromUserTap) this.sheet.dataset.skipUsed = '1';
+    this.setPhase('revealed');
+    return wasScrolling;
   }
 
   close(): void {
@@ -344,7 +399,7 @@ export class StoryPaper {
     this.phase = next;
     this.sheet.dataset.storyPhase = next;
     if (next === 'scrolling') {
-      this.hintEl.textContent = '慢慢展開中……';
+      this.hintEl.textContent = '點一下紙面一次看完全文';
       this.hintEl.hidden = false;
     } else if (next === 'revealed') {
       this.hintEl.textContent = '已展開全文';
@@ -415,6 +470,14 @@ export class StoryPaper {
         e.preventDefault();
         e.stopImmediatePropagation();
         this.close();
+        return;
+      }
+      if ((e.code === 'Space' || e.code === 'Enter') && this.phase === 'scrolling') {
+        const target = e.target as HTMLElement | null;
+        if (target?.closest?.('#sp-close, #sp-done')) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.revealAll(true);
       }
     };
     window.addEventListener('keydown', this.keyHandler, true);

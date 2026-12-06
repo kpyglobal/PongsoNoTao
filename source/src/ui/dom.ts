@@ -1761,6 +1761,11 @@ export class UI {
     this.storyPaper.close();
   }
 
+  /** S4 7.3: reveal all story text and illustrations at once */
+  revealStoryAll(): boolean {
+    return this.storyPaper.revealAll(true);
+  }
+
   isStoryOpen(): boolean {
     return this.storyPaper.isOpen;
   }

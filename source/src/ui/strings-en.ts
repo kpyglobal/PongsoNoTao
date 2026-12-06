@@ -444,4 +444,5 @@ export const EN: Record<string, string> = {
   '收起故事紙': 'Close story',
   '這篇故事正在整理中。': 'This story is being prepared.',
   '說書人': 'Storyteller',
+  '點一下紙面一次看完全文': 'Tap paper to reveal all at once',
 };
