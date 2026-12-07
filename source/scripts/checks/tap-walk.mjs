@@ -1,5 +1,5 @@
 // playfix r2b F36: click-to-walk works when the camera is zoomed out to village scale: an NPC beyond 12 m, tapped on
-// screen at a zoomed-out camera, is walked to. Tries the 16 compass directions around the player (some spots are not
+// screen at a zoomed-out camera, is walked to. Tries 16 compass directions at 15 / 18 / 22 m around the player (some spots are not
 // reachable on foot) and needs at least one tap on a person farther than 12.5 m to start a walk and close the distance.
 import { withMobileGame, DESKTOP, sleep, makeChecker } from './_mobile.mjs';
 
@@ -17,13 +17,15 @@ await withMobileGame(Number(process.env.PORT || 8929), DESKTOP, async ({ page, e
   await sleep(1200);
   let won = null;
   let tried = 0;
-  for (let k = 0; k < 16 && !won; k++) {
+  for (let k = 0; k < 48 && !won; k++) {
     const spot = await ev(([id, k]) => {
       const g = window.__TAO_RPG__;
       g.closeAll();
+      g.zoomTo(46);
       const me = g.playerPos();
-      const a = (k / 16) * Math.PI * 2;
-      const p = g.placeNpc(id, me.x + Math.cos(a) * 18, me.z + Math.sin(a) * 18);
+      const a = ((k % 16) / 16) * Math.PI * 2;
+      const R = [18, 15, 22][Math.floor(k / 16)];
+      const p = g.placeNpc(id, me.x + Math.cos(a) * R, me.z + Math.sin(a) * R);
       const s = g.npcScreen(id);
       const free = s && document.elementFromPoint(s.x, s.y)?.tagName === 'CANVAS'; // not under the HUD
       if (p && s && free && Math.hypot(p.x - me.x, p.z - me.z) > 12.5) return { p, me };
@@ -35,10 +37,14 @@ await withMobileGame(Number(process.env.PORT || 8929), DESKTOP, async ({ page, e
     const s = await ev((id) => window.__TAO_RPG__.npcScreen(id), npcId);
     if (!s) continue;
     tried++;
+    await ev(() => window.__TAO_RPG__.zoomTo(46)); // the village camera resets the zoom on entering / leaving a village: hold the wide view
     await page.mouse.click(s.x, s.y);
     await sleep(500);
     const st = await ev(() => window.__TAO_RPG__.autoState());
-    if (!st.goal) continue; // no path from this side: try another direction
+    if (!st.goal) {
+      console.log('no walk from direction', k, JSON.stringify(await ev((id) => { const g = window.__TAO_RPG__; const a = g.npcSys.byId(id); return { mode: g.mode(), vis: a.visible, spr: !!a.sprite, meshVis: a.sprite?.mesh.visible, toast: document.querySelector('#unlock-toast')?.textContent ?? '' }; }, npcId)));
+      continue; // no path from this side: try another direction
+    }
     await sleep(3000);
     const me = await ev(() => window.__TAO_RPG__.playerPos());
     const d0 = Math.hypot(spot.p.x - spot.me.x, spot.p.z - spot.me.z);

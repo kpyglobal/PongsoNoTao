@@ -35,8 +35,11 @@ await withMobileGame(Number(process.env.PORT || 8921), DESKTOP, async ({ page, e
     if (!r.done) continue;
     tried++;
     await page.waitForFunction(() => window.__TAO_RPG__.mode() === 'explore', { timeout: 8000 }).catch(() => {});
-    await sleep(1600); // live loop: the quest frame runs every 0.5 s
+    // live loop: the quest frame runs every 0.5 s; give a loaded machine up to 6 s
+    await page.waitForFunction((name) => { const e = document.querySelector('#quest-tracker-side'); return !e || e.hidden || !(document.querySelector('#qt-side-name')?.textContent ?? '').includes(name); }, { timeout: 6000 }, r.name).catch(() => {});
     const h = await hud();
+    const st = await ev((qid) => { const E = window.__TAO_RPG__.questEngine; return { active: E.active.has(qid), done: E.done.has(qid), trackedSide: E.trackedSide, sideStarted: E.sideStarted, mode: window.__TAO_RPG__.mode() }; }, id);
+    console.log('state', id, JSON.stringify(st));
     t.ok(`${id}: finished side quest leaves the side slot`, h.side === null || !h.side.includes(r.name), JSON.stringify(h));
     t.ok(`${id}: main slot still shows the open main quest`, !!h.main, JSON.stringify(h));
   }
