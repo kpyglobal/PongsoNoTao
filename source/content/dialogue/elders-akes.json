@@ -46,6 +46,7 @@
         {
           "when": {
             "seasons": [
+              "spring",
               "summer"
             ]
           },
@@ -335,7 +336,7 @@
         {
           "when": {
             "seasons": [
-              "summer"
+              "spring"
             ]
           },
           "lines": [
@@ -431,7 +432,7 @@
         {
           "when": {
             "seasons": [
-              "summer"
+              "spring"
             ]
           },
           "lines": [

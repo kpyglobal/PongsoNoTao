@@ -1,9 +1,8 @@
 /**
  * Time / season / tide windows shared by quests, gather nodes and photo spots.
- * Seasons follow the art style's season kinds (src/render/styleConfig.ts SEASON_KIND):
- * winter look = 東北季風 (content tag `winter`), everything else = 飛魚季 side of the year (`summer`).
+ * Content season tags: `spring` = 招魚祭 + 飛魚季 (meyvanwa, rayon); `summer` = 夏季 + 終食祭 (teyteyka, manoyotoyon);
+ * `winter` = 冬季 / 東北季風 (off, tao amian).
  */
-import { SEASON_KIND } from '../render/styleConfig';
 import type { Period, Season } from '../core/timeSeason';
 import type { SeasonTag, Windowed } from '../content/types';
 
@@ -12,11 +11,12 @@ export interface Clock {
   period: Period;
 }
 
-export const FISHING_SEASONS: Season[] = ['meyvanwa', 'rayon', 'manoyotoyon'];
+/** seasons in which flying fish are fished */
+export const FISHING_SEASONS: Season[] = ['meyvanwa', 'rayon'];
 
 /** content season tag of a game season */
 export function seasonTag(s: Season): SeasonTag {
-  return SEASON_KIND[s] === 'winter' ? 'winter' : 'summer';
+  return s === 'off' ? 'winter' : s === 'meyvanwa' || s === 'rayon' ? 'spring' : 'summer';
 }
 
 /** Placeholder tide (the real tide clock comes later): low tide at dawn and dusk. */
@@ -32,7 +32,10 @@ export function periodZh(p: string): string {
 export function windowOk(w: Windowed | undefined, c: Clock): { ok: boolean; why: string } {
   if (!w) return { ok: true, why: '' };
   if (w.seasons?.length && !w.seasons.includes(seasonTag(c.season))) {
-    return { ok: false, why: w.seasons.includes('summer') ? '要等飛魚季（夏天）' : '要等東北季風的冬天' };
+    const t = w.seasons;
+    const why = t.length > 1 ? (t.includes('spring') && t.includes('summer') ? '要等飛魚季或夏天' : '要等換個季節')
+      : t[0] === 'spring' ? '要等飛魚季（春天）' : t[0] === 'summer' ? '要等夏天（飛魚季後）' : '要等東北季風的冬天';
+    return { ok: false, why };
   }
   if (w.periods?.length) {
     if (!w.periods.includes(c.period)) return { ok: false, why: `時段要在${w.periods.map(periodZh).join('、')}` };
@@ -44,7 +47,7 @@ export function windowOk(w: Windowed | undefined, c: Clock): { ok: boolean; why:
 
 /** a clock that satisfies the window (debug `fitWhen`), or null when none does */
 export function fitClock(w: Windowed, cur: Clock): Clock | null {
-  const seasons: Season[] = ['rayon', 'off', 'meyvanwa', 'manoyotoyon'];
+  const seasons: Season[] = ['rayon', 'off', 'meyvanwa', 'teyteyka', 'manoyotoyon'];
   const periods: Period[] = ['day', 'dawn', 'dusk', 'night'];
   const ss = [cur.season, ...seasons.filter((s) => s !== cur.season)];
   const ps = [cur.period, ...periods.filter((p) => p !== cur.period)];

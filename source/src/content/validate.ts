@@ -31,7 +31,7 @@ export interface ValidateInput {
 
 const TOKENS = new Set(['@host', '@giver', '@hostf', '@host.m', '@host.f', '@hostf.m', '@hostf.f', '@m', '@f', '@t', '@npc', '@me', '旁白', '文化聲明']);
 const TIMES = new Set(['day', 'night', 'any']);
-const SEASONS = new Set(['summer', 'winter']);
+const SEASONS = new Set(['spring', 'summer', 'winter']);
 
 export function validateContent(c: ValidateInput): void {
   const bad: string[] = [];

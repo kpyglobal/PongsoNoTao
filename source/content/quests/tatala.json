@@ -564,7 +564,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "m"
@@ -737,7 +737,7 @@
       },
       "time": "night",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "periods": [
         "night"

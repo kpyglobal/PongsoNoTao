@@ -80,7 +80,7 @@ await withGame('ceremonial', 4196, async (page, ev) => {
   out.followGame = await ev(() => window.__TAO_RPG__.ceremonial.active());
   // the game itself: season events follow the clock
   out.seasons = {};
-  for (const s of ['meyvanwa', 'rayon', 'manoyotoyon', 'off']) {
+  for (const s of ['meyvanwa', 'rayon', 'teyteyka', 'manoyotoyon', 'off']) {
     await ev((x) => window.__TAO_RPG__.setSeason(x), s);
     out.seasons[s] = await ev(() => window.__TAO_RPG__.ceremonial.active());
   }

@@ -62,7 +62,7 @@
         "alibangbang": 2
       },
       "seasons": [
-        "summer"
+        "spring"
       ],
       "unlockedBy": "recipe-keeper-紅頭",
       "steps": "飛魚整條用海水煮，不切，尾巴和魚鰭都留著，用牠自己的鍋和盤子，從尾巴吃到頭，吃完要洗手。飛魚不和其他魚、貝類、螃蟹一起煮，盤子也不放肉。這是紅頭的做法，紅頭用姑婆芋的葉子蓋鍋；細節還要請族人確認。",
@@ -87,6 +87,7 @@
         "alibangbang": 3
       },
       "seasons": [
+        "spring",
         "summer"
       ],
       "unlockedBy": "recipe-keeper-椰油",

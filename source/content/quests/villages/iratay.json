@@ -109,7 +109,7 @@
       "n": 1,
       "playable": true,
       "seasons": [
-        "summer"
+        "spring"
       ],
       "time": "day",
       "village": "iratay",
@@ -130,8 +130,8 @@
         "whoEn": "Tao man",
         "coop": "族男單獨（其他人在岸邊等）",
         "coopEn": "Tao man alone (the others wait on shore)",
-        "season": "夏季（飛魚季）",
-        "seasonEn": "Summer (flying fish season)",
+        "season": "春季（飛魚季）",
+        "seasonEn": "Spring (flying fish season)",
         "pre": "M3、K2",
         "unlock": "漁人長輩的信任、飛魚",
         "unlockEn": "Trust of the Iratay elder, flying fish",

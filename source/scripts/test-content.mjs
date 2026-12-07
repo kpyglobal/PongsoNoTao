@@ -50,15 +50,15 @@ try {
   }
 
   // windows: winter-only photo P30, night quest NT1
-  let w = await ev(() => { const g = window.__TAO_RPG__; g.setSeason('summer'); g.setTime('day'); return g.clock(); });
-  check('setSeason(summer) → rayon / summer', w.season === 'rayon' && w.seasonTag === 'summer', w);
+  let w = await ev(() => { const g = window.__TAO_RPG__; g.setSeason('spring'); g.setTime('day'); return g.clock(); });
+  check('setSeason(spring) → rayon / spring', w.season === 'rayon' && w.seasonTag === 'spring', w);
   w = await ev(() => window.__TAO_RPG__.fitWhen('P30'));
   check('fitWhen(P30) → winter season (styleConfig SEASON_KIND)', w && w.ok && w.season === 'off', w);
   w = await ev(() => window.__TAO_RPG__.fitWhen('NT1'));
   check('fitWhen(NT1) → night', w && w.ok && w.period === 'night', w);
 
   // gathering: FD5 needs shellfish ×2 + seaweed ×2 (low tide = dawn / dusk, perDay 2)
-  await ev(() => { const g = window.__TAO_RPG__; g.setSeason('summer'); g.setTime('day'); g.startQuest('FD5', 1); });
+  await ev(() => { const g = window.__TAO_RPG__; g.setSeason('spring'); g.setTime('day'); g.startQuest('FD5', 1); });
   let live = await ev(() => window.__TAO_RPG__.gatherSpots().map((s) => s.id));
   check('high tide: shellfish nodes closed', !live.includes('gn_shellfish_im'), live);
   await ev(() => window.__TAO_RPG__.setTime('dawn'));

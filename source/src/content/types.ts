@@ -5,7 +5,7 @@
 import type { Role } from '../quests/types';
 
 export type TimeWindow = 'day' | 'night' | 'any';
-export type SeasonTag = 'summer' | 'winter';
+export type SeasonTag = 'spring' | 'summer' | 'winter';
 export type PeriodId = 'dawn' | 'day' | 'dusk' | 'night';
 
 /** the time / season / tide window shared by quests, gather nodes and photo spots */

@@ -117,7 +117,7 @@
       "n": 1,
       "playable": true,
       "seasons": [
-        "summer"
+        "spring"
       ],
       "time": "day",
       "village": "iranmeylek",
@@ -133,8 +133,8 @@
         "whoEn": "Tao man",
         "coop": "單人",
         "coopEn": "Solo",
-        "season": "夏季（飛魚季）",
-        "seasonEn": "Summer (flying fish season)",
+        "season": "春季（飛魚季）",
+        "seasonEn": "Spring (flying fish season)",
         "pre": "MS1",
         "unlock": "族男的出海準備",
         "unlockEn": "The Tao man's preparation for sea",

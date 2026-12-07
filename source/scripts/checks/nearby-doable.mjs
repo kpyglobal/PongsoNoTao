@@ -42,11 +42,11 @@ await withGame('nearby-doable', 8895, async (_page, ev) => {
     const out = { FLOOR, RADIUS };
     for (const id of ['Q01', 'Q02', 'Q03', 'Q04']) if (g.questEngine.get(id)) g.completeQuest(id);
     g.closeAll();
-    for (const season of ['summer', 'winter']) {
+    for (const season of ['spring', 'summer', 'winter']) {
       g.setSeason(season);
       out[season] = measure(season);
     }
-    out.newBelow = [...out.summer.below, ...out.winter.below].filter((b) => !KNOWN_BELOW.includes(b));
+    out.newBelow = [...out.spring.below, ...out.summer.below, ...out.winter.below].filter((b) => !KNOWN_BELOW.includes(b));
     g.setTime('day');
     return out;
   }, { FLOOR, RADIUS, KNOWN_BELOW });

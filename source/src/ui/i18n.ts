@@ -166,7 +166,7 @@ const ATTRS = ['aria-label', 'title', 'placeholder', 'alt'];
 const KEEP = new Set(['中文', '中文＋English']);
 /** shorter English where a long phrase would not fit (HUD season chips on phones); the full name stays in the tooltip */
 const BY_ID: Record<string, string> = {
-  'season-meyvanwa': 'Fish-calling', 'season-rayon': 'Flying fish', 'season-manoyotoyon': 'End of eating', 'season-off': 'Off-season',
+  'season-meyvanwa': 'Fish-calling', 'season-rayon': 'Flying fish', 'season-teyteyka': 'Summer', 'season-manoyotoyon': 'End of eating', 'season-off': 'Winter',
 };
 /** notebook ribbons: one short word each (the page heading keeps the full name) */
 const BY_TAB: Record<string, string> = { quests: 'Quests', glossary: 'Tao', food: 'Food', album: 'Album', bag: 'Bag', milestones: 'Milestones', save: 'Save' };

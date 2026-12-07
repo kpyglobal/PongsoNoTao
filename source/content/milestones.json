@@ -7,6 +7,6 @@
     { "id": "catch-fish", "zh": "飛魚季的海", "en": "The sea in flying fish season", "tao": "rayon", "detail": "於飛魚季在體驗點完成一次時機互動。", "detailEn": "Do the timing activity once at the practice spot during flying fish season.", "hidden": false },
     { "id": "look-jimagaod", "zh": "望見小蘭嶼", "en": "A view of Little Orchid Island", "tao": "Jimagaod", "detail": "在南岸眺望 Jimagaod，並收入椰子筆記。", "detailEn": "Look out at Jimagaod from the south coast and add it to your coconut notes.", "hidden": false },
     { "id": "all-times", "zh": "島的四種光", "en": "Four lights of the island", "tao": "", "detail": "親身切換清晨、白天、黃昏與夜晚。", "detailEn": "See dawn, day, dusk and night for yourself.", "hidden": true },
-    { "id": "all-seasons", "zh": "歲時走一輪", "en": "A full year", "tao": "rayon", "detail": "體驗招魚祭、飛魚季、終食祭與休漁期。", "detailEn": "Experience the fish-calling festival, flying fish season, end-of-eating festival and the off-season.", "hidden": true }
+    { "id": "all-seasons", "zh": "歲時走一輪", "en": "A full year", "tao": "rayon", "detail": "體驗招魚祭、飛魚季、夏季、終食祭與冬季。", "detailEn": "Experience the fish-calling festival, flying fish season, summer, end-of-eating festival and winter.", "hidden": true }
   ]
 }

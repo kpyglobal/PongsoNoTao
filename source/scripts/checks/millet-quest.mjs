@@ -35,7 +35,7 @@ await withGame('millet-quest', 4198, async (_page, ev) => {
     const afterF1 = { f2: st('IR-F2'), f3: st('IR-F3') };
     return { before, afterF1 };
   });
-  // a winter morning is outside both quests' window: fitWhen has to move the clock into a summer game season, by day
+  // a winter morning is outside both quests' window: fitWhen has to move the clock into the summer game season (teyteyka), by day
   out.fit = {};
   for (const id of ['IR-F2', 'IR-F3']) {
     out.fit[id] = await ev((q) => {

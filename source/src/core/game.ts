@@ -3147,9 +3147,9 @@ export class Game {
         this.syncQuestCtx();
         this.questDirty = true;
       },
-      /** game season (meyvanwa / rayon / manoyotoyon / off) or a content tag: 'summer' → rayon, 'winter' → off */
-      setSeason: (s: Season | 'summer' | 'winter') => {
-        this.setSeason(s === 'summer' ? 'rayon' : s === 'winter' ? 'off' : s);
+      /** game season (meyvanwa / rayon / teyteyka / manoyotoyon / off) or a content tag: 'spring' → rayon, 'summer' → teyteyka, 'winter' → off */
+      setSeason: (s: Season | 'spring' | 'summer' | 'winter') => {
+        this.setSeason(s === 'spring' ? 'rayon' : s === 'summer' ? 'teyteyka' : s === 'winter' ? 'off' : s);
         this.syncQuestCtx();
         this.questDirty = true;
       },

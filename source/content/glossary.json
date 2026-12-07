@@ -27,26 +27,59 @@
     {
       "id": "rayon",
       "tao": "rayon",
-      "zh": "飛魚季／飛魚汛期",
+      "zh": "飛魚季",
       "en": "Flying fish season",
       "category": "歲時",
       "categoryEn": "Seasons",
-      "detail": "約陽曆 2 月到 5 月初，有時到 6 月，每年由長輩決定，沒有固定的日期。隨黑潮而來的飛魚汛期。是歲時與漁獵生活的核心季節，而不只是單一「祭典」。",
-      "detailEn": "Roughly February to early May, sometimes into June. The elders decide each year, so there is no single exact range. Flying fish arrive with the Kuroshio current. It's the heart of the yearly cycle of fishing life, not just one \"festival\"."
+      "detail": "飛魚季，相當春天，約國曆三月到七月左右。隨黑潮而來的飛魚汛期，是歲時與漁獵生活的核心季節，而不只是單一「祭典」。",
+      "detailEn": "The flying fish season, which matches spring: roughly March to July. Flying fish arrive with the Kuroshio current. It is the heart of the yearly cycle of fishing life, not just one \"festival\".",
+      "source": "原民會線上辭典（雅美語）：rayon",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): rayon",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=f66953f1-df09-f011-bd64-00155db40116"
     },
     {
       "id": "manoyotoyon",
       "tao": "manoyotoyon",
       "aka": [
+        "kapanoyotoyon",
         "panoyotoyon",
         "manoytoyon"
       ],
-      "zh": "飛魚終食祭",
-      "en": "End-of-eating festival",
+      "zh": "過飛魚終食祭",
+      "en": "End-of-eating rite (flying fish)",
       "category": "祭典",
       "categoryEn": "Festival",
-      "detail": "約中秋前後，飛魚相關祭儀的終章。飛魚乾要在這個祭儀之前吃完，剩下的就丟掉或給豬吃。",
-      "detailEn": "Around the Mid-Autumn Festival, the last flying fish ceremony. The dried flying fish must be finished before this rite, and whatever is left is thrown away or given to the pigs."
+      "detail": "kaliman 月（約國曆十月前後）要把飛魚季儲存的飛魚乾吃完，並過飛魚終食祭；名詞說 kapanoyotoyon。過了這一天，就不能再吃飛魚。",
+      "detailEn": "In the kaliman month (around October) the dried flying fish stored during the season are to be finished, and the end-of-eating rite is held; the noun form is kapanoyotoyon. After this, flying fish can no longer be eaten.",
+      "source": "原民會線上辭典（雅美語）：manoyotoyon",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): manoyotoyon",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=fda74bf7-df09-f011-bd64-00155db40116"
+    },
+    {
+      "id": "teyteyka",
+      "tao": "teyteyka",
+      "zh": "夏季（飛魚終了期）",
+      "en": "Summer (after the flying fish season)",
+      "category": "歲時",
+      "categoryEn": "Seasons",
+      "detail": "飛魚終了期，相當夏天，約國曆七月到十一月左右。夏季一開始的 piavehan 月，舉行好月收穫祭與小米祭，飛魚已經不再捕撈。",
+      "detailEn": "The time after the flying fish season, which matches summer: roughly July to November. In piavehan, at the start of summer, the harvest rite and the millet rite are held, and flying fish are no longer fished.",
+      "source": "原民會線上辭典（雅美語）：teyteyka",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): teyteyka",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=8ea94bf7-df09-f011-bd64-00155db40116"
+    },
+    {
+      "id": "amian",
+      "tao": "amian",
+      "zh": "冬季",
+      "en": "Winter",
+      "category": "歲時",
+      "categoryEn": "Seasons",
+      "detail": "冬天，約國曆十一月到二月左右，吹東北季風。",
+      "detailEn": "Winter, roughly November to February, when the northeast monsoon blows.",
+      "source": "原民會線上辭典（雅美語）：amian",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): amian",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=5cb34bf7-df09-f011-bd64-00155db40116"
     },
     {
       "id": "alibangbang",

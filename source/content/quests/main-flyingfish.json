@@ -106,7 +106,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "m",
@@ -156,7 +156,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "m"
@@ -321,7 +321,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "m"
@@ -445,7 +445,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "m",
@@ -553,7 +553,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "f"
@@ -662,7 +662,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "f"
@@ -771,7 +771,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "t"
@@ -892,7 +892,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "m",
@@ -1108,7 +1108,9 @@
         "en": "End of flying fish (name to be confirmed)"
       },
       "time": "day",
-      "seasons": [],
+      "seasons": [
+        "summer"
+      ],
       "roles": [
         "m",
         "f",
@@ -1120,8 +1122,8 @@
         "whoEn": "Whole party is notified",
         "coop": "不需到場",
         "coopEn": "No need to be there",
-        "season": "時間待確認",
-        "seasonEn": "Time to be confirmed",
+        "season": "夏季（kaliman 月，約國曆十月前後）",
+        "seasonEn": "Summer (kaliman month, around October)",
         "pre": "M10",
         "unlock": "「剛好」結算、Z1、下一個遊戲年",
         "unlockEn": "\"Just right\" count, Z1, next game year",
@@ -1132,13 +1134,13 @@
       "steps": [
         {
           "kind": "auto",
-          "text": "飛魚季結束（只顯示季節，不需到場）",
-          "textEn": "Flying fish season ends (shows the season only, no need to be there)",
+          "text": "飛魚終食祭（只顯示季節，不需到場）",
+          "textEn": "End-of-eating rite (shows the season only, no need to be there)",
           "lines": [
             {
               "who": "旁白",
-              "zh": "飛魚季到了尾聲。各部落依長輩的決定，迎來飛魚終食的日子。",
-              "en": "Flying fish season is coming to an end. Each village, as the elders decide, reaches the day flying fish are eaten for the last time.",
+              "zh": "飛魚季過後，又過了一整個夏天。到了 kaliman 月（約國曆十月前後），家裡存的飛魚乾要在這個月吃完，部落迎來飛魚終食祭；過了這天，今年就不再吃飛魚。",
+              "en": "The flying fish season is long over, and a whole summer has passed. In the kaliman month (around October) the dried flying fish stored at home are to be finished, and the village reaches the flying fish end-of-eating rite. After this day, flying fish are not eaten again this year.",
               "tao": "manoyotoyon"
             },
             {
@@ -1149,6 +1151,7 @@
           ],
           "gives": {
             "glossary": [
+              "teyteyka",
               "manoyotoyon"
             ],
             "flags": [
@@ -1169,8 +1172,8 @@
         "tier": "direct",
         "from": "族人",
         "fromEn": "Tao villagers",
-        "zh": "飛魚季結束時，這一步會自己完成。",
-        "en": "This step completes by itself when flying fish season ends."
+        "zh": "到了飛魚終食祭，這一步會自己完成。",
+        "en": "This step completes by itself when the end-of-eating rite comes."
       },
       "playable": true,
       "review": [
@@ -1278,6 +1281,9 @@
             "f"
           ],
           "gives": {
+            "glossary": [
+              "amian"
+            ],
             "flags": [
               "fish_codex"
             ],
@@ -1419,7 +1425,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "f"

@@ -108,9 +108,10 @@ export type SeasonKind = 'summer' | 'autumn' | 'winter';
 /** which look each Tao season uses */
 export const SEASON_KIND: Record<Season, SeasonKind> = {
   meyvanwa: 'summer',     // 招魚祭 (early spring, already clear)
-  rayon: 'summer',        // 飛魚季
-  manoyotoyon: 'autumn',  // 終食祭
-  off: 'winter',          // 休漁期, northeast monsoon
+  rayon: 'summer',        // 飛魚季 = spring flying-fish season
+  teyteyka: 'summer',     // 夏季 (after the flying-fish season)
+  manoyotoyon: 'autumn',  // 終食祭 (kaliman 月)
+  off: 'winter',          // 冬季 (amian), northeast monsoon
 };
 
 export interface SeasonLook {
