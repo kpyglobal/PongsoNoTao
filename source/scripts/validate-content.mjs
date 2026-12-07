@@ -551,6 +551,7 @@ for (const q of quests.values()) {
       if (def && (def.village ?? null) !== (n.village ?? null)) err(`ceremonial.json npc ${id}: village "${n.village}" differs from the NPC ("${def.village}")`);
       if (!png(n.portrait)) err(`ceremonial.json npc ${id}: missing image ${n.portrait}.webp`);
       if (!fs.existsSync(path.join(PUB, 'assets/portraits', n.base + '.webp'))) err(`ceremonial.json npc ${id}: missing normal portrait ${n.base}`);
+      if (n.sex !== undefined && n.sex !== 'm' && n.sex !== 'f') err(`ceremonial.json npc ${id}: sex must be "m" or "f"`);
       for (const f of ['draft', 'community-review']) if (!(n.flags ?? []).includes(f)) err(`ceremonial.json npc ${id}: flag "${f}" missing`);
     }
     for (const r of ['m', 'f']) {
@@ -566,6 +567,7 @@ for (const q of quests.values()) {
       need(e, `event ${e.id}`);
       if (evIds.has(e.id)) err(`ceremonial.json: duplicate event ${e.id}`);
       evIds.add(e.id);
+      if (e.npcSex !== undefined && e.npcSex !== 'm' && e.npcSex !== 'f') err(`ceremonial.json event ${e.id}: npcSex must be "m" or "f"`);
       const w = e.when ?? {};
       if (w.season !== undefined) { if (!Object.values(meta.seasons ?? {}).some((x) => (x.gameSeasons ?? []).includes(w.season))) err(`ceremonial.json event ${e.id}: unknown season "${w.season}"`); }
       else if (w.questStep) {

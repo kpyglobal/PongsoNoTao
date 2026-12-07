@@ -24,6 +24,8 @@ export interface CeremonialEvent {
   name: { zh: string; en: string };
   when: CeremonialWhen;
   npcs: 'all' | { villages: string[] };
+  /** optional: only NPCs of this sex (see NpcEntry.sex) switch to ceremonial portraits; unset = no filter */
+  npcSex?: 'm' | 'f';
   roles: string[];
   status: string;
   review: string;
@@ -33,6 +35,8 @@ interface NpcEntry {
   base: string;
   portrait: string;
   village?: string;
+  /** m / f when known; an NPC without it is skipped by events that filter by npcSex */
+  sex?: 'm' | 'f';
 }
 interface PlayerEntry {
   base: string;
@@ -95,6 +99,7 @@ export function npcPortraitKey(npcId: string, normalKey: string): string {
   const c = D.npcs[npcId];
   if (!c || c.base !== normalKey) return normalKey;
   if (e.npcs !== 'all' && !(c.village && e.npcs.villages.includes(c.village))) return normalKey;
+  if (e.npcSex && c.sex !== e.npcSex) return normalKey;
   return CER_PREFIX + c.portrait;
 }
 

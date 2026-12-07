@@ -1,13 +1,14 @@
 {
   "status": "draft",
   "review": "community",
-  "note": "Draft ceremonial portraits (art by generation). Village stripe patterns are invented, not ethnographic; the Tao community must review every entry before release. Source table: ceremonial-portraits-source.csv.",
+  "note": "Draft ceremonial portraits (art by generation). Village stripe patterns are invented, not ethnographic; the Tao community must review every entry before release. Source table: ceremonial-portraits-source.csv. At the fish-calling rite (meyvanwa) only men change into ceremonial dress; girls and women stay away, so that event filters NPCs by the optional sex field (taken from the outfit column of the source table; the two child NPCs without a clear sex keep their normal portrait).",
   "dir": "assets/portraits-ceremonial",
   "npcs": {
     "elder_yayo": {
       "base": "elder_yayo",
       "portrait": "elder_yayo",
       "village": "yayo",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -19,6 +20,7 @@
       "base": "elder_f_yayo",
       "portrait": "elder_f_yayo",
       "village": "yayo",
+      "sex": "f",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -30,6 +32,7 @@
       "base": "villager_harbor",
       "portrait": "villager_harbor",
       "village": "yayo",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -41,6 +44,7 @@
       "base": "uncle",
       "portrait": "villager_yayo_a",
       "village": "yayo",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -53,6 +57,7 @@
       "base": "youth_f",
       "portrait": "villager_yayo_b",
       "village": "yayo",
+      "sex": "f",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -66,6 +71,7 @@
       "base": "boy",
       "portrait": "villager_yayo_c",
       "village": "yayo",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -79,6 +85,7 @@
       "base": "elder_iraraley",
       "portrait": "elder_iraraley",
       "village": "iraraley",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -90,6 +97,7 @@
       "base": "elder_f_iraraley",
       "portrait": "elder_f_iraraley",
       "village": "iraraley",
+      "sex": "f",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -101,6 +109,7 @@
       "base": "culture_worker",
       "portrait": "culture_worker",
       "village": "iraraley",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -112,6 +121,7 @@
       "base": "auntie",
       "portrait": "villager_iraraley_a",
       "village": "iraraley",
+      "sex": "f",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -125,6 +135,7 @@
       "base": "youth_m",
       "portrait": "villager_iraraley_b",
       "village": "iraraley",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -138,6 +149,7 @@
       "base": "girl",
       "portrait": "villager_iraraley_c",
       "village": "iraraley",
+      "sex": "f",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -163,6 +175,7 @@
       "base": "elder_iranmeylek",
       "portrait": "elder_iranmeylek",
       "village": "iranmeylek",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -174,6 +187,7 @@
       "base": "elder_f_iranmeylek",
       "portrait": "elder_f_iranmeylek",
       "village": "iranmeylek",
+      "sex": "f",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -186,6 +200,7 @@
       "base": "villager_iranmeylek",
       "portrait": "villager_iranmeylek",
       "village": "iranmeylek",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -197,6 +212,7 @@
       "base": "youth_f",
       "portrait": "villager_iranmeylek_b",
       "village": "iranmeylek",
+      "sex": "f",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -210,6 +226,7 @@
       "base": "boy",
       "portrait": "villager_iranmeylek_c",
       "village": "iranmeylek",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -223,6 +240,7 @@
       "base": "elder_ivalino",
       "portrait": "elder_ivalino",
       "village": "ivalino",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -234,6 +252,7 @@
       "base": "villager_taro",
       "portrait": "villager_taro",
       "village": "ivalino",
+      "sex": "f",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -246,6 +265,7 @@
       "base": "auntie",
       "portrait": "villager_ivalino_a",
       "village": "ivalino",
+      "sex": "f",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -259,6 +279,7 @@
       "base": "youth_m",
       "portrait": "villager_ivalino_b",
       "village": "ivalino",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -272,6 +293,7 @@
       "base": "girl",
       "portrait": "villager_ivalino_c",
       "village": "ivalino",
+      "sex": "f",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -285,6 +307,7 @@
       "base": "elder_imorod",
       "portrait": "elder_imorod",
       "village": "imorod",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -297,6 +320,7 @@
       "base": "weaver_elder",
       "portrait": "weaver_elder",
       "village": "imorod",
+      "sex": "f",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -308,6 +332,7 @@
       "base": "uncle",
       "portrait": "villager_imorod_a",
       "village": "imorod",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -320,6 +345,7 @@
       "base": "youth_f",
       "portrait": "villager_imorod_b",
       "village": "imorod",
+      "sex": "f",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -333,6 +359,7 @@
       "base": "boy",
       "portrait": "villager_imorod_c",
       "village": "imorod",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -346,6 +373,7 @@
       "base": "elder_iratay",
       "portrait": "elder_iratay",
       "village": "iratay",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -357,6 +385,7 @@
       "base": "elder_f_iratay",
       "portrait": "elder_f_iratay",
       "village": "iratay",
+      "sex": "f",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -368,6 +397,7 @@
       "base": "villager_iratay",
       "portrait": "villager_iratay",
       "village": "iratay",
+      "sex": "f",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -379,6 +409,7 @@
       "base": "youth_m",
       "portrait": "villager_iratay_b",
       "village": "iratay",
+      "sex": "m",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -392,6 +423,7 @@
       "base": "girl",
       "portrait": "villager_iratay_c",
       "village": "iratay",
+      "sex": "f",
       "status": "draft",
       "review": "community",
       "flags": [
@@ -449,9 +481,9 @@
         "season": "meyvanwa"
       },
       "npcs": "all",
+      "npcSex": "m",
       "roles": [
-        "m",
-        "f"
+        "m"
       ],
       "status": "draft",
       "review": "community"
