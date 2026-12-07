@@ -25,12 +25,23 @@ await withGame('side-count', 8927, async (_page, ev) => {
     E.startSide(sides[0].id);
     g.refreshQuestUi();
     const b = read();
-    return { a, b };
+    // 接取 still works after the page re-laid itself out: open a card, tap 接取 / 改做
+    E.sideStarted = null; E.trackedSide = null; g.refreshQuestUi();
+    g.openQuests();
+    window.__TAO_UI__.openJournalTab('side');
+    const cell = document.querySelector('#journal .nb-cell[data-qid]');
+    cell?.click();
+    window.dispatchEvent(new Event('resize'));
+    const btn = document.querySelector('#journal [data-side-pick]');
+    const want = btn?.dataset.sidePick ?? null;
+    btn?.click();
+    return { a, b, pick: { want, got: E.sideStarted } };
   });
   const bad = [];
   if (out.a.header !== out.a.ready) bad.push(`header ${out.a.header} != ready ${out.a.ready}`);
   if (out.a.ready > 6 && !(out.a.more > 0)) bad.push('no 還有 N 個可接 line although more than 6 are ready');
   if (out.b.header !== out.a.header - 1) bad.push(`count did not drop after accepting (${out.a.header} -> ${out.b.header})`);
+  if (!out.pick.want || out.pick.got !== out.pick.want) bad.push(`接取 did not start the quest (${JSON.stringify(out.pick)})`);
   if (bad.length) { console.error('FAIL side-count:', bad.join('; ')); process.exitCode = 1; }
   return out;
 });

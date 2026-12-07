@@ -1295,6 +1295,7 @@ export class UI {
       bd.classList.remove('closing');
       jr.getAnimations?.().forEach((a) => a.cancel());
       bd.classList.add('open');
+      this.nbInst?.resetFlip(); // reopen on the list, not on the card that was last read (the tab is kept)
       void zoomButton(jr, nbBtn, 'open', 900);
     } else if (prev === 'journal') {
       const tok = ++this.nbAnim;
@@ -2217,7 +2218,7 @@ export class UI {
         box.append(nbMore('更多提示', more));
       }
     } else {
-      box.append(h('p', 'nd-body muted', `已完成：${q.objective}`));
+      if (q.objective) box.append(h('p', 'nd-body muted', `已完成：${q.objective}`));
     }
     if (q.song) box.append(songBlock(q.song));
     if (!hideTrackBtn && q.status === 'active' && !q.placeholder) {

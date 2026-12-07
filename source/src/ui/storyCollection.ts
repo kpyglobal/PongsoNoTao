@@ -157,7 +157,7 @@ export function buildStoriesPage(inp: StoryCollectionInput): NbGridPage {
   const unlockedCount = all.filter((s) => s.unlocked !== false).length;
   return {
     heading: '故事集',
-    sub: `已收錄 ${unlockedCount} / ${all.length} 篇`,
+    sub: all.length ? `已收錄 ${unlockedCount} / ${all.length} 篇` : '還沒有收錄長輩的故事',
     chips,
     chipsStyle: 'pills',
     cells,

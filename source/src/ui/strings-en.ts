@@ -517,4 +517,7 @@ export const EN: Record<string, string> = {
   '存檔已下載': 'Save downloaded',
   '檔名：{0}（在瀏覽器的「下載」資料夾）': 'File name: {0} (in your browser\'s Downloads folder)',
   '換成{0}': 'Switch to {0}',
+  '還沒有收錄長輩的故事': 'No elder stories collected yet',
+  '收錄 {0} / {1}': 'Collected {0} / {1}',
+  '收錄 {0} / {1}｜背包 {2} 種': 'Collected {0} / {1} | bag {2} kinds',
 };

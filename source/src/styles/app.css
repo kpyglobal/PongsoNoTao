@@ -2089,3 +2089,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .help-sheet header .help-head-btns { display: flex; align-items: center; gap: 8px; }
 .help-settings { appearance: none; cursor: pointer; border: 1px solid rgba(31,111,112,0.45); background: #fff; color: var(--teal-deep); border-radius: 999px; padding: 6px 12px; min-height: 36px; font: 600 calc(13px * var(--ts, 1)) var(--font); }
 .help-sheet { overflow-anchor: none; }
+
+/* playfix r2b F16: English: the long 'Encyclopedia' tab and 'Back to game' no longer fight for the corner (close shows only the ✕ with its label for screen readers) */
+html[data-ui="en"] .journal .panel-close .pc-txt { display: none; }
+html[data-ui="en"] #journal-tabs button { font-size: calc(12px * var(--ts, 1)); letter-spacing: 0; }
