@@ -461,6 +461,7 @@ interface Raw {
   bund: number;
   village: number;
   pit: number;
+  wall: number;
   runway: number;
   path: number;
 }
@@ -509,7 +510,8 @@ function villageBand(x: number, z: number, h0: number, s0: number): { h: number;
  */
 const PAD_MARGIN: Record<string, number> = { vahey: 1.0, makarang: 0.7, tagakal: 0.6, modern: 0.8, shop: 0.8, church: 0.9 };
 const PAD_EASE = 1.6;
-interface Pad { x: number; z: number; c: number; s: number; px: number; pz: number; h: number; r: number }
+interface Pad { x: number; z: number; c: number; s: number; px: number; pz: number; cx: number; cz: number; h: number; r: number }
+const PAD_CORE = 0.1;
 let PADS: Pad[] | null = null;
 function pads(): Pad[] {
   if (PADS) return PADS;
@@ -529,25 +531,83 @@ function pads(): Pad[] {
     }
     h = Math.min(h, lo + 0.35);
     if (st.kind === 'tagakal') h = Math.max(h, 0.45);
-    return { x: st.x, z: st.z, c, s: sn, px, pz, h, r: Math.hypot(px, pz) + BANK_REACH };
+    return { x: st.x, z: st.z, c, s: sn, px, pz, cx: st.hw + PAD_CORE, cz: st.hd + PAD_CORE, h, r: Math.hypot(px, pz) + BANK_REACH };
   });
   return PADS;
 }
 /** terrace pads at (x, z): flat top, an uphill cut laid back to BANK_G, a short ease where the ground falls away */
 function padShape(x: number, z: number, h: number): number {
   let flatW = 0, flatH = 0;
+  const near: PadNear[] = [];
   let out = h;
   for (const p of pads()) {
     const dx = x - p.x, dz = z - p.z;
     if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue;
-    const lx = Math.abs(dx * p.c - dz * p.s) - p.px;
-    const lz = Math.abs(dx * p.s + dz * p.c) - p.pz;
-    const d = Math.hypot(Math.max(0, lx), Math.max(0, lz));
+    const ax = Math.abs(dx * p.c - dz * p.s), az = Math.abs(dx * p.s + dz * p.c);
+    const d = Math.hypot(Math.max(0, ax - p.px), Math.max(0, az - p.pz));
+    // distance to the building-footprint core of the pad (footprint + PAD_CORE), used to ramp between pads of different level
+    const dc = Math.hypot(Math.max(0, ax - p.cx), Math.max(0, az - p.cz));
+    if (dc < PAD_LINK_REACH) near.push({ d: dc, h: p.h, p });
     if (d <= 0) { flatW++; flatH += p.h; continue; }
     if (out > p.h) out = cutBank(out, p.h, d, x, z);
     else if (d < PAD_EASE) out = lerp(out, p.h, 1 - smoothstep(0, PAD_EASE, d));
   }
-  return flatW > 0 ? flatH / flatW : out;
+  return linkPads(flatW > 0 ? flatH / flatW : out, near);
+}
+/**
+ * Two pads of different level close together (the back / front vahey rows: tops 3.35 vs 1.29 u, houses 5 u apart so
+ * their 1 u margins overlap) cannot each lay their own 37 deg bank without the banks crossing: the uphill cut of the
+ * low pad and the ease of the high pad overlapped into a 4.3 u mid-gap bump and a 70 deg face, with the overlap
+ * averaged to a 2.3 u flat. Between such a pair the ground is instead one monotone straight ramp from the high pad's
+ * building core (footprint + PAD_CORE) to the low pad's, the gentlest slope that still leaves a level floor under both
+ * houses, faded back to the independent banks when the gap is wider than the 37 deg run.
+ */
+const PAD_LINK_REACH = 6;
+const PAD_LINK_MIN_DROP = 0.5;
+interface PadNear { d: number; h: number; p: Pad }
+/** distance between the building cores of two pads (sampled around the first one's boundary) */
+const SEP_CACHE = new Map<Pad, Map<Pad, number>>();
+function coreSep(a: Pad, b: Pad): number {
+  let m = SEP_CACHE.get(a);
+  if (!m) SEP_CACHE.set(a, (m = new Map()));
+  const hit = m.get(b);
+  if (hit !== undefined) return hit;
+  let best = Infinity;
+  const N = 24;
+  for (let i = 0; i < N * 4; i++) {
+    const t = ((i % N) / N) * 2 - 1;
+    const side = Math.floor(i / N);
+    const lx = side === 0 ? a.cx : side === 1 ? -a.cx : t * a.cx;
+    const lz = side === 2 ? a.cz : side === 3 ? -a.cz : t * a.cz;
+    const wx = a.x + lx * a.c + lz * a.s, wz = a.z - lx * a.s + lz * a.c;
+    const dx = wx - b.x, dz = wz - b.z;
+    const bx = Math.abs(dx * b.c - dz * b.s), bz = Math.abs(dx * b.s + dz * b.c);
+    best = Math.min(best, Math.hypot(Math.max(0, bx - b.cx), Math.max(0, bz - b.cz)));
+  }
+  m.set(b, best);
+  return best;
+}
+/** strength (0..1) of the pad-to-pad retaining ramp at the last padShape() sample: paints as clean masonry, not strata */
+let padWall = 0;
+function linkPads(base: number, near: PadNear[]): number {
+  let best = 0, link = base;
+  for (let i = 0; i < near.length; i++) {
+    for (let j = 0; j < near.length; j++) {
+      const hi = near[i], lo = near[j];
+      const drop = hi.h - lo.h;
+      if (drop < PAD_LINK_MIN_DROP) continue;
+      const run = drop / BANK_G;
+      const gap = hi.d + lo.d;
+      // the point must lie between the two cores (on the way from one to the other), not beside one of them
+      if (gap > coreSep(hi.p, lo.p) * 1.12 + 0.25) continue;
+      const k = 1 - smoothstep(run * 1.05, run * 1.7, gap);
+      if (k <= best) continue;
+      best = k;
+      link = lerp(hi.h, lo.h, hi.d / gap);
+    }
+  }
+  padWall = best;
+  return best > 0 ? lerp(base, link, best) : base;
 }
 /** 1 on a pad top, fading to 0 over 0.6 u beyond its edge (road banks leave pad tops alone) */
 function padCore(x: number, z: number): number {
@@ -584,7 +644,9 @@ function shaped(x: number, z: number): Raw {
   h = vb.h;
   const village = vb.village;
   // 0.1.5: level terraces under the buildings
+  padWall = 0;
   if (shapeGate > 0) h = lerp(h, padShape(x, z, h), shapeGate);
+  const wall = padWall * shapeGate;
 
   // sunken underground-house pits (地下屋 vahey)
   let pit = 0;
@@ -658,7 +720,7 @@ function shaped(x: number, z: number): Raw {
     bund = Math.max(bund, (1 - smoothstep(0, 0.9, t.off)) * (1 - t.inCell));
   }
 
-  return { h, land, cliff: nat.cliff, road: 0, terrace, bund, village, pit, runway, path: 0 };
+  return { h, land, cliff: nat.cliff, road: 0, terrace, bund, village, pit, wall, runway, path: 0 };
 }
 
 // 0.1.5: flatten the 環島公路 bed to an along-path moving average and blend the shoulders,
@@ -1154,6 +1216,7 @@ export interface Grid {
   road: Float32Array;
   terrace: Float32Array;
   /** 0.1.5: footpaths */
+  wall: Float32Array;
   path: Float32Array;
   bund: Float32Array;
   village: Float32Array;
@@ -1174,6 +1237,7 @@ function allocGrid(): Grid {
     cliff: new Float32Array(n),
     road: new Float32Array(n),
     terrace: new Float32Array(n),
+    wall: new Float32Array(n),
     path: new Float32Array(n),
     bund: new Float32Array(n),
     village: new Float32Array(n),
@@ -1197,6 +1261,7 @@ function fillRawRows(g: Grid, j0: number, j1: number): void {
       g.cliff[k] = r.cliff;
       g.road[k] = r.road;
       g.terrace[k] = r.terrace;
+      g.wall[k] = r.wall;
       g.path[k] = r.path;
       g.bund[k] = r.bund;
       g.village[k] = r.village;

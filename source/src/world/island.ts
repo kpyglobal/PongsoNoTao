@@ -164,6 +164,7 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
       const terr = at(g.terrace, fx, fz);
       const vil = at(g.village, fx, fz);
       const pit = at(g.pit, fx, fz);
+      const wall = at(g.wall, fx, fz);
       const runway = at(g.runway, fx, fz);
       const forest = at(g.forest, fx, fz);
 
@@ -210,7 +211,10 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
         col = mix(col, C.forestFloor, smoothstep(0.15, 0.6, forest));
 
         // --- basalt cliffs with strata
-        const rockW = clamp01(smoothstep(1.35, 2.2, slope) * (1 - smoothstep(0.3, 0.8, forest)) + cliff * smoothstep(0.55, 1.3, slope) * 0.7 * smoothstep(5.0, 1.0, h) + smoothstep(17, 21, h) * 0.3);
+        let rockW = clamp01(smoothstep(1.35, 2.2, slope) * (1 - smoothstep(0.3, 0.8, forest)) + cliff * smoothstep(0.55, 1.3, slope) * 0.7 * smoothstep(5.0, 1.0, h) + smoothstep(17, 21, h) * 0.3);
+        // an artificial retaining ramp between two house pads is masonry, not basalt strata (see linkPads)
+        const wallW = wall * smoothstep(0.55, 1.0, slope);
+        rockW *= 1 - wallW;
         if (rockW > 0.01) {
           const band = 0.5 + 0.5 * Math.sin(h * 5.5 + n2 * 6);
           let rock = mix(C.basalt, C.basaltLight, band * 0.55 + n1 * 0.25);
@@ -235,6 +239,7 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
           const ground = mul(mix(C.earth, C.paver, 0.25 + patch * 0.45), 0.97 + n2 * 0.06);
           col = mix(col, ground, smoothstep(0.28, 0.9, vil) * 0.9 * (1 - smoothstep(0.22, 0.5, slope)));
         }
+        if (wallW > 0.02) col = mix(col, mul(mix(C.paver, C.road, 0.45), 0.9 + n2 * 0.1), smoothstep(0.05, 0.5, wallW) * 0.92);
         if (pit > 0.02) col = mix(col, mul(C.pitFloor, 0.9 + 0.2 * n1), pit);
         // taro paddies (water surface drawn separately): dark mud
         if (terr > 0.02) col = mix(col, C.mud, terr);
