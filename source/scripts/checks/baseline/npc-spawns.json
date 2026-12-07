@@ -1,31 +1,26 @@
 {
   "npcs": 56,
-  "pairsUnder1m": 11,
+  "pairsUnder1m": 8,
   "closest": [
+    {
+      "a": "pb_middle_m",
+      "b": "pb_family_dad",
+      "d": 0.42
+    },
+    {
+      "a": "pb_family_dad",
+      "b": "kid_tourist_girl",
+      "d": 0.49
+    },
     {
       "a": "villager_iranmeylek",
       "b": "villager_iranmeylek_c",
       "d": 0.5
     },
     {
-      "a": "pb_family_dad",
-      "b": "pb_family_mom",
-      "d": 0.59
-    },
-    {
-      "a": "villager_yayo_b",
-      "b": "elder_f_yayo",
-      "d": 0.68
-    },
-    {
       "a": "pb_middle_m",
-      "b": "pb_family_dad",
-      "d": 0.78
-    },
-    {
-      "a": "villager_ivalino_b",
-      "b": "villager_ivalino_c",
-      "d": 0.79
+      "b": "kid_tourist_girl",
+      "d": 0.69
     },
     {
       "a": "elder_yayo",
@@ -33,14 +28,19 @@
       "d": 0.81
     },
     {
-      "a": "pb_middle_m",
-      "b": "kid_tourist_girl",
-      "d": 0.83
+      "a": "weaver_elder",
+      "b": "villager_imorod_a",
+      "d": 0.86
     },
     {
       "a": "pb_family_dad",
+      "b": "pb_family_mom",
+      "d": 0.91
+    },
+    {
+      "a": "pb_family_mom",
       "b": "kid_tourist_girl",
-      "d": 0.83
+      "d": 0.95
     }
   ],
   "notStandable": []
