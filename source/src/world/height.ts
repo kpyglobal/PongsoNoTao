@@ -292,31 +292,40 @@ function demSlope(x: number, z: number): number {
   const gz = (terrainHeight(x, z + e) - terrainHeight(x, z - e)) / (2 * e);
   return Math.hypot(gx, gz);
 }
-const DEM_FREE = Math.tan((45 * Math.PI) / 180);
-const DEM_CLIFF = Math.tan((55 * Math.PI) / 180);
-/** 1 = ok to lay a bank here; 0 = the smoothed DEM itself (or a coastal cliff) is already a cliff, leave it. */
-function bankGuard(x: number, z: number, cliff: () => number): number {
-  return (1 - smoothstep(DEM_FREE, DEM_CLIFF, demSlope(x, z))) * (1 - smoothstep(0.6, 0.9, cliff()));
+const DEM_FREE = Math.tan((41 * Math.PI) / 180);
+const DEM_CLIFF = Math.tan((49 * Math.PI) / 180);
+const PAD_DEM_FREE = Math.tan((55 * Math.PI) / 180);
+const PAD_DEM_CLIFF = Math.tan((64 * Math.PI) / 180);
+/**
+ * 1 = ok to lay a bank here; 0 = the smoothed DEM itself (or, when `cliff` is supplied for road banks, a coastal cliff)
+ * is already a cliff, leave it. Village / pad / taro banks pass no `cliff` (inland `cliffiness` is a material mask,
+ * not elevation) and guard only true >55-64 deg DEM cliffs so cuts into 45-52 deg village hillsides lay back smoothly.
+ */
+function bankGuard(x: number, z: number, cliff?: () => number): number {
+  const s = demSlope(x, z);
+  if (cliff) return (1 - smoothstep(DEM_FREE, DEM_CLIFF, s)) * (1 - smoothstep(0.6, 0.9, cliff()));
+  return 1 - smoothstep(PAD_DEM_FREE, PAD_DEM_CLIFF, s);
 }
 /** an uphill cut: ground `h` laid back to the bank surface `surf` (never below `bed`) */
-function cutTo(h: number, bed: number, surf: number, x: number, z: number, cliff: () => number): number {
+function cutTo(h: number, bed: number, surf: number, x: number, z: number, cliff?: () => number): number {
   if (h <= bed || h < surf - BANK_K) return h; // nothing to cut
   const cut = Math.max(bed, smin(h, surf, BANK_K));
   return lerp(h, cut, bankGuard(x, z, cliff));
 }
-function cutBank(h: number, bed: number, off: number, x: number, z: number, cliff: () => number): number {
+function cutBank(h: number, bed: number, off: number, x: number, z: number, cliff?: () => number): number {
   return cutTo(h, bed, bed + BANK_G * Math.max(0, off), x, z, cliff);
 }
 /** a downhill fill: ground `h` raised to the embankment surface `surf` (landward of the shore only, never above `bed`) */
-function fillTo(h: number, bed: number, surf: number, x: number, z: number, cliff: () => number): number {
+function fillTo(h: number, bed: number, surf: number, x: number, z: number, cliff?: () => number, fadeDeep = true): number {
   if (h >= bed || h > surf + BANK_K || h < 0.3) return h;
   const t = Math.max(BANK_K - Math.abs(h - surf), 0) / BANK_K;
   const fill = Math.min(bed, Math.max(h, surf) + t * t * BANK_K * 0.25);
   // a road far above the ground (a high bed over a gully) is not buried in an embankment: fade the fill out
-  return lerp(h, fill, bankGuard(x, z, cliff) * (1 - smoothstep(FILL_FULL, FILL_NONE, bed - h)));
+  const deep = fadeDeep ? 1 - smoothstep(FILL_FULL, FILL_NONE, bed - h) : 1;
+  return lerp(h, fill, bankGuard(x, z, cliff) * deep);
 }
-function fillBank(h: number, bed: number, off: number, x: number, z: number, cliff: () => number): number {
-  return fillTo(h, bed, bed - BANK_G * Math.max(0, off), x, z, cliff);
+function fillBank(h: number, bed: number, off: number, x: number, z: number, cliff?: () => number, fadeDeep = true): number {
+  return fillTo(h, bed, bed - BANK_G * Math.max(0, off), x, z, cliff, fadeDeep);
 }
 
 /** flat core of a rectangle at `target`, banks laid back to BANK_G outside it (cuts), short ease for fills */
@@ -335,22 +344,29 @@ function flattenRect(h: number, x: number, z: number, cx: number, cz: number, hx
   return lerp(h, target, 1 - smoothstep(0, feather, outside));
 }
 
+/** ground height after natural + village band + building pads (the slope a taro field is carved into) */
+function groundBeforeTaro(x: number, z: number): number {
+  const nat = naturalRaw(x, z);
+  const shapeGate = Math.max(smoothstep(0.2, 0.3, nat.h), smoothstep(0.0, 0.03, nat.s));
+  let h = applyVillageBand(x, z, nat.h, nat.s, shapeGate).h;
+  if (shapeGate > 0) h = lerp(h, padShape(x, z, h), shapeGate);
+  return h;
+}
+
 function initFieldTops(): void {
   for (const f of TARO_FIELDS) {
-    // upper (inland) edge height of the natural slope
+    // upper (inland) and lower (seaward) edge heights of the shaped hillside the field sits on
     const U = f.tiers * f.cellU;
     const ux = f.cx - f.fx * U * 0.5;
     const uz = f.cz - f.fz * U * 0.5;
     const lx = f.cx + f.fx * U * 0.5;
     const lz = f.cz + f.fz * U * 0.5;
-    const top = naturalRaw(ux, uz).h;
-    const bottom = Math.max(1.1, naturalRaw(lx, lz).h);
+    const top = groundBeforeTaro(ux, uz);
+    const bottom = Math.max(1.1, groundBeforeTaro(lx, lz));
     f.drop = Math.max(0.36, Math.min(1.05, (top - bottom) / f.tiers));
     f.top = Math.max(bottom + f.drop * (f.tiers - 0.5), Math.min(top, bottom + f.drop * f.tiers + 0.6));
   }
 }
-initFieldTops();
-
 
 function taroAt(f: TaroField, x: number, z: number): { w: number; h: number; inCell: number; off: number } | null {
   const { u, v } = fieldLocal(f, x, z);
@@ -363,7 +379,11 @@ function taroAt(f: TaroField, x: number, z: number): { w: number; h: number; inC
   const off = Math.hypot(du, dv);
   const w = 1 - smoothstep(0, m, off);
   const i = Math.max(0, Math.min(f.tiers - 1, Math.floor((u + U / 2) / f.cellU)));
-  const level = f.top - i * f.drop;
+  const stepLevel = f.top - i * f.drop;
+  // outside the side rim (dv > 0), ease tier steps into a continuous slope so the side bank has no stair notches
+  const uCont = Math.max(0, Math.min(f.tiers - 1, (u + U / 2) / f.cellU - 0.5));
+  const smoothLevel = f.top - uCont * f.drop;
+  const level = dv > 0 ? lerp(stepLevel, smoothLevel, smoothstep(0, 0.8, dv)) : stepLevel;
   // cell-local position for basin + stone rim
   const lu = u + U / 2 - (i + 0.5) * f.cellU;
   const vv = v + V / 2 - tierShift(f, i);
@@ -390,23 +410,40 @@ interface Raw {
 }
 
 
-/** the village ground band (stepped, gentle) applied to a natural height */
-function villageBand(x: number, z: number, h0: number, s0: number): { h: number; village: number } {
+/** apply the stepped village ground band; uphill cuts outside the village box lay back to BANK_G */
+function applyVillageBand(x: number, z: number, h0: number, s0: number, shapeGate: number): { h: number; village: number } {
   let h = h0;
   let village = 0;
+  if (shapeGate <= 0) return { h, village };
+  const sGate = smoothstep(-0.02, 0.03, s0);
+  if (sGate <= 0) return { h, village };
   for (const v of VILLAGE_DEFS) {
     const { dist, w } = villageRectDist(v, x, z);
-    if (dist > 3.5) continue;
-    const k = 1 - smoothstep(0, 3.5, dist);
-    const lo = v.plazaH + Math.max(0, -w) * 0.05;
-    const hi = v.plazaH + 0.3 + Math.max(0, -w) * 0.22 + Math.max(0, -w - 5) * 0.5;
-    const target = Math.min(hi, Math.max(lo, h));
-    if (h > 0.25 || s0 > 0.01) {
-      h = lerp(h, target, k * smoothstep(-0.02, 0.03, s0));
-      village = Math.max(village, k);
+    if (dist > BANK_REACH) continue;
+    const ext = VILLAGE_EXT.get(v) ?? villageExtent(v);
+    const wEdge = Math.max(ext.w0, Math.min(ext.w1, w));
+    const lo = v.plazaH + Math.max(0, -wEdge) * 0.05;
+    const hi = v.plazaH + 0.3 + Math.max(0, -wEdge) * 0.22 + Math.max(0, -wEdge - 5) * 0.5;
+    if (dist <= 0) {
+      const target = Math.min(hi, Math.max(lo, h));
+      h = lerp(h, target, shapeGate * sGate);
+      village = Math.max(village, shapeGate);
+    } else {
+      if (dist <= 3.5) {
+        const k = (1 - smoothstep(0, 3.5, dist)) * shapeGate;
+        village = Math.max(village, k);
+        if (h < lo) h = lerp(h, lo, k * sGate);
+      }
+      if (h > hi) h = lerp(h, cutBank(h, hi, dist, x, z), shapeGate * sGate);
     }
   }
   return { h, village };
+}
+
+/** the village ground band (stepped, gentle) applied to a natural height */
+function villageBand(x: number, z: number, h0: number, s0: number): { h: number; village: number } {
+  const shapeGate = h0 > 0.25 || s0 > 0.01 ? 1 : 0;
+  return applyVillageBand(x, z, h0, s0, shapeGate);
 }
 
 /**
@@ -451,7 +488,7 @@ function padShape(x: number, z: number, h: number): number {
     const lz = Math.abs(dx * p.s + dz * p.c) - p.pz;
     const d = Math.hypot(Math.max(0, lx), Math.max(0, lz));
     if (d <= 0) { flatW++; flatH += p.h; continue; }
-    if (out > p.h) out = cutBank(out, p.h, d, x, z, () => naturalRaw(x, z).cliff);
+    if (out > p.h) out = cutBank(out, p.h, d, x, z);
     else if (d < PAD_EASE) out = lerp(out, p.h, 1 - smoothstep(0, PAD_EASE, d));
   }
   return flatW > 0 ? flatH / flatW : out;
@@ -469,6 +506,7 @@ function padCore(x: number, z: number): number {
   }
   return k;
 }
+initFieldTops();
 
 /** the clinic pad level: the natural ground at the clinic (map 1.5: it stands on real slopes), never below 1.3 */
 let CLINIC_PAD: number | null = null;
@@ -486,19 +524,9 @@ function shaped(x: number, z: number): Raw {
   // switch on at a hard threshold (`h > 0.25 || s > 0.01`), which cut a one-cell cliff along the s = 0.01 contour of the
   // 1 m coast field: on the 0.5 u mesh that contour is a staircase (the "一階一階的怪角" on beaches in front of villages).
   const shapeGate = Math.max(smoothstep(0.2, 0.3, nat.h), smoothstep(0.0, 0.03, nat.s));
-  let village = 0;
-  for (const v of VILLAGE_DEFS) {
-    const { dist, w } = villageRectDist(v, x, z);
-    if (dist > 3.5) continue;
-    const k = (1 - smoothstep(0, 3.5, dist)) * shapeGate;
-    if (k <= 0) continue;
-    // stepped village ground: clamp natural slope into a gentle band
-    const lo = v.plazaH + Math.max(0, -w) * 0.05;
-    const hi = v.plazaH + 0.3 + Math.max(0, -w) * 0.22 + Math.max(0, -w - 5) * 0.5;
-    const target = Math.min(hi, Math.max(lo, h));
-    h = lerp(h, target, k * smoothstep(-0.02, 0.03, nat.s));
-    village = Math.max(village, k);
-  }
+  const vb = applyVillageBand(x, z, h, nat.s, shapeGate);
+  h = vb.h;
+  const village = vb.village;
   // 0.1.5: level terraces under the buildings
   if (shapeGate > 0) h = lerp(h, padShape(x, z, h), shapeGate);
 
@@ -557,10 +585,17 @@ function shaped(x: number, z: number): Raw {
   for (const f of TARO_FIELDS) {
     const t = taroAt(f, x, z);
     if (!t) continue;
-    // the uphill side of a field is laid back to a BANK_G bank; where the ground falls away it is a BANK_G embankment (fading out for a very deep fill)
-    if (t.off > 0 && h > t.h + 0.02) h = cutBank(h, t.h, t.off, x, z, () => nat.cliff);
-    else if (t.off > 0 && h < t.h) h = fillBank(h, t.h, t.off, x, z, () => nat.cliff);
-    else h = lerp(h, t.h, t.w);
+    // the uphill side of a field is laid back to a BANK_G bank; where the ground falls away it is a BANK_G embankment
+    // (no deep-fill fadeout, so a terrace never drops off as a vertical pedestal; pad tops stay flat)
+    if (t.off > 0) {
+      const free = 1 - padCore(x, z);
+      if (free > 0) {
+        if (h > t.h + 0.02) h = lerp(h, cutBank(h, t.h, t.off, x, z), free);
+        else if (h < t.h) h = lerp(h, fillBank(h, t.h, t.off, x, z, undefined, false), free);
+      }
+    } else {
+      h = lerp(h, t.h, t.w);
+    }
     terrace = Math.max(terrace, t.inCell * t.w);
     bund = Math.max(bund, t.w * (1 - t.inCell));
   }
