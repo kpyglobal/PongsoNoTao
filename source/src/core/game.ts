@@ -57,6 +57,7 @@ import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { Party, ROLES } from '../entities/party';
 import { QuestEngine, tideAt, type QuestEvent, type QuestGate } from '../quests/engine';
 import type { QuestDef, QuestStep, Role, StepLine } from '../quests/types';
+import { plainQuestText } from '../quests/plain';
 import type { PhotoSpotDef } from '../content/types';
 import { readSave, writeSave, clearSave, validateSave, type SaveJSON } from './save';
 import { CHAR_WORLD_H, WALK_ANIM_RATE } from '../entities/billboard';
@@ -1900,11 +1901,11 @@ export class Game {
       return;
     }
     if (why) {
-      this.openQueue([{ ...this.speaker('@npc', npc), zh: `「${why.q.name.zh}」……${why.msg}`, tao: '' }]);
-      if (why.msg.startsWith('這件事要請')) {
-        const need = (this.quests.step(why.q)?.actor ?? why.q.roles).map((r) => ROLE_ZH[r]).join('或');
-        this.ui.toast('需要換人', `點頭像換成${need}`);
-      }
+      // an elder talks like an elder: no quest title read out, no system sentence (playfix r1)
+      const need = (this.quests.step(why.q)?.actor ?? why.q.roles).map((r) => ROLE_ZH[r]).join('或');
+      const wrongMember = why.msg.startsWith('這件事要請');
+      this.openQueue([{ ...this.speaker('@npc', npc), zh: wrongMember ? `這件事，請${need}來比較合適。` : why.msg, tao: '' }]);
+      if (wrongMember) this.ui.toast('需要換人', `點頭像換成${need}`);
       return;
     }
     const nudge = this.sideNudge(npc);
@@ -2302,9 +2303,9 @@ export class Game {
     return {
       line: q.line === 'main' ? '主線' : q.line === 'side' ? '支線' : '相簿',
       lineKind: q.line,
-      name: q.name.zh,
-      objective: st.text + (prog ? `（${prog.have}/${prog.need}）` : ''),
-      warn: warn,
+      name: plainQuestText(q.name.zh),
+      objective: plainQuestText(st.text) + (prog ? `（${prog.have}/${prog.need}）` : ''),
+      warn: plainQuestText(warn),
       portrait: q.line === 'main' ? this.npcPortrait((q.giver ? this.npcs.byId(this.giverId(q))?.def : (st.npc ? this.npcs.byId(this.npcFor(st.npc, q))?.def : undefined)) ?? this.npcs.byId(this.giverId(q))?.def) : undefined,
     };
   }
@@ -2416,7 +2417,7 @@ export class Game {
           if (this.quests.translated.has(q.id)) hint = { tier: 'tao', from: h.from, tao: ph?.tao, text: `「${ph?.zh ?? ''}」${h.zh}`, state: 'translated' };
           else if (this.quests.heard.has(q.id)) hint = { tier: 'tao', from: h.from, tao: ph?.tao, text: '還不懂意思。帶去椰油的學校問族語老師。', state: 'heard' };
           else hint = { tier: 'tao', from: h.from, text: `${h.from}只用族語給提示，去找他聊聊。`, state: 'unheard' };
-        } else hint = { tier: h.tier, from: h.from, text: h.zh };
+        } else hint = { tier: h.tier, from: h.from, text: plainQuestText(h.zh) };
       }
       const prog = status === 'active' ? this.quests.reqProgress(q) : null;
       out.push({
@@ -2424,10 +2425,10 @@ export class Game {
         line: q.line,
         status: status === 'done' ? 'done' : status === 'active' ? 'active' : 'locked',
         phase: this.quests.phase(q),
-        name: q.name.zh,
+        name: plainQuestText(q.name.zh),
         roles: (st?.actor ?? q.roles).map((r) => ROLE_ZH[r]),
-        coop: q.n >= 2 ? q.text.coop : '',
-        objective: st?.text ?? '',
+        coop: q.n >= 2 ? plainQuestText(q.text.coop) : '',
+        objective: plainQuestText(st?.text ?? ''),
         progress: prog ? `${prog.have}/${prog.need}` : '',
         blocks,
         hint,
@@ -2727,18 +2728,23 @@ export class Game {
     this.ui.syncLang(this.state.lang);
   }
 
-  private nearestPrompt(): string | null {
+  /** the prompt text; `wait` = pressing E would do nothing for this member (someone else has to do it): no E key shown */
+  private nearestPrompt(): { text: string; wait: boolean } | null {
     if (!this.state.started || this.isModalOpen()) return null;
     const near = this.nearestTarget();
     if (!near) return null;
-    if ('npc' in near) return fmt(this.content.text.talkPrompt, { name: near.npc.def.name.zh });
+    if ('npc' in near) return { text: fmt(this.content.text.talkPrompt, { name: near.npc.def.name.zh }), wait: false };
     if ('spot' in near) {
       const { q, st } = near.spot;
-      if (st.kind === 'photo') return this.travellerHere() ? `拍照：${this.spotName(st)}` : '拍照（旅人要在隊伍裡）';
-      return q.name.zh;
+      if (st.kind === 'photo') return { text: this.travellerHere() ? `拍照：${this.spotName(st)}` : '拍照（旅人要在隊伍裡）', wait: false };
+      if (!this.quests.canAct(st, q, this.party.controlled)) {
+        const who = (st.actor ?? q.roles).map((r) => ROLE_ZH[r]).join('或');
+        return { text: `${q.name.zh}（要換${who}來做）`, wait: true };
+      }
+      return { text: q.name.zh, wait: false };
     }
-    if ('gather' in near) return near.gather.blocked ? `${near.gather.label}（${near.gather.blocked}）` : near.gather.label;
-    return near.it.label;
+    if ('gather' in near) return { text: near.gather.blocked ? `${near.gather.label}（${near.gather.blocked}）` : near.gather.label, wait: false };
+    return { text: near.it.label, wait: false };
   }
 
   private loop = (): void => {
@@ -2856,7 +2862,8 @@ export class Game {
     if (this.arrival) this.post.setTilt(0.5, 0.5, 0.34); // the arrival shot is a POV, not a diorama
     else this.post.setTilt(((c.dist < 30 ? 2.4 : c.dist < 60 ? 1.6 : 1.0) - near * 0.9) * (worldStyle() === 'watercolor' ? PAINT.tiltShift : 1), 0.5, (c.dist < 30 ? 0.2 : 0.26) + near * 0.08);
 
-    this.ui.setPrompt(this.nearestPrompt());
+    const prompt = this.nearestPrompt();
+    this.ui.setPrompt(prompt?.text ?? null, prompt?.wait ?? false);
     if (this.state.started) this.questFrame(dt);
     if (this.state.started && !this.arrival) this.frame016(dt);
     else this.ui.setGuideArrow(null);

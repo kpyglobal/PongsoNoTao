@@ -155,6 +155,34 @@ function checkGives(g, label) {
   if (g.respect && !(meta.respect ?? []).some((x) => x.id === g.respect)) err(`${label}: bad respect "${g.respect}"`);
 }
 
+// ------------------------------------------------------------- player-visible quest text has no quest codes
+// playfix r1: K1–K6, C1, G3, U1 … are names for the people writing the quests. A player has no idea what they mean, so
+// none of the text a player can see (titles, hints, objectives, dialogue, toasts, who / season chips) may contain one.
+const QUEST_CODE = /(^|[^A-Za-z0-9])([A-Z]{1,3}-?\d{1,2})(?![A-Za-z0-9])/;
+function checkNoCodes(q) {
+  const seen = (what, t) => { if (typeof t === 'string' && QUEST_CODE.test(t)) err(`${where(q)}: ${what} shows a quest code "${t.match(QUEST_CODE)[2]}" to the player: ${t.slice(0, 60)}`); };
+  const many = (what, t) => { for (const x of Array.isArray(t) ? t : [t]) seen(what, x); };
+  for (const k of ['zh', 'en']) { seen('name', q.name?.[k]); seen('hint', q.hint?.[k]); }
+  for (const k of ['who', 'whoEn', 'coop', 'coopEn', 'season', 'seasonEn']) seen(`text.${k}`, q.text?.[k]);
+  const walk = (steps, tag) => (steps ?? []).forEach((s, i) => {
+    const W = `step ${i}${tag}`;
+    for (const k of ['text', 'textEn']) seen(`${W} ${k}`, s[k]);
+    for (const l of s.lines ?? []) { seen(`${W} line`, l.zh); seen(`${W} line`, l.en); }
+    for (const k of ['toast', 'toastEn']) many(`${W} toast`, s.gives?.[k]);
+    for (const t of s.tasks ?? []) {
+      seen(`${W} task`, t.text); seen(`${W} task`, t.textEn);
+      for (const l of t.lines ?? []) { seen(`${W} task line`, l.zh); seen(`${W} task line`, l.en); }
+      for (const k of ['toast', 'toastEn']) many(`${W} task toast`, t.gives?.[k]);
+    }
+    for (const t of Object.values(s.split ?? {})) { seen(`${W} split task`, t?.task); seen(`${W} split task`, t?.taskEn); }
+    seen(`${W} solo task`, s.solo?.task); seen(`${W} solo task`, s.solo?.taskEn);
+    if (s.alt) { seen(`${W} alt`, s.alt.text); for (const l of s.alt.lines ?? []) { seen(`${W} alt line`, l.zh); seen(`${W} alt line`, l.en); } }
+  });
+  walk(q.steps, '');
+  if (q.twoHomes) { walk(q.twoHomes.steps, ' (twoHomes)'); for (const k of ['zh', 'en']) seen('twoHomes hint', q.twoHomes.hint?.[k]); }
+}
+for (const q of quests.values()) checkNoCodes(q);
+
 // ------------------------------------------------------------- quests
 for (const q of quests.values()) {
   const L = where(q);

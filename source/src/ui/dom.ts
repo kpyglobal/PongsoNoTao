@@ -1452,10 +1452,12 @@ export class UI {
     this.dlg.onHostLang(lang);
   }
 
-  setPrompt(text: string | null): void {
-    if (text === this.promptText) return;
-    this.promptText = text;
+  setPrompt(text: string | null, wait = false): void {
+    const key = text === null ? null : `${wait ? '~' : ''}${text}`;
+    if (key === this.promptText) return;
+    this.promptText = key;
     const el = this.el('#interact-prompt');
+    el.classList.toggle('wait', !!text && wait);
     const act = this.el('#btn-act') as HTMLButtonElement;
     if (text) {
       this.el('#interact-label').textContent = text;
@@ -2156,7 +2158,7 @@ export class UI {
       }
       return;
     }
-    nbTitle(box, `${lineZh}｜${q.id}${q.status === 'done' ? '｜✓ 完成' : ''}`, q.name);
+    nbTitle(box, `${lineZh}${q.status === 'done' ? '｜✓ 完成' : ''}`, q.name);
     const chips = h('div', 'nd-chips');
     for (const r of q.roles) chips.append(h('span', 'qc-role', r));
     if (q.coop) chips.append(h('span', 'qc-coop', q.coop));
