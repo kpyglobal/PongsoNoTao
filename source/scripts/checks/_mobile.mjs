@@ -57,7 +57,6 @@ export async function withMobileGame(port, device, fn) {
     srv.server.closeAllConnections?.();
     await Promise.race([srv.close(), new Promise((r) => setTimeout(r, 5000))]);
     process.exitCode = process.exitCode || code;
-    setTimeout(() => process.exit(process.exitCode ?? 0), 3000).unref();
   }
 }
 

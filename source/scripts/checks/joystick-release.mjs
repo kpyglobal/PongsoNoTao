@@ -125,3 +125,4 @@ await withMobileGame(4291, IPHONE, async ({ page, ev, client }) => {
   await zero('(h) last finger lifting releases');
 });
 t.done();
+setTimeout(() => process.exit(process.exitCode ?? 0), 500);

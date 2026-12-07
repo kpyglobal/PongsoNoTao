@@ -558,9 +558,27 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .journal-backdrop {
   position: absolute; inset: 0; background: rgba(10,16,22,0.45);
   display: none; pointer-events: auto;
+  z-index: 20; /* above the HUD corner buttons (圖鑑手札 / ♪ / ?), which used to sit on top of the close button on iPhone */
 }
 .journal-backdrop.open { display: block; }
 
+/* shared close button (src/ui/panelClose.ts): ✕ + 回到遊戲, paper / ink, ≥ 44 px touch target */
+.panel-close {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 44px; min-height: 44px; padding: 0 14px; margin: 0;
+  border: 1.5px solid rgba(44,33,24,0.55); border-radius: 999px;
+  background: linear-gradient(180deg, #fffaf0, var(--paper-2));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.7), 0 2px 6px rgba(44,33,24,0.22);
+  color: var(--ink); font: 600 calc(14px * var(--ts, 1)) var(--serif); line-height: 1; white-space: nowrap;
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.panel-close .pc-x { color: var(--red); font-size: 1.2em; line-height: 1; }
+.panel-close:hover { background: #fffaf0; border-color: var(--red); }
+.panel-close:active { transform: translateY(1px); }
+.panel-close:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.panel-close--icon { padding: 0; width: 44px; }
+.panel-close--icon .pc-txt { display: none; }
+.song-card .close-x { min-width: 44px; min-height: 44px; }
 .close-x {
   appearance: none; border: 0; background: transparent; font-size: calc(20px * var(--ts, 1)); cursor: pointer; color: var(--ink-soft);
 }
@@ -1013,6 +1031,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .nb-detail { flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-right: 4px; }
 .nb-back { display: none; }
 .nb-close { position: absolute; z-index: 3; right: 12px; top: 10px; }
+.nb-close.panel-close { right: calc(12px + var(--safe-r, 0px)); }
 .nd-kicker { font-size: calc(13px * var(--ts, 1)); color: var(--teal); letter-spacing: 0.06em; }
 .nd-title { margin: 4px 0 2px; font: 400 calc(28px * var(--ts, 1))/1.3 var(--hand); }
 .nd-tao { font: 600 calc(19px * var(--ts, 1)) var(--latin); color: var(--teal-deep); margin: 2px 0 4px; }
@@ -1075,14 +1094,14 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   .nb-top { margin-bottom: 10px; }
   .nb-top h2 { font-size: calc(22px * var(--ts, 1)); }
   .nd-title { font-size: calc(24px * var(--ts, 1)); }
-  .nb-ribbons { right: auto; left: 10px; top: 0; flex-direction: row; gap: 4px; z-index: 2; max-width: calc(100% - 56px); overflow-x: auto; scrollbar-width: none; }
+  .nb-ribbons { right: auto; left: 10px; top: 0; flex-direction: row; gap: 4px; z-index: 2; max-width: calc(100% - 128px); overflow-x: auto; scrollbar-width: none; }
   .nb-ribbons button {
     writing-mode: horizontal-tb; width: auto; padding: 6px 7px 13px; font-size: calc(12.5px * var(--ts, 1)); letter-spacing: 0.02em; white-space: nowrap;
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); transform: translateY(-3px); box-shadow: none;
   }
   .nb-ribbons button.on { transform: translateY(2px); }
   .nb-ribbons button:hover, .nb-ribbons button.on:hover { transform: none; }
-  .nb-close { right: 8px; top: 6px; }
+  .nb-close, .nb-close.panel-close { right: 6px; top: 4px; }
   .notebook .album-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
