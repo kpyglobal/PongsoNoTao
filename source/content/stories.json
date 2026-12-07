@@ -52,6 +52,31 @@
         { "id": "separate-pots", "after": 2, "art": "assets/stories/black-winged-flyingfish/black-winged-flyingfish_03.webp" }
       ],
       "review": ["黑翅飛魚傳說的公開版本與講述方式請族人確認；本篇只重排 NT1 原有的中英文句子，沒有新增內容。插圖沒有說明文字（無現成的中文圖說）"]
+    },
+    {
+      "id": "story:sharing-the-catch",
+      "title": { "zh": "「分享」故事卡", "en": "\"Sharing\" story card" },
+      "source": "quest",
+      "narrator": "@host",
+      "body": {
+        "zh": [
+          "飛魚季的漁獲，按船組的人數分。誰多拿、誰少拿，大家都看得到。",
+          "小的放外圍，留給走不動、不能出海的長輩。他們會自己來拿，或請孩子來。",
+          "這幾條放這裡。長輩來的時候，一眼就看得到。",
+          "能出海的人，要想到不能出海的人。這就是分享。"
+        ],
+        "en": [
+          "The flying fish catch is shared by the number of people in the crew. Everyone can see who gets more or less.",
+          "The small ones go around the edge, for elders who can't walk far or go to sea. They come and take them, or send a child.",
+          "These go here. When the elders come, they'll see them right away.",
+          "Those who can go to sea should think of those who can't. That's sharing."
+        ]
+      },
+      "illustrations": [
+        { "id": "equal-shares", "after": 0, "art": "assets/stories/sharing-the-catch/sharing-the-catch_01.webp" },
+        { "id": "set-aside-for-elders", "after": 1, "art": "assets/stories/sharing-the-catch/sharing-the-catch_02.webp" }
+      ],
+      "review": ["把較小的飛魚留給行動不便長輩的分享做法請族人確認；本篇只重排 M4 / A2 原有的中英文句子，沒有新增內容。插圖沒有說明文字（無現成的中文圖說）"]
     }
   ]
 }
