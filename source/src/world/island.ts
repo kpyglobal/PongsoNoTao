@@ -233,7 +233,7 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
           // 0.1.4: packed earth with soft, irregular paver patches (the old 0.45 m light/dark checker read as a grid, Larry)
           const patch = smoothstep(0.2, 0.85, n3 * 0.6 + n2 * 0.4);
           const ground = mul(mix(C.earth, C.paver, 0.25 + patch * 0.45), 0.97 + n2 * 0.06);
-          col = mix(col, ground, smoothstep(0.28, 0.9, vil) * 0.9 * (1 - smoothstep(0.45, 0.9, slope)));
+          col = mix(col, ground, smoothstep(0.28, 0.9, vil) * 0.9 * (1 - smoothstep(0.22, 0.5, slope)));
         }
         if (pit > 0.02) col = mix(col, mul(C.pitFloor, 0.9 + 0.2 * n1), pit);
         // taro paddies (water surface drawn separately): dark mud
@@ -336,7 +336,7 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
     const lw = smoothstep(0.35, 0.65, land); // soft land weight (was a hard land > 0.5 switch)
     const rock = clamp01(smoothstep(1.35, 2.2, slope) * (1 - smoothstep(0.3, 0.8, g.forest[k])) + g.cliff[k] * smoothstep(0.55, 1.3, slope) * 0.7 * smoothstep(5.0, 1.0, h)) * lw;
     const sand = lw * smoothstep(1.35, 0.4, h) * (1 - g.village[k] * 0.6) + (1 - lw);
-    const built = clamp01(Math.max(g.road[k], g.path[k], g.village[k] * 0.9, g.pit[k], g.runway[k], g.terrace[k]));
+    const built = clamp01(Math.max(g.road[k], g.path[k], g.village[k] * 0.9 * (1 - smoothstep(0.22, 0.5, slope)), g.pit[k], g.runway[k], g.terrace[k]));
     const grassW = lw * clamp01(1 - rock - sand - built);
     maskData[k * 4] = rock * 255;
     maskData[k * 4 + 1] = sand * 255;

@@ -653,7 +653,9 @@ function shaped(x: number, z: number): Raw {
       h = lerp(h, t.h, t.w);
     }
     terrace = Math.max(terrace, t.inCell * t.w);
-    bund = Math.max(bund, t.w * (1 - t.inCell));
+    // paint-only weight: the stone rim stays on the field itself (plus the ~0.6 u side lip). `t.w` fades over 3.6 u
+    // for the height blend, which painted a wide pale paver halo on the open ground / laid-back banks around the field
+    bund = Math.max(bund, (1 - smoothstep(0, 0.9, t.off)) * (1 - t.inCell));
   }
 
   return { h, land, cliff: nat.cliff, road: 0, terrace, bund, village, pit, runway, path: 0 };
