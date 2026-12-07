@@ -734,7 +734,10 @@ export class UI {
       if (t && isTrailMode(t.dataset.trailMode)) this.setTrailMode(t.dataset.trailMode, true);
     });
     // a tap on the island folds the menu again
-    document.getElementById('game-canvas')?.addEventListener('pointerdown', () => { if (this.camDrawerOpen) this.setCamDrawer(false); });
+    // the 選單 panel folds on any tap outside it (canvas, HUD, other buttons), on a second tap of 選單, and on Esc
+    document.addEventListener('pointerdown', (e) => {
+      if (this.camDrawerOpen && !(e.target as HTMLElement | null)?.closest?.('#cam-btns')) this.setCamDrawer(false);
+    }, true);
     this.el('#btn-solo-abort').addEventListener('click', () => this.hooks.onSoloAbort?.());
     this.el('#btn-travel').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1098,6 +1101,7 @@ export class UI {
     for (const b of this.root.querySelectorAll<HTMLElement>('#btn-guide, [data-guide-toggle]')) {
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (b.matches('[data-guide-toggle]')) b.textContent = `導引箭頭：${on ? '開' : '關'}`;
     }
   }
 
@@ -1200,6 +1204,10 @@ export class UI {
     const el = this.el('#target-name-pop');
     el.classList.remove('show');
     el.hidden = true;
+  }
+
+  isCamDrawerOpen(): boolean {
+    return this.camDrawerOpen;
   }
 
   setCamDrawer(open: boolean): void {

@@ -50,5 +50,11 @@ await withMobileGame(Number(process.env.PORT || 8924), DESKTOP, async ({ page, e
   await page.keyboard.press('Escape');
   await sleep(400);
   t.ok('(2) Esc closes the conversation', (await ev(() => window.__TAO_RPG__.mode())) === 'explore' && (await ev(() => window.__TAO_RPG__.dialogueLeft())) === 0);
+  // (5) Esc folds the 選單 panel
+  await ev(() => window.__TAO_UI__.setCamDrawer(true));
+  t.ok('(5) menu panel opens', await ev(() => window.__TAO_UI__.isCamDrawerOpen()));
+  await page.keyboard.press('Escape');
+  await sleep(200);
+  t.ok('(5) Esc closes the 選單 panel', !(await ev(() => window.__TAO_UI__.isCamDrawerOpen())));
   t.done();
 });

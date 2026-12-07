@@ -233,8 +233,10 @@ export function renderSaveTab(pages: HTMLElement, h: SaveTabHooks): void {
   uiRow.append(el('span', 'nb-set-label', '語言'), ...htmlToNodes(uiLangToggleHtml()));
   // 0.1.6: the guide arrow switch (the same one as in the 選單 panel)
   const guideRow = el('div', 'nb-set-row nb-set-guide');
-  const gb = el('button', 'nb-guide-btn', '導引箭頭');
+  const guideOn = document.getElementById('btn-guide')?.classList.contains('on') ?? true;
+  const gb = el('button', `nb-guide-btn${guideOn ? ' on' : ''}`, `導引箭頭：${guideOn ? '開' : '關'}`);
   gb.type = 'button';
+  gb.setAttribute('aria-pressed', String(guideOn));
   gb.dataset.guideToggle = '';
   guideRow.append(el('span', 'nb-set-label', '導引'), gb);
   // S2 2.4: three-way ground-trail mode (auto / always on / off); never turns off edge guide arrow

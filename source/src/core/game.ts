@@ -445,6 +445,10 @@ export class Game {
       this.cards.tap();
       return;
     }
+    if (a === 'escape' && !this.overlay && this.ui.isCamDrawerOpen()) {
+      this.ui.setCamDrawer(false); // Esc folds the 選單 panel
+      return;
+    }
     if (a === 'escape' && !this.overlay && this.activity === 'dialogue') {
       // Esc closes the conversation: the rest of the lines are read out at once so nothing the talk gives is lost
       this.ui.finishTyping();
