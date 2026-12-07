@@ -55,7 +55,7 @@ import { LANYU_OUTLINE, MAP_SCALE } from '../world/outline';
 import { WORLD_REV } from '../world/legacy';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { Party, ROLES } from '../entities/party';
-import { QuestEngine, tideAt, type QuestEvent } from '../quests/engine';
+import { QuestEngine, tideAt, type QuestEvent, type QuestGate } from '../quests/engine';
 import type { QuestDef, QuestStep, Role, StepLine } from '../quests/types';
 import type { PhotoSpotDef } from '../content/types';
 import { readSave, writeSave, clearSave, validateSave, type SaveJSON } from './save';
@@ -1901,6 +1901,17 @@ export class Game {
       }
       return;
     }
+    const nudge = this.sideNudge(npc);
+    if (nudge) {
+      const zh = nudge.gating
+        ? `往下走之前，還有一件事要先做：「${nudge.q.name.zh}」。到手札的支線頁接下來，再回來找我。`
+        : `想幫忙的話，先到手札的支線頁接下「${nudge.q.name.zh}」，再回來找我。`;
+      this.ui.toast('可以接的支線', nudge.q.name.zh);
+      if (nudge.gating) {
+        this.openQueue([{ ...this.speaker('@npc', npc), zh, tao: '' }]);
+        return;
+      }
+    }
     this.runInteract(npc.interactId, npc.def.name.zh, this.npcPortrait(npc.def), true);
   }
 
@@ -2290,12 +2301,68 @@ export class Game {
         portrait: q.line === 'main' ? this.npcPortrait((q.giver ? this.npcs.byId(this.giverId(q))?.def : (st.npc ? this.npcs.byId(this.npcFor(st.npc, q))?.def : undefined)) ?? this.npcs.byId(this.giverId(q))?.def) : undefined,
       });
     } else this.ui.setTracker(null);
+    const gate = !q || q.line !== 'main' ? this.gateTracker() : null;
+    if (gate) this.ui.setTracker(gate);
     if (cards && this.overlay === 'journal') this.ui.setQuests(this.questCards());
+  }
+
+  /** player words for a flag a main quest waits on (never a quest code) */
+  private flagNeed(f: string): string {
+    if (f === 'tao_hint_heard') return '還要聽到長輩只說族語的提示（去各部落找長輩聊聊）';
+    const label = (this.db.meta as { externalFlags?: Record<string, string> }).externalFlags?.[f];
+    return label ? `還要${label}` : '還有一件事要先做';
+  }
+
+  /** what a gated main quest still waits for, in player words: side quest titles first, then flags */
+  gateNeeds(g: QuestGate): string[] {
+    return [...g.sides.map((s) => `先完成支線「${s.name.zh}」`), ...g.flags.map((f) => this.flagNeed(f))];
+  }
+
+  /**
+   * HUD guidance for a main quest that waits only on a side quest / flag. Only when no main quest is open,
+   * so the tracker never shows an empty slot or a finished quest while the next chapter is gated.
+   */
+  gateTracker(): { line: string; name: string; objective: string; warn: string } | null {
+    const E = this.quests;
+    if (E.defs.some((q) => q.line === 'main' && E.active.has(q.id) && q.playable && !q.silent)) return null;
+    const g = E.gates()[0];
+    if (!g) return null;
+    const side = g.sides.find((s) => E.active.has(s.id));
+    if (side) {
+      const picked = E.sideStarted === side.id;
+      return { line: '主線', name: '下一步', objective: `先完成支線「${side.name.zh}」，主線才會繼續`, warn: picked ? '' : '到手札的支線頁接取它' };
+    }
+    return { line: '主線', name: '下一步', objective: this.gateNeeds(g)[0] ?? '', warn: '' };
+  }
+
+  /** a giver of a side quest the player has not started: say so (the side quest must be picked in the journal) */
+  private sideNudge(npc: NpcActor): { gating: boolean; q: QuestDef } | null {
+    const E = this.quests;
+    const gating = new Set(E.gatingSides().map((q) => q.id));
+    let best: { gating: boolean; q: QuestDef } | null = null;
+    for (const [qid] of E.active) {
+      const q = E.get(qid)!;
+      if (!E.oneSide || !E.isSideQuest(q) || E.sideStarted === q.id || !q.playable) continue;
+      const st = E.step(q);
+      if (!st || st.kind !== 'talk' || this.npcFor(st.npc, q) !== npc.def.id) continue;
+      if ((E.active.get(q.id) ?? 0) !== 0) continue;
+      const g = gating.has(q.id);
+      if (!best || (g && !best.gating)) best = { gating: g, q };
+    }
+    // the elder who will give the gated main quest points at what it waits for
+    for (const g of E.gates()) {
+      const st0 = g.main.steps[0];
+      if (st0?.kind !== 'talk' || this.npcFor(st0.npc, g.main) !== npc.def.id) continue;
+      const side = g.sides.find((x) => E.active.has(x.id) && E.sideStarted !== x.id);
+      if (side) return { gating: true, q: side };
+    }
+    return best;
   }
 
   private questCards(): QuestCardVM[] {
     const out: QuestCardVM[] = [];
     const cur = this.quests.current();
+    const gates = this.quests.gates();
     for (const q of this.quests.defs) {
       const status = this.quests.status(q);
       if (status === 'hidden' || q.silent) continue;
@@ -2346,6 +2413,8 @@ export class Game {
         ground: q.ground === 'fishing' ? '漁場（依傳統由族男出海）' : q.ground === 'dive' ? '潛點（觀光休閒，誰都能去）' : undefined,
         giver: q.giver ? `${this.db.meta.giverLabels?.[q.giver] ?? (q.giver === 'f' ? '女性長輩交辦、驗收' : '男性長輩交辦、驗收')}（${this.npcs.byId(this.giverId(q))?.def.name.zh ?? ''}）` : undefined,
         song: q.song && status !== 'locked' ? this.songVM(q.song) : null,
+        needs: status === 'locked' && q.line === 'main' ? (() => { const g = gates.find((x) => x.main === q); return g ? this.gateNeeds(g) : undefined; })() : undefined,
+        gatesMain: status === 'active' && q.line === 'side' && gates.some((g) => g.sides.includes(q)),
       });
     }
     // tracked first, then quests you can actually play now, then main → side → photo (stable)
@@ -3500,6 +3569,10 @@ export class Game {
         return !!s2;
       },
       tracker: () => this.ui.el('#quest-tracker').textContent,
+      /** check use: redraw the HUD tracker and the quest cards now */
+      refreshQuestUi: () => { this.syncQuestCtx(); this.refreshQuestUi(true); },
+      questCards: () => this.questCards(),
+      gateNeeds: () => this.quests.gates().map((g) => ({ main: g.main.id, sides: g.sides.map((x) => x.id), needs: this.gateNeeds(g) })),
       // batch 1b
       collect: () => [...this.quests.collect],
       playSong: (id: string) => this.playSong(id),

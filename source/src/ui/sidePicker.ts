@@ -164,7 +164,8 @@ function curateShortList(sides: QuestCardVM[], activeId: string | null, api: Sid
   const effectiveApi = api ?? probeGlobalSideApi();
   if (effectiveApi?.availableSides) {
     const allowed = new Set(effectiveApi.availableSides());
-    const matched = sides.filter((q) => allowed.has(q.id) || q.id === activeId);
+    // a side quest the next main chapter waits for is never cut off the short list
+    const matched = sides.filter((q) => allowed.has(q.id) || q.id === activeId).sort((a, b) => Number(!!b.gatesMain) - Number(!!a.gatesMain));
     if (matched.length) return matched.slice(0, SHORT_LIST_LIMIT);
   }
   const candidates = sides.filter((q) => q.status === 'active' && !q.placeholder);
@@ -295,6 +296,7 @@ export function buildSideQuestPage(inp: SidePickerInput): NbGridPage {
     .sort(
       (a, b) =>
         Number(b.q.id === activeId) - Number(a.q.id === activeId) ||
+        Number(!!b.q.gatesMain) - Number(!!a.q.gatesMain) ||
         order[a.q.status] - order[b.q.status] ||
         a.i - b.i,
     )
@@ -314,7 +316,7 @@ export function buildSideQuestPage(inp: SidePickerInput): NbGridPage {
       art: resolvePortrait(giverPortraitKey(gv, q.status === 'locked')),
       artStyle: q.status === 'locked' ? 'silhouette' : 'portrait',
       tracked: isPicked,
-      badge: !isPicked && q.status === 'active' ? '可選' : undefined,
+      badge: !isPicked && q.status === 'active' ? (q.gatesMain ? '主線需要' : '可選') : undefined,
       data: { qid: q.id, line: 'side', giver: gv.id, picked: isPicked ? '1' : '0' },
       render: (box) => inp.renderDetail(box, q, isPicked, !!activeId && !isPicked),
     };

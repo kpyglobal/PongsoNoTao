@@ -148,6 +148,10 @@ export interface QuestCardVM {
   arc?: string;
   /** S3 5.4 / S4 item 0: collection-item quests (P-quests) stay in album, hidden from quest log */
   isCollectionItem?: boolean;
+  /** locked main quest that waits only on a side quest / flag: what is missing, in player words (no quest codes) */
+  needs?: string[];
+  /** side quest that the next main chapter waits for (the picker marks it) */
+  gatesMain?: boolean;
 }
 
 
@@ -2143,6 +2147,10 @@ export class UI {
     if (q.status === 'locked') {
       nbTitle(box, lineZh, '？？？');
       box.append(h('p', 'nd-body muted', '條件還沒達成。繼續在島上走走、和族人聊聊吧。'));
+      if (q.needs?.length) {
+        box.append(h('div', 'nd-label', '還缺'));
+        for (const n of q.needs) box.append(h('p', 'nd-body nd-need', n));
+      }
       return;
     }
     nbTitle(box, `${lineZh}｜${q.id}${q.status === 'done' ? '｜✓ 完成' : ''}`, q.name);

@@ -472,4 +472,17 @@ export const EN: Record<string, string> = {
   '一鍵快拍': 'Quick snap',
   // --- panel close (src/ui/panelClose.ts)
   '回到遊戲': 'Back to game',
+  // --- main gates (playfix r1)
+  '還缺': 'Still missing',
+  '主線需要': 'Needed for main',
+  '先完成支線「{0}」': 'First finish the side quest "{0}"',
+  '先完成支線「{0}」，主線才會繼續': 'Finish the side quest "{0}" and the main story continues',
+  '到手札的支線頁接取它': 'Accept it on the journal side-quest page',
+  '下一步': 'Next step',
+  '還要聽到長輩只說族語的提示（去各部落找長輩聊聊）': 'Still to do: hear an elder give a hint only in Tao (go talk to the elders in the villages)',
+  '還要{0}': 'Still need: {0}',
+  '還有一件事要先做': 'One more thing to do first',
+  '可以接的支線': 'Side quest you can take',
+  '往下走之前，還有一件事要先做：「{0}」。到手札的支線頁接下來，再回來找我。': 'Before we go on, one thing has to be done first: "{0}". Accept it on the journal side-quest page, then come back to me.',
+  '想幫忙的話，先到手札的支線頁接下「{0}」，再回來找我。': 'If you want to help, accept "{0}" on the journal side-quest page first, then come back to me.',
 };

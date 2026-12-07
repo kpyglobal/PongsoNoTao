@@ -1,0 +1,21 @@
+{
+  "pairs": 1,
+  "fail": [],
+  "rows": [
+    {
+      "main": "M3",
+      "side": "OF1",
+      "sideTitle": "尋根：阿公的船組",
+      "sideUnlocked": true,
+      "mainsOpen": 0,
+      "named": true,
+      "noCode": true,
+      "hudNames": true,
+      "listed": true,
+      "marked": true,
+      "needs": [
+        "先完成支線「尋根：阿公的船組」"
+      ]
+    }
+  ]
+}

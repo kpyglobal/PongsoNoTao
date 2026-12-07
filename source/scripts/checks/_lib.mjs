@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { startStaticServer, launchBrowser, debugUrl } from '../lib/harness.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const DIST = path.resolve(HERE, '../../dist');
+const DIST = process.env.DIST_DIR ? path.resolve(process.env.DIST_DIR) : path.resolve(HERE, '../../dist');
 
 /** boot a fresh game (new save, yayo / male / boat) and hand `fn(page, ev)` a ready page */
 export async function withGame(name, port, fn) {
