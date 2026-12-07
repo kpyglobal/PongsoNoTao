@@ -58,9 +58,9 @@
           "tao": "Pongso no Tao."
         },
         {
-          "zh": "招魚祭是 meyvanwa，飛魚季叫 rayon，飛魚是 alibangbang。我們的小船叫 tatala，水芋是 soli，種水芋的田有人稱為 alibaong。",
-          "en": "The fish-calling festival is meyvanwa, the flying fish season is rayon, and flying fish is alibangbang. Our small boat is a tatala, taro is soli, and some call the taro field alibaong.",
-          "tao": "meyvanwa · rayon · alibangbang · tatala · soli · alibaong"
+          "zh": "招魚祭是 meyvanwa，飛魚季叫 rayon，飛魚是 alibangbang。我們的小船叫 tatala，水芋是 soli，種水芋的田叫 ora。",
+          "en": "The fish-calling festival is meyvanwa, the flying fish season is rayon, and flying fish is alibangbang. Our small boat is a tatala, taro is soli, and the taro field is ora.",
+          "tao": "meyvanwa · rayon · alibangbang · tatala · soli · ora"
         },
         {
           "zh": "寫族語的時候，記得那個小小的「’」——它是喉塞音，是一個字母，不是重音。ng 是一個鼻音，像 mangay「去」；要分開念 n 和 g 就寫 man-gamo。重音不在最後一個音節時，書上會標 í、á、é、ó。",
@@ -137,13 +137,13 @@
       "speaker": {
         "zh": "水芋田",
         "en": "Taro field",
-        "tao": "alibaong / soli"
+        "tao": "ora / soli"
       },
       "lines": [
         {
           "zh": "梯田的水很涼。趁節奏對了，輕輕採收一株水芋。請只體驗教學田，不要走進別人的田埂。",
           "en": "The terraced water is cool. When the rhythm is right, gently pull up one taro. Only use the teaching field — please don't walk on other people's field banks.",
-          "tao": "soli · alibaong"
+          "tao": "soli · ora"
         }
       ]
     },

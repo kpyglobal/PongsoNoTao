@@ -6,14 +6,14 @@
       "name": {
         "zh": "小米",
         "en": "Millet",
-        "tao": ""
+        "tao": "kadai"
       },
       "category": "ingredient",
       "collectible": true,
       "description": "朗島女性長輩給的一小把小米。",
       "descriptionEn": "A small handful of millet from the Iraraley woman elder.",
-      "codex": "小米是島上的老作物之一，過去由各家的工作團隊一起照顧田地，現在多半是全村一起做。種植、收成的時節與相關的規矩還要請族人確認；族語名待確認。",
-      "codexEn": "Millet is one of the island's old crops, and in the past family work groups looked after the fields; today it is more often the whole village working together. The planting and harvest times and related rules still need checking with the community; the Tao name is unconfirmed.",
+      "codex": "小米是島上的老作物之一，過去由各家的工作團隊一起照顧田地，現在多半是全村一起做。種植、收成的時節與相關的規矩還要請族人確認。族語名 kadai 依原民會線上辭典（雅美語）。",
+      "codexEn": "Millet is one of the island's old crops, and in the past family work groups looked after the fields; today it is more often the whole village working together. The planting and harvest times and related rules still need checking with the community; the Tao name kadai follows the ILRDF online dictionary (Yami / Tao).",
       "icon": "icon_millet",
       "illustration": "illus_millet",
       "review": true,

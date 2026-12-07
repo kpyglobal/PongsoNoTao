@@ -21,8 +21,11 @@
       "en": "Fish-calling festival",
       "category": "祭典",
       "categoryEn": "Festival",
-      "detail": "飛魚季的開端（約陽曆 2–3 月）。各船組在灘頭舉行儀式，召喚飛魚到來。文獻亦作 mivanwa。",
-      "detailEn": "The start of the flying fish season (about Feb–Mar). Each boat crew holds a ceremony on the beach to call the flying fish. Also written mivanwa."
+      "detail": "招魚祭。在 kapoan 月（約國曆三月）舉行，是飛魚季的開端；各船組在灘頭舉行儀式，召喚飛魚到來。文獻亦作 mivanwa。",
+      "detailEn": "The fish-calling rite, held in the kapoan month (around March) at the start of the flying fish season. Each boat crew holds a ceremony on the beach to call the flying fish. Also written mivanwa.",
+      "source": "原民會線上辭典（雅美語）：meyvanwa",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): meyvanwa",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=b9f543fd-df09-f011-bd64-00155db40116"
     },
     {
       "id": "rayon",
@@ -127,14 +130,16 @@
     },
     {
       "id": "alibaong",
-      "tao": "alibaong",
-      "zh": "芋頭田（待校訂）",
-      "en": "Taro field (to be checked)",
+      "tao": "ora",
+      "zh": "芋田（水芋頭田）",
+      "en": "Taro field (water taro field)",
       "category": "地方",
       "categoryEn": "Place",
-      "detail": "部分文化資料以此指芋頭田。",
-      "detailEn": "Some cultural sources use this word for the taro field.",
-      "review": "詞義與拼寫須與族語協作者確認後鎖定（原註：Phase C）。"
+      "detail": "種水芋的田，水芋頭田。",
+      "detailEn": "The field where water taro grows.",
+      "source": "原民會線上辭典（雅美語）：ora",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): ora",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=546453f1-df09-f011-bd64-00155db40116"
     },
     {
       "id": "tagakal",
