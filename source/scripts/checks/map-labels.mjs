@@ -1,6 +1,6 @@
 // playfix r3b: every label on the travel map (環島傳送) — the pin labels and the tracked-quest label — lies fully inside the map frame
 // on phones (portrait / landscape / small), tablet-ish and desktop screens, also at the largest text size.
-// Label-label overlaps are reported (not failed): they are avoided where a free side exists.
+// r3c: no two labels overlap by more than 2px², and no label covers a pin dot / the tracked-quest mark / the you-are-here mark (both FAIL).
 import { withGame } from './_lib.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -32,13 +32,20 @@ await withGame('map-labels', 8910, async (page, ev) => {
       const w = Math.min(a.r, b.r) - Math.max(a.l, b.l), h = Math.min(a.b, b.b) - Math.max(a.t, b.t);
       if (w > 0 && h > 0 && w * h > 2) ov.push(`${a.id}~${b.id}:${Math.round(w * h)}`);
     }
-    return { n: rects.length, frame: [Math.round(f.width), Math.round(f.height)], bad, ov, sides: Object.fromEntries(rects.map((r) => [r.id, r.side])) };
+    const dots = [...map.querySelectorAll('.travel-pin .dot, .travel-quest .tq-mark, #travel-you')]
+      .filter((e) => e.getClientRects().length && getComputedStyle(e).display !== 'none' && getComputedStyle(e.closest('.travel-pin, .travel-quest') ?? e).display !== 'none')
+      .map((e) => ({ id: e.closest('.travel-pin')?.dataset.id ?? (e.closest('.travel-quest') ? 'quest' : 'you'), r: e.getBoundingClientRect() }));
+    const cover = [];
+    for (const a of rects) for (const d of dots) {
+      const w = Math.min(a.r, d.r.right) - Math.max(a.l, d.r.left), h = Math.min(a.b, d.r.bottom) - Math.max(a.t, d.r.top);
+      if (w > 0 && h > 0 && w * h > 2) cover.push(`${a.id}>${d.id}:${Math.round(w * h)}`);
+    }
+    return { cover, n: rects.length, frame: [Math.round(f.width), Math.round(f.height)], bad, ov, sides: Object.fromEntries(rects.map((r) => [r.id, r.side])) };
   });
   let allOk = true, total = 0;
   for (const size of ['m', 'l']) {
     await ev((s) => window.__TAO_UI__.setTextSize(s, false), size);
     for (const [w, h, dpr] of VIEWPORTS) {
-      if (size === 'm' && ![390, 844, 1280].includes(w)) continue; // other screens only at the largest text; a few at the default
       await page.setViewport({ width: w, height: h, deviceScaleFactor: dpr, hasTouch: false, isMobile: false });
       await sleep(300);
       await ev(() => { document.getElementById('btn-travel').click(); });
@@ -48,7 +55,8 @@ await withGame('map-labels', 8910, async (page, ev) => {
       out.rows[key] = { n: m.n, bad: m.bad.length };
       if (m.bad.length) out.rows[key].detail = m.bad;
       if (m.ov.length) out.overlaps[key] = m.ov;
-      if (m.bad.length || m.n < 12) allOk = false;
+      if (m.cover.length) (out.covers ??= {})[key] = m.cover;
+      if (m.bad.length || m.ov.length || m.cover.length || m.n < 12) allOk = false;
       total += m.n;
       await ev(() => { document.getElementById('travel-close').click(); });
       await sleep(250);
@@ -61,8 +69,8 @@ await withGame('map-labels', 8910, async (page, ev) => {
   await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, hasTouch: false, isMobile: false });
   await sleep(700);
   const live = await measure();
-  out.liveResize = { n: live.n, bad: live.bad.length };
-  if (live.bad.length || live.n < 12) allOk = false;
+  out.liveResize = { n: live.n, bad: live.bad.length, ov: live.ov.length, cover: live.cover.length };
+  if (live.bad.length || live.ov.length || live.cover.length || live.n < 12) allOk = false;
   await ev(() => { document.getElementById('travel-close').click(); });
   out.total = total;
   out.pass = allOk;

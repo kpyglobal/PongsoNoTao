@@ -467,7 +467,11 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .travel-pin.lab-t .lab { bottom: 11px; left: 0; transform: translate(calc(-50% + var(--lx, 0px)), var(--ly, 0px)); }
 .travel-pin.lab-b .lab { top: 11px; left: 0; transform: translate(calc(-50% + var(--lx, 0px)), var(--ly, 0px)); }
 /* r3b: a label that cannot fit the map frame on any side wraps instead of running out of it */
-.travel-pin .lab.wrap { white-space: normal; text-align: center; }
+.travel-pin .lab.wrap, .travel-quest .tq-label.wrap { white-space: normal; text-align: center; }
+/* r3c: last resort when a crowded label cannot find a free spot: a slightly smaller font */
+.travel-pin .lab.tiny { font-size: calc(11.5px * var(--ts, 1)); min-height: 24px; padding: 1px 6px; }
+.travel-pin .lab.tiny .tao { font-size: calc(9px * var(--ts, 1)); }
+.travel-quest .tq-label.tiny { font-size: calc(10px * var(--ts, 1)); }
 .travel-pin:hover .lab, .travel-pin:focus-visible .lab { background: var(--teal-deep); color: var(--foam); }
 .travel-pin:hover .lab .tao, .travel-pin:focus-visible .lab .tao { color: var(--foam); }
 .travel-pin:focus-visible { outline: none; }
