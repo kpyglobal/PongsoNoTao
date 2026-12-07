@@ -2097,3 +2097,36 @@ html[data-ui="en"] #journal-tabs button { font-size: calc(12px * var(--ts, 1)); 
 /* playfix r2b F16: codex item art never pokes out of the detail page */
 #nb-detail { min-width: 0; overflow-x: hidden; }
 .nd-dish { max-width: 100%; }
+
+/* ===== playfix r3 N7: end card after the main finale (paper look of the story paper) ===== */
+.end-card-backdrop { z-index: 64; }
+.ec-stage { position: relative; width: min(560px, 100%); max-height: 100%; display: flex; }
+.story-paper.end-card { height: auto; max-height: calc(100dvh - 36px - var(--safe-t) - var(--safe-b)); }
+.ec-body { position: relative; z-index: 1; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 28px 12px; }
+.ec-thanks { margin: 0 0 14px; font-size: calc(17px * var(--ts, 1)); line-height: 1.8; color: #2b2016; letter-spacing: 0.03em; }
+.ec-stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ec-stat { display: flex; align-items: baseline; gap: 10px; padding: 9px 12px; border-radius: 8px; background: rgba(255, 250, 238, 0.6); border: 1px solid rgba(84, 62, 42, 0.22); }
+.ec-num { font: 600 calc(26px * var(--ts, 1))/1 var(--hand, var(--serif)); color: var(--red, #b33a32); min-width: 1.6em; text-align: right; }
+.ec-label { font-size: calc(14px * var(--ts, 1)); color: #3c2f22; letter-spacing: 0.04em; }
+.ec-foot { justify-content: flex-end; }
+.ec-btn { min-height: 44px; padding: 8px 22px; font-family: var(--hand, var(--serif)); font-size: calc(16px * var(--ts, 1)); }
+@media (max-width: 640px) {
+  .ec-body { padding: 14px 18px 8px; }
+  .ec-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ec-num { font-size: calc(22px * var(--ts, 1)); }
+}
+@media (max-height: 480px) {
+  .end-card-backdrop { padding: calc(8px + var(--safe-t)) calc(12px + var(--safe-r)) calc(8px + var(--safe-b)) calc(12px + var(--safe-l)); }
+  .ec-stage { width: min(720px, 100%); }
+  .story-paper.end-card { max-height: calc(100dvh - 16px - var(--safe-t) - var(--safe-b)); }
+  .end-card .sp-head { padding: 10px 18px 6px; }
+  .end-card .sp-title { font-size: calc(20px * var(--ts, 1)); }
+  .ec-body { padding: 8px 18px 6px; }
+  .ec-thanks { margin-bottom: 8px; font-size: calc(14.5px * var(--ts, 1)); line-height: 1.5; }
+  .ec-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .ec-stat { padding: 5px 9px; }
+  .ec-num { font-size: calc(20px * var(--ts, 1)); }
+  .ec-label { font-size: calc(12.5px * var(--ts, 1)); }
+  .end-card .sp-foot { padding: 6px 16px 8px; }
+  .ec-btn { min-height: 40px; padding: 4px 18px; }
+}

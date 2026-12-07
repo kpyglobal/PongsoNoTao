@@ -45,6 +45,7 @@ import { CARD_ART, cardTapGuard } from './cards';
 import { QuestTrackers, trackersHtml, type TrackerSlot, type TrackerVM } from './trackers';
 import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
 import { StoryPaper } from './storyPaper';
+import { EndCard, type EndCardData } from './endCard';
 import { BackGuard, closeButton, onBackdropTap } from './panelClose';
 import type { StoriesApi, StoryEntry } from './storyContract';
 import { buildStoriesPage } from './storyCollection';
@@ -234,6 +235,9 @@ export class UI {
   private mmLast = { x: NaN, z: NaN, yaw: NaN };
   private elCache = new Map<string, HTMLElement>();
   private storyPaper!: StoryPaper;
+  private endCard!: EndCard;
+  /** 尾聲 on the end card (the Game starts the epilogue quest) */
+  onEndCardEpilogue?: () => void;
   /** iOS / browser back gesture closes the topmost overlay instead of leaving the game page (src/ui/panelClose.ts) */
   private backGuard = new BackGuard(() => this.closeTopLayer());
 
@@ -523,6 +527,14 @@ export class UI {
           this.renderJournal(this.lastJournalState, this.lastJournalData);
         }
       },
+    });
+    this.endCard = new EndCard({
+      root: this.root,
+      onVisibilityChange: (open) => {
+        if (open) this.backGuard.opened();
+        else if (!this.overlay && !this.storyPaper.isOpen) this.backGuard.closed();
+      },
+      onEpilogue: () => this.onEndCardEpilogue?.(),
     });
     this.storyPaper.onClosed = () => {
       if (!this.overlay) this.backGuard.closed();
@@ -1328,6 +1340,10 @@ export class UI {
       (this.el('#confirm-cancel') as HTMLButtonElement).click();
       return !!this.overlay || this.storyPaper.isOpen;
     }
+    if (this.endCard.isOpen) {
+      this.endCard.close();
+      return !!this.overlay || this.storyPaper.isOpen;
+    }
     if (this.storyPaper.isOpen) {
       this.storyPaper.close();
       return !!this.overlay;
@@ -1985,6 +2001,23 @@ export class UI {
 
   closeStory(): void {
     this.storyPaper.close();
+  }
+
+  /** playfix r3 N7: the year-end card */
+  openEndCard(data: EndCardData): void {
+    this.endCard.open(data);
+  }
+
+  closeEndCard(): void {
+    this.endCard.close();
+  }
+
+  get endCardShown(): EndCardData | null {
+    return this.endCard.shown;
+  }
+
+  isEndCardOpen(): boolean {
+    return this.endCard.isOpen;
   }
 
   /** S4 7.3: reveal all story text and illustrations at once */

@@ -41,6 +41,7 @@ import { PhotoSpots } from '../systems/photoSpots';
 import { Collections } from '../systems/collections';
 import { wireS3 } from '../systems/s3Bridge';
 import { Stories, type StoryTeller } from '../systems/stories';
+import type { EndCardData } from '../ui/endCard';
 import { Recipes } from '../systems/recipes';
 import { Outfits } from '../systems/outfits';
 import { fitClock, seasonTag } from '../systems/timeWindow';
@@ -419,7 +420,7 @@ export class Game {
     // batch 1b: 手札 pages drawn by src/ui/phase1b.ts
     this.ui.tabRenderers.album = (pages) => renderAlbum(pages, this.albumVM());
     this.ui.tabRenderers.save = (pages) => {
-        renderSaveTab(pages, { code: () => this.saveCode(), download: () => this.downloadSave(), importText: (t) => this.importSave(t) });
+        renderSaveTab(pages, { code: () => this.saveCode(), download: () => this.downloadSave(), importText: (t) => this.importSave(t), yearEnd: { available: () => this.quests.done.has('Z1'), open: () => this.openEndCard() } });
         this.ui.setGuideButton(this.guideOn);
       };
     const flush = (): void => {
@@ -690,6 +691,7 @@ export class Game {
     );
     this.stories = new Stories(() => this.collections);
     this.stories.resolveTeller = (who) => this.storyTeller(who);
+    this.ui.onEndCardEpilogue = () => this.startEpilogue();
     (window as unknown as { __TAO_STORIES__: Stories }).__TAO_STORIES__ = this.stories;
     this.quests.collectionHost = this.collections.questHost();
     // a claimed group reward is a quest flag, so content reqs ({ flag }) and the UI can read it: reward:<reward id>
@@ -1770,6 +1772,10 @@ export class Game {
       sfxSting('quest');
       this.ui.toast('任務完成', e.q.name.zh);
     }
+    // playfix r3 N7: the main finale (Z1) ends the game year: show the year-end card once per save
+    if (ev.some((e) => e.type === 'done' && e.q.id === 'Z1') && !this.quests.flags.has('endcard_seen')) {
+      this.ui.popup(() => window.setTimeout(() => this.openEndCard(), 900));
+    }
     const fresh = ev.filter((e) => e.type === 'unlock' && !e.q.silent).map((e) => e.q);
     this.queueQuestPage(fresh);
     const hidden = fresh.filter((q) => q.hidden);
@@ -1781,6 +1787,40 @@ export class Game {
       const lead = (main[0] ?? open[0]);
       this.ui.toast('新任務', `${lead.name.zh} 等 ${open.length} 項`);
     }
+  }
+
+  /** playfix r3 N7: the year recap, counted from the save */
+  private endCardData(): EndCardData {
+    const done = (line: string): number => this.db.quests.filter((q) => q.line === line && q.playable && this.quests.done.has(q.id) && q.id !== 'Z1').length;
+    const epi = this.quests.get('N1');
+    return {
+      main: this.db.quests.filter((q) => q.line === 'main' && q.playable && this.quests.done.has(q.id)).length,
+      side: done('side'),
+      stories: this.stories.list().filter((e) => !e.placeholder).length,
+      words: this.state.glossary.size,
+      photos: this.state.album.size,
+      epilogue: !!epi && this.quests.status(epi) === 'active',
+    };
+  }
+
+  /** the year-end card (once per save after Z1; reopenable from 設定) */
+  openEndCard(): void {
+    if (!this.state.started) return;
+    this.quests.flags.add('endcard_seen');
+    this.ui.openEndCard(this.endCardData());
+    this.saveNow();
+  }
+
+  /** 尾聲: start tracking the optional epilogue quest (親從子名) */
+  private startEpilogue(): void {
+    const q = this.quests.get('N1');
+    if (!q || this.quests.status(q) !== 'active') return;
+    this.quests.startSide(q.id);
+    this.quests.tracked = q.id;
+    this.questDirty = true;
+    this.refreshQuestUi(true);
+    this.ui.toast('尾聲', q.name.zh);
+    this.saveNow();
   }
 
   /** why the controlled member cannot do this step right now (null = go) */
@@ -3858,6 +3898,10 @@ export class Game {
       },
       /** NPC id of the host family's man elder (story teller of the pavilion stories) */
       hostElderId: () => this.hostId(),
+      /** year-end card: open it / what it shows now / its counts from the save */
+      endCard: () => ({ open: this.ui.isEndCardOpen(), shown: this.ui.endCardShown, data: this.endCardData(), seen: this.quests.flags.has('endcard_seen') }),
+      openEndCard: () => this.openEndCard(),
+      closeEndCard: () => this.ui.closeEndCard(),
       startQuest: (id: string, k = 0) => {
         const q = this.quests.get(id);
         if (!q) return false;

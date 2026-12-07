@@ -1,0 +1,90 @@
+{
+  "before": {
+    "card": false,
+    "status": "active"
+  },
+  "card": {
+    "open": true,
+    "visible": true,
+    "nums": {
+      "main": 40,
+      "side": 1,
+      "stories": 0,
+      "words": 23,
+      "photos": 2
+    },
+    "data": {
+      "main": 40,
+      "side": 1,
+      "stories": 0,
+      "words": 23,
+      "photos": 2,
+      "epilogue": true
+    },
+    "seen": true,
+    "epilogueBtn": true,
+    "title": "一個遊戲年結束了",
+    "fits": true,
+    "z1Done": true,
+    "state": {
+      "words": 23,
+      "photos": 2,
+      "stories": 0,
+      "main": 40
+    }
+  },
+  "numbersMatch": true,
+  "wordsAndPhotos": [
+    23,
+    2
+  ],
+  "afterContinue": {
+    "open": false,
+    "seen": true,
+    "hidden": true
+  },
+  "saved": true,
+  "afterReload": {
+    "open": false,
+    "seen": true,
+    "z1Done": true
+  },
+  "settingsBtn": true,
+  "reopened": {
+    "open": true,
+    "visible": true,
+    "nums": {
+      "main": 40,
+      "side": 1,
+      "stories": 0,
+      "words": 23,
+      "photos": 2
+    },
+    "data": {
+      "main": 40,
+      "side": 1,
+      "stories": 0,
+      "words": 23,
+      "photos": 2,
+      "epilogue": true
+    },
+    "seen": true,
+    "epilogueBtn": true,
+    "title": "一個遊戲年結束了",
+    "fits": true,
+    "z1Done": true,
+    "state": {
+      "words": 23,
+      "photos": 2,
+      "stories": 0,
+      "main": 40
+    }
+  },
+  "epilogueAvailable": true,
+  "epilogue": {
+    "open": false,
+    "side": "N1",
+    "tracked": "N1"
+  },
+  "pass": true
+}
