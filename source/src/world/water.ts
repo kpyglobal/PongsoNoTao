@@ -55,6 +55,7 @@ const frag = /* glsl */ `
   uniform vec3 uSunDir;
   uniform vec3 uSunColor;
   uniform float uNight;
+  uniform float uDusk;
   uniform float uWave;
   uniform float uMotion;
   uniform float uPaint;
@@ -144,14 +145,14 @@ const frag = /* glsl */ `
     vec2 dist = N.xz * (0.07 + 0.05*min(depth/5.0,1.0));
     vec3 refl = texture2D(tDiffuse, clamp(ruv+dist,0.001,0.999)).rgb;
     // planar terrain/sky/lantern reflection, strongest at grazing angles; a soft sky tint (period colour) on top
-    float reflW = clamp(0.08+fres*0.7 + uNight*0.18,0.0,0.8) * mix(1.0, 0.42, uPaint);
+    float reflW = clamp(0.08+fres*0.7 + uNight*0.18,0.0,0.8) * mix(1.0, 0.42, uPaint) * (1.0 - 0.45*uDusk);
     vec3 col = mix(sea,refl,reflW);
-    col = mix(col, uFogColor * (1.0 - 0.25*uNight), fres * mix(0.22, 0.10, uPaint));
+    col = mix(col, uFogColor * (1.0 - 0.25*uNight), fres * mix(0.22, 0.10, uPaint) * (1.0 - 0.7*uDusk));
     // sun: a broad sheen path plus sharp glints that slide with the swell; dim moonlit glints at night
     vec3 H = normalize(V+normalize(uSunDir));
     float nh = max(dot(N,H),0.0);
     float spec = pow(nh,140.0);
-    float sheen = pow(nh,16.0);
+    float sheen = pow(nh,mix(16.0, 40.0, uDusk));
     float sparkle = pow(max(0.0, sin(dot(p, vec2(7.0,1.4)) + uTime*1.3 + sl.x*40.0) * sin(dot(p, vec2(-2.6,6.1)) - uTime*1.1 + sl.y*40.0)), 2.0);
     float sunK = (1.0 - uNight*0.55);
     // sun shadow on the water surface: same shadow map (direction, length, PCF softness) as on land; the
@@ -160,7 +161,7 @@ const frag = /* glsl */ `
     float shade = (1.0 - lit) * uShadowK;
     spec *= lit; sheen *= lit;
     col *= (1.0 - shade) * (vec3(1.0) - shade * uShadowTint);
-    col += uSunColor*(spec*(1.5 - uNight*0.7)*(0.45 + 0.9*sparkle)*(1.0 - uPaint*0.4) + sheen*0.09*sunK);
+    col += uSunColor*(spec*(1.5 - uNight*0.7)*(0.45 + 0.9*sparkle)*(1.0 - uPaint*0.4) + sheen*(0.09 + 0.10*uDusk)*sunK);
 
     if (uPaint > 0.5) {
       // painted ripple strokes: short wavy light dashes with a darker under-stroke (more in rough seas), drifting slowly
@@ -193,7 +194,7 @@ const frag = /* glsl */ `
     // water is translucent over the reef shelf; deep ocean stays opaque
     float alpha = mix(0.67,0.97,smoothstep(0.1,3.0,depth));
     alpha = max(alpha,foam*0.92);
-    float fogF = smoothstep(uFogNear, uFogFar, dcam);
+    float fogF = smoothstep(uFogNear, uFogFar, dcam) * (1.0 - 0.35*uDusk);
     col = mix(col, uFogColor, fogF);
     alpha = mix(alpha, 1.0, fogF);
     gl_FragColor = vec4(col,alpha);
@@ -226,6 +227,7 @@ export class Ocean {
         uSunDir: { value: new THREE.Vector3(-0.35, 0.88, 0.28) },
         uSunColor: { value: new THREE.Color('#fff3d0') },
         uNight: { value: 0 },
+        uDusk: { value: 0 },
         uWave: { value: 1 },
         uMotion: { value: 1 },
         uPaint: { value: 1 },
@@ -284,7 +286,9 @@ export class Ocean {
     u.uNight.value = period === 'night' ? 1 : period === 'dusk' ? 0.35 : 0;
     // season look (src/render/styleConfig.ts SEASON_LOOK): vivid summer turquoise, rough grey-blue monsoon sea
     const look = seasonLook(season);
-    const k = period === 'night' ? 0.3 : 1;
+    // the bright season turquoise must not wash out the low-sun palettes (it turned the dusk sea milky)
+    const k = period === 'night' ? 0.3 : period === 'dusk' ? 0.2 : period === 'dawn' ? 0.7 : 1;
+    u.uDusk.value = period === 'dusk' ? 1 : period === 'dawn' ? 0.5 : 0;
     u.uWave.value = look.wave;
     applyMix(u.uDeep.value as THREE.Color, [look.waterDeep[0], look.waterDeep[1] * k]);
     applyMix(u.uShallow.value as THREE.Color, [look.waterShallow[0], look.waterShallow[1] * k]);
