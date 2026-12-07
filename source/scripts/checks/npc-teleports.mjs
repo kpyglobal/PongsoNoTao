@@ -3,12 +3,25 @@
 import { withGame } from './_lib.mjs';
 
 await withGame('npc-teleports', 8881, async (page, ev) => {
-  return ev(() => {
+  return ev(async () => {
     const g = window.__TAO_RPG__;
     const p = g.places.yayo || Object.values(g.places)[0];
     g.teleport(p.x, p.z);
     g.gatherParty?.();
     g.v016.sync();
+    // Headless / paused runs never stream sprites, so npcsNear (which needs a visible sprite) saw nobody.
+    // Stream in the NPCs near the village exactly as the game does, then wait for every one of them to get its sprite.
+    const cam0 = g.cam?.();
+    const sys = g.npcSys;
+    const inRange = sys.stream(g.player?.x ?? p.x, g.player?.z ?? p.z, cam0?.dist ?? 19, 1).inRange;
+    let wanted = [];
+    for (let i = 0; i < 100; i++) {
+      wanted = sys.actors.filter((a) => a.wanted).map((a) => a.def.id);
+      if (wanted.length && wanted.every((id) => g.npcHasSprite(id))) break;
+      await new Promise((res) => setTimeout(res, 100));
+    }
+    const missing = wanted.filter((id) => !g.npcHasSprite(id));
+    if (!wanted.length || missing.length) throw new Error('npc-teleports: sprites not loaded after 10 s, wanted=' + wanted.length + ' inRange=' + inRange + ' missing=' + missing.join(','));
     const DT = 0.1;
     const SECONDS = 120;
     const maxStep = g.npcSpeeds().walk * DT * 2 + 0.5; // anything faster than this in one tick is a snap
@@ -36,6 +49,7 @@ await withGame('npc-teleports', 8881, async (page, ev) => {
       simulatedSeconds: SECONDS,
       dt: DT,
       snapThresholdUnits: Math.round(maxStep * 100) / 100,
+      npcsInStreamRange: inRange,
       npcsSeen: seen.size,
       teleports: total,
       teleportsOnScreen: onScreen,

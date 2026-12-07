@@ -3204,6 +3204,8 @@ export class Game {
       toggleScooter: () => this.toggleScooter(),
       fastTravel: (id: string) => this.fastTravel(id),
       canStandAt: (x: number, z: number) => canStand(x, z, PLAYER_RADIUS),
+      /** same test with the NPC body radius (what NPC movement itself uses) */
+      canStandNpcAt: (x: number, z: number) => canStand(x, z, NPC_RADIUS),
       /** 0.1.5 map phase: terrain box and road lines (screenshots / tests) */
       mapInfo: () => ({ box: { ...TERRAIN_BOX }, roads: roadPolylines().map((pl) => pl.map(([x, z]) => ({ x, z }))) }),
       /** distance to the ring-road centre line (verify: is the scooter really on the road?) */

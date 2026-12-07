@@ -1,46 +1,47 @@
 {
   "npcs": 56,
-  "pairsUnder1m": 8,
+  "pairsUnder1m": 11,
   "closest": [
     {
-      "a": "pb_middle_f",
-      "b": "kid_tourist_girl",
-      "d": 0.07
+      "a": "villager_iranmeylek",
+      "b": "villager_iranmeylek_c",
+      "d": 0.5
     },
     {
-      "a": "pb_couple_m",
-      "b": "pb_couple_f",
-      "d": 0.2
+      "a": "pb_family_dad",
+      "b": "pb_family_mom",
+      "d": 0.59
     },
     {
-      "a": "pb_middle_m",
-      "b": "kid_tourist_girl",
-      "d": 0.69
-    },
-    {
-      "a": "weaver_elder",
-      "b": "villager_imorod_a",
-      "d": 0.72
+      "a": "villager_yayo_b",
+      "b": "elder_f_yayo",
+      "d": 0.68
     },
     {
       "a": "pb_middle_m",
-      "b": "pb_middle_f",
-      "d": 0.75
-    },
-    {
-      "a": "villager_iratay",
-      "b": "villager_iratay_c",
+      "b": "pb_family_dad",
       "d": 0.78
     },
     {
-      "a": "elder_ivalino",
-      "b": "villager_ivalino_a",
-      "d": 0.87
+      "a": "villager_ivalino_b",
+      "b": "villager_ivalino_c",
+      "d": 0.79
     },
     {
-      "a": "weaver_elder",
-      "b": "villager_imorod_b",
-      "d": 0.97
+      "a": "elder_yayo",
+      "b": "villager_yayo_a",
+      "d": 0.81
+    },
+    {
+      "a": "pb_middle_m",
+      "b": "kid_tourist_girl",
+      "d": 0.83
+    },
+    {
+      "a": "pb_family_dad",
+      "b": "kid_tourist_girl",
+      "d": 0.83
     }
-  ]
+  ],
+  "notStandable": []
 }

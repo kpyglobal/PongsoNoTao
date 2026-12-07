@@ -2,6 +2,7 @@
   "simulatedSeconds": 120,
   "dt": 0.1,
   "snapThresholdUnits": 1.74,
+  "npcsInStreamRange": 17,
   "npcsSeen": 17,
   "teleports": 0,
   "teleportsOnScreen": 0,
