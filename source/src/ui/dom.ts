@@ -444,6 +444,7 @@ export class UI {
         <div class="line-zh" id="dlg-zh"></div>
         <div class="line-en hidden" id="dlg-en" lang="en"></div>
         <div class="line-tao" id="dlg-tao" lang="tao"></div>
+        <div class="dlg-note" id="dlg-note" role="status" hidden></div>
         <div class="dialogue-bar">
           <div class="dlg-lang-toggle" id="dlg-lang-toggle" role="radiogroup" aria-label="對話語言" data-keep-lang>
             <button type="button" data-dlg-lang="tao" role="radio" aria-checked="false" lang="tao">${isEn() ? 'Tao' : '族語'}</button>
@@ -1603,7 +1604,15 @@ export class UI {
 
   private enqueueToast(item: ToastItem): void {
     if (this.toastTimer !== null) {
-      if (this.toastQ.length < 4) this.toastQ.push(item);
+      // a finished quest is never dropped for lack of room: it jumps the queue and pushes out an older plain notice
+      if (item.title === '任務完成') {
+        if (this.toastQ.length >= 4) {
+          const drop = this.toastQ.findIndex((t) => t.title !== '任務完成');
+          if (drop >= 0) this.toastQ.splice(drop, 1);
+        }
+        const first = this.toastQ.findIndex((t) => t.title !== '任務完成');
+        this.toastQ.splice(first < 0 ? this.toastQ.length : first, 0, item);
+      } else if (this.toastQ.length < 4) this.toastQ.push(item);
       return;
     }
     this.showToast(item);

@@ -65,7 +65,7 @@ import type { QuestCardVM } from '../ui/dom';
 import { startBgm, isCultureQuest, segueToTitle, titleIntroSeconds } from '../systems/audio/bgm';
 import { sfxSting } from '../systems/audio/sfx';
 import { closeImagePopup, showSongCard, renderAlbum, renderSaveTab, type AlbumVM, type SongVM } from '../ui/phase1b';
-import { tr, uiLang } from '../ui/i18n';
+import { takeResume, tr, uiLang } from '../ui/i18n';
 import { CardQueue, CARD_ART, postcardEl, recipeEl, type CardJob } from '../ui/cards';
 import { itemCard, itemIcon, needRows, outfitCard, recipeCard, recipeRows, wordCard, type CardCtx } from '../ui/cardData';
 import { questPageJob } from '../ui/questPage';
@@ -534,6 +534,8 @@ export class Game {
       } catch { /* old browsers: the page fetches them when it needs them */ }
     }, 1200);
     this.expose();
+    // a language switch from inside the game reloads the page: go straight back to the saved spot, not the title
+    try { if (takeResume() && readSave()) void this.continueSaved(); } catch { /* storage blocked: the title stays */ }
     // 0.1.4 background music: picks a loop by place / night / sea (src/systems/audio/bgm.ts)
     startBgm(() => {
       const w = this.worldReady;

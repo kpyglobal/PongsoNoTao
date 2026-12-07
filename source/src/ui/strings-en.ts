@@ -498,4 +498,7 @@ export const EN: Record<string, string> = {
   '下了機車再和對方說話。': 'Getting off the scooter to talk.',
   '你的事辦完了，到{0}等大家': "You're done here. Wait for the others at {0}.",
   '你的事辦完了，等其他人辦完': "You're done here. Wait for the others to finish.",
+  '這位還沒有族語台詞，先顯示翻譯。': 'This person has no Tao lines yet; showing the translation.',
+  '拍好了': 'Photo taken',
+  '照片收進手札的「相簿」': 'The photo is in the notebook under Album',
 };

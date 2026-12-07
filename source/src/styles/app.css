@@ -2031,3 +2031,6 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 @media (max-width: 720px) {
   .nb-stories-btn { padding: 2px 8px; font-size: calc(11.5px * var(--ts, 1)); }
 }
+
+.dlg-note { margin-top: 6px; font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); font-style: italic; }
+.dlg-note[hidden] { display: none; }
