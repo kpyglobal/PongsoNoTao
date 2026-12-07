@@ -2756,10 +2756,12 @@ export class Game {
     const a = document.createElement('a');
     const d = new Date();
     a.href = URL.createObjectURL(blob);
-    a.download = `pongso-no-tao-save-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+    const name = `pongso-no-tao-save-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+    a.download = name;
     document.body.append(a);
     a.click();
     a.remove();
+    this.ui.toast('存檔已下載', `檔名：${name}（在瀏覽器的「下載」資料夾）`);
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
@@ -3164,8 +3166,10 @@ export class Game {
   private tapAt(sx: number, sy: number): void {
     if (!this.state.started || this.arrival || this.mode !== 'explore' || this.isModalOpen() || this.player.mode === 'canoe') return;
     const pl = this.player;
-    const RANGE = 12;
-    const PICK = 46; // px around the character / node on screen
+    // zoomed out to village scale the figures are small and far apart on the ground: reach and pick radius grow with the zoom
+    const zoom = Math.max(1, this.camDist / 25);
+    const RANGE = 12 * zoom;
+    const PICK = Math.min(96, 46 * zoom); // px around the character / node on screen
     const w = this.renderer.domElement.clientWidth;
     const h = this.renderer.domElement.clientHeight;
     const scr = (x: number, y: number, z: number): { x: number; y: number } | null => {
@@ -3863,6 +3867,16 @@ export class Game {
       },
       abortSolo: () => this.abortSolo(),
       /** next mini-game succeeds by itself (sea trip / taro / fish) */
+      /** check use: screen position (css px) of an NPC's torso, or null when it is off screen */
+      npcScreen: (id: string) => {
+        const a = this.npcs.byId(id);
+        if (!a) return null;
+        const w = this.renderer.domElement.clientWidth;
+        const h = this.renderer.domElement.clientHeight;
+        const v = this.gv.set(a.x, Math.max(0, this.island.heightAt(a.x, a.z)) + CHAR_WORLD_H * 0.6, a.z).project(this.camera);
+        const x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
+        return v.z < 1 && x > 0 && x < w && y > 0 && y < h ? { x, y } : null;
+      },
       /** check use: where the guide arrow aims now */
       guidePointNow: () => this.guidePoint(),
       /** check use: open a mini-game, read its timing state, press at a given moment (performance.now ms) */

@@ -515,4 +515,6 @@ export const EN: Record<string, string> = {
   '這一步：{0}': 'This step: {0}',
   '導引箭頭：開': 'Guide arrow: on',
   '導引箭頭：關': 'Guide arrow: off',
+  '存檔已下載': 'Save downloaded',
+  '檔名：{0}（在瀏覽器的「下載」資料夾）': 'File name: {0} (in your browser\'s Downloads folder)',
 };
