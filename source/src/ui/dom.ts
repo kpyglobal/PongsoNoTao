@@ -508,6 +508,7 @@ export class UI {
         }
       },
     });
+    this.storyPaper.onClosed = () => { if (this.popupQ) this.flushPopups(); };
     this.bindStatic();
     this.setOverlayOpen(true);
     if (new URLSearchParams(location.search).has('debug')) (window as { __TAO_UI__?: UI }).__TAO_UI__ = this;
@@ -1445,7 +1446,35 @@ export class UI {
 
   /** queued: several toasts in a row (quest done + new quests) each get their moment */
   toast(title: string, body: string): void {
-    this.enqueueToast({ title, body });
+    this.popup(() => this.enqueueToast({ title, body }));
+  }
+
+  /**
+   * Quest popups (toasts, song card) of a story step must not cover the story paper: while a hold is active, or the
+   * paper is still open with popups waiting, they queue in order and show when the paper closes.
+   */
+  private popupQ: (() => void)[] | null = null;
+  popup(fn: () => void): void {
+    if (this.popupQ) this.popupQ.push(fn);
+    else fn();
+  }
+  /** start collecting popups (call right before a story step completes) */
+  beginPopupHold(): void {
+    this.popupQ ??= [];
+  }
+  /** stop collecting: nothing queued → done; paper closed → show now; paper open → show on close */
+  endPopupHold(): void {
+    if (!this.popupQ) return;
+    if (!this.popupQ.length || !this.storyPaper.isOpen) this.flushPopups();
+  }
+  private flushPopups(): void {
+    const q = this.popupQ;
+    this.popupQ = null;
+    for (const fn of q ?? []) fn();
+  }
+  /** debug: popups still waiting for the story paper */
+  get pendingPopupCount(): number {
+    return this.popupQ?.length ?? 0;
   }
 
   /** S2 3.3+5.2: short toast when main-line advances or assigns a new step, with optional existing giver portrait */
@@ -1457,12 +1486,12 @@ export class UI {
     const now = performance.now();
     if (sig === this.lastAdvance.sig && now - this.lastAdvance.at < 2500) return;
     this.lastAdvance = { sig, at: now };
-    this.enqueueToast({
+    this.popup(() => this.enqueueToast({
       title: name || '主線',
       body: objective,
       portraitUrl: opts.portraitUrl,
       label: opts.label ?? '主線',
-    });
+    }));
   }
 
   private enqueueToast(item: ToastItem): void {
