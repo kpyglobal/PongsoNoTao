@@ -19,7 +19,7 @@ export interface Windowed {
 export interface ItemSource {
   kind: 'shop' | 'minigame' | 'gather' | 'observe';
   npc?: string;
-  id?: 'fish' | 'taro';
+  id?: 'fish' | 'taro' | 'reef';
   node?: string;
   seasons?: SeasonTag[];
 }

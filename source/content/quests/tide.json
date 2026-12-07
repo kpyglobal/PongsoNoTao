@@ -171,8 +171,8 @@
       "text": {
         "who": "族女、旅人",
         "whoEn": "Tao woman, Traveller",
-        "coop": "同 I2",
-        "coopEn": "Same as I2",
+        "coop": "族女可單人；旅人參加要雙人：族女＋旅人",
+        "coopEn": "The Tao woman can go alone; for the traveller to join, a pair: Tao woman + Traveller",
         "season": "退潮時段",
         "seasonEn": "At low tide",
         "pre": "I2",
@@ -551,11 +551,11 @@
             ],
             "toast": [
               "取得：頭燈",
-              "夜晚的陸蟹（C1）需要它。"
+              "夜晚看陸蟹需要它。"
             ],
             "toastEn": [
               "Got: Headlamp",
-              "Needed for \"Land crabs at night\" (C1)."
+              "Needed for watching land crabs at night."
             ]
           }
         }
@@ -619,11 +619,11 @@
             ],
             "toast": [
               "取得：防曬、飲水",
-              "潮間帶撿貝類（G3）需要防曬。"
+              "潮間帶撿貝類需要防曬。"
             ],
             "toastEn": [
               "Got: Sunscreen, Drinking water",
-              "Picking shellfish on the tide flats (G3) needs sunscreen."
+              "Picking shellfish on the tide flats needs sunscreen."
             ]
           }
         }

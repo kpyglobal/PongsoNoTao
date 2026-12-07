@@ -301,6 +301,8 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   text-align: center;
 }
 .interact-prompt .prompt-go { display: none; margin-left: 6px; color: var(--teal-deep); font-weight: 700; }
+/* someone else has to do this: no E key, no arrow */
+.interact-prompt.wait kbd, .interact-prompt.wait .prompt-go { display: none !important; }
 @media (pointer: coarse), (max-width: 640px) {
   .interact-prompt kbd { display: none; }
   .interact-prompt .prompt-go { display: inline-block; }

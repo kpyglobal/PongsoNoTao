@@ -557,8 +557,8 @@
       "steps": [
         {
           "kind": "auto",
-          "text": "拜訪六部落關鍵人物中的任四位（K1–K6）",
-          "textEn": "Visit any four of the key people in the six villages (K1–K6)",
+          "text": "拜訪六個部落的關鍵人物（任四位；紅頭的長輩會用族語給提示）",
+          "textEn": "Visit the key people of the six villages (any four; the Imorod elder gives a hint in Tao only)",
           "until": {
             "any": [
               "K1",

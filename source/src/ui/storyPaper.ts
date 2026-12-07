@@ -263,7 +263,8 @@ export class StoryPaper {
     };
     this.tellerImg.src = teller.portraitUrl;
 
-    if (story.source) {
+    // an internal tag ("quest") is for the content files, not for the reader
+    if (story.source && !/^[a-z][a-z0-9_-]*$/.test(story.source)) {
       this.sourceEl.textContent = `來源：${story.source}`;
       this.sourceEl.hidden = false;
     } else {

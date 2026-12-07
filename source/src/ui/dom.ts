@@ -127,6 +127,8 @@ export interface QuestCardVM {
   id: string;
   line: 'main' | 'side' | 'photo';
   status: 'active' | 'done' | 'locked';
+  /** engine phase: `available` = unlocked but not started (a side quest to accept in the journal), `started` = in progress */
+  phase?: 'done' | 'started' | 'available' | 'locked';
   name: string;
   roles: string[];
   coop: string;
@@ -148,6 +150,10 @@ export interface QuestCardVM {
   arc?: string;
   /** S3 5.4 / S4 item 0: collection-item quests (P-quests) stay in album, hidden from quest log */
   isCollectionItem?: boolean;
+  /** locked main quest that waits only on a side quest / flag: what is missing, in player words (no quest codes) */
+  needs?: string[];
+  /** side quest that the next main chapter waits for (the picker marks it) */
+  gatesMain?: boolean;
 }
 
 
@@ -1446,10 +1452,12 @@ export class UI {
     this.dlg.onHostLang(lang);
   }
 
-  setPrompt(text: string | null): void {
-    if (text === this.promptText) return;
-    this.promptText = text;
+  setPrompt(text: string | null, wait = false): void {
+    const key = text === null ? null : `${wait ? '~' : ''}${text}`;
+    if (key === this.promptText) return;
+    this.promptText = key;
     const el = this.el('#interact-prompt');
+    el.classList.toggle('wait', !!text && wait);
     const act = this.el('#btn-act') as HTMLButtonElement;
     if (text) {
       this.el('#interact-label').textContent = text;
@@ -2064,7 +2072,8 @@ export class UI {
       return {
         key: q.id,
         title: q.name,
-        mark: q.status,
+        mark: q.phase === 'available' ? 'none' : q.status,
+        badge: q.phase === 'available' ? '可接' : undefined,
         art: resolvePortrait(portraitKey),
         artStyle: q.status === 'locked' ? 'silhouette' : 'portrait',
         tracked: q.tracked,
@@ -2143,9 +2152,13 @@ export class UI {
     if (q.status === 'locked') {
       nbTitle(box, lineZh, '？？？');
       box.append(h('p', 'nd-body muted', '條件還沒達成。繼續在島上走走、和族人聊聊吧。'));
+      if (q.needs?.length) {
+        box.append(h('div', 'nd-label', '還缺'));
+        for (const n of q.needs) box.append(h('p', 'nd-body nd-need', n));
+      }
       return;
     }
-    nbTitle(box, `${lineZh}｜${q.id}${q.status === 'done' ? '｜✓ 完成' : ''}`, q.name);
+    nbTitle(box, `${lineZh}${q.status === 'done' ? '｜✓ 完成' : ''}`, q.name);
     const chips = h('div', 'nd-chips');
     for (const r of q.roles) chips.append(h('span', 'qc-role', r));
     if (q.coop) chips.append(h('span', 'qc-coop', q.coop));

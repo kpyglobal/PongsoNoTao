@@ -47,5 +47,47 @@ await withGame('quest-track', 8891, async (_page, ev) => {
     E.load(json);
     out.oldSaveLoads = E.trackedSide === null && E.hidden.main === false && E.hidden.side === false;
     return out;
+  }).then(async (base) => {
+    // playfix r1 item 6: the HUD shows only what is in progress. A finished quest leaves its slot at once; a side quest
+    // that is merely available (unlocked, not picked in the journal) never shows in the HUD and is labelled 可接, not 進行中.
+    const hudCase = await ev(() => {
+      const g = window.__TAO_RPG__;
+      const E = g.questEngine;
+      const q = (sel) => document.querySelector(sel);
+      const slot = (id, name, obj) => (q(id)?.hidden === false ? `${q(name)?.textContent}|${q(obj)?.textContent}` : null);
+      const hud = () => { g.refreshQuestUi(); return { main: slot('#quest-tracker-main', '#qt-name', '#qt-obj'), side: slot('#quest-tracker-side', '#qt-side-name', '#qt-side-obj') }; };
+      const fresh = () => { E.done = new Set(); E.active = new Map(); E.sideStarted = null; E.tracked = null; E.trackedSide = null; E.hidden = { main: false, side: false }; };
+      const m = E.defs.find((x) => x.line === 'main' && x.playable && !x.silent && !E.isCollectionItem(x));
+      const s = E.defs.find((x) => E.isSideQuest(x));
+      const out = {};
+      fresh();
+      E.active.set(m.id, 0);
+      E.active.set(s.id, 0);
+      let h = hud();
+      out.mainShown = !!h.main && h.main.startsWith(m.name.zh);
+      out.availableSideNotInHud = h.side === null;
+      out.availablePhase = E.phase(s);
+      out.availableCard = g.questCards().find((c) => c.id === s.id)?.phase;
+      E.startSide(s.id);
+      h = hud();
+      out.pickedSideInHud = !!h.side && h.side.startsWith(s.name.zh);
+      out.pickedPhase = E.phase(s);
+      E.active.delete(m.id);
+      E.done.add(m.id);
+      E.refresh();
+      h = hud();
+      out.finishedMainGone = !h.main || !h.main.startsWith(m.name.zh);
+      E.active.delete(s.id);
+      E.done.add(s.id);
+      E.refresh();
+      h = hud();
+      out.finishedSideGone = h.side === null;
+      out.donePhase = E.phase(s);
+      fresh();
+      return out;
+    });
+    const bad = Object.entries(hudCase).filter(([k, v]) => (typeof v === 'boolean' ? !v : false)).map(([k]) => k);
+    if (bad.length) { console.error('FAIL quest-track: HUD state:', bad.join(', ')); process.exitCode = 1; }
+    return { ...base, hudCase };
   });
 });

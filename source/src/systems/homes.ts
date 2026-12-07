@@ -62,9 +62,11 @@ interface Pristine { steps: QuestStep[]; hint: QuestDef['hint']; text: QuestDef[
 const pristine = new WeakMap<QuestDef, Pristine>();
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
-function fixLines(ls: StepLine[] | undefined, q: QuestDef, v: string, h: Homes, el: Elders): StepLine[] | undefined {
-  // @giver in a line = the elder being talked to; it stays a token
-  return ls?.map((l) => (l.who.startsWith('@') && !l.who.startsWith('@giver') ? { ...l, who: tokenNpc(l.who, q, v, h, el) ?? l.who } : l));
+function fixLines(ls: StepLine[] | undefined, q: QuestDef, v: string, h: Homes, el: Elders, partner = true): StepLine[] | undefined {
+  // @giver in a talk step = the elder being talked to; it stays a token. In a step with nobody to talk to (a spot, e.g.
+  // T2 近海練習 / T3 上山認識造舟的樹) the game has no person to fill it in, so it becomes the quest's own elder here
+  // (playfix r1: it was shown as the raw text "@giver" or as a blank name)
+  return ls?.map((l) => (l.who.startsWith('@') && (!l.who.startsWith('@giver') || !partner) ? { ...l, who: tokenNpc(l.who, q, v, h, el) ?? l.who } : l));
 }
 
 /** rewrite every quest for these homes; returns the ids of quests whose steps changed shape (twoHomes) */
@@ -102,7 +104,7 @@ export function resolveQuests(defs: QuestDef[], h: Homes, el: Elders): string[] 
       }
       const out: QuestStep = { ...s };
       if (s.npc) out.npc = tokenNpc(s.npc, q, v, h, el) ?? s.npc;
-      out.lines = fixLines(s.lines, q, v, h, el);
+      out.lines = fixLines(s.lines, q, v, h, el, s.kind === 'talk' && !!s.npc);
       if (!out.lines) delete out.lines;
       if (s.spot) out.spot = hostPlaceId(s.spot, v, h);
       if (s.meet) out.meet = hostPlaceId(s.meet, v, h);
@@ -112,7 +114,7 @@ export function resolveQuests(defs: QuestDef[], h: Homes, el: Elders): string[] 
         out.tasks = s.tasks.map((t) => {
           const o = { ...t };
           if (t.npc) o.npc = tokenNpc(t.npc, q, v, h, el) ?? t.npc;
-          o.lines = fixLines(t.lines, q, v, h, el);
+          o.lines = fixLines(t.lines, q, v, h, el, t.kind === 'talk' && !!t.npc);
           if (!o.lines) delete o.lines;
           if (t.spot) o.spot = hostPlaceId(t.spot, v, h);
           return o;

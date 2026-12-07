@@ -15,6 +15,13 @@ export { FISHING_SEASONS, tideAt, periodZh } from '../systems/timeWindow';
 
 export type QuestStatus = 'done' | 'active' | 'locked' | 'hidden';
 
+/** a locked main quest and the non-main things it still waits for (see QuestEngine.gates) */
+export interface QuestGate {
+  main: QuestDef;
+  sides: QuestDef[];
+  flags: string[];
+}
+
 export interface QuestCtx {
   season: Season;
   period: Period;
@@ -128,6 +135,18 @@ export class QuestEngine {
     return q.hidden ? 'hidden' : 'locked';
   }
 
+  /**
+   * One source of truth for the HUD and the journal: `available` = unlocked but not started (a side quest nobody picked
+   * yet: the player accepts it in the journal), `started` = being worked on (every unlocked main quest, the picked side
+   * quest), `done`, `locked`. `active` above means "unlocked" and must not be shown as "in progress" for a side quest.
+   */
+  phase(q: QuestDef): 'done' | 'started' | 'available' | 'locked' {
+    const s = this.status(q);
+    if (s === 'done') return 'done';
+    if (s !== 'active') return 'locked';
+    return this.sideWorkable(q) ? 'started' : 'available';
+  }
+
   respectId(): RespectId | null {
     return this.respect >= 0 ? RESPECT[this.respect] : null;
   }
@@ -155,6 +174,47 @@ export class QuestEngine {
     if ('count' in r) return this.counter(r.count) >= r.min;
     if ('item' in r) return (this.items[r.item] ?? 0) >= r.min;
     return false; // pending: waits for the community
+  }
+
+  /** the leaves of a req that are not met yet (quest ids, flags, counts …); an unmet `any` counts as one leaf */
+  unmetLeaves(r: Req): Req[] {
+    if (this.evalReq(r)) return [];
+    if (typeof r === 'object' && 'all' in r) return r.all.flatMap((x) => this.unmetLeaves(x));
+    return [r];
+  }
+
+  /**
+   * Main quests that wait only on things outside the main line: side quests (and flags) in their req.
+   * A main quest still waiting for an earlier main quest is not listed (its turn has not come), so this is the "what
+   * is the next main beat missing" list. Generic: any side quest in the req of such a main quest shows up here.
+   */
+  gates(): QuestGate[] {
+    const out: QuestGate[] = [];
+    for (const q of this.defs) {
+      if (q.line !== 'main' || !q.playable || q.silent) continue;
+      if (this.done.has(q.id) || this.active.has(q.id) || this.collected(q)) continue;
+      const sides: QuestDef[] = [];
+      const flags: string[] = [];
+      let blocked = false;
+      for (const leaf of this.unmetLeaves(q.req)) {
+        if (typeof leaf === 'string') {
+          const r = this.byId.get(leaf);
+          if (!r || r.line === 'main' || this.isCollectionItem(r)) blocked = true;
+          else sides.push(r);
+        } else if ('flag' in leaf) flags.push(leaf.flag);
+        else blocked = true;
+      }
+      if (!blocked && (sides.length || flags.length)) out.push({ main: q, sides, flags });
+    }
+    return out;
+  }
+
+  /** side quests that gate the next main beat and can be started now (unlocked, not finished) */
+  gatingSides(): QuestDef[] {
+    const seen = new Set<string>();
+    const out: QuestDef[] = [];
+    for (const g of this.gates()) for (const s of g.sides) if (this.active.has(s.id) && s.playable && !s.silent && !seen.has(s.id)) { seen.add(s.id); out.push(s); }
+    return out;
   }
 
   /** progress on an 任 N 個 prerequisite, for the log (e.g. Q05 2/4) */
@@ -405,7 +465,10 @@ export class QuestEngine {
     const cur = this.sideCurrent();
     const all = this.defs.filter((q) => this.active.has(q.id) && this.isSideQuest(q) && q.id !== cur?.id);
     const progress = (q: QuestDef): number => ((this.active.get(q.id) ?? 0) > 0 ? 0 : 1);
-    const sorted = all.map((q, i) => ({ q, i })).sort((a, b) => progress(a.q) - progress(b.q) || a.i - b.i).map((x) => x.q);
+    // a side quest the next main beat waits for always leads the short list
+    const gating = new Set(this.gatingSides().map((q) => q.id));
+    const lead = (q: QuestDef): number => (gating.has(q.id) ? 0 : 1);
+    const sorted = all.map((q, i) => ({ q, i })).sort((a, b) => lead(a.q) - lead(b.q) || progress(a.q) - progress(b.q) || a.i - b.i).map((x) => x.q);
     return { current: cur, choices: sorted.slice(0, limit), more: Math.max(0, sorted.length - limit) };
   }
 

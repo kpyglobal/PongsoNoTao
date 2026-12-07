@@ -55,8 +55,9 @@ import { LANYU_OUTLINE, MAP_SCALE } from '../world/outline';
 import { WORLD_REV } from '../world/legacy';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { Party, ROLES } from '../entities/party';
-import { QuestEngine, tideAt, type QuestEvent } from '../quests/engine';
+import { QuestEngine, tideAt, type QuestEvent, type QuestGate } from '../quests/engine';
 import type { QuestDef, QuestStep, Role, StepLine } from '../quests/types';
+import { plainQuestText } from '../quests/plain';
 import type { PhotoSpotDef } from '../content/types';
 import { readSave, writeSave, clearSave, validateSave, type SaveJSON } from './save';
 import { CHAR_WORLD_H, WALK_ANIM_RATE } from '../entities/billboard';
@@ -210,7 +211,7 @@ export class Game {
   private dlgQueue: DlgLine[] = [];
   /** 0.1.4 audio: the quest whose scene is open (cleared on return to exploration by the probe's mode check) */
   private audioSceneQuest: string | null = null;
-  private mg: { kind: 'taro' | 'fish'; t: number; dir: number; s0: number; s1: number } | null = null;
+  private mg: { kind: 'taro' | 'fish' | 'reef'; t: number; dir: number; s0: number; s1: number } | null = null;
   /** quest mini-game (sea trip): called with the result instead of the free-play rewards */
   private mgDone: ((ok: boolean) => void) | null = null;
   /** test hook: the next mini-game hits by itself */
@@ -1378,7 +1379,7 @@ export class Game {
     this.openLines(node.speaker?.zh || fisher, node.lines, node.unlocks, 'villager_harbor');
   }
 
-  startMinigame(kind: 'taro' | 'fish', done?: (ok: boolean) => void): void {
+  startMinigame(kind: 'taro' | 'fish' | 'reef', done?: (ok: boolean) => void): void {
     this.mg = { kind, t: 0.08, dir: 1, s0: 0.62, s1: 0.78 };
     this.mgDone = done ?? null;
     const m = this.content.minigames[kind];
@@ -1615,6 +1616,9 @@ export class Game {
       const r = who.slice(1) as Role;
       return { who: ROLE_ZH[r], portrait: this.rolePortrait(r) };
     }
+    // an unresolved token or a blank name must never reach the screen: the narrator speaks (validate-content and
+    // check:speakers keep content from getting here)
+    if (!who.trim() || who.startsWith('@')) return { who: '旁白' };
     return { who };
   }
 
@@ -1787,8 +1791,11 @@ export class Game {
   private taoHintLines(npc: NpcActor): { lines: DlgLine[]; ids: string[] } {
     const out: DlgLine[] = [];
     const ids: string[] = [];
-    for (const [id] of this.quests.active) {
-      const q = this.quests.get(id)!;
+    // 0.2 playfix: a finished quest's hint still counts (Q05 ends after any four villages, so a player who reaches the
+    // 紅頭 elder last used to find nothing and X03 / the finale never unlocked)
+    for (const q of this.quests.defs) {
+      const id = q.id;
+      if (!this.quests.active.has(id) && !this.quests.done.has(id)) continue;
       if (q.hint.tier !== 'tao' || q.hint.npc !== npc.def.id || this.quests.heard.has(id)) continue;
       const ph = q.hint.phrase ? this.quests.file.phrases[q.hint.phrase] : undefined;
       if (!ph) continue;
@@ -1894,12 +1901,23 @@ export class Game {
       return;
     }
     if (why) {
-      this.openQueue([{ ...this.speaker('@npc', npc), zh: `「${why.q.name.zh}」……${why.msg}`, tao: '' }]);
-      if (why.msg.startsWith('這件事要請')) {
-        const need = (this.quests.step(why.q)?.actor ?? why.q.roles).map((r) => ROLE_ZH[r]).join('或');
-        this.ui.toast('需要換人', `點頭像換成${need}`);
-      }
+      // an elder talks like an elder: no quest title read out, no system sentence (playfix r1)
+      const need = (this.quests.step(why.q)?.actor ?? why.q.roles).map((r) => ROLE_ZH[r]).join('或');
+      const wrongMember = why.msg.startsWith('這件事要請');
+      this.openQueue([{ ...this.speaker('@npc', npc), zh: wrongMember ? `這件事，請${need}來比較合適。` : why.msg, tao: '' }]);
+      if (wrongMember) this.ui.toast('需要換人', `點頭像換成${need}`);
       return;
+    }
+    const nudge = this.sideNudge(npc);
+    if (nudge) {
+      const zh = nudge.gating
+        ? `往下走之前，還有一件事要先做：「${nudge.q.name.zh}」。到手札的支線頁接下來，再回來找我。`
+        : `想幫忙的話，先到手札的支線頁接下「${nudge.q.name.zh}」，再回來找我。`;
+      this.ui.toast('可以接的支線', nudge.q.name.zh);
+      if (nudge.gating) {
+        this.openQueue([{ ...this.speaker('@npc', npc), zh, tao: '' }]);
+        return;
+      }
     }
     this.runInteract(npc.interactId, npc.def.name.zh, this.npcPortrait(npc.def), true);
   }
@@ -2276,26 +2294,98 @@ export class Game {
     }
   }
 
+  /** HUD card for a quest's current step */
+  private trackerVM(q: QuestDef): { line: string; name: string; objective: string; warn: string; portrait?: string; lineKind: 'main' | 'side' | 'photo' } | null {
+    const st = this.quests.step(q);
+    if (!st) return null;
+    const prog = this.quests.reqProgress(q);
+    const warn = st.kind === 'auto' ? '' : this.stepBlock(q, st) ?? '';
+    return {
+      line: q.line === 'main' ? '主線' : q.line === 'side' ? '支線' : '相簿',
+      lineKind: q.line,
+      name: plainQuestText(q.name.zh),
+      objective: plainQuestText(st.text) + (prog ? `（${prog.have}/${prog.need}）` : ''),
+      warn: plainQuestText(warn),
+      portrait: q.line === 'main' ? this.npcPortrait((q.giver ? this.npcs.byId(this.giverId(q))?.def : (st.npc ? this.npcs.byId(this.npcFor(st.npc, q))?.def : undefined)) ?? this.npcs.byId(this.giverId(q))?.def) : undefined,
+    };
+  }
+
+  /**
+   * Two HUD slots from the quest state, each filled or cleared on its own (nothing keeps a finished quest on screen):
+   * main = the tracked / first open main quest, else what the next main chapter still waits for; side = only the side
+   * quest the player picked in the journal, never one that is merely available.
+   */
   private refreshQuestUi(cards: boolean): void {
-    const q = this.quests.current();
-    const st = q ? this.quests.step(q) : null;
-    if (q && st) {
-      const prog = this.quests.reqProgress(q);
-      const warn = st.kind === 'auto' ? '' : this.stepBlock(q, st) ?? '';
-      this.ui.setTracker({
-        line: q.line === 'main' ? '主線' : q.line === 'side' ? '支線' : '相簿',
-        name: q.name.zh,
-        objective: st.text + (prog ? `（${prog.have}/${prog.need}）` : ''),
-        warn,
-        portrait: q.line === 'main' ? this.npcPortrait((q.giver ? this.npcs.byId(this.giverId(q))?.def : (st.npc ? this.npcs.byId(this.npcFor(st.npc, q))?.def : undefined)) ?? this.npcs.byId(this.giverId(q))?.def) : undefined,
-      });
-    } else this.ui.setTracker(null);
+    const E = this.quests;
+    const mq = E.currentMain();
+    const main = mq ? this.trackerVM(mq) : this.gateTracker();
+    const sq = E.currentSide();
+    const side = sq && E.phase(sq) === 'started' ? this.trackerVM(sq) : null;
+    this.ui.setTrackers({ main: main ? { ...main, lineKind: 'main' } : null, side });
     if (cards && this.overlay === 'journal') this.ui.setQuests(this.questCards());
+  }
+
+  /** player words for a flag a main quest waits on (never a quest code) */
+  private flagNeed(f: string): string {
+    if (f === 'tao_hint_heard') {
+      // name the elders who still have a Tao-only hint to give
+      const who = [...new Set(this.quests.defs.filter((q) => q.hint.tier === 'tao' && q.hint.npc && !this.quests.heard.has(q.id) && (this.quests.active.has(q.id) || this.quests.done.has(q.id))).map((q) => q.hint.from))];
+      return who.length ? `還要聽到長輩只說族語的提示（去找${who.join('或')}聊聊）` : '還要聽到長輩只說族語的提示（去各部落找長輩聊聊）';
+    }
+    const label = (this.db.meta as { externalFlags?: Record<string, string> }).externalFlags?.[f];
+    return label ? `還要${label}` : '還有一件事要先做';
+  }
+
+  /** what a gated main quest still waits for, in player words: side quest titles first, then flags */
+  gateNeeds(g: QuestGate): string[] {
+    return [...g.sides.map((s) => `先完成支線「${s.name.zh}」`), ...g.flags.map((f) => this.flagNeed(f))];
+  }
+
+  /**
+   * HUD guidance for a main quest that waits only on a side quest / flag. Only when no main quest is open,
+   * so the tracker never shows an empty slot or a finished quest while the next chapter is gated.
+   */
+  gateTracker(): { line: string; name: string; objective: string; warn: string } | null {
+    const E = this.quests;
+    if (E.defs.some((q) => q.line === 'main' && E.active.has(q.id) && q.playable && !q.silent)) return null;
+    const g = E.gates()[0];
+    if (!g) return null;
+    const side = g.sides.find((s) => E.active.has(s.id));
+    if (side) {
+      const picked = E.sideStarted === side.id;
+      return { line: '主線', name: '下一步', objective: `先完成支線「${side.name.zh}」，主線才會繼續`, warn: picked ? '' : '到手札的支線頁接取它' };
+    }
+    return { line: '主線', name: '下一步', objective: this.gateNeeds(g)[0] ?? '', warn: '' };
+  }
+
+  /** a giver of a side quest the player has not started: say so (the side quest must be picked in the journal) */
+  private sideNudge(npc: NpcActor): { gating: boolean; q: QuestDef } | null {
+    const E = this.quests;
+    const gating = new Set(E.gatingSides().map((q) => q.id));
+    let best: { gating: boolean; q: QuestDef } | null = null;
+    for (const [qid] of E.active) {
+      const q = E.get(qid)!;
+      if (!E.oneSide || !E.isSideQuest(q) || E.sideStarted === q.id || !q.playable) continue;
+      const st = E.step(q);
+      if (!st || st.kind !== 'talk' || this.npcFor(st.npc, q) !== npc.def.id) continue;
+      if ((E.active.get(q.id) ?? 0) !== 0) continue;
+      const g = gating.has(q.id);
+      if (!best || (g && !best.gating)) best = { gating: g, q };
+    }
+    // the elder who will give the gated main quest points at what it waits for
+    for (const g of E.gates()) {
+      const st0 = g.main.steps[0];
+      if (st0?.kind !== 'talk' || this.npcFor(st0.npc, g.main) !== npc.def.id) continue;
+      const side = g.sides.find((x) => E.active.has(x.id) && E.sideStarted !== x.id);
+      if (side) return { gating: true, q: side };
+    }
+    return best;
   }
 
   private questCards(): QuestCardVM[] {
     const out: QuestCardVM[] = [];
     const cur = this.quests.current();
+    const gates = this.quests.gates();
     for (const q of this.quests.defs) {
       const status = this.quests.status(q);
       if (status === 'hidden' || q.silent) continue;
@@ -2327,17 +2417,18 @@ export class Game {
           if (this.quests.translated.has(q.id)) hint = { tier: 'tao', from: h.from, tao: ph?.tao, text: `「${ph?.zh ?? ''}」${h.zh}`, state: 'translated' };
           else if (this.quests.heard.has(q.id)) hint = { tier: 'tao', from: h.from, tao: ph?.tao, text: '還不懂意思。帶去椰油的學校問族語老師。', state: 'heard' };
           else hint = { tier: 'tao', from: h.from, text: `${h.from}只用族語給提示，去找他聊聊。`, state: 'unheard' };
-        } else hint = { tier: h.tier, from: h.from, text: h.zh };
+        } else hint = { tier: h.tier, from: h.from, text: plainQuestText(h.zh) };
       }
       const prog = status === 'active' ? this.quests.reqProgress(q) : null;
       out.push({
         id: q.id,
         line: q.line,
         status: status === 'done' ? 'done' : status === 'active' ? 'active' : 'locked',
-        name: q.name.zh,
+        phase: this.quests.phase(q),
+        name: plainQuestText(q.name.zh),
         roles: (st?.actor ?? q.roles).map((r) => ROLE_ZH[r]),
-        coop: q.n >= 2 ? q.text.coop : '',
-        objective: st?.text ?? '',
+        coop: q.n >= 2 ? plainQuestText(q.text.coop) : '',
+        objective: plainQuestText(st?.text ?? ''),
         progress: prog ? `${prog.have}/${prog.need}` : '',
         blocks,
         hint,
@@ -2346,6 +2437,8 @@ export class Game {
         ground: q.ground === 'fishing' ? '漁場（依傳統由族男出海）' : q.ground === 'dive' ? '潛點（觀光休閒，誰都能去）' : undefined,
         giver: q.giver ? `${this.db.meta.giverLabels?.[q.giver] ?? (q.giver === 'f' ? '女性長輩交辦、驗收' : '男性長輩交辦、驗收')}（${this.npcs.byId(this.giverId(q))?.def.name.zh ?? ''}）` : undefined,
         song: q.song && status !== 'locked' ? this.songVM(q.song) : null,
+        needs: status === 'locked' && q.line === 'main' ? (() => { const g = gates.find((x) => x.main === q); return g ? this.gateNeeds(g) : undefined; })() : undefined,
+        gatesMain: status === 'active' && q.line === 'side' && gates.some((g) => g.sides.includes(q)),
       });
     }
     // tracked first, then quests you can actually play now, then main → side → photo (stable)
@@ -2635,18 +2728,23 @@ export class Game {
     this.ui.syncLang(this.state.lang);
   }
 
-  private nearestPrompt(): string | null {
+  /** the prompt text; `wait` = pressing E would do nothing for this member (someone else has to do it): no E key shown */
+  private nearestPrompt(): { text: string; wait: boolean } | null {
     if (!this.state.started || this.isModalOpen()) return null;
     const near = this.nearestTarget();
     if (!near) return null;
-    if ('npc' in near) return fmt(this.content.text.talkPrompt, { name: near.npc.def.name.zh });
+    if ('npc' in near) return { text: fmt(this.content.text.talkPrompt, { name: near.npc.def.name.zh }), wait: false };
     if ('spot' in near) {
       const { q, st } = near.spot;
-      if (st.kind === 'photo') return this.travellerHere() ? `拍照：${this.spotName(st)}` : '拍照（旅人要在隊伍裡）';
-      return q.name.zh;
+      if (st.kind === 'photo') return { text: this.travellerHere() ? `拍照：${this.spotName(st)}` : '拍照（旅人要在隊伍裡）', wait: false };
+      if (!this.quests.canAct(st, q, this.party.controlled)) {
+        const who = (st.actor ?? q.roles).map((r) => ROLE_ZH[r]).join('或');
+        return { text: `${q.name.zh}（要換${who}來做）`, wait: true };
+      }
+      return { text: q.name.zh, wait: false };
     }
-    if ('gather' in near) return near.gather.blocked ? `${near.gather.label}（${near.gather.blocked}）` : near.gather.label;
-    return near.it.label;
+    if ('gather' in near) return { text: near.gather.blocked ? `${near.gather.label}（${near.gather.blocked}）` : near.gather.label, wait: false };
+    return { text: near.it.label, wait: false };
   }
 
   private loop = (): void => {
@@ -2764,7 +2862,8 @@ export class Game {
     if (this.arrival) this.post.setTilt(0.5, 0.5, 0.34); // the arrival shot is a POV, not a diorama
     else this.post.setTilt(((c.dist < 30 ? 2.4 : c.dist < 60 ? 1.6 : 1.0) - near * 0.9) * (worldStyle() === 'watercolor' ? PAINT.tiltShift : 1), 0.5, (c.dist < 30 ? 0.2 : 0.26) + near * 0.08);
 
-    this.ui.setPrompt(this.nearestPrompt());
+    const prompt = this.nearestPrompt();
+    this.ui.setPrompt(prompt?.text ?? null, prompt?.wait ?? false);
     if (this.state.started) this.questFrame(dt);
     if (this.state.started && !this.arrival) this.frame016(dt);
     else this.ui.setGuideArrow(null);
@@ -3274,6 +3373,8 @@ export class Game {
       dialogueLeft: () => this.dlgQueue.length,
       /** 0.1.4: the open dialogue (speaker + zh), the quest-log ids and the tracked quest (arrival test) */
       dialogueQueue: () => this.dlgQueue.map((l) => ({ who: l.who, zh: l.zh })),
+      /** check use: the open dialogue with its Tao lines */
+      dialogueFull: () => this.dlgQueue.map((l) => ({ who: l.who, zh: l.zh, tao: l.tao })),
       questLogIds: () => this.questCards().map((c) => c.id),
       trackedQuest: () => this.quests.current()?.id ?? null,
       /** 0.1.6 test hooks */
@@ -3500,6 +3601,10 @@ export class Game {
         return !!s2;
       },
       tracker: () => this.ui.el('#quest-tracker').textContent,
+      /** check use: redraw the HUD tracker and the quest cards now */
+      refreshQuestUi: () => { this.syncQuestCtx(); this.refreshQuestUi(true); },
+      questCards: () => this.questCards(),
+      gateNeeds: () => this.quests.gates().map((g) => ({ main: g.main.id, sides: g.sides.map((x) => x.id), needs: this.gateNeeds(g) })),
       // batch 1b
       collect: () => [...this.quests.collect],
       playSong: (id: string) => this.playSong(id),

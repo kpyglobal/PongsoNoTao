@@ -1,0 +1,27 @@
+{
+  "phrase": "mangay ko pa kalahen.",
+  "q05Tier": "tao",
+  "hintNpc": "elder_imorod",
+  "a": {
+    "q05Open": true,
+    "label": "A",
+    "shown": true,
+    "aside": true,
+    "heard": true,
+    "flag": true,
+    "x03Unlocked": true,
+    "x03Done": true,
+    "translated": true
+  },
+  "b": {
+    "q05Done": true,
+    "label": "B",
+    "shown": true,
+    "aside": true,
+    "heard": true,
+    "flag": true,
+    "x03Unlocked": true,
+    "x03Done": true,
+    "translated": true
+  }
+}

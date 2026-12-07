@@ -228,6 +228,9 @@ export class QuestTrackers {
   setBoth(vms: { main: TrackerVM | null; side: TrackerVM | null }): void {
     this.setSlot('main', vms.main);
     this.setSlot('side', vms.side);
+    // the guide distance label sits on the main card, or on the side card when that is all there is
+    this.lastLegacySlot = vms.main ? 'main' : vms.side ? 'side' : this.lastLegacySlot;
+    this.renderDistance();
   }
 
   /** Backward-compatible single-tracker entry: routes to main or side without clobbering the other slot. */

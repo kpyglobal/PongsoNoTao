@@ -756,5 +756,497 @@
       "east3": null,
       "north3": null
     }
-  }
+  },
+  "photoVsQuest": [
+    {
+      "quest": "KD1",
+      "step": 1,
+      "photos": [
+        "P29",
+        "P13"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "KD1",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "W3",
+      "step": 1,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "W3",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "W5",
+      "step": 0,
+      "photos": [
+        "NT3"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "W5",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "D2",
+      "step": 1,
+      "photos": [
+        "P03"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "D2",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "D3",
+      "step": 0,
+      "photos": [
+        "P11"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "D3",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "M1",
+      "step": 1,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "M1",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "M3",
+      "step": 1,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "M3",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "M3",
+      "step": 2,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "M3",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "M4",
+      "step": 1,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "M4",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "F1",
+      "step": 1,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "F1",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "G4",
+      "step": 1,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "G4",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "J4",
+      "step": 1,
+      "photos": [
+        "P01"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "J4",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "A2",
+      "step": 1,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "A2",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "A4",
+      "step": 2,
+      "photos": [
+        "P22"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "A4",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "T2",
+      "step": 0,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "T2",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "T5",
+      "step": 2,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "T5",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "T6",
+      "step": 1,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "T6",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "T6",
+      "step": 2,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "T6",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "T7",
+      "step": 1,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "T7",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "T7",
+      "step": 2,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "T7",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "T8",
+      "step": 1,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "T8",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "T8",
+      "step": 2,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "T8",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "I2",
+      "step": 0,
+      "photos": [
+        "P30"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "I2",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "I3",
+      "step": 0,
+      "photos": [
+        "P13"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "I3",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "C2",
+      "step": 0,
+      "photos": [
+        "NT3"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "C2",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "G3",
+      "step": 1,
+      "photos": [
+        "P13"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "G3",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "G3",
+      "step": 2,
+      "photos": [
+        "P13"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "G3",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "IM-F1",
+      "step": 1,
+      "photos": [
+        "P13"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "IM-F1",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "IM-M1",
+      "step": 1,
+      "photos": [
+        "P29",
+        "P13"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "IM-M1",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "IM-V1",
+      "step": 1,
+      "photos": [
+        "P29",
+        "P13"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "IM-V1",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "IR-M1",
+      "step": 1,
+      "photos": [
+        "P30"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "IR-M1",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "IT-V1",
+      "step": 1,
+      "photos": [
+        "P24"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "IT-V1",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "IV-F1",
+      "step": 1,
+      "photos": [
+        "P25"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "IV-F1",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "YY-M1",
+      "step": 1,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "YY-M1",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "V4",
+      "step": 1,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "V4",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
+      "quest": "V4",
+      "step": 2,
+      "photos": [
+        "P28",
+        "P23"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "V4",
+        "step": "spot"
+      },
+      "questWins": true
+    }
+  ]
 }

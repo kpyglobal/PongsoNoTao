@@ -1272,7 +1272,7 @@
           "actor": [
             "m"
           ],
-          "minigame": "fish"
+          "minigame": "reef"
         },
         {
           "kind": "talk",
@@ -1624,7 +1624,7 @@
           "actor": [
             "m"
           ],
-          "minigame": "fish"
+          "minigame": "reef"
         },
         {
           "kind": "spot",
