@@ -16,10 +16,10 @@
       "id": "OF1",
       "reviewNote": {
         "zh": [
-          "族男解鎖「傳統服飾」，可在手札的「背包」頁換穿。不包含祭儀用的銀盔、金片等物品；穿著的場合還要請族人確認。"
+          "族男解鎖「傳統服飾」，可在手札的「圖鑑 → 服裝」頁換穿。不包含祭儀用的銀盔、金片等物品；穿著的場合還要請族人確認。"
         ],
         "en": [
-          "The Tao man unlocked \"Traditional clothing\". Change into it on the \"Bag\" page of the notebook. It doesn't include ceremonial items like the silver helmet or gold plates; when to wear it still needs checking with the community."
+          "The Tao man unlocked \"Traditional clothing\". Change into it on the \"Encyclopedia → Outfits\" page of the notebook. It doesn't include ceremonial items like the silver helmet or gold plates; when to wear it still needs checking with the community."
         ]
       },
       "arc": "outfit",
@@ -171,8 +171,8 @@
             },
             {
               "who": "旁白",
-              "zh": "族男解鎖「傳統服飾」，可在手札的「背包」頁換穿。不包含祭儀用的銀盔、金片等物品。",
-              "en": "The Tao man unlocked \"Traditional clothing\". Change into it on the \"Bag\" page of the notebook. It doesn't include ceremonial items like the silver helmet or gold plates."
+              "zh": "族男解鎖「傳統服飾」，可在手札的「圖鑑 → 服裝」頁換穿。不包含祭儀用的銀盔、金片等物品。",
+              "en": "The Tao man unlocked \"Traditional clothing\". Change into it on the \"Encyclopedia → Outfits\" page of the notebook. It doesn't include ceremonial items like the silver helmet or gold plates."
             }
           ],
           "gives": {
@@ -181,11 +181,11 @@
             ],
             "toast": [
               "解鎖服裝",
-              "族男的傳統服飾已加入手札的「背包」頁。"
+              "族男的傳統服飾已加入手札的「圖鑑 → 服裝」頁。"
             ],
             "toastEn": [
               "Clothing unlocked",
-              "The Tao man's traditional clothing was added to the \"Bag\" page of the notebook."
+              "The Tao man's traditional clothing was added to the \"Encyclopedia → Outfits\" page of the notebook."
             ]
           }
         }
@@ -213,10 +213,10 @@
       "id": "OF2",
       "reviewNote": {
         "zh": [
-          "族女解鎖「傳統服飾」，可在手札的「背包」頁換穿。穿著的場合與紋樣還要請族人確認。"
+          "族女解鎖「傳統服飾」，可在手札的「圖鑑 → 服裝」頁換穿。穿著的場合與紋樣還要請族人確認。"
         ],
         "en": [
-          "The Tao woman unlocked \"Traditional clothing\". Change into it on the \"Bag\" page of the notebook. When to wear it and its patterns still need checking with the community."
+          "The Tao woman unlocked \"Traditional clothing\". Change into it on the \"Encyclopedia → Outfits\" page of the notebook. When to wear it and its patterns still need checking with the community."
         ]
       },
       "arc": "outfit",
@@ -373,8 +373,8 @@
             },
             {
               "who": "旁白",
-              "zh": "族女解鎖「傳統服飾」，可在手札的「背包」頁換穿。",
-              "en": "The Tao woman unlocked \"Traditional clothing\". Change into it on the \"Bag\" page of the notebook."
+              "zh": "族女解鎖「傳統服飾」，可在手札的「圖鑑 → 服裝」頁換穿。",
+              "en": "The Tao woman unlocked \"Traditional clothing\". Change into it on the \"Encyclopedia → Outfits\" page of the notebook."
             }
           ],
           "gives": {
@@ -383,11 +383,11 @@
             ],
             "toast": [
               "解鎖服裝",
-              "族女的傳統服飾已加入手札的「背包」頁。"
+              "族女的傳統服飾已加入手札的「圖鑑 → 服裝」頁。"
             ],
             "toastEn": [
               "Clothing unlocked",
-              "The Tao woman's traditional clothing was added to the \"Bag\" page of the notebook."
+              "The Tao woman's traditional clothing was added to the \"Encyclopedia → Outfits\" page of the notebook."
             ]
           }
         }
@@ -560,11 +560,11 @@
             ],
             "toast": [
               "新飾品",
-              "旅人可以在手札的「背包」頁戴上織草帽、背上織草小袋。"
+              "旅人可以在手札的「圖鑑 → 飾品」頁戴上織草帽、背上織草小袋。"
             ],
             "toastEn": [
               "New accessories",
-              "The traveller can wear the straw hat and carry the woven pouch from the \"Bag\" page of the notebook."
+              "The traveller can wear the straw hat and carry the woven pouch from the \"Encyclopedia → Accessories\" page of the notebook."
             ]
           }
         }

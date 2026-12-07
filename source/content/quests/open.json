@@ -155,6 +155,11 @@
               "who": "@npc",
               "zh": "環島公路晚上要騎慢一點，路上常有陸蟹過馬路。",
               "en": "Ride slowly on the round-island road at night. Land crabs often cross."
+            },
+            {
+              "who": "@npc",
+              "zh": "要騎車：選單 → 移動 → 機車，或按 M 鍵。要下車，選「步行」。",
+              "en": "To ride: Menu → Movement → Scooter, or press M. To get off, choose Walk."
             }
           ],
           "gives": {

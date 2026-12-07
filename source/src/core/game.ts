@@ -1823,7 +1823,7 @@ export class Game {
     const miss = this.quests.outfitMissing(q);
     if (!miss.length) return null;
     const who = miss.map((m) => `${ROLE_ZH[m.role]}換上${this.outfits.defs.find((d) => d.id === m.outfit)?.name.zh ?? '傳統服飾'}`).join('、');
-    return `這是族人的活動，要穿傳統服飾參加：請先讓${who}（手札 → 背包），再來開始。`;
+    return `這是族人的活動，要穿傳統服飾參加：請先讓${who}（手札 → 圖鑑 → 服裝），再來開始。`;
   }
 
   /** members of `need` (role sets, e.g. ['t', 'mf']) that are not within reach of the controlled member */
@@ -2524,7 +2524,7 @@ export class Game {
         const mi = this.quests.missingItem(q);
         if (mi) blocks.push(`需要道具：${mi.zh}（${mi.from} 可以取得）`);
         const dress = this.quests.outfitMissing(q);
-        if (dress.length) blocks.push(`要穿傳統服飾：${dress.map((m) => `${ROLE_ZH[m.role]}換上${this.outfits.defs.find((d) => d.id === m.outfit)?.name.zh ?? '傳統服飾'}`).join('、')}（手札 → 背包）`);
+        if (dress.length) blocks.push(`要穿傳統服飾：${dress.map((m) => `${ROLE_ZH[m.role]}換上${this.outfits.defs.find((d) => d.id === m.outfit)?.name.zh ?? '傳統服飾'}`).join('、')}（手札 → 圖鑑 → 服裝）`);
         const roles = st.actor ?? q.roles;
         const away = roles.filter((r) => this.quests.memberBlock(r));
         if (away.length && away.length === roles.length) blocks.push(`成員離隊：${away.map((r) => `${ROLE_ZH[r]}${this.memberStatus(r)}`).join('；')}`);
