@@ -3,6 +3,7 @@ import { seasonLook } from '../render/look';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Flora } from './flora';
 import { tallFloraScatter, plantOnWater } from './floraClear';
+import { buildMilletPlot } from './milletPlot';
 import {
   grid,
   GRID_NX,
@@ -536,6 +537,7 @@ export class Island {
   finishFlora(): void {
     this.flora.build();
     this.group.add(this.flora.group);
+    this.group.add(buildMilletPlot());
   }
 
   /** forest + palms (one scatter shared with the building view check, src/world/floraClear.ts) */
