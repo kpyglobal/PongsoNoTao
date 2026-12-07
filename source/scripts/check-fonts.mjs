@@ -5,9 +5,10 @@
 // Zero dependencies: parses the WOFF2 table directory, brotli-decodes it with node:zlib and reads `cmap`.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FONT_DIR = path.join(ROOT, 'public/fonts');
 const SCAN = [path.join(ROOT, 'src'), path.join(ROOT, 'content'), path.join(ROOT, 'content-pending')].filter((d) => fs.existsSync(d));
 const TEXT_EXT = new Set(['.ts', '.tsx', '.js', '.mjs', '.css', '.json', '.html']);

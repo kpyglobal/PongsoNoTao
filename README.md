@@ -8,7 +8,7 @@
 > - Traditional recipes, cooking and food-handling customs, nutrition pairings, provisional Tao terms, and activity song excerpts vary across villages and families and await review by Tao elders, communities, and dietitians (these notices live here and on the entry screen rather than inside gameplay pages).
 > - Nothing in this project implies endorsement by any person, community, organization or institution.
 
-**Version 0.1.6**
+**Version 0.1.7**
 
 Pongso no Tao is a browser RPG set on Lanyu (Pongso no Tao). Players walk the island with a small party and learn about Tao language, culture, traditional food, ingredients and nutrition. The current build is an early prototype for review, not a finished or authorized cultural work.
 
@@ -148,4 +148,4 @@ Then open the local address printed by Vite (usually `http://localhost:5173/`).
 - **小人物關節更自然：** 膝蓋和手肘看起來更順。
 - **水下景點：** 每個潛水點維持所有人看同一張圖；沒用到的草稿圖已從原始檔中移除。
 
-版本 0.1.6。權利由 Kristen Pin-Chun Yang, PhD 與 Larry Syu-Heng Lai, PhD 持有，詳見 LICENSE。
+版本 0.1.7。權利由 Kristen Pin-Chun Yang, PhD 與 Larry Syu-Heng Lai, PhD 持有，詳見 LICENSE。

@@ -4,9 +4,10 @@
 // player-facing text has no simplified characters, every player-facing text has its English (0.1.5), and every playable quest is completable from its prerequisites.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { walkText, enKey, SKIP_FILES, skipPath } from './content/i18n-rules.mjs';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const C = path.join(ROOT, 'content');
 const args = new Set(process.argv.slice(2));
 const OVERLAY = process.env.CONTENT_OVERLAY ? path.resolve(ROOT, process.env.CONTENT_OVERLAY) : null;
@@ -599,7 +600,7 @@ console.log(errors.length ? `\n${errors.length} error(s)` : '\nOK');
 let pendingFail = false;
 if (!OVERLAY && fs.existsSync(PENDING_DIR) && !args.has('--no-pending')) {
   const { spawnSync } = await import('node:child_process');
-  const r = spawnSync(process.execPath, [new URL(import.meta.url).pathname, '--quiet', ...[...args].filter((a) => a !== '--quiet')], { env: { ...process.env, CONTENT_OVERLAY: 'content-pending' }, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--quiet', ...[...args].filter((a) => a !== '--quiet')], { env: { ...process.env, CONTENT_OVERLAY: 'content-pending' }, encoding: 'utf8' });
   const n = fs.readdirSync(PENDING_DIR, { recursive: true }).filter((f) => String(f).endsWith('.json')).length;
   console.log(`\ncontent-pending/ (${n} files, checked with the WORLD_NEEDS places): ${r.status === 0 ? 'OK' : 'FAILED'}`);
   if (r.status !== 0) { pendingFail = true; console.log(r.stdout.split('\n').filter((l) => /ERROR|warn/.test(l)).join('\n')); }
