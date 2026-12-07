@@ -25,6 +25,8 @@ const pairs: [string, { x: number; z: number }, { x: number; z: number }][] = [
   ['椰油 → 朗島', village('yayo'), village('iraraley')],
   ['朗島 → 坦克岩 (D1)', village('iraraley'), lm('tank_rock')],
   ['開元港 → 坦克岩 (D1)', harbor, lm('tank_rock')],
+  ['紅頭 → 虎頭坡 (A4)', village('imorod'), (placesJson as unknown as { places: Record<string, { x: number; z: number }> }).places.hutou_slope],
+  ['紅頭 → 紅頭山 (A4)', village('imorod'), lm('hongtoushan')],
   ['開元港 → 東清', harbor, village('iranmeylek')],
   ['朗島 → 朗島 church terrace', village('iraraley'), { x: village('iraraley').x + 6, z: village('iraraley').z }],
 ];

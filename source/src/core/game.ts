@@ -2357,6 +2357,15 @@ export class Game {
     }
   }
 
+  /** the person or place the step is about, in player words ('' when none) */
+  private stepWhere(q: QuestDef, st: QuestStep): string {
+    const part = st.kind === 'tasks' ? this.quests.openSteps(q)[0]?.st : st;
+    if (!part) return '';
+    if (part.kind === 'talk') return this.npcs.byId(this.npcFor(part.npc, q))?.def.name.zh ?? '';
+    if (part.kind === 'spot' || part.kind === 'photo') return this.spotName(part);
+    return '';
+  }
+
   /** an `auto` step that waits for items: what is still missing and where each one comes from (shop, field, mini-game) */
   private missingSources(st: QuestStep): string[] {
     const out: string[] = [];
@@ -2515,6 +2524,7 @@ export class Game {
         hint,
         placeholder: !q.playable && q.id !== 'Q01',
         tracked: cur?.id === q.id,
+        where: status === 'active' && st ? this.stepWhere(q, st) : undefined,
         ground: q.ground === 'fishing' ? '漁場（依傳統由族男出海）' : q.ground === 'dive' ? '潛點（觀光休閒，誰都能去）' : undefined,
         giver: q.giver ? `${this.db.meta.giverLabels?.[q.giver] ?? (q.giver === 'f' ? '女性長輩交辦、驗收' : '男性長輩交辦、驗收')}（${this.npcs.byId(this.giverId(q))?.def.name.zh ?? ''}）` : undefined,
         song: q.song && status !== 'locked' ? this.songVM(q.song) : null,
@@ -2557,7 +2567,7 @@ export class Game {
           else if (a && Math.hypot(a.x - px, a.z - pz) < 120) add(`npcpos:${a.def.id}`, { x: a.x, z: a.z, y: Math.max(0, this.island.heightAt(a.x, a.z)) + 2.6 }, idx === 0, roles);
         } else if (st.kind === 'spot' || st.kind === 'photo') {
           const p = this.spotPos(st);
-          if (p && Math.hypot(p.x - px, p.z - pz) < 70) add(`spot:${st.spot}`, { x: p.x, z: p.z, y: Math.max(0, this.island.heightAt(p.x, p.z)) + 2.6 }, idx === 0, roles);
+          if (p && (Math.hypot(p.x - px, p.z - pz) < 70 || q === E.current() || q === E.currentSide())) add(`spot:${st.spot}`, { x: p.x, z: p.z, y: Math.max(0, this.island.heightAt(p.x, p.z)) + 2.6 }, idx === 0, roles);
         }
       }
     }

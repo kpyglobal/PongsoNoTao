@@ -139,6 +139,8 @@ export interface QuestCardVM {
   hint: { tier: 'direct' | 'vague' | 'tao'; from: string; text: string; tao?: string; state?: 'unheard' | 'heard' | 'translated' } | null;
   placeholder: boolean;
   tracked: boolean;
+  /** where the current step happens (person or place name), for 更多提示 */
+  where?: string;
   /** batch 1b: 漁場（族男）／潛點（誰都能去） chip */
   ground?: string;
   /** 分工: 女耆老／男耆老 交辦、驗收 chip */
@@ -2193,6 +2195,7 @@ export class UI {
         box.append(h('div', 'nd-label', '提示'), h('p', 'nd-body nd-hint', q.hint.text));
         const more: HTMLElement[] = [];
         const tierZh = q.hint.tier === 'direct' ? '直接提示' : q.hint.tier === 'vague' ? '模糊提示' : '族語提示';
+        if (q.where) more.push(h('p', 'nd-body', `這一步：${q.where}`));
         more.push(h('p', 'nd-body muted', `${tierZh}｜${q.hint.from}`));
         if (q.hint.tao) {
           const t = h('p', 'nd-tao', q.hint.tao);

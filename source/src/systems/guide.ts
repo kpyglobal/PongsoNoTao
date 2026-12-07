@@ -142,7 +142,9 @@ function driveTrail(g: Game, t: { x: number; z: number } | null, dist: number, f
   let show = false;
   if (t && eligible) {
     // the cached route may start a few metres behind the player: restart it at the player
-    const route = guideRoute(pl, t);
+    const road = guideRoute(pl, t);
+    const rl = road ? road[road.length - 1] : null;
+    const route = road && rl && Math.hypot(rl.x - t.x, rl.z - t.z) < 14 ? road : null;
     const walked = route ? null : walkAim(pl, t, 6, performance.now());
     const path = walked?.path ?? [{ x: pl.x, z: pl.z }, ...(route ? route.slice(1) : [t])];
     const key = `${Math.round(t.x / 2)},${Math.round(t.z / 2)}`;
@@ -212,7 +214,9 @@ export function updateGuideArrow(g: Game, w: number, h: number, dt = 0): void {
   let aim = t;
   if (far) {
     const route = guideRoute(pl, t);
-    if (route) aim = pointAlong(route, ROUTE_LOOKAHEAD);
+    // a road route that stops short of the target (it only reaches the nearest road: the clinic road for 紅頭山) is no route
+    const last = route ? route[route.length - 1] : null;
+    if (route && last && Math.hypot(last.x - t.x, last.z - t.z) < 14) aim = pointAlong(route, ROUTE_LOOKAHEAD);
   }
   if (aim === t) {
     // no road route, or close by: when the straight line runs into a wall / cliff / house, follow a real walking route
