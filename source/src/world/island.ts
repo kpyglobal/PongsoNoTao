@@ -3,7 +3,7 @@ import { seasonLook } from '../render/look';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Flora } from './flora';
 import { tallFloraScatter, plantOnWater } from './floraClear';
-import { buildMilletPlot } from './milletPlot';
+import { addMilletCrop, buildMilletPlot } from './milletPlot';
 import {
   grid,
   GRID_NX,
@@ -535,6 +535,7 @@ export class Island {
 
   /** call after every system has registered its plants (taro paddies add theirs too) */
   finishFlora(): void {
+    addMilletCrop(this.flora);
     this.flora.build();
     this.group.add(this.flora.group);
     this.group.add(buildMilletPlot());
