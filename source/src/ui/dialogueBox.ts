@@ -232,7 +232,7 @@ export class DialogueBox {
       btn.setAttribute('aria-checked', String(on));
       if (id === 'tao') {
         btn.disabled = taoEmpty;
-        btn.title = taoEmpty ? '這一句沒有族語' : '';
+        btn.title = taoEmpty ? tr('這一句沒有族語') : '';
       }
     }
 

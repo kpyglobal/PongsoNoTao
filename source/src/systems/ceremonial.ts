@@ -9,7 +9,7 @@
  * "ceremonial:player/local"). `portraitUrl()` is the one place that turns any portrait key into an image URL.
  * With no event active, every call returns the normal key unchanged. Silhouettes (unmet people) never call this.
  */
-import data from '../../content/ceremonial.json';
+import { contentFile } from '../content/loader';
 import { assetUrl } from '../core/paths';
 
 export const CER_PREFIX = 'ceremonial:';
@@ -48,7 +48,8 @@ interface CeremonialData {
   player: Record<string, PlayerEntry>;
   events: CeremonialEvent[];
 }
-const D = data as unknown as CeremonialData;
+/** content/ceremonial.json in the interface language (event names), read on first use, after boot (see contentFile) */
+const D = new Proxy({} as CeremonialData, { get: (_t, k) => (contentFile<CeremonialData>('ceremonial') as unknown as Record<string | symbol, unknown>)[k] });
 
 /** live game state the events read (set once by the game) */
 export interface CeremonialCtx {

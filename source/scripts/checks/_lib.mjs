@@ -44,6 +44,7 @@ export async function withGame(name, port, fn, opts = {}) {
     const ev = (f, a) => page.evaluate(f, a);
     // Stop the real-time loop so it cannot consume Math.random or walk NPCs while the check runs.
     await ev(() => { window.__TAO_RPG__.pauseSim?.(true); });
+    if (opts.pre) await opts.pre(page, ev);
     await ev(() => {
       const g = window.__TAO_RPG__;
       g.clearSave?.();

@@ -453,7 +453,7 @@ export class UI {
         <div class="line-tao" id="dlg-tao" lang="tao"></div>
         <div class="dlg-note" id="dlg-note" role="status" hidden></div>
         <div class="dialogue-bar">
-          <div class="dlg-lang-toggle" id="dlg-lang-toggle" role="radiogroup" aria-label="對話語言" data-keep-lang>
+          <div class="dlg-lang-toggle" id="dlg-lang-toggle" role="radiogroup" aria-label="${isEn() ? 'Dialogue language' : '對話語言'}" data-keep-lang>
             <button type="button" data-dlg-lang="tao" role="radio" aria-checked="false" lang="tao">${isEn() ? 'Tao' : '族語'}</button>
             <button type="button" data-dlg-lang="zh" role="radio" aria-checked="true" lang="zh-Hant">繁中</button>
             <button type="button" data-dlg-lang="en" role="radio" aria-checked="false" lang="en">EN</button>

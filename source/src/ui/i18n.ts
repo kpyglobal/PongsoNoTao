@@ -128,9 +128,20 @@ function core(s: string, depth: number): string {
   }
   return s;
 }
+/** r3d: full-width punctuation that survives in already-English text (「？？？」 placeholders, 「（…）」 and 「｜」 between composed parts) → ASCII */
+const FW = /[\u3000\uff01-\uff5e]/;
+export function asciiPunct(s: string): string {
+  if (!FW.test(s)) return s;
+  return s
+    .replace(/(?<=\S)\s*｜\s*(?=\S)/g, ' | ')
+    .replace(/(?<=\S)\s*（/g, ' (')
+    .replace(/）(?=[A-Za-z0-9])/g, ') ')
+    .replace(/\u3000/g, ' ')
+    .replace(/[\uff01-\uff5e]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+}
 /** Chinese UI text → English (in 中文 mode, the text unchanged). Leading/trailing spaces are kept. */
 export function tr(s: string, depth = 0): string {
-  return isEn() ? toEn(s, depth) : s;
+  return isEn() ? (depth === 0 ? asciiPunct(toEn(s, depth)) : toEn(s, depth)) : s;
 }
 /** content English by its Chinese (set by the content loader: every zh / k field with an en / kEn sibling) */
 let contentEn: Map<string, string> | null = null;
@@ -172,7 +183,12 @@ const BY_ID: Record<string, string> = {
 const BY_TAB: Record<string, string> = { quests: 'Quests', glossary: 'Tao', food: 'Food', album: 'Album', bag: 'Bag', milestones: 'Milestones', save: 'Save' };
 function fixText(n: Text): void {
   const v = n.data;
-  if (!CJK.test(v) || KEEP.has(v.trim())) return;
+  if (!CJK.test(v)) {
+    // English already, but composed with full-width punctuation (（ ） ｜ ？): ASCII
+    if (FW.test(v)) { const a = asciiPunct(v); if (a !== v) n.data = a; }
+    return;
+  }
+  if (KEEP.has(v.trim())) return;
   const p = n.parentElement;
   if (p && (p.closest('[data-keep-lang]') || p.tagName === 'SCRIPT' || p.tagName === 'STYLE')) return;
   const tab = p?.closest('#journal-tabs [data-tab]') as HTMLElement | null;
@@ -184,6 +200,7 @@ function fixAttrs(e: Element): void {
   for (const a of ATTRS) {
     const v = e.getAttribute(a);
     if (v && CJK.test(v)) { const t = tr(v); if (t !== v) e.setAttribute(a, t); }
+    else if (v && FW.test(v)) { const t = asciiPunct(v); if (t !== v) e.setAttribute(a, t); }
   }
 }
 function fixTree(root: Node): void {
