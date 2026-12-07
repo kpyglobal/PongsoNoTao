@@ -308,6 +308,9 @@ export class StoryPaper {
     return wasScrolling;
   }
 
+  /** fired after the paper is closed (UI flushes quest popups that waited for it) */
+  onClosed?: () => void;
+
   close(): void {
     if (!this.isOpen) return;
     this.stopAnimation();
@@ -319,6 +322,7 @@ export class StoryPaper {
     this.backdrop.hidden = true;
     this.host.onVisibilityChange?.(false);
     this.host.restoreFocus();
+    this.onClosed?.();
   }
 
   private renderBlocks(blocks: StoryBlock[]): void {

@@ -31,7 +31,45 @@ const contentSide = {
   taoHash: crypto.createHash('sha1').update(tao.join('\n')).digest('hex'),
 };
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 await withGame('stories', 8894, async (_page, ev) => {
+  // quest popups of a story step (song card, toasts) wait until the paper is closed: never on top of it
+  await ev(() => window.__TAO_RPG__.skipArrival?.());
+  await ev(() => { const g = window.__TAO_RPG__; for (let i = 0; i < 40 && g.mode() !== 'explore'; i++) { g.closeAll(); if (g.dialogueLeft() > 0) { g.finishTyping(); g.advanceDialogue(); } } });
+  const snap = () => ev(() => ({
+    paper: !!document.querySelector('.story-paper:not([hidden])') && window.__TAO_UI__.isStoryOpen(),
+    song: !!document.getElementById('song-card'),
+    toast: document.getElementById('unlock-toast')?.className ?? '',
+    toastText: document.getElementById('unlock-toast')?.textContent ?? '',
+    pending: window.__TAO_UI__.pendingPopupCount,
+  }));
+  const pop = {};
+  // A2 (song s01, story on the last step)
+  await ev(() => {
+    const g = window.__TAO_RPG__;
+    g.questEngine.forceDone('M4');
+    g.closeAll();
+    g.startQuest('A2', 2);
+    g.questEngine.startSide('A2');
+    for (let i = 0; i < 8 && g.questEngine.active.get('A2') < 2; i++) { if (!g.runStep('A2', { fitWhen: true }).ok) break; }
+  });
+  await sleep(9000); // earlier steps' toasts finish first, so only the story step's popups are measured
+  await ev(() => { const g = window.__TAO_RPG__; g.runStep('A2', { fitWhen: true }); });
+  await sleep(300);
+  pop.a2Open = await snap();
+  pop.a2DoneNow = await ev(() => window.__TAO_RPG__.questEngine.done.has('A2'));
+  await ev(() => window.__TAO_UI__.closeStory());
+  await sleep(300);
+  pop.a2Closed = await snap();
+  await ev(() => document.getElementById('song-card')?.remove());
+  // re-reading from the notebook never completes a quest and shows no popups
+  await ev(() => window.__TAO_RPG__.stories.reopen('story:sharing-the-catch'));
+  await sleep(200);
+  pop.reopen = (({ paper, song, pending }) => ({ paper, song, pending }))(await snap());
+  await ev(() => window.__TAO_UI__.closeStory());
+  await sleep(200);
+  pop.reopenClosed = (({ paper, song, pending }) => ({ paper, song, pending }))(await snap());
+  const popup = pop;
   const out = await ev(() => {
     const g = window.__TAO_RPG__;
     const S = g.stories;
@@ -97,5 +135,6 @@ await withGame('stories', 8894, async (_page, ev) => {
     out.q07Story = g.questEngine.get('Q07').steps.map((s) => s.story ?? null);
     return out;
   });
-  return { content: contentSide, ...out };
+  return { content: contentSide, popup, ...out };
 });
+

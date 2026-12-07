@@ -1648,8 +1648,10 @@ export class Game {
     };
     // S4 7.1: a story step opens the story paper when the UI has one; without it the plain lines play as before.
     // The step completes right away (the paper is only a reading view), so a UI that never reports "closed" cannot stall the quest.
+    // Visible side effects (toasts, song card) wait until the paper is closed: they must never cover it.
     if (st.story && !extra.length && this.stories.open(st.story)) {
-      finish();
+      this.ui.beginPopupHold();
+      try { finish(); } finally { this.ui.endPopupHold(); }
       return;
     }
     if (!lines.length) {
@@ -2510,7 +2512,7 @@ export class Game {
     const vm = this.songVM(id);
     if (!vm) return;
     this.quests.collect.add(`song:${id}`);
-    showSongCard(vm);
+    this.ui.popup(() => showSongCard(vm));
   }
 
   private albumVM(): AlbumVM {
