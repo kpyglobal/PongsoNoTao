@@ -1,6 +1,6 @@
 // S2 4.4 regression: at a period change no NPC pops or teleports while it is visible.
 // Off screen: snap. On screen and near: walk. On screen and far: fade out, then fade in at the new post.
-// A "pop" = a jump bigger than a walking step while the NPC is shown (alpha > 0.05) and its old or new spot is on screen.
+// A "pop" = a jump bigger than a walking step while the NPC is shown (has a sprite and alpha > 0.05) and its old or new spot is on screen.
 // Expected: visiblePops = 0 for every change; fades / snaps / walks are recorded for information.
 import { withGame } from './_lib.mjs';
 
@@ -20,7 +20,7 @@ await withGame('npc-period-change', 8886, async (_page, ev) => {
     g.setTime(from);
     for (let i = 0; i < 100; i++) sys.tickMoves(DT);
     for (const to of ['dusk', 'night', 'dawn', 'day', 'dusk']) {
-      const before = new Map(sys.actors.map((a) => [a.def.id, { x: a.x, z: a.z, a: a.alpha }]));
+      const before = new Map(sys.actors.map((a) => [a.def.id, { x: a.x, z: a.z, a: a.alpha, spr: !!a.sprite }]));
       g.setTime(to);
       const row = { from, to, visiblePops: 0, snappedOffscreen: false,fadingOnScreen: 0, walkingOnScreen: 0, pops: [] };
       const last = new Map(sys.actors.map((a) => [a.def.id, { x: a.x, z: a.z }]));
@@ -30,7 +30,8 @@ await withGame('npc-period-change', 8886, async (_page, ev) => {
         const seen = sys.isOnScreen(b.x, b.z) || sys.isOnScreen(a.x, a.z);
         if (jumped && !seen) row.snappedOffscreen = true;
         // a jump right at the change while on screen is a pop
-        if (jumped && seen) { row.visiblePops++; row.pops.push(a.def.id + '@change'); }
+        // an NPC with no sprite yet (not streamed in) shows nothing, so moving it is not a visible pop
+        if (jumped && seen && b.spr && b.a > 0.05) { row.visiblePops++; row.pops.push(a.def.id + '@change'); }
         if (a.fading) row.fadingOnScreen++;
       }
       for (let i = 0; i < 400; i++) {
@@ -41,7 +42,7 @@ await withGame('npc-period-change', 8886, async (_page, ev) => {
           if (d > maxStep) {
             // a jump is allowed only while fully faded out (alpha 0) or fully off screen both before and after
             const seen = sys.isOnScreen(l.x, l.z) || sys.isOnScreen(a.x, a.z);
-            const hidden = a.alpha <= 0.05;
+            const hidden = a.alpha <= 0.05 || !a.sprite;
             if (seen && !hidden) { row.visiblePops++; row.pops.push(a.def.id); }
           }
           if (d > 0.01 && i < 200 && (sys.isOnScreen(l.x, l.z))) row.walkingOnScreen++;
@@ -62,7 +63,8 @@ await withGame('npc-period-change', 8886, async (_page, ev) => {
       for (let i = 0; i < 50; i++) sys.tickMoves(DT);
       setup(a);
       // let the game's own frames stream the sprite in (fade needs a sprite to be seen)
-      for (let i = 0; i < 40 && !a.sprite; i++) await new Promise((res) => setTimeout(res, 100));
+      g.loadNpc?.(id);
+      for (let i = 0; i < 100 && !a.sprite; i++) await new Promise((res) => setTimeout(res, 100));
       r.hadSprite = !!a.sprite;
       r.onScreenAtStart = !!sys.isOnScreen(a.x, a.z);
       const x0 = a.x, z0 = a.z;
