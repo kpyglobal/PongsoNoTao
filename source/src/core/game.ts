@@ -3895,6 +3895,8 @@ export class Game {
         const x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
         return v.z < 1 && x > 0 && x < w && y > 0 && y < h ? { x, y } : null;
       },
+      /** check use: tap-to-walk state */
+      autoState: () => ({ goal: this.autoGoal?.kind ?? null, path: !!this.player.autoPath, result: this.player.autoResult }),
       /** check use: gazebo (tagakal) positions */
       gazebos: () => ALL_STRUCTURES.filter((st) => st.kind === 'tagakal').map((st) => ({ x: st.x, z: st.z })),
       /** check use: where the guide arrow aims now */

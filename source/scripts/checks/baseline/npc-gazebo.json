@@ -1,15 +1,5 @@
 {
   "gazebos": 13,
   "samples": 180,
-  "bad": [
-    "dawn villager_iraraley_c -49,-87",
-    "dawn villager_imorod_b 9,45",
-    "day kid_quest_tourist 33,-37",
-    "dusk villager_iraraley_c -49,-87",
-    "dusk kid_local_ball -49,-87",
-    "night villager_iraraley_a -50,-87",
-    "night villager_iraraley_c -50,-86",
-    "night villager_imorod_c 9,44",
-    "night kid_quest_tourist 33,-38"
-  ]
+  "bad": []
 }

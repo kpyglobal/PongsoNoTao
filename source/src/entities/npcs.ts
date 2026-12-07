@@ -515,10 +515,10 @@ export const GAZEBO_FREE_R = 3.4;
 const gazebos = (): { x: number; z: number }[] => ALL_STRUCTURES.filter((st) => st.kind === 'tagakal'); // read late: the structure list is built with the height grid
 
 /** `p` moved out of every gazebo's free zone (a standable spot just outside it), or `p` itself */
-export function clearOfGazebo(p: P): P {
+export function clearOfGazebo(p: P, apart: P[] = []): P {
   const gz = gazebos();
-  const free = (q: P): boolean => gz.every((g) => Math.hypot(q.x - g.x, q.z - g.z) >= GAZEBO_FREE_R);
-  if (free(p)) return p;
+  const free = (q: P): boolean => gz.every((g) => Math.hypot(q.x - g.x, q.z - g.z) >= GAZEBO_FREE_R) && apart.every((o) => Math.hypot(q.x - o.x, q.z - o.z) >= SPAWN_SEP);
+  if (gz.every((g) => Math.hypot(p.x - g.x, p.z - g.z) >= GAZEBO_FREE_R)) return p;
   let best: P | null = null;
   let bestD = Infinity;
   for (let r = 1; r <= 12; r += 0.75) {
@@ -713,7 +713,7 @@ export class NpcSystem {
       // 4.5 last: no passer-by stop stays inside a key NPC's exclusion (after separate/fixRoute, so they cannot undo it)
       if (a.keepOut) for (let i = 0; i < pts.length; i++) pts[i] = clearOfKeys(pts[i], a.keepOut, a);
       // the gazebos stay free (the host elder's night-story seat is the one exception)
-      if (!/^(elder|weaver_elder)/.test(a.def.kind ?? '')) for (let i = 0; i < pts.length; i++) pts[i] = clearOfGazebo(pts[i]);
+      if (!/^(elder|weaver_elder)/.test(a.def.kind ?? '')) for (let i = 0; i < pts.length; i++) pts[i] = clearOfGazebo(pts[i], i === 0 ? claimed : []);
       if (pts[0]) claimed.push(pts[0]);
       // 4.1 / 4.2: leashed NPCs keep to the work point (staff: only the post itself)
       a.leash = leashOf(a.def);
