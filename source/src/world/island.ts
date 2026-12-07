@@ -14,6 +14,7 @@ import {
   smoothstep,
   clamp01,
   distToRing,
+  roadDistFast,
   HARBOUR_QUAY,
 } from './height';
 import { terrainDetail, terrainFine, rng } from './textures';
@@ -133,6 +134,8 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
   const { xMin, zMin, xMax, zMax } = TERRAIN_BOX;
   const cx = (xMax - xMin) / (GRID_NX - 1);
   const cz = (zMax - zMin) / (GRID_NZ - 1);
+  const pxStep = ((xMax - xMin) / (width - 1)) / 3;
+  const pzStep = ((zMax - zMin) / (height - 1)) / 3;
 
   const maskData = new Uint8Array(GRID_NX * GRID_NZ * 4);
   const t0 = performance.now();
@@ -158,7 +161,6 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
       const slope = at(g.slope, fx, fz);
       const curv = at(g.curv, fx, fz);
       const cliff = at(g.cliff, fx, fz);
-      const road = at(g.road, fx, fz);
       const terr = at(g.terrace, fx, fz);
       const vil = at(g.village, fx, fz);
       const pit = at(g.pit, fx, fz);
@@ -246,10 +248,33 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
           const pc = mix(edge, mid, smoothstep(0.35, 0.8, path));
           col = mix(col, mul(pc, 0.96 + n2 * 0.07), smoothstep(0.03, 0.4, path) * 0.95);
         }
-        // ring road: concrete with darker kerb
-        if (road > 0.03) {
-          const kerb = smoothstep(0.12, 0.42, road) * (1 - smoothstep(0.72, 0.98, road));
-          col = mix(col, mix(C.road, C.roadEdge, kerb * 0.9), smoothstep(0.04, 0.38, road));
+        // ring road: concrete with darker kerb, evaluated from the analytic road polyline distance field
+        // with 3x3 sub-texel box-filter AA so diagonal kerbs have no 0.5 u grid scalloping or texel sawtooth
+        const rd = roadDistFast(x, z);
+        if (rd < 1.8) {
+          const roadGate = (1 - pit) * smoothstep(0.35, 0.65, land) * smoothstep(0.25, 0.45, h);
+          if (roadGate > 0.01) {
+            if (rd < 0.25) {
+              col = mix(col, C.road, smoothstep(0.04, 0.38, roadGate));
+            } else {
+              let roadA = 0, kerbA = 0;
+              for (let sy = -1; sy <= 1; sy++) {
+                const sz = z + sy * pzStep;
+                for (let sx = -1; sx <= 1; sx++) {
+                  const rSub = smoothstep(1.25, 0.55, roadDistFast(x + sx * pxStep, sz)) * roadGate;
+                  const cov = smoothstep(0.04, 0.38, rSub);
+                  const kSub = smoothstep(0.12, 0.42, rSub) * (1 - smoothstep(0.72, 0.98, rSub));
+                  roadA += cov;
+                  kerbA += cov * kSub;
+                }
+              }
+              roadA /= 9;
+              if (roadA > 0.005) {
+                const kerbMix = (kerbA / 9 / roadA) * 0.9;
+                col = mix(col, mix(C.road, C.roadEdge, kerbMix), roadA);
+              }
+            }
+          }
         }
         // 蘭嶼機場 runway
         if (runway > 0.05) {
@@ -419,7 +444,7 @@ function terrainMaterial(albedo: THREE.Texture, mask: THREE.Texture): { mat: THR
            vec3 soft = texture2D(map, vMapUv, 2.0).rgb;
            float lS = dot(soft, vec3(0.299, 0.587, 0.114));
            float lA = dot(sampledDiffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-           diffuseColor.rgb *= clamp(1.0 + (lA - lS) / max(lS, 0.04) * 1.1 * nearK, 0.7, 1.4);
+           diffuseColor.rgb *= clamp(1.0 + (lA - lS) / max(lS, 0.04) * 1.1 * nearK * (1.0 - msk.b * 0.55), 0.7, 1.4);
            vec4 dF = texture2D(uFine, vWPos.xz * 3.1 + vec2(0.37, 0.11));
            #ifdef TAO_LITE
            float fRock = dF.g; // mobile tier: skip the two extra side projections

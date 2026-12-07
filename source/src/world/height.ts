@@ -245,6 +245,62 @@ export function distToRing(x: number, z: number): number {
   return best;
 }
 
+/**
+ * Spatial-hashed exact Euclidean distance to the nearest road centreline segment within `ROAD_HASH_PAD` u
+ * (returns Infinity quickly when no road segment is nearby). Used per albedo texel so diagonal road kerbs
+ * follow the analytic road polyline instead of bilinearly interpolating the 0.5 u grid.
+ */
+const ROAD_SEG_CELL = 4;
+const ROAD_HASH_PAD = 2.2;
+let ROAD_SEG_GRID: { nx: number; nz: number; x0: number; z0: number; cells: (number[] | null)[] } | null = null;
+function roadSegGrid() {
+  if (ROAD_SEG_GRID) return ROAD_SEG_GRID;
+  const x0 = TERRAIN_BOX.xMin;
+  const z0 = TERRAIN_BOX.zMin;
+  const nx = Math.ceil((TERRAIN_BOX.xMax - x0) / ROAD_SEG_CELL) + 1;
+  const nz = Math.ceil((TERRAIN_BOX.zMax - z0) / ROAD_SEG_CELL) + 1;
+  const cells: (number[] | null)[] = new Array(nx * nz).fill(null);
+  for (let s = 0; s < ROAD_SEGS.length; s++) {
+    const [ax, az, bx, bz] = ROAD_SEGS[s];
+    const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - ROAD_HASH_PAD - x0) / ROAD_SEG_CELL));
+    const i1 = Math.min(nx - 1, Math.floor((Math.max(ax, bx) + ROAD_HASH_PAD - x0) / ROAD_SEG_CELL));
+    const j0 = Math.max(0, Math.floor((Math.min(az, bz) - ROAD_HASH_PAD - z0) / ROAD_SEG_CELL));
+    const j1 = Math.min(nz - 1, Math.floor((Math.max(az, bz) + ROAD_HASH_PAD - z0) / ROAD_SEG_CELL));
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const k = j * nx + i;
+        let arr = cells[k];
+        if (!arr) cells[k] = arr = [];
+        arr.push(s);
+      }
+    }
+  }
+  ROAD_SEG_GRID = { nx, nz, x0, z0, cells };
+  return ROAD_SEG_GRID;
+}
+
+export function roadDistFast(x: number, z: number): number {
+  const g = roadSegGrid();
+  const i = Math.floor((x - g.x0) / ROAD_SEG_CELL);
+  const j = Math.floor((z - g.z0) / ROAD_SEG_CELL);
+  if (i < 0 || j < 0 || i >= g.nx || j >= g.nz) return Infinity;
+  const arr = g.cells[j * g.nx + i];
+  if (!arr) return Infinity;
+  let best2 = Infinity;
+  for (let m = 0; m < arr.length; m++) {
+    const seg = ROAD_SEGS[arr[m]];
+    const ax = seg[0], az = seg[1], abx = seg[2] - ax, abz = seg[3] - az;
+    const len2 = abx * abx + abz * abz || 1;
+    let t = ((x - ax) * abx + (z - az) * abz) / len2;
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    const dx = x - (ax + abx * t);
+    const dz = z - (az + abz * t);
+    const d2 = dx * dx + dz * dz;
+    if (d2 < best2) best2 = d2;
+  }
+  return Math.sqrt(best2);
+}
+
 const LAKE_SURF = new Map<string, number>();
 /** a lake's water level: the natural ground at its centre (kept above the sea) */
 export function lakeSurface(lk: Lake): number {
@@ -606,7 +662,6 @@ function shaped(x: number, z: number): Raw {
 // 0.1.5: flatten the 環島公路 bed to an along-path moving average and blend the shoulders,
 // so walking is less bumpy without cliffs, water ingress, or floating buildings.
 const ROAD_WIN = 14;
-const ROAD_BED = 1.35;
 const ROAD_SHOULDER = 3.6;
 /** half width (u) of the flat road bed the banks start from */
 const ROAD_FLAT = 0.85;
@@ -803,13 +858,14 @@ function applyRoad(r: Raw, x: number, z: number): void {
     }
   }
   if (d < ROAD_SHOULDER && pit < 0.85) {
-    const bed = 1 - smoothstep(0.85, ROAD_BED, d);
-    const sh = 1 - smoothstep(ROAD_BED, ROAD_SHOULDER, d);
-    const w = (bed * 0.97 + (sh - bed) * 0.5) * (1 - pit);
+    // smooth C1 distance-field shoulder: widen bed ease (0.85..1.55) to overlap sh (1.35..3.6), removing the kerb kink
+    const bed = 1 - smoothstep(0.85, 1.55, d);
+    const sh = 1 - smoothstep(1.35, ROAD_SHOULDER, d);
+    const w = (bed * 0.47 + sh * 0.5) * (1 - pit);
     r.h = lerp(r.h, Math.max(0.6, H), w);
   }
-  if (r.land > 0.5 && r.h > 0.35) r.road = smoothstep(1.25, 0.55, d) * (1 - pit);
-  else r.road = 0;
+  // soft coastal/height gate instead of a hard per-cell threshold on g.road / mask.b
+  r.road = smoothstep(1.25, 0.55, d) * (1 - pit) * smoothstep(0.35, 0.65, r.land) * smoothstep(0.25, 0.45, r.h);
   if (d < 2.4 && pit === 0) r.land = Math.max(r.land, 1 - smoothstep(1.9, 2.4, d));
 }
 
