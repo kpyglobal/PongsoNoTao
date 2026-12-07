@@ -45,6 +45,7 @@ import { CARD_ART, cardTapGuard } from './cards';
 import { QuestTrackers, trackersHtml, type TrackerSlot, type TrackerVM } from './trackers';
 import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
 import { StoryPaper } from './storyPaper';
+import { BackGuard, closeButton, onBackdropTap } from './panelClose';
 import type { StoriesApi, StoryEntry } from './storyContract';
 import { buildStoriesPage } from './storyCollection';
 export type { TrackerSlot, TrackerVM, TrailMode };
@@ -224,6 +225,8 @@ export class UI {
   private mmLast = { x: NaN, z: NaN, yaw: NaN };
   private elCache = new Map<string, HTMLElement>();
   private storyPaper!: StoryPaper;
+  /** iOS / browser back gesture closes the topmost overlay instead of leaving the game page (src/ui/panelClose.ts) */
+  private backGuard = new BackGuard(() => this.closeTopLayer());
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -364,7 +367,7 @@ export class UI {
       <div class="travel-sheet" id="travel-sheet" style="display:none" role="dialog" aria-modal="true" aria-labelledby="travel-title">
         <header>
           <h3 id="travel-title">環島傳送</h3>
-          <button type="button" class="close-x" id="travel-close" aria-label="關閉">×</button>
+          ${closeButton('travel-close')}
         </header>
         <p class="travel-lead">點地圖上的地點就能前往：六大部落、開元港、機場、衛生所與青青草原。</p>
         <div class="travel-map" id="travel-map">
@@ -380,7 +383,7 @@ export class UI {
         <div class="help-sheet" role="dialog" aria-modal="true" aria-labelledby="help-title">
           <header>
             <h3 id="help-title">操作說明</h3>
-            <button type="button" class="close-x" id="help-close" aria-label="關閉">×</button>
+            ${closeButton('help-close')}
           </header>
           <div class="help-rows" id="help-rows"></div>
           <div class="text-size" id="text-size" role="radiogroup" aria-label="文字大小">
@@ -473,7 +476,7 @@ export class UI {
               <div class="nb-detail" id="nb-detail" aria-live="polite"></div>
             </section>
           </div>
-          <button type="button" class="close-x nb-close" id="journal-close" aria-label="關閉">×</button>
+          ${closeButton('journal-close', { cls: 'nb-close' })}
           <div class="pages" id="journal-pages" hidden></div>
         </div>
       </div>
@@ -503,12 +506,16 @@ export class UI {
       rememberFocus: () => this.rememberFocus(),
       restoreFocus: () => this.restoreFocus(),
       onVisibilityChange: (open) => {
+        if (open) this.backGuard.opened();
         if (!open && this.overlay === 'journal' && this.journalTab === 'stories' && this.lastJournalState && this.lastJournalData) {
           this.renderJournal(this.lastJournalState, this.lastJournalData);
         }
       },
     });
-    this.storyPaper.onClosed = () => { if (this.popupQ) this.flushPopups(); };
+    this.storyPaper.onClosed = () => {
+      if (!this.overlay) this.backGuard.closed();
+      if (this.popupQ) this.flushPopups();
+    };
     this.bindStatic();
     this.setOverlayOpen(true);
     if (new URLSearchParams(location.search).has('debug')) (window as { __TAO_UI__?: UI }).__TAO_UI__ = this;
@@ -591,9 +598,7 @@ export class UI {
     }
     this.el('#btn-journal').addEventListener('click', () => this.hooks.onOverlay('journal', true));
     this.el('#journal-close').addEventListener('click', () => this.hooks.onOverlay('journal', false));
-    this.el('#journal-backdrop').addEventListener('click', (e) => {
-      if (e.target === this.el('#journal-backdrop')) this.hooks.onOverlay('journal', false);
-    });
+    onBackdropTap(this.el('#journal-backdrop'), (t) => t === this.el('#journal-backdrop'), () => this.hooks.onOverlay('journal', false));
     this.el('#journal-tabs').addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest?.('button[data-tab]') as HTMLElement | null;
       const t = btn?.dataset.tab;
@@ -618,9 +623,7 @@ export class UI {
       this.dismissHelpToast();
     });
     this.el('#help-close').addEventListener('click', () => this.hooks.onOverlay('help', false));
-    this.el('#help-sheet').addEventListener('click', (e) => {
-      if (e.target === this.el('#help-sheet')) this.hooks.onOverlay('help', false);
-    });
+    onBackdropTap(this.el('#help-sheet'), (t) => t === this.el('#help-sheet'), () => this.hooks.onOverlay('help', false));
     let lastDlgPointerAt = -Infinity;
     const advanceDialogueUi = (): void => {
       if (cardTapGuard()) return; // 0.9: card tap must not fire 繼續
@@ -724,16 +727,33 @@ export class UI {
     });
     this.el('#minimap').addEventListener('click', () => this.hooks.onOverlay('travel', true));
     this.el('#travel-close').addEventListener('click', () => this.hooks.onOverlay('travel', false));
+    // the travel sheet has no dim layer of its own: a tap anywhere outside it (and outside the buttons that open it) closes it
+    onBackdropTap(document, (t) => this.overlay === 'travel' && !(t as HTMLElement | null)?.closest?.('#travel-sheet, #btn-travel, #minimap, #confirm-backdrop'), () => this.hooks.onOverlay('travel', false));
     window.addEventListener('resize', () => this.fitTravelMap());
     window.visualViewport?.addEventListener('resize', () => this.fitTravelMap());
     this.el('#mg-hit').addEventListener('click', () => this.hooks.onMinigameHit());
     this.setupPad();
   }
 
+  /** true while a finger / mouse really holds the virtual stick (Input polls this each frame as a safety net) */
+  padHeld(): boolean {
+    return this.padHeldFn();
+  }
+  private padHeldFn: () => boolean = () => false;
+  private padReleaseFn: () => void = () => undefined;
+  /** drop the stick right now (knob back to centre, movement 0) */
+  releasePad(): void {
+    this.padReleaseFn();
+  }
+
   private setupPad(): void {
     const pad = this.el('#vpad');
     const knob = this.el('#vpad-knob');
     let pid: number | null = null;
+    let kind = '';
+    let downAt = 0;
+    // fingers currently on the screen (any element): iOS can drop the pad's own pointerup, but window touchend still arrives
+    let liveTouches = 0;
     // the pad never moves while a finger is on it: measure once per touch, not per pointermove
     let c = { x: 0, y: 0, s: 1 };
     const measure = () => {
@@ -752,17 +772,53 @@ export class UI {
       knob.style.top = `${36 + dy * 32}px`;
       this.hooks.onPad(dx, dy, true);
     };
-    const end = () => {
+    // window-level fallbacks while a finger is down: pointer capture can fail on iOS, then pointerup lands elsewhere
+    const wMove = (e: PointerEvent) => {
+      if (pid === e.pointerId && !pad.hasPointerCapture?.(e.pointerId)) apply(e.clientX, e.clientY);
+    };
+    const wUp = (e: PointerEvent) => {
+      if (pid === e.pointerId) end();
+    };
+    let bound = false;
+    const bindWindow = () => {
+      if (bound) return;
+      bound = true;
+      window.addEventListener('pointermove', wMove, { passive: true });
+      window.addEventListener('pointerup', wUp, { passive: true });
+      window.addEventListener('pointercancel', wUp, { passive: true });
+    };
+    const unbindWindow = () => {
+      if (!bound) return;
+      bound = false;
+      window.removeEventListener('pointermove', wMove);
+      window.removeEventListener('pointerup', wUp);
+      window.removeEventListener('pointercancel', wUp);
+    };
+    const end = (): void => {
       pid = null;
+      kind = '';
       knob.style.left = '36px';
       knob.style.top = '36px';
+      unbindWindow();
       this.hooks.onPad(0, 0, false);
+    };
+    const wTouch = (e: TouchEvent) => {
+      liveTouches = e.touches.length;
+      if (liveTouches === 0 && pid !== null) end();
+    };
+    const wGone = () => end();
+    const wHidden = () => {
+      if (document.visibilityState !== 'visible') end();
     };
     const down = (e: PointerEvent) => {
       e.preventDefault();
       e.stopPropagation();
+      // a new press on the pad while an old id is still "held" means the old finger is gone: take over
       pid = e.pointerId;
-      try { pad.setPointerCapture?.(e.pointerId); } catch { /* synthetic / iOS capture miss */ }
+      kind = e.pointerType;
+      downAt = performance.now();
+      try { pad.setPointerCapture?.(e.pointerId); } catch { /* synthetic / iOS capture miss: window listeners cover it */ }
+      bindWindow();
       measure();
       apply(e.clientX, e.clientY);
     };
@@ -772,14 +828,34 @@ export class UI {
       apply(e.clientX, e.clientY);
     };
     const up = (e: PointerEvent) => {
-      if (pid !== null && e.pointerId !== pid) return;
+      if (pid === null || e.pointerId !== pid) return;
       end();
     };
     pad.addEventListener('pointerdown', down);
     pad.addEventListener('pointermove', move);
     pad.addEventListener('pointerup', up);
     pad.addEventListener('pointercancel', up);
-    pad.addEventListener('lostpointercapture', () => end());
+    pad.addEventListener('lostpointercapture', (e) => {
+      if (pid !== null && e.pointerId === pid) end();
+    });
+    window.addEventListener('touchstart', (e) => { liveTouches = e.touches.length; }, { passive: true, capture: true });
+    window.addEventListener('touchend', wTouch, { passive: true, capture: true });
+    window.addEventListener('touchcancel', wTouch, { passive: true, capture: true });
+    window.addEventListener('blur', wGone);
+    window.addEventListener('pagehide', wGone);
+    document.addEventListener('visibilitychange', wHidden);
+    // a long press on the pad must never open the callout / selection / context menu
+    const stop = (e: Event) => e.preventDefault();
+    pad.addEventListener('contextmenu', stop);
+    pad.addEventListener('selectstart', stop);
+    pad.addEventListener('dragstart', stop);
+    this.padReleaseFn = end;
+    this.padHeldFn = () => {
+      if (pid === null) return false;
+      // a touch pointer with no finger left on the screen is a ghost (its touchend was lost)
+      if (kind === 'touch' && liveTouches === 0 && performance.now() - downAt > 400) return false;
+      return true;
+    };
   }
 
   /** click plus pointerup — iOS Safari sometimes drops click inside a scrollable overlay. */
@@ -1201,6 +1277,8 @@ export class UI {
     if (next === 'travel') this.showTravelMap();
     if (next === 'help') this.fillHelpRows();
     this.el('#help-sheet').style.display = next === 'help' ? 'flex' : 'none';
+    if (next) this.backGuard.opened();
+    else if (!this.storyPaper?.isOpen) this.backGuard.closed();
     if (next) {
       if (!prev) this.rememberFocus();
       const first = next === 'journal' ? '#journal-close' : next === 'travel' ? '#travel-close' : '#help-close';
@@ -1208,6 +1286,20 @@ export class UI {
     } else {
       this.restoreFocus();
     }
+  }
+
+  /** back gesture: close the topmost layer (confirm box → story paper → overlay); true = a layer below is still open */
+  private closeTopLayer(): boolean {
+    if (this.confirmResolve) {
+      (this.el('#confirm-cancel') as HTMLButtonElement).click();
+      return !!this.overlay || this.storyPaper.isOpen;
+    }
+    if (this.storyPaper.isOpen) {
+      this.storyPaper.close();
+      return !!this.overlay;
+    }
+    if (this.overlay) this.hooks.onOverlay(this.overlay, false);
+    return false;
   }
 
   /** Called on any key press: the first-entry hint goes away like any other key hint. */

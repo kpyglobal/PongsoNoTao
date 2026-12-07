@@ -470,4 +470,6 @@ export const EN: Record<string, string> = {
   '拍照': 'Photo',
   '拍照方式': 'Photo mode',
   '一鍵快拍': 'Quick snap',
+  // --- panel close (src/ui/panelClose.ts)
+  '回到遊戲': 'Back to game',
 };

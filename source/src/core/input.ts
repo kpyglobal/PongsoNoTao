@@ -49,8 +49,13 @@ export class Input {
   private onPointerUp: (e: PointerEvent) => void;
   private onWheel: (e: WheelEvent) => void;
   private onContext: (e: Event) => void;
+  private onSelect: (e: Event) => void;
   private onBlur: () => void;
   private onVisibility: () => void;
+  /** safety net: asked each frame while the pad claims to be held; false = nobody is touching it (lost touchend) */
+  padHeld: (() => boolean) | null = null;
+  /** called when the guard had to force the pad off (UI resets the knob) */
+  onPadLost: (() => void) | null = null;
   /** extra reset hooks (e.g. Game camera buttons) run when the window loses focus */
   onReset: (() => void) | null = null;
   /** one-shot actions (Escape / J / M) */
@@ -149,6 +154,11 @@ export class Input {
     this.onContext = (e: Event): void => {
       e.preventDefault();
     };
+    this.onSelect = (e: Event): void => {
+      // no text selection / loupe from a long press or drag on the game; real text fields keep theirs
+      const t = e.target as HTMLElement | null;
+      if (!t?.closest?.('input, textarea, [contenteditable="true"], .selectable')) e.preventDefault();
+    };
     this.onBlur = (): void => this.resetHeld();
     this.onVisibility = (): void => {
       if (document.visibilityState !== 'visible') this.resetHeld();
@@ -163,6 +173,8 @@ export class Input {
     window.addEventListener('pointercancel', this.onPointerUp);
     canvas.addEventListener('wheel', this.onWheel, { passive: false });
     canvas.addEventListener('contextmenu', this.onContext);
+    document.addEventListener('selectstart', this.onSelect);
+    document.addEventListener('contextmenu', this.onSelect);
   }
 
   dispose(): void {
@@ -176,6 +188,8 @@ export class Input {
     window.removeEventListener('pointercancel', this.onPointerUp);
     this.canvas.removeEventListener('wheel', this.onWheel);
     this.canvas.removeEventListener('contextmenu', this.onContext);
+    document.removeEventListener('selectstart', this.onSelect);
+    document.removeEventListener('contextmenu', this.onSelect);
   }
 
   /** Virtual stick (#vpad) state: x right, z down, both in [-1, 1]. */
@@ -223,6 +237,12 @@ export class Input {
     const d = this.keys.has('KeyS') || this.keys.has('ArrowDown');
     const x = (r ? 1 : 0) - (l ? 1 : 0);
     const z = (d ? 1 : 0) - (u ? 1 : 0);
+    if (this.padActive && this.padHeld && !this.padHeld()) {
+      this.padActive = false;
+      this.moveX = 0;
+      this.moveZ = 0;
+      this.onPadLost?.();
+    }
     if (!this.padActive) {
       this.moveX = x;
       this.moveZ = z;
