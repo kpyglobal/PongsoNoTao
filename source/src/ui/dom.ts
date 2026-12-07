@@ -45,6 +45,7 @@ import { CARD_ART, cardTapGuard } from './cards';
 import { QuestTrackers, trackersHtml, type TrackerSlot, type TrackerVM } from './trackers';
 import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
 import { StoryPaper } from './storyPaper';
+import { EndCard, type EndCardData } from './endCard';
 import { BackGuard, closeButton, onBackdropTap } from './panelClose';
 import type { StoriesApi, StoryEntry } from './storyContract';
 import { buildStoriesPage } from './storyCollection';
@@ -234,6 +235,9 @@ export class UI {
   private mmLast = { x: NaN, z: NaN, yaw: NaN };
   private elCache = new Map<string, HTMLElement>();
   private storyPaper!: StoryPaper;
+  private endCard!: EndCard;
+  /** 尾聲 on the end card (the Game starts the epilogue quest) */
+  onEndCardEpilogue?: () => void;
   /** iOS / browser back gesture closes the topmost overlay instead of leaving the game page (src/ui/panelClose.ts) */
   private backGuard = new BackGuard(() => this.closeTopLayer());
 
@@ -347,8 +351,8 @@ export class UI {
       <div class="hud-top" id="hud" style="display:none">
         <div class="hud-left">
           <div class="hud-brand" aria-hidden="true"><b>Pongso no Tao</b><span>蘭嶼文化島</span></div>
-          <div class="chipbar" role="group" aria-label="切換時段與歲時">
-            <span class="chip-cue" aria-hidden="true">⇄</span>
+          <div class="chipbar" role="group" aria-label="切換時段／季節" title="切換時段／季節">
+            <span class="chip-cue" id="chip-label"><span aria-hidden="true">⇄ </span>切換時段／季節</span>
             <div class="chip-row" id="time-chips" role="group" aria-label="切換時段"></div>
             <div class="chip-sep"></div>
             <div class="chip-row" id="season-chips" role="group" aria-label="切換歲時"></div>
@@ -382,6 +386,7 @@ export class UI {
         <div class="travel-map" id="travel-map">
           <canvas id="travel-canvas" width="4" height="4" aria-hidden="true"></canvas>
           <div class="travel-you" id="travel-you" aria-hidden="true"></div>
+          <div class="travel-quest" id="travel-quest" style="display:none" role="img"><i class="tq-mark" aria-hidden="true"></i><span class="tq-label" id="travel-quest-label"></span></div>
         </div>
       </div>
       <div class="help-toast" id="help-toast" style="display:none">
@@ -523,6 +528,14 @@ export class UI {
           this.renderJournal(this.lastJournalState, this.lastJournalData);
         }
       },
+    });
+    this.endCard = new EndCard({
+      root: this.root,
+      onVisibilityChange: (open) => {
+        if (open) this.backGuard.opened();
+        else if (!this.overlay && !this.storyPaper.isOpen) this.backGuard.closed();
+      },
+      onEpilogue: () => this.onEndCardEpilogue?.(),
     });
     this.storyPaper.onClosed = () => {
       if (!this.overlay) this.backGuard.closed();
@@ -1328,6 +1341,10 @@ export class UI {
       (this.el('#confirm-cancel') as HTMLButtonElement).click();
       return !!this.overlay || this.storyPaper.isOpen;
     }
+    if (this.endCard.isOpen) {
+      this.endCard.close();
+      return !!this.overlay || this.storyPaper.isOpen;
+    }
     if (this.storyPaper.isOpen) {
       this.storyPaper.close();
       return !!this.overlay;
@@ -1987,6 +2004,23 @@ export class UI {
     this.storyPaper.close();
   }
 
+  /** playfix r3 N7: the year-end card */
+  openEndCard(data: EndCardData): void {
+    this.endCard.open(data);
+  }
+
+  closeEndCard(): void {
+    this.endCard.close();
+  }
+
+  get endCardShown(): EndCardData | null {
+    return this.endCard.shown;
+  }
+
+  isEndCardOpen(): boolean {
+    return this.endCard.isOpen;
+  }
+
   /** S4 7.3: reveal all story text and illustrations at once */
   revealStoryAll(): boolean {
     return this.storyPaper.revealAll(true);
@@ -2469,6 +2503,31 @@ export class UI {
       you.style.backgroundImage = `url("${assetUrl('assets/hud/hud_you_are_here.webp')}")`;
       you.classList.add('has-art');
     } else you.style.display = 'none';
+    this.refreshTravelQuest();
+  }
+
+  /** playfix r3 N19a: where the tracked quest's guide arrow points (Game sets it); the travel map shows it as its own pin */
+  travelQuestVM?: () => { x: number; z: number; label: string } | null;
+
+  /** put (or take away) the tracked-quest pin on the travel map; cheap, called on open and when the tracking changes */
+  refreshTravelQuest(): void {
+    const box = this.travelBox;
+    const pin = this.root.querySelector<HTMLElement>('#travel-quest');
+    if (!pin) return;
+    const q = box ? this.travelQuestVM?.() ?? null : null;
+    if (!box || !q || !Number.isFinite(q.x) || !Number.isFinite(q.z)) {
+      pin.style.display = 'none';
+      pin.dataset.quest = '';
+      return;
+    }
+    const clamp = (v: number): number => Math.max(0, Math.min(100, v));
+    pin.style.display = 'block';
+    pin.style.left = `${clamp(((q.x - box.xMin) / (box.xMax - box.xMin)) * 100).toFixed(2)}%`;
+    pin.style.top = `${clamp(((q.z - box.zMin) / (box.zMax - box.zMin)) * 100).toFixed(2)}%`;
+    pin.dataset.quest = q.label;
+    pin.setAttribute('aria-label', q.label);
+    pin.querySelector('.tq-label')!.textContent = q.label;
+    pin.querySelector<HTMLElement>('.tq-mark')!.style.backgroundImage = `url("${assetUrl('assets/hud/hud_target.webp')}")`;
   }
 
   /** the biggest map that fits the sheet on this screen (desktop, phone portrait or landscape) */
@@ -2555,7 +2614,8 @@ function span(cls: string, text: string): HTMLSpanElement {
 
 /** Tao orthography: the glottal-stop letter is ’ (U+2019), never a straight ASCII apostrophe. */
 export function taoText(s: string): string {
-  return s.replace(/[\u0027\u02BC]/g, '\u2019');
+  // a "(教學草稿)" marker that rides on some Tao lines is production talk, not part of the line (the Tao words are never touched)
+  return s.replace(/\s*[（(]教學草稿[）)]/g, '').replace(/[\u0027\u02BC]/g, '\u2019');
 }
 
 /** 活動歌謠: first line as text + ⓘ source toggle (no audio yet) */

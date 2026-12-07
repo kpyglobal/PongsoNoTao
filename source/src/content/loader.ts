@@ -7,6 +7,7 @@ import type { QuestDef, QuestFile, Role, SongDef } from '../quests/types';
 import type { GlossaryEntry, MilestoneEntry, UiContent } from '../core/content';
 import type { ContentMeta, DialogueSet, GatherNodeDef, ItemDef, NpcDef, OutfitDef, PhotoSpotDef, PlaceRec, RecipeDef } from './types';
 import { validateContent } from './validate';
+import { scrubReviewNotes } from './reviewNotes';
 import { contentEnDict, localizeContent } from './localize';
 import { setContentEn, uiLang } from '../ui/i18n';
 
@@ -94,7 +95,9 @@ const strip = <T extends { __file?: string }>(x: T): Omit<T, '__file'> => {
   return rest;
 };
 
-export function buildContent(raw: RawContent = bundled()): ContentDB {
+export function buildContent(rawIn: RawContent = bundled()): ContentDB {
+  // reviewer caveats never reach the screen (src/content/reviewNotes.ts)
+  const raw = scrubReviewNotes(rawIn);
   const meta = one<ContentMeta>(raw, 'meta');
   const placesFile = one<{ places: Record<string, PlaceRec>; derived?: { ids: string[] }; landmarks?: string[]; proposed?: { places: Record<string, { zh: string; x?: number; z?: number; kind?: string }> } }>(raw, 'places');
   const places: Record<string, PlaceRec> = { ...placesFile.places };

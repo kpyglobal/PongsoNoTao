@@ -4,6 +4,14 @@
   "quests": [
     {
       "id": "R1",
+      "reviewNote": {
+        "zh": [
+          "依文獻記載，開墾水芋田多由男子負責，種植、除草與採收多由女子負責；各家做法不同，細節還要請族人確認。"
+        ],
+        "en": [
+          "According to written records, men usually clear taro fields, while women usually plant, weed and harvest. Each family is different; details still need checking with the community."
+        ]
+      },
       "line": "main",
       "arc": "taro",
       "village": null,
@@ -63,8 +71,8 @@
             },
             {
               "who": "旁白",
-              "zh": "依文獻記載，開墾水芋田多由男子負責，種植、除草與採收多由女子負責；各家做法不同，細節還要請族人確認。",
-              "en": "According to written records, men usually clear taro fields, while women usually plant, weed and harvest. Each family is different; details still need checking with the community."
+              "zh": "依文獻記載，開墾水芋田多由男子負責，種植、除草與採收多由女子負責；各家做法不同。",
+              "en": "According to written records, men usually clear taro fields, while women usually plant, weed and harvest. Each family is different."
             }
           ],
           "gives": {

@@ -256,8 +256,8 @@
     "taro": {
       "title": "採收水芋  soli",
       "titleEn": "Taro harvest  soli",
-      "desc": "看準綠色區間按下「把握時機」。這是教學田，請不要走進別人的田埂。",
-      "descEn": "Tap \"Now!\" when the marker is in the green zone. This is a teaching field — please don't walk on other people's field banks.",
+      "desc": "看準綠色區間按下「把握時機」。請不要走進別人的田埂。",
+      "descEn": "Tap \"Now!\" when the marker is in the green zone. Please don't walk on other people's field banks.",
       "unlocks": {
         "ingredients": [
           "soli"
@@ -290,8 +290,8 @@
     "fish": {
       "title": "飛魚躍出  alibangbang",
       "titleEn": "Flying fish leap  alibangbang",
-      "desc": "看準飛魚躍出的時機。這只是港口體驗點，不是漁團的火把招魚。",
-      "descEn": "Catch the moment a flying fish leaps. This is just a practice spot at the harbour, not a crew's torch fishing.",
+      "desc": "看準飛魚躍出的時機。",
+      "descEn": "Catch the moment a flying fish leaps.",
       "unlocks": {
         "ingredients": [
           "alibangbang"

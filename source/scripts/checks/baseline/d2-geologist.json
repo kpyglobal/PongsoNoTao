@@ -1,0 +1,43 @@
+{
+  "step0": {
+    "step": 0,
+    "spot": null,
+    "npc": {
+      "x": 53.6,
+      "z": -47.6
+    },
+    "pinned": []
+  },
+  "step1": {
+    "step": 1,
+    "spot": {
+      "x": -109.4,
+      "z": -105.9
+    },
+    "stepSpot": "tank_rock",
+    "npc": {
+      "x": -108,
+      "z": -105.1
+    },
+    "pinned": [
+      "geologist"
+    ]
+  },
+  "dist": 1.61,
+  "standable": true,
+  "talk": {
+    "open": true,
+    "near": true
+  },
+  "after": {
+    "step": null,
+    "spot": null,
+    "npc": {
+      "x": 53.8,
+      "z": -47.1
+    },
+    "pinned": []
+  },
+  "done": true,
+  "pass": true
+}

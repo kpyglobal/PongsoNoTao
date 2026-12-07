@@ -55,11 +55,11 @@
             ],
             "toast": [
               "潮汐時鐘",
-              "畫面上方會顯示漲潮或退潮。現在先簡化成清晨與黃昏退潮。"
+              "畫面上方會顯示漲潮或退潮。"
             ],
             "toastEn": [
               "Tide clock",
-              "The top of the screen shows high or low tide. For now it's simplified to low tide at dawn and dusk."
+              "The top of the screen shows high or low tide."
             ]
           }
         }
@@ -67,7 +67,7 @@
       "hint": {
         "tier": "direct",
         "from": "租車行老闆",
-        "fromEn": "Scooter rental owner",
+        "fromEn": "scooter rental owner",
         "zh": "開元港的港務人員最懂潮汐。",
         "en": "The Kaiyuan Harbour staff know the tides best."
       },
@@ -250,6 +250,14 @@
     },
     {
       "id": "C1",
+      "reviewNote": {
+        "zh": [
+          "陸蟹的季節和規矩還要請族人確認，今晚先只看、不抓。"
+        ],
+        "en": [
+          "The land crab season and its rules still need checking with the community. Tonight we only look, no catching."
+        ]
+      },
       "line": "side",
       "arc": "tide",
       "village": null,
@@ -300,8 +308,8 @@
             },
             {
               "who": "@f",
-              "zh": "陸蟹的季節和規矩還要請族人確認，今晚先只看、不抓。",
-              "en": "The land crab season and its rules still need checking with the community. Tonight we only look, no catching."
+              "zh": "今晚先只看、不抓。",
+              "en": "Tonight we only look, no catching."
             }
           ],
           "gives": {

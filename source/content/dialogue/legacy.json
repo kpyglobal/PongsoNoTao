@@ -1,4 +1,12 @@
 {
+  "reviewNote": {
+    "zh": [
+      "每個部落、每一家的做法不太一樣，細節還要請族人確認。"
+    ],
+    "en": [
+      "Each village and each family does it a bit differently. The details still need checking with the Tao community."
+    ]
+  },
   "note": "僅族語模式顯示的羅馬拼音在原型中為教學草稿，須於 Phase C 與族語協作者校訂後再視為正式文本。",
   "dialogues": {
     "origins": {
@@ -6,43 +14,43 @@
         "zh": "海風從開元港那邊吹過來。椰油的店家與灘頭還是這麼熱鬧——歡迎回家。",
         "en": "The sea breeze blows in from Kaiyuan Harbour. The shops and boat beach of Yayo are as lively as ever — welcome home.",
         "tao": "Yayo — pongso no Tao. (教學草稿)",
-        "taoEn": "Yayo — pongso no Tao. (teaching draft)"
+        "taoEn": "Yayo — pongso no Tao."
       },
       "iraraley": {
         "zh": "朗島的路很寬，潮間帶也很大。長輩說，從前東清和椰油的人路過這裡，總會跟人打招呼。",
         "en": "The roads of Iraraley are wide, and the tide flats are huge. The elders say people from Iranmeylek and Yayo always stopped to say hello when passing through.",
         "tao": "Iraraley. (教學草稿)",
-        "taoEn": "Iraraley. (teaching draft)"
+        "taoEn": "Iraraley."
       },
       "iranmeylek": {
         "zh": "東清灣的清晨來得特別早。傳說這裡是天神下凡的地方；今天，飛魚的海就在眼前。",
         "en": "Morning comes early to Dongqing Bay. Legend says the gods came down here. Today, the flying fish sea is right in front of you.",
         "tao": "Iranmeylek. (教學草稿)",
-        "taoEn": "Iranmeylek. (teaching draft)"
+        "taoEn": "Iranmeylek."
       },
       "ivalino": {
         "zh": "野銀還保留著最完整的地下屋聚落。石牆與水芋田就在部落旁邊，生活的樣子還攤在眼前。",
         "en": "Ivalino keeps the most complete village of semi-underground houses. The stone walls and taro fields sit right beside it — daily life, out in the open.",
         "tao": "Ivalino. (教學草稿)",
-        "taoEn": "Ivalino. (teaching draft)"
+        "taoEn": "Ivalino."
       },
       "imorod": {
         "zh": "紅頭是飛魚傳說開始的地方。衛生所、郵局、八代灣與南方的小蘭嶼，都從這裡望出去。",
         "en": "Imorod is where the flying fish legend began. The health station, the post office, Badai Bay and Little Orchid Island to the south — you see them all from here.",
         "tao": "Imorod. (教學草稿)",
-        "taoEn": "Imorod. (teaching draft)"
+        "taoEn": "Imorod."
       },
       "iratay": {
         "zh": "漁人的腹地雖小，卻是島上最平坦的出海口。跑道的風聲裡，有人回來，也有人剛到。",
         "en": "Iratay has little flat land, but it's the island's flattest place to launch to sea. In the wind off the runway, some come home and some just arrive.",
         "tao": "Iratay. (教學草稿)",
-        "taoEn": "Iratay. (teaching draft)"
+        "taoEn": "Iratay."
       },
       "visitor": {
         "zh": "船靠上開元港。請記得：拼板舟、地下屋與曬魚架都是族人的生活與財產，靠近前先問一聲。歡迎以訪客的身分好好聽、好好走。",
         "en": "The boat pulls into Kaiyuan Harbour. Please remember: plank boats, underground houses and fish-drying racks are the Tao people's life and property. Ask before you go near. Welcome — listen well and walk gently as a visitor.",
         "tao": "Pongso no Tao. Maran kamo. (教學草稿)",
-        "taoEn": "Pongso no Tao. Maran kamo. (teaching draft)"
+        "taoEn": "Pongso no Tao. Maran kamo."
       }
     },
     "elder_home": {
@@ -71,7 +79,7 @@
           "zh": "這些不只是「單字」。飛魚是天神恩賜的魚，怎麼捕、怎麼煮、何時停，都是對祂的禮。想再多聽，就到田裡、港口和衛生所走走吧。",
           "en": "These aren't just \"words\". Flying fish are fish given by heaven, by the sky god. How we catch them, cook them and when we stop are all ways of showing respect. To hear more, walk around the fields, the harbour and the health station.",
           "tao": "alibangbang · soli · tagakal  (教學草稿)",
-          "taoEn": "alibangbang · soli · tagakal  (teaching draft)"
+          "taoEn": "alibangbang · soli · tagakal"
         }
       ],
       "unlocks": {
@@ -112,7 +120,7 @@
           "zh": "傳統上，飛魚有自己的烹煮規範，不和其他魚、貝類、螃蟹一起煮，飛魚的盤子也不放肉——這是文化裡的飲食禮，也是長輩的提醒。營養說明是補充，不是要取代這個禮。",
           "en": "By tradition, flying fish have their own cooking rules and are never cooked with other fish, shellfish or crab, and the flying fish plate never holds meat. It's a food custom and an elders' reminder. Nutrition facts add to that custom; they don't replace it.",
           "tao": "yakanan no among no rayon  (教學草稿)",
-          "taoEn": "yakanan no among no rayon  (teaching draft)"
+          "taoEn": "yakanan no among no rayon"
         }
       ],
       "unlocks": {
@@ -141,8 +149,8 @@
       },
       "lines": [
         {
-          "zh": "梯田的水很涼。趁節奏對了，輕輕採收一株水芋。請只體驗教學田，不要走進別人的田埂。",
-          "en": "The terraced water is cool. When the rhythm is right, gently pull up one taro. Only use the teaching field — please don't walk on other people's field banks.",
+          "zh": "梯田的水很涼。趁節奏對了，輕輕採收一株水芋。請不要走進別人的田埂。",
+          "en": "The terraced water is cool. When the rhythm is right, gently pull up one taro. Please don't walk on other people's field banks.",
           "tao": "soli · ora"
         }
       ]
@@ -155,8 +163,8 @@
       },
       "lines": [
         {
-          "zh": "現在是飛魚季 rayon。這是教學用的時機練習，只在這一處體驗點；真正的漁團與火把，是族人自己的事。看準飛魚躍出的瞬間再出手。",
-          "en": "It's flying fish season, rayon. This is a timing practice for learning, only at this one spot. The real fishing crews and torches belong to the Tao people. Wait for the moment a flying fish leaps, then go.",
+          "zh": "現在是飛魚季 rayon。真正的漁團與火把，是族人自己的事。看準飛魚躍出的瞬間再出手。",
+          "en": "It's flying fish season, rayon. The real fishing crews and torches belong to the Tao people. Wait for the moment a flying fish leaps, then go.",
           "tao": "rayon · alibangbang · tatala"
         }
       ]
@@ -169,8 +177,8 @@
       },
       "lines": [
         {
-          "zh": "今夜與清晨屬於招魚祭 meyvanwa。先學會名字、學會等待。教學捕魚請改到飛魚季再來。",
-          "en": "Tonight and early morning belong to the fish-calling festival, meyvanwa. First learn the names, and learn to wait. Come back in flying fish season for the practice fishing.",
+          "zh": "今夜與清晨屬於招魚祭 meyvanwa。先學會名字、學會等待。捕魚請改到飛魚季再來。",
+          "en": "Tonight and early morning belong to the fish-calling festival, meyvanwa. First learn the names, and learn to wait. Come back in flying fish season for the fishing.",
           "tao": "meyvanwa"
         }
       ]
@@ -197,8 +205,8 @@
       },
       "lines": [
         {
-          "zh": "南方那座小島是小蘭嶼 Jimagaod。傳統上，這裡和紅頭海域的漁獵、還有椰子等資源有關。改日再用 tatala 過去——現在先把名字收進手札。",
-          "en": "The small island to the south is Little Orchid Island, Jimagaod. Traditionally it's tied to fishing in the Imorod waters and to resources like coconuts. Another day you can go by tatala — for now, put the name in your notebook.",
+          "zh": "南方那座小島是小蘭嶼 Jimagaod。傳統上，這裡和紅頭海域的漁獵、還有椰子等資源有關。改日再用 tatala 過去——先把名字收進手札。",
+          "en": "The small island to the south is Little Orchid Island, Jimagaod. Traditionally it's tied to fishing in the Imorod waters and to resources like coconuts. Another day you can go by tatala — put the name in your notebook.",
           "tao": "Jimagaod"
         }
       ],
@@ -269,7 +277,7 @@
     "rental_idle": {
       "speaker": {
         "zh": "租車行老闆",
-        "en": "Scooter rental owner",
+        "en": "scooter rental owner",
         "tao": ""
       },
       "lines": [
@@ -334,8 +342,8 @@
           "tao": ""
         },
         {
-          "zh": "每個部落、每一家的做法不太一樣，細節還要請族人確認。",
-          "en": "Each village and each family does it a bit differently. The details still need checking with the Tao community.",
+          "zh": "每個部落、每一家的做法不太一樣。",
+          "en": "Each village and each family does it a bit differently.",
           "tao": ""
         }
       ]

@@ -8,8 +8,8 @@
       "en": "Island of People (Lanyu)",
       "category": "地方",
       "categoryEn": "Place",
-      "detail": "達悟族人對蘭嶼的自稱地名，意為「人之島」。遊戲世界以此為正式名。",
-      "detailEn": "The Tao people's own name for Lanyu, meaning \"Island of People\". The game uses it as the island's official name."
+      "detail": "達悟族人對蘭嶼的自稱地名，意為「人之島」。",
+      "detailEn": "The Tao people's own name for Lanyu, meaning \"Island of People\"."
     },
     {
       "id": "meyvanwa",
@@ -168,8 +168,8 @@
       "en": "Tao language",
       "category": "語言",
       "categoryEn": "Language",
-      "detail": "達悟族的語言。本遊戲以臺灣傳統漢字＋羅馬拼音呈現，不用簡體中文。",
-      "detailEn": "The language of the Tao people. This game shows it with Traditional Chinese and romanized spelling."
+      "detail": "達悟族的語言。",
+      "detailEn": "The language of the Tao people."
     },
     {
       "id": "orthography",
@@ -178,8 +178,8 @@
       "en": "Writing notes (Indigenous languages writing system)",
       "category": "書寫",
       "categoryEn": "Writing",
-      "detail": "依教育部／原民會《原住民族語言書寫系統》雅美（達悟）語：「’」是喉塞音字母（不是重音符號），遊戲一律用彎引號 ’（U+2019），不用直撇號 '。ng 連寫是一個鼻音，如 mangay「去」；n 與 g 分開念時加連字號，如 man-gamo「開人玩笑」。重音多在最後一個音節，不在最後時教材會標 í、á、é、ó。常用字：vahay 家、among 魚、ili 部落、tao 人。（參考：《雅美（達悟）語語法概論》第二章，何德華、董瑪女，原民會 2018；書寫系統 113 年修正對照表）",
-      "detailEn": "Following the official writing system for Yami (Tao): \"’\" is a letter for the glottal stop, not an accent mark. The game always uses the curly ’ (U+2019), never the straight '. ng written together is one nasal sound, as in mangay \"go\"; when n and g are said apart, add a hyphen, as in man-gamo \"tease someone\". Stress is usually on the last syllable; when it isn't, textbooks mark í, á, é, ó. Common words: vahay house, among fish, ili village, tao person. (Source: An Introduction to Yami (Tao) Grammar, ch. 2, by D. Victoria Rau and Maa-Neu Dong, Council of Indigenous Peoples, 2018; 2024 revised writing system table)"
+      "detail": "依教育部／原民會《原住民族語言書寫系統》雅美（達悟）語：「’」是喉塞音字母（不是重音符號），一律用彎引號 ’（U+2019），不用直撇號 '。ng 連寫是一個鼻音，如 mangay「去」；n 與 g 分開念時加連字號，如 man-gamo「開人玩笑」。重音多在最後一個音節，不在最後時教材會標 í、á、é、ó。常用字：vahay 家、among 魚、ili 部落、tao 人。（參考：《雅美（達悟）語語法概論》第二章，何德華、董瑪女，原民會 2018；書寫系統 113 年修正對照表）",
+      "detailEn": "Following the official writing system for Yami (Tao): \"’\" is a letter for the glottal stop, not an accent mark. Always write it with the curly ’ (U+2019), never the straight '. ng written together is one nasal sound, as in mangay \"go\"; when n and g are said apart, add a hyphen, as in man-gamo \"tease someone\". Stress is usually on the last syllable; when it isn't, textbooks mark í, á, é, ó. Common words: vahay house, among fish, ili village, tao person. (Source: An Introduction to Yami (Tao) Grammar, ch. 2, by D. Victoria Rau and Maa-Neu Dong, Council of Indigenous Peoples, 2018; 2024 revised writing system table)"
     },
     {
       "id": "akokey",
@@ -207,11 +207,19 @@
     },
     {
       "id": "kalang",
+      "reviewNote": {
+        "zh": [
+          "螃蟹的通稱。陸蟹的專名還要請族人告訴我們。"
+        ],
+        "en": [
+          "The general word for crab. We still need the Tao community to tell us the word for land crabs."
+        ]
+      },
       "tao": "kalang",
       "zh": "螃蟹",
       "en": "Crab",
-      "detail": "螃蟹的通稱。陸蟹的專名還要請族人告訴我們。",
-      "detailEn": "The general word for crab. We still need the Tao community to tell us the word for land crabs.",
+      "detail": "螃蟹的通稱。",
+      "detailEn": "The general word for crab.",
       "category": "食材",
       "categoryEn": "Food",
       "source": "族語 E 樂園第 5 階第 9 課（暫定）",

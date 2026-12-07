@@ -82,7 +82,13 @@
       "narrator": "@host",
       "source": "quest",
       "placeholder": false,
-      "illustrations": 1
+      "illustrations": 1,
+      "teller": {
+        "id": "elder_yayo",
+        "portrait": "elder_yayo",
+        "zh": "椰油的長輩",
+        "en": "椰油的長輩"
+      }
     }
   ],
   "getSeen": 2,

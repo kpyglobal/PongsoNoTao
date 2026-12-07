@@ -155,6 +155,11 @@
               "who": "@npc",
               "zh": "環島公路晚上要騎慢一點，路上常有陸蟹過馬路。",
               "en": "Ride slowly on the round-island road at night. Land crabs often cross."
+            },
+            {
+              "who": "@npc",
+              "zh": "要騎車：選單 → 移動 → 機車，或按 M 鍵。要下車，選「步行」。",
+              "en": "To ride: Menu → Movement → Scooter, or press M. To get off, choose Walk."
             }
           ],
           "gives": {
@@ -892,8 +897,8 @@
             },
             {
               "who": "@host",
-              "zh": "祭儀不要靠近、不要拍；想拍人或家屋，先問一聲。曬魚架上的魚是一家人一整年的糧食，不要碰。",
-              "en": "Stay away from ceremonies and don't photograph them. Ask before photographing a person or a house. The fish on the drying racks feed a family all year; leave them alone."
+              "zh": "祭儀不要靠近、不要拍；想拍人或家屋，先問一聲。曬魚架上的魚是一家人的，要在終食祭之前吃完，不要碰。",
+              "en": "Stay away from ceremonies and don't photograph them. Ask before photographing a person or a house. The fish on the drying racks belong to a family, to be eaten before the end-of-eating rite; leave them alone."
             },
             {
               "who": "@host",

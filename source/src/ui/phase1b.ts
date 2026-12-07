@@ -212,6 +212,8 @@ export interface SaveTabHooks {
   code: () => string;
   download: () => void;
   importText: (text: string) => { ok: boolean; msg: string };
+  /** 年終回顧 (the end card): shown once the main finale is done */
+  yearEnd?: { available: () => boolean; open: () => void };
 }
 
 export function renderSaveTab(pages: HTMLElement, h: SaveTabHooks): void {
@@ -254,7 +256,17 @@ export function renderSaveTab(pages: HTMLElement, h: SaveTabHooks): void {
   // S5 6.1: photo mode (viewfinder by default, or the one-tap quick snap)
   const snapRow = el('div', 'nb-set-row nb-set-snap');
   snapRow.append(el('span', 'nb-set-label', '拍照'), snapModeToggle());
-  box.append(uiRow, langRow, guideRow, trailRow, snapRow, soundControls('nb-ap'), el('p', 'muted nb-ver', `版本 ${__APP_VERSION__}`));
+  const yeRows: HTMLElement[] = [];
+  if (h.yearEnd?.available()) {
+    const yeRow = el('div', 'nb-set-row nb-set-yearend');
+    const yb = el('button', 'btn-ghost nb-yearend-btn', '年終回顧');
+    yb.type = 'button';
+    yb.dataset.yearEnd = '';
+    yb.addEventListener('click', () => h.yearEnd?.open());
+    yeRow.append(el('span', 'nb-set-label', '回顧'), yb);
+    yeRows.push(yeRow);
+  }
+  box.append(uiRow, langRow, guideRow, trailRow, snapRow, ...yeRows, soundControls('nb-ap'), el('p', 'muted nb-ver', `版本 ${__APP_VERSION__}`));
   st.append(box);
   root.append(st);
 

@@ -40,7 +40,8 @@ import { Gathering, type LiveNode } from '../systems/gathering';
 import { PhotoSpots } from '../systems/photoSpots';
 import { Collections } from '../systems/collections';
 import { wireS3 } from '../systems/s3Bridge';
-import { Stories } from '../systems/stories';
+import { Stories, type StoryTeller } from '../systems/stories';
+import type { EndCardData } from '../ui/endCard';
 import { Recipes } from '../systems/recipes';
 import { Outfits } from '../systems/outfits';
 import { fitClock, seasonTag } from '../systems/timeWindow';
@@ -79,7 +80,7 @@ import { snapEffects, takePhoto, scenicHere, scenicTick, diveSpotId } from '../s
 import type { VfHandle } from '../ui/viewfinder/overlay';
 import { debugViewfinderApi, viewfinderWanted, openViewfinderFor } from '../systems/viewfinder';
 import type { VfShot } from '../ui/viewfinder/data';
-import { guidePoint, guideWaiting, updateGuideArrow } from '../systems/guide';
+import { guidePoint, guideQuestName, guideWaiting, updateGuideArrow } from '../systems/guide';
 import { Footprints } from '../systems/footprints';
 import { getTrailMode, setTrailMode, TrailAuto, type TrailMode } from '../systems/trailMode';
 import { roadGraphInfo, roadRoute } from '../systems/roadRoute';
@@ -381,8 +382,9 @@ export class Game {
         this.ui.showOrigin();
       },
       onArrivalSkip: () => this.endArrival(),
-      onPeriod: (p) => this.setPeriod(p),
-      onSeason: (s) => this.setSeason(s),
+      // the 時段／季節 chips are a convenience switch: they never count as time that passed in play (milestones)
+      onPeriod: (p) => this.setPeriod(p, false, true),
+      onSeason: (s) => this.setSeason(s, false, true),
       onLang: (m) => this.setLang(m),
       onOverlay: (kind, open) => this.setOverlay(kind, open),
       onJournalTab: () => {
@@ -419,7 +421,7 @@ export class Game {
     // batch 1b: 手札 pages drawn by src/ui/phase1b.ts
     this.ui.tabRenderers.album = (pages) => renderAlbum(pages, this.albumVM());
     this.ui.tabRenderers.save = (pages) => {
-        renderSaveTab(pages, { code: () => this.saveCode(), download: () => this.downloadSave(), importText: (t) => this.importSave(t) });
+        renderSaveTab(pages, { code: () => this.saveCode(), download: () => this.downloadSave(), importText: (t) => this.importSave(t), yearEnd: { available: () => this.quests.done.has('Z1'), open: () => this.openEndCard() } });
         this.ui.setGuideButton(this.guideOn);
       };
     const flush = (): void => {
@@ -689,6 +691,13 @@ export class Game {
       this.db.photoSpots,
     );
     this.stories = new Stories(() => this.collections);
+    this.stories.resolveTeller = (who) => this.storyTeller(who);
+    this.ui.onEndCardEpilogue = () => this.startEpilogue();
+    // travel map: the tracked quest's target, the same point the guide arrow uses
+    this.ui.travelQuestVM = () => {
+      const p = this.guidePoint();
+      return p ? { x: p.x, z: p.z, label: guideQuestName() } : null;
+    };
     (window as unknown as { __TAO_STORIES__: Stories }).__TAO_STORIES__ = this.stories;
     this.quests.collectionHost = this.collections.questHost();
     // a claimed group reward is a quest flag, so content reqs ({ flag }) and the UI can read it: reward:<reward id>
@@ -1053,12 +1062,13 @@ export class Game {
     }
   }
 
-  private setPeriod(p: Period, snap = false): void {
+  /** `manual`: a chip click (not time that passed in play): it moves the clock but never counts for 「島的四種光」 */
+  private setPeriod(p: Period, snap = false, manual = false): void {
     // gathering: daily limits reset when the night ends
     if (this.quests && Gathering.newDay(this.state.period, p)) this.gathering.resetDay(this.quests.counters);
     this.state.period = p;
-    this.state.seenTimes.add(p);
-    if (this.state.seenTimes.size === 4) this.maybeMilestone('all-times', this.content.text.allTimesTitle, this.content.text.allTimesBody);
+    if (!manual) this.state.seenTimes.add(p);
+    if (!manual && this.state.seenTimes.size === 4) this.maybeMilestone('all-times', this.content.text.allTimesTitle, this.content.text.allTimesBody);
     this.applyAtmosphere();
     this.npcs.applySchedule(p, this.state.season, snap);
     this.goats?.setPeriod(p);
@@ -1066,10 +1076,10 @@ export class Game {
     this.onClockChange();
   }
 
-  private setSeason(s: Season, snap = false): void {
+  private setSeason(s: Season, snap = false, manual = false): void {
     this.state.season = s;
-    this.state.seenSeasons.add(s);
-    if (this.state.seenSeasons.size === 4) this.maybeMilestone('all-seasons', this.content.text.allSeasonsTitle, this.content.text.allSeasonsBody);
+    if (!manual) this.state.seenSeasons.add(s);
+    if (!manual && this.state.seenSeasons.size === 4) this.maybeMilestone('all-seasons', this.content.text.allSeasonsTitle, this.content.text.allSeasonsBody);
     this.applyAtmosphere();
     this.npcs.applySchedule(this.state.period, s, snap);
     this.ui.syncChips(this.state.period, s, this.state.lang);
@@ -1685,6 +1695,23 @@ export class Game {
     return { who };
   }
 
+  /** who tells a story step that has no NPC to talk to (a pavilion scene): the first NPC speaker of its lines, else the host elder */
+  private storyTellerToken(lines: StepLine[] | undefined): string {
+    for (const l of lines ?? []) {
+      if (l.who === '@hostf' || l.who === '@host') return l.who;
+      if (this.db.npcs.some((n) => n.id === l.who)) return l.who;
+    }
+    return '@host';
+  }
+
+  /** teller of a story paper: an NPC id or @host / @hostf → the name and portrait the dialogue box shows for that NPC */
+  private storyTeller(who: string): StoryTeller | undefined {
+    const id = who === '@host' ? this.hostId() : who === '@hostf' ? this.hostFemaleId() : who;
+    const d = this.npcs.byId(id)?.def ?? this.db.npcs.find((n) => n.id === id);
+    const portrait = this.npcPortrait(d);
+    return d && portrait ? { id: d.id, portrait, zh: d.name.zh, en: tr(d.name.zh) } : undefined;
+  }
+
   /** NPC id behind a speaker token (@host 主人家男耆老, @hostf 主人家女耆老, @giver 任務分派的耆老) or an NPC id */
   private speakerNpcId(who: string, npc: NpcActor | null): string | null {
     if (who === '@host') return this.hostId();
@@ -1720,7 +1747,7 @@ export class Game {
     // S4 7.1: a story step opens the story paper when the UI has one; without it the plain lines play as before.
     // The step completes right away (the paper is only a reading view), so a UI that never reports "closed" cannot stall the quest.
     // Visible side effects (toasts, song card) wait until the paper is closed: they must never cover it.
-    if (st.story && !extra.length && this.stories.open(st.story)) {
+    if (st.story && !extra.length && this.stories.open(st.story, npc?.def.id ?? this.storyTellerToken(st.lines))) {
       this.ui.beginPopupHold();
       try { finish(); } finally { this.ui.endPopupHold(); }
       return;
@@ -1752,6 +1779,10 @@ export class Game {
       sfxSting('quest');
       this.ui.toast('任務完成', e.q.name.zh);
     }
+    // playfix r3 N7: the main finale (Z1) ends the game year: show the year-end card once per save
+    if (ev.some((e) => e.type === 'done' && e.q.id === 'Z1') && !this.quests.flags.has('endcard_seen')) {
+      this.ui.popup(() => window.setTimeout(() => this.openEndCard(), 900));
+    }
     const fresh = ev.filter((e) => e.type === 'unlock' && !e.q.silent).map((e) => e.q);
     this.queueQuestPage(fresh);
     const hidden = fresh.filter((q) => q.hidden);
@@ -1763,6 +1794,52 @@ export class Game {
       const lead = (main[0] ?? open[0]);
       this.ui.toast('新任務', `${lead.name.zh} 等 ${open.length} 項`);
     }
+  }
+
+  /** playfix r3 N14a: an NPC a quest step names in `npcAt` stands at the step's spot while the step is active, then goes back to its route */
+  private syncStepNpcs(): void {
+    const want = new Map<string, { x: number; z: number }>();
+    for (const [qid, idx] of this.quests.active) {
+      const st = this.quests.get(qid)?.steps[idx];
+      const at = st?.npcAt ? this.spotPos(st) : null;
+      if (st?.npcAt && at) want.set(st.npcAt, at);
+    }
+    for (const id of [...this.npcs.pinned.keys()]) if (!want.has(id)) this.npcs.unpin(id, this.state.period, this.state.season);
+    for (const [id, at] of want) if (!this.npcs.pinned.has(id)) this.npcs.pin(id, at);
+  }
+
+  /** playfix r3 N7: the year recap, counted from the save */
+  private endCardData(): EndCardData {
+    const done = (line: string): number => this.db.quests.filter((q) => q.line === line && q.playable && this.quests.done.has(q.id) && q.id !== 'Z1').length;
+    const epi = this.quests.get('N1');
+    return {
+      main: this.db.quests.filter((q) => q.line === 'main' && q.playable && this.quests.done.has(q.id)).length,
+      side: done('side'),
+      stories: this.stories.list().filter((e) => !e.placeholder).length,
+      words: this.state.glossary.size,
+      photos: this.state.album.size,
+      epilogue: !!epi && this.quests.status(epi) === 'active',
+    };
+  }
+
+  /** the year-end card (once per save after Z1; reopenable from 設定) */
+  openEndCard(): void {
+    if (!this.state.started) return;
+    this.quests.flags.add('endcard_seen');
+    this.ui.openEndCard(this.endCardData());
+    this.saveNow();
+  }
+
+  /** 尾聲: start tracking the optional epilogue quest (親從子名) */
+  private startEpilogue(): void {
+    const q = this.quests.get('N1');
+    if (!q || this.quests.status(q) !== 'active') return;
+    this.quests.startSide(q.id);
+    this.quests.tracked = q.id;
+    this.questDirty = true;
+    this.refreshQuestUi(true);
+    this.ui.toast('尾聲', q.name.zh);
+    this.saveNow();
   }
 
   /** why the controlled member cannot do this step right now (null = go) */
@@ -1805,7 +1882,7 @@ export class Game {
     const miss = this.quests.outfitMissing(q);
     if (!miss.length) return null;
     const who = miss.map((m) => `${ROLE_ZH[m.role]}換上${this.outfits.defs.find((d) => d.id === m.outfit)?.name.zh ?? '傳統服飾'}`).join('、');
-    return `這是族人的活動，要穿傳統服飾參加：請先讓${who}（手札 → 背包），再來開始。`;
+    return `這是族人的活動，要穿傳統服飾參加：請先讓${who}（手札 → 圖鑑 → 服裝），再來開始。`;
   }
 
   /** members of `need` (role sets, e.g. ['t', 'mf']) that are not within reach of the controlled member */
@@ -2425,6 +2502,10 @@ export class Game {
    * quest the player picked in the journal, never one that is merely available.
    */
   private refreshQuestUi(cards: boolean): void {
+    if (cards) {
+      this.syncStepNpcs();
+      if (this.overlay === 'travel') this.ui.refreshTravelQuest();
+    }
     const E = this.quests;
     const mq = E.currentMain();
     const main = mq ? this.trackerVM(mq) : this.gateTracker();
@@ -2506,7 +2587,7 @@ export class Game {
         const mi = this.quests.missingItem(q);
         if (mi) blocks.push(`需要道具：${mi.zh}（${mi.from} 可以取得）`);
         const dress = this.quests.outfitMissing(q);
-        if (dress.length) blocks.push(`要穿傳統服飾：${dress.map((m) => `${ROLE_ZH[m.role]}換上${this.outfits.defs.find((d) => d.id === m.outfit)?.name.zh ?? '傳統服飾'}`).join('、')}（手札 → 背包）`);
+        if (dress.length) blocks.push(`要穿傳統服飾：${dress.map((m) => `${ROLE_ZH[m.role]}換上${this.outfits.defs.find((d) => d.id === m.outfit)?.name.zh ?? '傳統服飾'}`).join('、')}（手札 → 圖鑑 → 服裝）`);
         const roles = st.actor ?? q.roles;
         const away = roles.filter((r) => this.quests.memberBlock(r));
         if (away.length && away.length === roles.length) blocks.push(`成員離隊：${away.map((r) => `${ROLE_ZH[r]}${this.memberStatus(r)}`).join('；')}`);
@@ -2709,7 +2790,7 @@ export class Game {
   private songVM(id: string): SongVM | null {
     const s = this.quests.file.songs?.[id];
     if (!s) return null;
-    return { id, title: s.title, tao: s.tao, zh: s.zh, activity: s.activity, source: `來源：${s.source}｜${s.license}｜${s.status}，待族人校對｜${s.url}` };
+    return { id, title: s.title, tao: s.tao, zh: s.zh, activity: s.activity, source: `來源：${s.source}｜${s.license}｜${s.url}` };
   }
 
   private playSong(id: string): void {
@@ -3739,6 +3820,8 @@ export class Game {
         this.quests.flags.add(f);
         this.questDirty = true;
       },
+      /** milestone counters of time / season seen in play (chip clicks never add to them) */
+      seenClock: () => ({ times: [...this.state.seenTimes], seasons: [...this.state.seenSeasons], milestones: [...this.state.milestones] }),
       markerCount: () => this.markers.size,
       saveNow: () => this.saveNow(),
       readSave: () => readSave(),
@@ -3838,6 +3921,12 @@ export class Game {
         this.quests.tracked = id;
         this.questDirty = true;
       },
+      /** NPC id of the host family's man elder (story teller of the pavilion stories) */
+      hostElderId: () => this.hostId(),
+      /** year-end card: open it / what it shows now / its counts from the save */
+      endCard: () => ({ open: this.ui.isEndCardOpen(), shown: this.ui.endCardShown, data: this.endCardData(), seen: this.quests.flags.has('endcard_seen') }),
+      openEndCard: () => this.openEndCard(),
+      closeEndCard: () => this.ui.closeEndCard(),
       startQuest: (id: string, k = 0) => {
         const q = this.quests.get(id);
         if (!q) return false;

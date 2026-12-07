@@ -619,6 +619,21 @@ for (const q of quests.values()) {
   }
 }
 
+// ------------------------------------------------------------- reviewer caveats are not player text (playfix r3 N1)
+{
+  const ZH = /還要請族人|請族人(?:確認|提供|告訴我們|改寫|審閱|校對)|待族人|等族人(?:提供|校對|確認)|待校訂|待確認|待部落審閱|族人校對/;
+  const EN = /still needs? (?:to be )?(?:checking|checked|confirm\w*|explain\w*|review\w*)|still needs? to come from the community|to be (?:confirmed|checked by|reviewed)|we still need the (?:Tao )?community|needs? to be (?:checked|confirmed) with/i;
+  const DEV = new Set(['review', 'reviewNote', 'notes', 'note', 'reviewEn']);
+  const TABLE = new Set(['who', 'whoEn', 'coop', 'coopEn', 'season', 'seasonEn', 'pre', 'preEn', 'unlock', 'unlockEn', 'kind', 'kindEn']);
+  const scan = (v, where, inTable) => {
+    if (typeof v === 'string') { if (!inTable && (ZH.test(v) || EN.test(v))) err(`${where}: reviewer caveat in player text; move it to "review" / "reviewNote" (content/README.md): ${v.slice(0, 60)}`); return; }
+    if (Array.isArray(v)) return v.forEach((x, i) => scan(x, `${where}[${i}]`, inTable));
+    if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!DEV.has(k)) scan(x, `${where}.${k}`, inTable || (where.endsWith('.text') && TABLE.has(k)));
+  };
+  const walkDir = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => { const p = path.join(d, e.name); if (e.isDirectory()) walkDir(p); else if (e.name.endsWith('.json')) scan(readJson(p), path.relative(ROOT, p), false); });
+  walkDir(C);
+}
+
 // ------------------------------------------------------------- report
 const count = (m) => m.size;
 let lines = 0;

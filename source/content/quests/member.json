@@ -4,6 +4,14 @@
   "quests": [
     {
       "id": "J1",
+      "reviewNote": {
+        "zh": [
+          "依文獻記載，飛魚汛期婦女不織布，所以這件事在非飛魚季才做；各部落細節還要請族人確認。"
+        ],
+        "en": [
+          "According to written records, women don't weave during the flying fish run, so this is done outside flying fish season. Details for each village still need checking with the community."
+        ]
+      },
       "line": "side",
       "arc": "member",
       "village": null,
@@ -111,8 +119,8 @@
             },
             {
               "who": "旁白",
-              "zh": "依文獻記載，飛魚汛期婦女不織布，所以這件事在非飛魚季才做；各部落細節還要請族人確認。",
-              "en": "According to written records, women don't weave during the flying fish run, so this is done outside flying fish season. Details for each village still need checking with the community."
+              "zh": "依文獻記載，飛魚汛期婦女不織布，所以這件事在非飛魚季才做。",
+              "en": "According to written records, women don't weave during the flying fish run, so this is done outside flying fish season."
             }
           ],
           "gives": {
@@ -158,6 +166,11 @@
     },
     {
       "id": "J2",
+      "reviewNote": {
+        "zh": [
+          "織紋與禮衣不在這裡呈現，等族人校對後再決定。"
+        ]
+      },
       "line": "side",
       "arc": "member",
       "village": null,
@@ -204,12 +217,12 @@
             },
             {
               "who": "旁白",
-              "zh": "織布有一些禁忌，例如喪忌期間不碰織布機、男子不跨過織布機。這裡只用旁白說明，遊戲不會讓你去做。",
-              "en": "Weaving has some taboos — for example, no touching the loom during mourning, and men don't step over the loom. This is only explained here; the game won't make you do it."
+              "zh": "織布有一些禁忌，例如喪忌期間不碰織布機、男子不跨過織布機。",
+              "en": "Weaving has some taboos — for example, no touching the loom during mourning, and men don't step over the loom."
             },
             {
               "who": "旁白",
-              "zh": "織紋與禮衣不在這裡呈現，等族人校對後再決定。",
+              "zh": "織紋與禮衣不在這裡呈現。",
               "en": "Woven patterns and ceremonial clothes aren't shown here. That waits until the community has reviewed it."
             }
           ],
@@ -583,6 +596,14 @@
     },
     {
       "id": "A3",
+      "reviewNote": {
+        "zh": [
+          "修田埂的月份還要請族人確認。"
+        ],
+        "en": [
+          "Which month the banks are repaired still needs checking with the community."
+        ]
+      },
       "line": "side",
       "arc": "member",
       "village": null,
@@ -642,11 +663,6 @@
               "who": "@m",
               "zh": "田埂被水沖壞了一點，補一補，水道也清一清。",
               "en": "The water damaged the bank a little. Patch it up and clear the channel too."
-            },
-            {
-              "who": "旁白",
-              "zh": "修田埂的月份還要請族人確認。",
-              "en": "Which month the banks are repaired still needs checking with the community."
             }
           ],
           "gives": {

@@ -3,6 +3,14 @@
   "items": [
     {
       "id": "millet",
+      "reviewNote": {
+        "zh": [
+          "小米是島上的老作物之一，過去由各家的工作團隊一起照顧田地，現在多半是全村一起做。種植、收成的時節與相關的規矩還要請族人確認。族語名 kadai 依原民會線上辭典（雅美語）。"
+        ],
+        "en": [
+          "Millet is one of the island's old crops, and in the past family work groups looked after the fields; today it is more often the whole village working together. The planting and harvest times and related rules still need checking with the community; the Tao name kadai follows the ILRDF online dictionary (Yami / Tao)."
+        ]
+      },
       "name": {
         "zh": "小米",
         "en": "Millet",
@@ -12,8 +20,8 @@
       "collectible": true,
       "description": "朗島女性長輩給的一小把小米。",
       "descriptionEn": "A small handful of millet from the Iraraley woman elder.",
-      "codex": "小米是島上的老作物之一，過去由各家的工作團隊一起照顧田地，現在多半是全村一起做。種植、收成的時節與相關的規矩還要請族人確認。族語名 kadai 依原民會線上辭典（雅美語）。",
-      "codexEn": "Millet is one of the island's old crops, and in the past family work groups looked after the fields; today it is more often the whole village working together. The planting and harvest times and related rules still need checking with the community; the Tao name kadai follows the ILRDF online dictionary (Yami / Tao).",
+      "codex": "小米是島上的老作物之一，過去由各家的工作團隊一起照顧田地，現在多半是全村一起做。族語名 kadai 依原民會線上辭典（雅美語）。",
+      "codexEn": "Millet is one of the island's old crops, and in the past family work groups looked after the fields; today it is more often the whole village working together. The Tao name kadai follows the ILRDF online dictionary (Yami / Tao).",
       "icon": "icon_millet",
       "illustration": "illus_millet",
       "review": true,
@@ -114,6 +122,14 @@
     },
     {
       "id": "good_month_share",
+      "reviewNote": {
+        "zh": [
+          "好月節時，族人會把小米、芋頭、南瓜和飛魚乾，分給沒有依靠的長輩、寡婦，和沒捕到飛魚的人。這一包的內容與送法還要請族人確認。"
+        ],
+        "en": [
+          "In the good month, people share millet, taro, pumpkin, and dried flying fish with elders who have no one to support them, widows, and people who caught no flying fish. What goes in the bundle, and how it is given, still needs checking with the community."
+        ]
+      },
       "name": {
         "zh": "好月的一包分享",
         "en": "A good-month share bundle",
@@ -123,8 +139,8 @@
       "collectible": true,
       "description": "朗島女性長輩包好的一包分享：小米、芋頭、南瓜和飛魚乾。",
       "descriptionEn": "A share packed by the Iraraley woman elder: millet, taro, pumpkin, and dried flying fish.",
-      "codex": "好月節時，族人會把小米、芋頭、南瓜和飛魚乾，分給沒有依靠的長輩、寡婦，和沒捕到飛魚的人。這一包的內容與送法還要請族人確認。",
-      "codexEn": "In the good month, people share millet, taro, pumpkin, and dried flying fish with elders who have no one to support them, widows, and people who caught no flying fish. What goes in the bundle, and how it is given, still needs checking with the community.",
+      "codex": "好月節時，族人會把小米、芋頭、南瓜和飛魚乾，分給沒有依靠的長輩、寡婦，和沒捕到飛魚的人。",
+      "codexEn": "In the good month, people share millet, taro, pumpkin, and dried flying fish with elders who have no one to support them, widows, and people who caught no flying fish.",
       "icon": "icon_lunch_bundle",
       "illustration": "illus_lunch_bundle",
       "status": "draft",

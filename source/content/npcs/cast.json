@@ -689,7 +689,7 @@
       "id": "rental_owner",
       "name": {
         "zh": "租車行老闆",
-        "en": "Scooter rental owner",
+        "en": "scooter rental owner",
         "tao": ""
       },
       "role": "service",
