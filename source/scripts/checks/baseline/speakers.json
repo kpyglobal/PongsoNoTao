@@ -1,0 +1,26 @@
+{
+  "quests": 165,
+  "lines": 647,
+  "bad": [],
+  "named": {
+    "T2": [
+      [
+        "elder_yayo",
+        "@m"
+      ],
+      [
+        "@npc"
+      ]
+    ],
+    "T3": [
+      [
+        "elder_yayo",
+        "elder_yayo",
+        "@m"
+      ],
+      [
+        "@npc"
+      ]
+    ]
+  }
+}

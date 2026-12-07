@@ -133,10 +133,17 @@ function checkReq(r, label) {
   if (r.stat || r.count || r.pending) return;
   err(`${label}: unknown req ${JSON.stringify(r)}`);
 }
-function checkLines(lines, label) {
+/**
+ * `hasNpc`: the line is said while the player talks to a named person (a talk step / member part). playfix r1: every
+ * speaker must resolve in its context — no blank speaker, and @npc (= the person being talked to) needs one. (@giver
+ * in a step without a partner resolves to the quest's own elder, src/systems/homes.ts; the `speakers` check proves it.)
+ */
+function checkLines(lines, label, hasNpc = true) {
   for (const l of lines ?? []) {
     if (!l.zh) err(`${label}: line without zh`);
-    if (l.who !== undefined && !isNpcRef(l.who)) err(`${label}: speaker "${l.who}" is not an npc id or token`);
+    if (typeof l.who !== 'string' || !l.who.trim()) err(`${label}: line without a speaker (who)`);
+    else if (!isNpcRef(l.who)) err(`${label}: speaker "${l.who}" is not an npc id or token`);
+    else if (l.who === '@npc' && !hasNpc) err(`${label}: speaker @npc in a step with nobody to talk to (use a name, @m / @f / @t / @host / @giver)`);
   }
 }
 function checkGives(g, label) {
@@ -185,7 +192,7 @@ for (const q of quests.values()) {
     if (s.spot && !PLACES.has(s.spot)) err(`${S}: spot "${s.spot}" is not a place / derived place / landmark`);
     if (s.kind === 'auto' && s.until) checkReq(s.until, S);
     checkRoles(s.actor, S); checkRoleSets(s.need, S); checkRoles(s.requires, S);
-    checkLines(s.lines, S);
+    checkLines(s.lines, S, s.kind === 'talk' && !!s.npc);
     if (s.gives) checkGives(s.gives, S);
     if (s.meet && !PLACES.has(s.meet)) err(`${S}: meet place "${s.meet}" not found`);
     if (s.split) {
@@ -201,7 +208,7 @@ for (const q of quests.values()) {
       if (!ROLES.has(s.solo.role)) err(`${S}: solo bad role`);
       for (const k of ['at', 'waitAt']) if (!PLACES.has(s.solo[k])) err(`${S}: solo.${k} "${s.solo[k]}" not found`);
       if (typeof q.abortTo !== 'number' || q.abortTo > i) err(`${S}: solo needs quest.abortTo (a step index ≤ ${i}) for 放棄出海`);
-      if (s.solo.giveUp) checkLines(s.solo.giveUp, S + ' giveUp');
+      if (s.solo.giveUp) checkLines(s.solo.giveUp, S + ' giveUp', true); // (not played by the game yet; @npc = the step's elder)
       soloOpen = true;
     }
     if (s.kind === 'tasks') {
@@ -213,7 +220,7 @@ for (const q of quests.values()) {
         if (t.npc && !isNpcRef(t.npc)) err(`${T}: npc "${t.npc}" not found`);
         if (t.spot && !PLACES.has(t.spot)) err(`${T}: spot not found`);
         if (t.kind === 'talk' && !t.npc) err(`${T}: talk without npc`);
-        checkLines(t.lines, T);
+        checkLines(t.lines, T, t.kind === 'talk' && !!t.npc);
         if (t.gives) checkGives(t.gives, T);
       }
     }
@@ -229,7 +236,7 @@ for (const q of quests.values()) {
     if (s.alt) {
       if (!s.npc || TOKENS.has(s.npc)) err(`${S}: alt is only for a step that names an NPC (not a token)`);
       if (!npcs.has(s.alt.npc)) err(`${S}: alt npc "${s.alt.npc}" not found`);
-      if (s.alt.lines) checkLines(s.alt.lines, `${S} alt`);
+      if (s.alt.lines) checkLines(s.alt.lines, `${S} alt`, true);
     }
   });
   if (splitOpen) err(`${L}${tag}: split never regroups`);

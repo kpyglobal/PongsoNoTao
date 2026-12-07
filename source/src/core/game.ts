@@ -1615,6 +1615,9 @@ export class Game {
       const r = who.slice(1) as Role;
       return { who: ROLE_ZH[r], portrait: this.rolePortrait(r) };
     }
+    // an unresolved token or a blank name must never reach the screen: the narrator speaks (validate-content and
+    // check:speakers keep content from getting here)
+    if (!who.trim() || who.startsWith('@')) return { who: '旁白' };
     return { who };
   }
 
