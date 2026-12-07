@@ -505,6 +505,8 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .dlg-body { position: relative; }
 .dialogue .line-tao { font-feature-settings: "kern" 1; }
 .dialogue .who { font-family: var(--serif); font-weight: 700; font-size: calc(14px * var(--ts, 1)); color: var(--teal-deep); margin-bottom: 6px; }
+/* a name written lower-case in the English content (a role used in a sentence, e.g. "scooter rental owner") still starts the name plate with a capital */
+.dialogue .who::first-letter { text-transform: uppercase; }
 .dialogue .line-zh { font-size: calc(15px * var(--ts, 1)); line-height: 1.75; }
 .dialogue .line-tao { font-size: calc(15px * var(--ts, 1)); line-height: 1.7; font-style: normal; color: var(--ink); margin-top: 0; letter-spacing: 0.02em; }
 .dialogue .line-zh.hidden, .dialogue .line-en.hidden, .dialogue .line-tao.hidden { display: none; }

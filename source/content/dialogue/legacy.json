@@ -277,7 +277,7 @@
     "rental_idle": {
       "speaker": {
         "zh": "租車行老闆",
-        "en": "Scooter rental owner",
+        "en": "scooter rental owner",
         "tao": ""
       },
       "lines": [
