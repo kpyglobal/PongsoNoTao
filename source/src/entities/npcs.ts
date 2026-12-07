@@ -667,10 +667,46 @@ export class NpcSystem {
     if (near(a.x, a.z) || near(post.x, post.z)) a.load(this.assets, this.group, c?.zoomScale ?? 1, this.isOnScreen);
   }
 
-  /** `snap`: world set-up / load, everyone is placed at the post at once (no walking, no fade) */
-  applySchedule(period: Period, season: Season, snap = false): void {
-    const claimed: P[] = [];
+  /** playfix r3 N14a: NPCs a quest step has called to a spot (id → standing point); the day schedule leaves them there */
+  private pins = new Map<string, P>();
+
+  get pinned(): ReadonlyMap<string, P> {
+    return this.pins;
+  }
+
+  /** call an NPC to a spot for a quest step: a standable point as near `at` as possible; seen → fades over, unseen → just there */
+  pin(id: string, at: P): P | null {
+    const a = this.actors.find((x) => x.def.id === id);
+    if (!a) return null;
+    // a standable spot beside it (within 2 m), else the nearest safe one
+    let spot: P | null = null;
+    for (const [dx, dz] of [[1.4, 0.8], [-1.4, 0.8], [0, 1.8], [0, -1.8], [1.8, 0], [-1.8, 0]]) {
+      const x = at.x + dx;
+      const z = at.z + dz;
+      if (canStand(x, z, NPC_RADIUS) && !hitsSolid(x, z, NPC_RADIUS + 0.25)) { spot = { x, z }; break; }
+    }
+    spot ??= findSafeStand(at.x, at.z, NPC_RADIUS);
+    this.pins.set(id, spot);
+    a.setRoute([spot]);
+    a.homeX = spot.x;
+    a.homeZ = spot.z;
+    a.wait = 0;
+    this.moveToPost(a, spot, false);
+    return spot;
+  }
+
+  /** the step is over: the NPC goes back to its normal post */
+  unpin(id: string, period: Period, season: Season): void {
+    if (!this.pins.delete(id)) return;
+    this.applySchedule(period, season, false, id);
+  }
+
+  /** `snap`: world set-up / load, everyone is placed at the post at once (no walking, no fade); `only`: just that NPC */
+  applySchedule(period: Period, season: Season, snap = false, only?: string): void {
+    const claimed: P[] = only ? this.actors.filter((a) => a.def.id !== only).map((a) => ({ x: a.homeX, z: a.homeZ })) : [];
     for (const a of this.actors) {
+      if (only && a.def.id !== only) continue;
+      if (this.pins.has(a.def.id)) continue;
       const rule =
         a.def.schedule.find((s) => match(s.seasons, season) && match(s.times, period)) ??
         a.def.schedule[a.def.schedule.length - 1];

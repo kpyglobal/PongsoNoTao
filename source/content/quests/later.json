@@ -1293,6 +1293,7 @@
         {
           "kind": "spot",
           "spot": "tank_rock",
+          "npcAt": "geologist",
           "r": 10,
           "text": "跟地質學家看火山岩海岸",
           "textEn": "See the volcanic coast with the geologist",

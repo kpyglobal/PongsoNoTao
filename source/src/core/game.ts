@@ -1791,6 +1791,18 @@ export class Game {
     }
   }
 
+  /** playfix r3 N14a: an NPC a quest step names in `npcAt` stands at the step's spot while the step is active, then goes back to its route */
+  private syncStepNpcs(): void {
+    const want = new Map<string, { x: number; z: number }>();
+    for (const [qid, idx] of this.quests.active) {
+      const st = this.quests.get(qid)?.steps[idx];
+      const at = st?.npcAt ? this.spotPos(st) : null;
+      if (st?.npcAt && at) want.set(st.npcAt, at);
+    }
+    for (const id of [...this.npcs.pinned.keys()]) if (!want.has(id)) this.npcs.unpin(id, this.state.period, this.state.season);
+    for (const [id, at] of want) if (!this.npcs.pinned.has(id)) this.npcs.pin(id, at);
+  }
+
   /** playfix r3 N7: the year recap, counted from the save */
   private endCardData(): EndCardData {
     const done = (line: string): number => this.db.quests.filter((q) => q.line === line && q.playable && this.quests.done.has(q.id) && q.id !== 'Z1').length;
@@ -2485,6 +2497,7 @@ export class Game {
    * quest the player picked in the journal, never one that is merely available.
    */
   private refreshQuestUi(cards: boolean): void {
+    if (cards) this.syncStepNpcs();
     const E = this.quests;
     const mq = E.currentMain();
     const main = mq ? this.trackerVM(mq) : this.gateTracker();
