@@ -210,7 +210,7 @@ export class Game {
   private dlgQueue: DlgLine[] = [];
   /** 0.1.4 audio: the quest whose scene is open (cleared on return to exploration by the probe's mode check) */
   private audioSceneQuest: string | null = null;
-  private mg: { kind: 'taro' | 'fish'; t: number; dir: number; s0: number; s1: number } | null = null;
+  private mg: { kind: 'taro' | 'fish' | 'reef'; t: number; dir: number; s0: number; s1: number } | null = null;
   /** quest mini-game (sea trip): called with the result instead of the free-play rewards */
   private mgDone: ((ok: boolean) => void) | null = null;
   /** test hook: the next mini-game hits by itself */
@@ -1378,7 +1378,7 @@ export class Game {
     this.openLines(node.speaker?.zh || fisher, node.lines, node.unlocks, 'villager_harbor');
   }
 
-  startMinigame(kind: 'taro' | 'fish', done?: (ok: boolean) => void): void {
+  startMinigame(kind: 'taro' | 'fish' | 'reef', done?: (ok: boolean) => void): void {
     this.mg = { kind, t: 0.08, dir: 1, s0: 0.62, s1: 0.78 };
     this.mgDone = done ?? null;
     const m = this.content.minigames[kind];

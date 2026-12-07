@@ -89,7 +89,7 @@ export interface UiContent {
   origins: OriginEntry[];
   travel: TravelEntry[];
   help: { toastTouch: string[]; toastDesktop: string[]; touch: HelpRow[]; desktop: HelpRow[] };
-  minigames: { taro: MinigameText; fish: MinigameText };
+  minigames: { taro: MinigameText; fish: MinigameText; reef: MinigameText };
   text: UiText;
 }
 
@@ -155,7 +155,7 @@ const CHECKS = {
     origins: arr(obj({ id: str, zh: str, tao: str, hint: str, spawn: opt(obj({ place: str, ox: opt(num), oz: opt(num) })) })),
     travel: arr(obj({ id: str, zh: str, tao: str })),
     help: obj({ toastTouch: arr(str), toastDesktop: arr(str), touch: arr(obj({ title: str, body: str })), desktop: arr(obj({ title: str, body: str })) }),
-    minigames: obj({ taro: minigame, fish: minigame }),
+    minigames: obj({ taro: minigame, fish: minigame, reef: minigame }),
     text: (v, at) => {
       if (!isObj(v)) fail(at, 'an object');
       for (const k of TEXT_KEYS) str((v as Record<string, unknown>)[k], `${at}.${k}`);

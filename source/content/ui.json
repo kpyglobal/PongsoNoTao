@@ -313,6 +313,35 @@
         "body": "飛魚已經落下水面，等下一躍。",
         "bodyEn": "The flying fish has dropped back into the water. Wait for the next leap."
       }
+    },
+    "reef": {
+      "title": "礁岩釣魚",
+      "titleEn": "Reef fishing",
+      "desc": "看準魚靠近的時機，在綠色區間按下「把握時機」。礁魚要在飛魚季以外才能抓。",
+      "descEn": "Tap \"Now!\" in the green zone when a fish bites. Reef fish can only be caught outside flying fish season.",
+      "unlocks": {
+        "ingredients": [],
+        "glossary": []
+      },
+      "milestone": {
+        "id": "reef-fish",
+        "title": "礁岩釣魚",
+        "titleEn": "Reef fishing",
+        "body": "第一次在港邊的礁岩釣到魚。",
+        "bodyEn": "Your first fish from the harbour reef."
+      },
+      "success": {
+        "title": "釣到了",
+        "titleEn": "Got one",
+        "body": "礁魚上來了。",
+        "bodyEn": "A reef fish took the bait."
+      },
+      "fail": {
+        "title": "再試一次",
+        "titleEn": "Try again",
+        "body": "魚跑掉了，再等下一條。",
+        "bodyEn": "The fish slipped away. Wait for the next bite."
+      }
     }
   },
   "text": {

@@ -222,7 +222,10 @@ for (const q of quests.values()) {
       if (!splitOpen && !soloOpen) warn(`${S}: regroup without an open split / solo`);
       splitOpen = null; soloOpen = false;
     }
-    if (s.minigame && !['fish', 'taro'].includes(s.minigame)) err(`${S}: bad minigame`);
+    if (s.minigame && !['fish', 'taro', 'reef'].includes(s.minigame)) err(`${S}: bad minigame`);
+    // the flying-fish timing game belongs to flying-fish season (spring tag); reef fishing is the off-season game
+    if (s.minigame === 'fish' && !(q.seasons ?? []).includes('spring')) err(`${S}: the flying-fish minigame needs a quest in the flying-fish (spring) season`);
+    if (s.minigame === 'reef' && (q.seasons ?? []).includes('spring')) err(`${S}: reef fishing is for the off-season, not flying-fish season`);
     if (s.alt) {
       if (!s.npc || TOKENS.has(s.npc)) err(`${S}: alt is only for a step that names an NPC (not a token)`);
       if (!npcs.has(s.alt.npc)) err(`${S}: alt npc "${s.alt.npc}" not found`);
