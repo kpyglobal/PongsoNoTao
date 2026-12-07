@@ -1787,8 +1787,11 @@ export class Game {
   private taoHintLines(npc: NpcActor): { lines: DlgLine[]; ids: string[] } {
     const out: DlgLine[] = [];
     const ids: string[] = [];
-    for (const [id] of this.quests.active) {
-      const q = this.quests.get(id)!;
+    // 0.2 playfix: a finished quest's hint still counts (Q05 ends after any four villages, so a player who reaches the
+    // 紅頭 elder last used to find nothing and X03 / the finale never unlocked)
+    for (const q of this.quests.defs) {
+      const id = q.id;
+      if (!this.quests.active.has(id) && !this.quests.done.has(id)) continue;
       if (q.hint.tier !== 'tao' || q.hint.npc !== npc.def.id || this.quests.heard.has(id)) continue;
       const ph = q.hint.phrase ? this.quests.file.phrases[q.hint.phrase] : undefined;
       if (!ph) continue;
@@ -2308,7 +2311,11 @@ export class Game {
 
   /** player words for a flag a main quest waits on (never a quest code) */
   private flagNeed(f: string): string {
-    if (f === 'tao_hint_heard') return '還要聽到長輩只說族語的提示（去各部落找長輩聊聊）';
+    if (f === 'tao_hint_heard') {
+      // name the elders who still have a Tao-only hint to give
+      const who = [...new Set(this.quests.defs.filter((q) => q.hint.tier === 'tao' && q.hint.npc && !this.quests.heard.has(q.id) && (this.quests.active.has(q.id) || this.quests.done.has(q.id))).map((q) => q.hint.from))];
+      return who.length ? `還要聽到長輩只說族語的提示（去找${who.join('或')}聊聊）` : '還要聽到長輩只說族語的提示（去各部落找長輩聊聊）';
+    }
     const label = (this.db.meta as { externalFlags?: Record<string, string> }).externalFlags?.[f];
     return label ? `還要${label}` : '還有一件事要先做';
   }
@@ -3343,6 +3350,8 @@ export class Game {
       dialogueLeft: () => this.dlgQueue.length,
       /** 0.1.4: the open dialogue (speaker + zh), the quest-log ids and the tracked quest (arrival test) */
       dialogueQueue: () => this.dlgQueue.map((l) => ({ who: l.who, zh: l.zh })),
+      /** check use: the open dialogue with its Tao lines */
+      dialogueFull: () => this.dlgQueue.map((l) => ({ who: l.who, zh: l.zh, tao: l.tao })),
       questLogIds: () => this.questCards().map((c) => c.id),
       trackedQuest: () => this.quests.current()?.id ?? null,
       /** 0.1.6 test hooks */

@@ -485,4 +485,5 @@ export const EN: Record<string, string> = {
   '可以接的支線': 'Side quest you can take',
   '往下走之前，還有一件事要先做：「{0}」。到手札的支線頁接下來，再回來找我。': 'Before we go on, one thing has to be done first: "{0}". Accept it on the journal side-quest page, then come back to me.',
   '想幫忙的話，先到手札的支線頁接下「{0}」，再回來找我。': 'If you want to help, accept "{0}" on the journal side-quest page first, then come back to me.',
+  '還要聽到長輩只說族語的提示（去找{0}聊聊）': 'Still to do: hear an elder give a hint only in Tao (go talk to {0})',
 };
