@@ -1,0 +1,77 @@
+{
+  "splitTracker": {
+    "bothVisible": true,
+    "afterHideMain": {
+      "mainHidden": true,
+      "sideStillVisible": true,
+      "restoreMainVisible": true,
+      "storedMain": "1"
+    },
+    "afterHideBoth": {
+      "sideHidden": true,
+      "restoreSideVisible": true,
+      "storedSide": "1"
+    },
+    "restoredBoth": true,
+    "journalOpened": true
+  },
+  "advanceToast": {
+    "shown": true,
+    "hasPortraitClass": true,
+    "hasPortraitImg": true,
+    "portraitSrcOk": true,
+    "portraitLoaded": true,
+    "hasObjectiveText": true
+  },
+  "trailSetting": {
+    "hasThreeOptions": true,
+    "labels": [
+      "自動",
+      "永遠開",
+      "關"
+    ],
+    "storedOn": "on",
+    "storedOff": "off",
+    "storedAuto": "auto",
+    "guideStillOnWhenTrailOff": true,
+    "helpBtnOffChecked": true
+  },
+  "guideDistance": {
+    "mid": {
+      "visible": true,
+      "text": "24 m",
+      "isMid": true
+    },
+    "near": {
+      "visible": true,
+      "text": "5 m",
+      "isNear": true
+    },
+    "cleared": true
+  },
+  "targetNamePopup": {
+    "visible": true,
+    "text": "椰油耆老",
+    "autoHid": true
+  },
+  "waitingBadge": {
+    "night": {
+      "visible": true,
+      "tag": "等待",
+      "label": "夜晚",
+      "kind": "night"
+    },
+    "season": {
+      "visible": true,
+      "label": "飛魚季",
+      "kind": "season"
+    },
+    "cleared": true,
+    "fromWarn": {
+      "visible": true,
+      "label": "夜晚",
+      "kind": "night",
+      "warnDeduped": true
+    }
+  }
+}

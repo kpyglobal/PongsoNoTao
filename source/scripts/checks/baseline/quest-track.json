@@ -1,0 +1,15 @@
+{
+  "main": "X01",
+  "side1": "KD1",
+  "side2": "KD2",
+  "mainIsMain": true,
+  "sideIsSide": true,
+  "trackedUnchangedBySide": true,
+  "sideMoved": true,
+  "sideEmptyAfterEnd": true,
+  "mainStillMain": true,
+  "sideHidden": true,
+  "mainHidden": true,
+  "roundTrip": true,
+  "oldSaveLoads": true
+}

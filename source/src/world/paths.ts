@@ -13,6 +13,8 @@ export interface PathTarget {
   box: Box2;
   /** door point (path start); when absent the box side nearest the road is used */
   door?: { x: number; z: number };
+  /** map 1.5: a mountain trail: planned in a wide window and routed around steep ground (PathEnv.cost) */
+  trail?: boolean;
 }
 export interface Footpath {
   id: string;
@@ -30,6 +32,8 @@ export interface PathEnv {
   roadDist: (x: number, z: number) => number;
   /** nearest road centre-line point */
   roadPoint: (x: number, z: number) => { x: number; z: number };
+  /** map 1.5: extra step cost (0 = free) for trail targets, e.g. from the ground slope: trails wind round steep hillsides */
+  cost?: (x: number, z: number) => number;
 }
 
 /** half width of the painted path (m) */
@@ -124,7 +128,7 @@ export function planFootpaths(targets: PathTarget[], env: PathEnv): { paths: Foo
     }
     let done: Footpath | null = null;
     for (const grow of [PATH_CLEAR, 0.45]) {
-      done = astar(t.id, d, grow, solid, env, paths);
+      done = astar(t.id, d, grow, solid, env, paths, !!t.trail);
       if (done) break;
     }
     if (done) paths.push(done);
@@ -140,9 +144,11 @@ function astar(
   solid: (x: number, z: number, grow: number) => boolean,
   env: PathEnv,
   paths: Footpath[],
+  trail = false,
 ): Footpath | null {
   const rp = env.roadPoint(d.x, d.z);
-  const M = 9;
+  const M = trail ? 30 : 9;
+  const costOf = trail && env.cost ? env.cost : null;
   const x0 = Math.min(d.x, rp.x) - M, x1 = Math.max(d.x, rp.x) + M;
   const z0 = Math.min(d.z, rp.z) - M, z1 = Math.max(d.z, rp.z) + M;
   const nx = Math.ceil((x1 - x0) / CELL) + 1, nz = Math.ceil((z1 - z0) / CELL) + 1;
@@ -226,7 +232,7 @@ function astar(
       if (closed[n] || block[n] === 1) continue;
       // no corner cutting past a solid cell
       if (a && b && (block[j * nx + ii] === 1 || block[jj * nx + i] === 1)) continue;
-      const ng = g[k] + w * CELL * (1 + near[n]);
+      const ng = g[k] + w * CELL * (1 + near[n] + (costOf ? costOf(cx(ii), cz(jj)) : 0));
       if (ng < g[n]) { g[n] = ng; from[n] = k; push(n, ng + hRoad(n)); }
     }
   }

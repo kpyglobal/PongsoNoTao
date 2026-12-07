@@ -55,6 +55,7 @@
           ],
           "text": "晚上坐上主人家的涼亭，聽長輩說可以公開的故事",
           "textEn": "At night, sit on the host family's pavilion and hear the elder tell a story that can be shared",
+          "story": "story:black-winged-flyingfish",
           "lines": [
             {
               "who": "旁白",
@@ -228,7 +229,21 @@
         "kind": "夜晚・拍照",
         "kindEn": "Night · Photo"
       },
-      "req": "Q04",
+      "req": {
+        "all": [
+          "Q04",
+          {
+            "any": [
+              "P01",
+              "P02",
+              "P03",
+              "P04",
+              "P06"
+            ],
+            "n": 3
+          }
+        ]
+      },
       "steps": [
         {
           "kind": "photo",
@@ -506,7 +521,21 @@
         "kind": "夜晚・拍照",
         "kindEn": "Night · Photo"
       },
-      "req": "Q04",
+      "req": {
+        "all": [
+          "Q04",
+          {
+            "any": [
+              "P01",
+              "P02",
+              "P03",
+              "P04",
+              "P06"
+            ],
+            "n": 3
+          }
+        ]
+      },
       "steps": [
         {
           "kind": "photo",
@@ -562,7 +591,22 @@
         "kind": "夜晚・拍照",
         "kindEn": "Night · Photo"
       },
-      "req": "Q04",
+      "req": {
+        "all": [
+          "Q04",
+          {
+            "any": [
+              "P08",
+              "P09",
+              "P10",
+              "P11",
+              "P12",
+              "P13"
+            ],
+            "n": 3
+          }
+        ]
+      },
       "steps": [
         {
           "kind": "photo",
@@ -625,7 +669,22 @@
         "kind": "冬季・拍照",
         "kindEn": "Winter · Photo"
       },
-      "req": "Q04",
+      "req": {
+        "all": [
+          "Q04",
+          {
+            "any": [
+              "P08",
+              "P09",
+              "P10",
+              "P11",
+              "P12",
+              "P13"
+            ],
+            "n": 3
+          }
+        ]
+      },
       "steps": [
         {
           "kind": "photo",

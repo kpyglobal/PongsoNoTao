@@ -1,0 +1,82 @@
+{
+  "stories": [
+    {
+      "id": "story:island-rules",
+      "title": { "zh": "島上的規矩", "en": "The island's rules" },
+      "source": "quest",
+      "narrator": "@host",
+      "body": {
+        "zh": [
+          "大家都到了，我說說島上的規矩。",
+          "飛魚季的時候，灘頭和拼板舟有很多規矩。旅人不要進灘頭，也不要碰船。女孩子在飛魚季不碰拼板舟、不上船。",
+          "部落的祭儀不要靠近，也不要拍。想拍人或家屋，先問一聲。",
+          "曬魚架上的魚，是一家人一整年的糧食，不要隨便碰。",
+          "每個家庭、每個部落做法不太一樣，不懂就問。"
+        ],
+        "en": [
+          "Everyone's here. Let me tell you the island's rules.",
+          "In flying fish season, there are many rules about the beach and the plank boats. Travellers shouldn't go onto the boat beach or touch the boats. In flying fish season, girls don't touch the plank boats or get on them.",
+          "Don't go near village ceremonies, and don't take photos of them. If you want a photo of a person or a house, ask first.",
+          "The fish on the drying racks are a family's food for the whole year. Don't touch them.",
+          "Every family and every village does things a bit differently. If you're not sure, ask."
+        ]
+      },
+      "illustrations": [
+        { "id": "boat-beach", "after": 1, "art": "assets/stories/island-rules/island-rules_01.webp", "alt": { "zh": "灘頭與拼板舟", "en": "The boat beach and plank boats" } },
+        { "id": "drying-rack", "after": 3, "art": "assets/stories/island-rules/island-rules_02.webp", "alt": { "zh": "曬魚架", "en": "A fish drying rack" } }
+      ],
+      "review": ["規矩內容（飛魚季、拍攝、曬魚架）請族人確認；本篇只重排 Q07 原有的中英文句子，沒有新增內容"]
+    },
+    {
+      "id": "story:black-winged-flyingfish",
+      "title": { "zh": "黑翅飛魚", "en": "The black-winged flying fish" },
+      "source": "quest",
+      "narrator": "@host",
+      "body": {
+        "zh": [
+          "很久以前，我們的祖先不懂飛魚，什麼魚都一起煮，結果生病了。",
+          "後來黑翅膀的飛魚來到夢裡，教祖先什麼時候捕、怎麼煮、哪些不能混在一起。",
+          "所以飛魚的規矩不是隨便定的，是飛魚教我們的。",
+          "這是流傳較廣的版本，各部落說法不同，還要請族人確認。"
+        ],
+        "en": [
+          "Long ago, our ancestors didn't understand flying fish. They cooked every fish together, and they got sick.",
+          "Then a black-winged flying fish came in a dream and taught them when to catch, how to cook, and what must never be mixed.",
+          "So the flying fish rules weren't made up. The flying fish taught them to us.",
+          "This is the most widely told version. Each village tells it differently; it still needs checking with the community."
+        ]
+      },
+      "illustrations": [
+        { "id": "mixed-pot", "after": 0, "art": "assets/stories/black-winged-flyingfish/black-winged-flyingfish_01.webp" },
+        { "id": "dream-fish", "after": 1, "art": "assets/stories/black-winged-flyingfish/black-winged-flyingfish_02.webp" },
+        { "id": "separate-pots", "after": 2, "art": "assets/stories/black-winged-flyingfish/black-winged-flyingfish_03.webp" }
+      ],
+      "review": ["黑翅飛魚傳說的公開版本與講述方式請族人確認；本篇只重排 NT1 原有的中英文句子，沒有新增內容。插圖沒有說明文字（無現成的中文圖說）"]
+    },
+    {
+      "id": "story:sharing-the-catch",
+      "title": { "zh": "「分享」故事卡", "en": "\"Sharing\" story card" },
+      "source": "quest",
+      "narrator": "@host",
+      "body": {
+        "zh": [
+          "飛魚季的漁獲，按船組的人數分。誰多拿、誰少拿，大家都看得到。",
+          "小的放外圍，留給走不動、不能出海的長輩。他們會自己來拿，或請孩子來。",
+          "這幾條放這裡。長輩來的時候，一眼就看得到。",
+          "能出海的人，要想到不能出海的人。這就是分享。"
+        ],
+        "en": [
+          "The flying fish catch is shared by the number of people in the crew. Everyone can see who gets more or less.",
+          "The small ones go around the edge, for elders who can't walk far or go to sea. They come and take them, or send a child.",
+          "These go here. When the elders come, they'll see them right away.",
+          "Those who can go to sea should think of those who can't. That's sharing."
+        ]
+      },
+      "illustrations": [
+        { "id": "equal-shares", "after": 0, "art": "assets/stories/sharing-the-catch/sharing-the-catch_01.webp" },
+        { "id": "set-aside-for-elders", "after": 1, "art": "assets/stories/sharing-the-catch/sharing-the-catch_02.webp" }
+      ],
+      "review": ["把較小的飛魚留給行動不便長輩的分享做法請族人確認；本篇只重排 M4 / A2 原有的中英文句子，沒有新增內容。插圖沒有說明文字（無現成的中文圖說）"]
+    }
+  ]
+}

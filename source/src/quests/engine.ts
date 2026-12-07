@@ -7,6 +7,7 @@ import type { Period, Season } from '../core/timeSeason';
 import type { Windowed } from '../content/types';
 import { PartySplit, type MemberState, type PartySplitJSON } from '../systems/partySplit';
 import { windowOk } from '../systems/timeWindow';
+import type { CollectionQuestHost } from '../systems/collections';
 import type { MemberTask, QuestDef, QuestFile, QuestStep, Req, RespectId, Role, SplitTask, StepGives } from './types';
 
 export { ROLES_ALL, type MemberState } from '../systems/partySplit';
@@ -37,6 +38,11 @@ export interface QuestSaveJSON {
   heard: string[];
   translated: string[];
   tracked: string | null;
+  /** S2 3.2 (optional so older saves still load): the side tracker and which trackers are hidden */
+  trackedSide?: string | null;
+  /** S3 3.4: the one picked side quest (optional; an older save falls back to its side tracker) */
+  sideStarted?: string | null;
+  trackHidden?: { main?: boolean; side?: boolean };
   /** batch 1b (optional so batch 1 saves still load) */
   collect?: string[];
   /** unlocked outfits (content/outfits) and what each member wears (optional so older saves still load) */
@@ -68,6 +74,14 @@ export class QuestEngine {
   heard = new Set<string>();
   translated = new Set<string>();
   tracked: string | null = null;
+  /**
+   * S3 5.4: photo quests are collection items, not quests. With a host set, finishing one records the photo instead of
+   * adding it to `done`, no unlock / done event is sent for it, it never becomes the tracked quest, and a req naming it
+   * (`"P01"`) reads the collection. Without a host (checks, old call sites) nothing changes.
+   */
+  collectionHost: CollectionQuestHost | null = null;
+  /** photo quest ids an old save listed in `done`; Game hands them to Collections.migrateQuests() after load() */
+  legacyCollected: string[] = [];
   /** batch 1b collections: underwater pictures (uw:A, uw:B), traveller POV set (pov:1–3), songs (song:s01) */
   collect = new Set<string>();
   /** unlocked outfit ids and what each member wears (src/systems/outfits.ts) */
@@ -99,8 +113,17 @@ export class QuestEngine {
     return this.byId.get(id);
   }
 
+  /** S3 5.4: is this quest really a collection item? */
+  isCollectionItem(q: QuestDef): boolean {
+    return !!this.collectionHost?.isItem(q);
+  }
+
+  private collected(q: QuestDef): boolean {
+    return !!this.collectionHost?.isItem(q) && this.collectionHost.has(q);
+  }
+
   status(q: QuestDef): QuestStatus {
-    if (this.done.has(q.id)) return 'done';
+    if (this.done.has(q.id) || this.collected(q)) return 'done';
     if (this.active.has(q.id)) return 'active';
     return q.hidden ? 'hidden' : 'locked';
   }
@@ -111,12 +134,16 @@ export class QuestEngine {
 
   counter(key: string): number {
     if (key === 'words') return this.ctx.words;
+    if (key === 'photos' && this.collectionHost) return this.collectionHost.count();
     if (key === 'photos') return this.defs.filter((q) => q.group === 'photo' && q.id.startsWith('P') && this.done.has(q.id)).length;
     return this.counters[key] ?? 0;
   }
 
   evalReq(r: Req): boolean {
-    if (typeof r === 'string') return this.done.has(r);
+    if (typeof r === 'string') {
+      const rq = this.collectionHost ? this.byId.get(r) : undefined;
+      return rq && this.collectionHost!.isItem(rq) ? this.collectionHost!.has(rq) : this.done.has(r);
+    }
     if ('all' in r) return r.all.every((x) => this.evalReq(x));
     if ('any' in r) return r.any.filter((x) => this.evalReq(x)).length >= (r.n ?? 1);
     if ('flag' in r) return this.flags.has(r.flag);
@@ -179,6 +206,7 @@ export class QuestEngine {
   openSteps(q: QuestDef): { st: QuestStep; sub: number }[] {
     const st = this.step(q);
     if (!st) return [];
+    if (!this.sideWorkable(q)) return []; // S3 3.4: an unpicked side quest has no open step (talk / spot / guide skip it)
     if (st.kind !== 'tasks' || !st.tasks) return [{ st, sub: -1 }];
     return st.tasks.map((t, k) => ({ t, k })).filter(({ k }) => !this.taskDone(q, k)).map(({ t, k }) => ({ st: taskStep(t), sub: k }));
   }
@@ -268,10 +296,10 @@ export class QuestEngine {
     for (let guard = 0; guard < 8; guard++) {
       let changed = false;
       for (const q of this.defs) {
-        if (this.done.has(q.id) || this.active.has(q.id)) continue;
+        if (this.done.has(q.id) || this.active.has(q.id) || this.collected(q)) continue;
         if (this.evalReq(q.req)) {
           this.active.set(q.id, 0);
-          ev.push({ type: 'unlock', q });
+          if (!this.isCollectionItem(q)) ev.push({ type: 'unlock', q });
           changed = true;
         }
       }
@@ -286,6 +314,8 @@ export class QuestEngine {
       if (!changed) break;
     }
     if (this.tracked && !this.active.has(this.tracked)) this.tracked = null;
+    if (this.trackedSide && !this.active.has(this.trackedSide)) this.trackedSide = null;
+    if (this.sideStarted && !this.active.has(this.sideStarted)) this.sideStarted = null;
     return ev;
   }
 
@@ -315,6 +345,11 @@ export class QuestEngine {
       return [];
     }
     this.active.delete(q.id);
+    if (this.collectionHost?.isItem(q)) {
+      // S3 5.4: a collection item, not a quest completion
+      this.collectionHost.add(q);
+      return this.refresh();
+    }
     this.done.add(q.id);
     return [{ type: 'done', q }, ...this.refresh()];
   }
@@ -329,10 +364,101 @@ export class QuestEngine {
     return ev;
   }
 
+  /**
+   * S2 3.2 state for two separate trackers (the UI agent draws them; `current()` below is unchanged until it does).
+   * `track(id)` routes by quest line: a main-line quest sets `tracked`, anything else sets `trackedSide`. The side
+   * tracker only ever holds what the player picked: it does not fall back to another quest, so it never jumps by
+   * itself. Each tracker can be hidden on its own; hiding does not untrack.
+   */
+  trackedSide: string | null = null;
+
+  /**
+   * S3 3.4 one active side quest. Unlocked side quests all sit in `active` as before; with `oneSide` on, only the one
+   * the player picked (`sideStarted`) has open steps, so talking / spots / guidance ignore the rest until the player
+   * swaps. Progress of a swapped-out quest is kept (its step index stays in `active`). Feature flag, off by default:
+   * turn it on together with the picker UI (otherwise no side quest could be started).
+   */
+  oneSide = false;
+  sideStarted: string | null = null;
+
+  /** a side quest the rule applies to: playable, visible, not a collection item (main quests and story beats are exempt) */
+  isSideQuest(q: QuestDef): boolean {
+    return q.line === 'side' && q.playable && !q.silent && !this.isCollectionItem(q);
+  }
+
+  /** may the player work on this quest now? (always true unless oneSide is on and q is a side quest nobody picked) */
+  sideWorkable(q: QuestDef): boolean {
+    return !this.oneSide || !this.isSideQuest(q) || this.sideStarted === q.id;
+  }
+
+  /** the picked side quest (null when none is picked or it ended) */
+  sideCurrent(): QuestDef | null {
+    const q = this.sideStarted && this.active.has(this.sideStarted) ? this.byId.get(this.sideStarted) : undefined;
+    return q ?? null;
+  }
+
+  /**
+   * the short list for the picker: unlocked side quests that are not the picked one, those with progress first, then
+   * content order; `limit` caps the list (default 6). `more` is how many were left out.
+   */
+  sideChoices(limit = 6): { current: QuestDef | null; choices: QuestDef[]; more: number } {
+    const cur = this.sideCurrent();
+    const all = this.defs.filter((q) => this.active.has(q.id) && this.isSideQuest(q) && q.id !== cur?.id);
+    const progress = (q: QuestDef): number => ((this.active.get(q.id) ?? 0) > 0 ? 0 : 1);
+    const sorted = all.map((q, i) => ({ q, i })).sort((a, b) => progress(a.q) - progress(b.q) || a.i - b.i).map((x) => x.q);
+    return { current: cur, choices: sorted.slice(0, limit), more: Math.max(0, sorted.length - limit) };
+  }
+
+  /** pick a side quest to work on; if another one was picked it is swapped out (progress kept). Returns the swapped-out quest id */
+  startSide(id: string): { ok: boolean; replaced: string | null } {
+    const q = this.byId.get(id);
+    if (!q || !this.active.has(id) || !this.isSideQuest(q)) return { ok: false, replaced: null };
+    const replaced = this.sideStarted && this.sideStarted !== id ? this.sideStarted : null;
+    this.sideStarted = id;
+    this.trackedSide = id; // the side tracker follows the pick
+    return { ok: true, replaced };
+  }
+
+  /** put the picked side quest down (it stays unlocked, with its progress) */
+  stopSide(): void {
+    if (this.sideStarted && this.trackedSide === this.sideStarted) this.trackedSide = null;
+    this.sideStarted = null;
+  }
+  hidden = { main: false, side: false };
+
+  track(id: string | null): void {
+    if (id === null) { this.tracked = null; this.trackedSide = null; return; }
+    const q = this.byId.get(id);
+    if (!q || this.isCollectionItem(q)) return;
+    if (q.line === 'main') this.tracked = id;
+    else this.trackedSide = id;
+  }
+
+  /** untrack a quest whichever tracker holds it */
+  untrack(id: string): void {
+    if (this.tracked === id) this.tracked = null;
+    if (this.trackedSide === id) this.trackedSide = null;
+  }
+
+  /** main tracker: the tracked main-line quest, else the first active playable main quest (hidden: null) */
+  currentMain(): QuestDef | null {
+    if (this.hidden.main) return null;
+    const t = this.tracked && this.active.has(this.tracked) ? this.byId.get(this.tracked) : undefined;
+    if (t && t.line === 'main' && !t.silent) return t;
+    return this.defs.find((q) => q.line === 'main' && this.active.has(q.id) && q.playable && !q.silent) ?? null;
+  }
+
+  /** side tracker: exactly the side quest the player tracked while it is active; never a fallback (hidden: null) */
+  currentSide(): QuestDef | null {
+    if (this.hidden.side) return null;
+    const t = this.trackedSide && this.active.has(this.trackedSide) ? this.byId.get(this.trackedSide) : undefined;
+    return t && !t.silent ? t : null;
+  }
+
   /** the quest the HUD tracker shows: the tracked one, else the first active playable main quest */
   current(): QuestDef | null {
     if (this.tracked && this.active.has(this.tracked) && !this.byId.get(this.tracked)?.silent) return this.byId.get(this.tracked)!;
-    const act = this.defs.filter((q) => this.active.has(q.id) && q.playable && !q.silent);
+    const act = this.defs.filter((q) => this.active.has(q.id) && q.playable && !q.silent && !this.isCollectionItem(q));
     return act.find((q) => q.line === 'main') ?? act[0] ?? null;
   }
 
@@ -348,6 +474,9 @@ export class QuestEngine {
       heard: [...this.heard],
       translated: [...this.translated],
       tracked: this.tracked,
+      trackedSide: this.trackedSide,
+      sideStarted: this.sideStarted,
+      trackHidden: { ...this.hidden },
       collect: [...this.collect],
       outfits: [...this.outfits],
       wear: { ...this.wear },
@@ -364,6 +493,9 @@ export class QuestEngine {
       return out;
     };
     this.done = new Set(strs(j.done).filter((id) => this.byId.has(id)));
+    // S3 5.4: finished photo quests of an older save become found photos (Game passes them to Collections)
+    this.legacyCollected = [...this.done].filter((id) => this.isCollectionItem(this.byId.get(id)!));
+    for (const id of this.legacyCollected) this.done.delete(id);
     this.active = new Map();
     const act = j.active && typeof j.active === 'object' ? j.active : {};
     for (const [id, i] of Object.entries(act)) {
@@ -380,6 +512,12 @@ export class QuestEngine {
     this.heard = new Set(strs(j.heard));
     this.translated = new Set(strs(j.translated));
     this.tracked = typeof j.tracked === 'string' && this.active.has(j.tracked) ? j.tracked : null;
+    this.trackedSide = typeof j.trackedSide === 'string' && this.active.has(j.trackedSide) ? j.trackedSide : null;
+    // 3.4: the picked side quest; a save from before falls back to the side quest the player was tracking
+    const pick = typeof j.sideStarted === 'string' ? j.sideStarted : this.trackedSide;
+    const pq = pick ? this.byId.get(pick) : undefined;
+    this.sideStarted = pq && this.active.has(pq.id) && this.isSideQuest(pq) ? pq.id : null;
+    this.hidden = { main: j.trackHidden?.main === true, side: j.trackHidden?.side === true };
     // 2026-11: one underwater picture per spot (uw:A:<outfit> → uw:A) and a 3-photo POV set
     this.collect = new Set(
       strs(j.collect)

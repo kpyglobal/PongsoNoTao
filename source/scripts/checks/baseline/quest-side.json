@@ -1,0 +1,63 @@
+{
+  "flagDefault": true,
+  "sides": [
+    "KD1",
+    "KD2",
+    "X05",
+    "W2"
+  ],
+  "main": "X01",
+  "offAllOpen": true,
+  "noneStarted": true,
+  "mainStillOpen": true,
+  "startA": {
+    "ok": true,
+    "replaced": null
+  },
+  "onlyAOpen": true,
+  "trackerFollows": true,
+  "swapToB": {
+    "ok": true,
+    "replaced": "KD1"
+  },
+  "afterSwap": {
+    "aClosed": true,
+    "bOpen": true,
+    "aStepKept": true,
+    "trackerB": true
+  },
+  "list": {
+    "current": "KD2",
+    "choices": [
+      "KD1",
+      "X05"
+    ],
+    "more": 1
+  },
+  "badId": {
+    "ok": false,
+    "replaced": null
+  },
+  "badMain": {
+    "ok": false,
+    "replaced": null
+  },
+  "badLocked": {
+    "ok": false,
+    "replaced": null
+  },
+  "savedPick": "KD2",
+  "reloadedPick": "KD2",
+  "oldSavePick": "KD2",
+  "afterDone": {
+    "pick": null,
+    "tracker": null,
+    "othersStillClosed": true
+  },
+  "afterStop": {
+    "pick": null,
+    "tracker": null,
+    "dStillActive": true,
+    "dClosed": true
+  }
+}

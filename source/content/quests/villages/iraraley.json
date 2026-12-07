@@ -218,6 +218,321 @@
         "zh": "冬天朗島的長輩會去灘頭看船，決定今年先修哪一條。",
         "en": "In winter, the Iraraley elder goes to the beach to look at the boats and decide which one to fix first this year."
       }
+    },
+    {
+      "line": "side",
+      "roles": [
+        "m",
+        "f",
+        "t"
+      ],
+      "n": 1,
+      "playable": true,
+      "seasons": [
+        "summer"
+      ],
+      "time": "day",
+      "village": "iraraley",
+      "id": "IR-F2",
+      "arc": "village",
+      "status": "draft",
+      "giver": "f",
+      "name": {
+        "zh": "朗島的女性長輩：好月將到",
+        "en": "Iraraley woman elder: the good month is near"
+      },
+      "review": [
+        "好月／好月節的公開名稱，以及朗島慣用的族語名稱（對話先只用中文「好月」，族語欄位待填）",
+        "小米族語名（沿用 IR-F1 未決項；來源有 kadayi，仍待確認）",
+        "年初由長老決定是否舉辦全村收成聚會，並通知多種小米，這段說法是否可公開寫進遊戲",
+        "玩家只搬長輩已經割下、並指給玩家的小米，不可進入別家的田",
+        "「小米不是天天吃的主食；收下來後用於聚會、分享與感謝」是否合適（請勿寫成完整祭儀說明）",
+        "預告好月當日可在廣場旁邊看、幫忙送分享，但不可走進一起跳、搗小米的圈子",
+        "Tao 族語欄位待社群提供（目前留空）：好月的族語名稱、小米族語名（沿用 IR-F1 未決項）"
+      ],
+      "text": {
+        "who": "任一人",
+        "whoEn": "Anyone",
+        "coop": "單人",
+        "coopEn": "Solo",
+        "season": "夏季（好月前後）",
+        "seasonEn": "Summer (around the good month)",
+        "pre": "IR-F1",
+        "unlock": "好月節",
+        "unlockEn": "The good-month gathering",
+        "kind": "a akes・田地",
+        "kindEn": "a akes · Fields"
+      },
+      "req": "IR-F1",
+      "steps": [
+        {
+          "kind": "talk",
+          "npc": "elder_f_iraraley",
+          "text": "朗島的女性長輩說，小米可以收了",
+          "textEn": "The Iraraley woman elder says the millet is ready to bring in",
+          "lines": [
+            {
+              "who": "@npc",
+              "zh": "前回跟你說，小米什麼時候收，以後再教。小米已經低下頭了，差不多是時候。",
+              "en": "I said I would teach you later when to bring the millet in. The heads are bowing now. It is about time."
+            },
+            {
+              "who": "@npc",
+              "zh": "這個月是一年裡最好的月份，我們叫它好月。",
+              "en": "This is the best month of the year. We call it the good month."
+            },
+            {
+              "who": "@npc",
+              "zh": "長輩年初就說了，要辦收成的聚會。你來田裡幫我搬已經割下來的小米。只搬我指給你的，不要去別家的田。",
+              "en": "The elders said early this year that we would hold a harvest gathering. Come to the field and help me carry the millet I have already cut. Take only what I point to. Do not go into other families' fields."
+            }
+          ]
+        },
+        {
+          "kind": "spot",
+          "spot": "millet_iraraley",
+          "r": 6,
+          "text": "到朗島小米田，幫女性長輩搬已割下的小米",
+          "textEn": "Go to the Iraraley millet field and help the woman elder carry millet already cut",
+          "lines": [
+            {
+              "who": "@me",
+              "zh": "小米是金黃色的，一束一束很重。",
+              "en": "The heads are golden, and each bundle is heavy."
+            },
+            {
+              "who": "elder_f_iraraley",
+              "zh": "小米不是天天吃的主食。收下來以後，聚會、分享、感謝都會用到。",
+              "en": "Millet is not our everyday staple. After we bring it in, we use it for gatherings, for sharing, and to give thanks."
+            }
+          ],
+          "gives": {
+            "items": [
+              "millet"
+            ]
+          },
+          "art": "stories/millet_good_month/millet_good_month_01"
+        },
+        {
+          "kind": "talk",
+          "npc": "elder_f_iraraley",
+          "text": "向朗島的女性長輩回報",
+          "textEn": "Report to the Iraraley woman elder",
+          "lines": [
+            {
+              "who": "@npc",
+              "zh": "謝謝你。好月那一天，我們會把小米、芋頭、南瓜和飛魚乾分給親人。",
+              "en": "Thank you. On the day of the good month, we share millet, taro, pumpkin, and dried flying fish with relatives."
+            },
+            {
+              "who": "@npc",
+              "zh": "聚會在村子的廣場。你可以來幫忙送，也可以在旁邊看。圈子裡一起跳、搗小米，是村子裡的事，不要自己走進圈裡。",
+              "en": "The gathering is at the village plaza. You may come and help deliver the shares, and you may watch from the side. Dancing and pounding millet are the village's work. Do not walk into the circle."
+            }
+          ],
+          "gives": {
+            "relation": 1,
+            "flags": [
+              "iraraley_good_month_invited"
+            ]
+          }
+        }
+      ],
+      "hint": {
+        "tier": "direct",
+        "from": "朗島",
+        "fromEn": "Iraraley",
+        "zh": "朗島的女性長輩說，小米低下頭了，好月快到了。",
+        "en": "The Iraraley woman elder says the millet heads are bowing, and the good month is near."
+      }
+    },
+    {
+      "line": "side",
+      "roles": [
+        "m",
+        "f",
+        "t"
+      ],
+      "n": 1,
+      "playable": true,
+      "seasons": [
+        "summer"
+      ],
+      "time": "day",
+      "village": "iraraley",
+      "id": "IR-F3",
+      "arc": "village",
+      "status": "draft",
+      "giver": "f",
+      "name": {
+        "zh": "朗島的女性長輩：好月節的分享",
+        "en": "Iraraley woman elder: sharing in the good month"
+      },
+      "review": [
+        "好月節當日在社區廣場舉辦公開聚會的寫法，是否符合朗島現況，可否用於遊戲",
+        "訪客（含外村族人與旅人）可在旁邊看、不可走進一起跳、搗小米的圈子：採用 Liao Banjia 的說法；與部分資料所說「may join the dancing」有出入，請裁定",
+        "任何角色都不進入男子搗小米圈；不描寫搗米動作、歌與 prayers",
+        "拍照規矩：不近拍臉、家屋、掛出的帽子或項鏈；先問再拍",
+        "分享包內容（小米、芋頭、南瓜、飛魚乾）可否這樣寫；不要寫固定數量或特定親屬順序",
+        "送禮對白只用中文／英文感謝；族語送禮詞 tao: TODO，不可套用文獻句子",
+        "收件人用路人 villager_iraraley_a，不指向可辨識住戶",
+        "閉幕只口頭提到大船推回船屋、飛魚季到此停下，不把玩家帶進灘頭",
+        "不要求換上祭典服或配戴銀盔、金片；族人可穿既有日常傳統服，旅人維持自己的衣服",
+        "hair dance、warrior dance（Ganam Iraraley）的來源與能否公開描寫，見 SOURCES.md；本任務對白不點 dance 名稱、不教步法",
+        "Tao 族語欄位待社群提供（目前留空）：好月節開場問候、送分享時的族語送禮詞（不可套用文獻句子）",
+        "拍照步驟沿用遊戲的景點拍照規則（旅人須在隊伍裡）；草稿原寫「任一角色皆可」，需另行裁定"
+      ],
+      "text": {
+        "who": "任一人",
+        "whoEn": "Anyone",
+        "coop": "單人",
+        "coopEn": "Solo",
+        "season": "夏季（好月節當日）",
+        "seasonEn": "Summer (the good-month day)",
+        "pre": "IR-F2",
+        "unlock": "分享、好月節照片",
+        "unlockEn": "Sharing, a good-month photograph",
+        "kind": "a akes・聚會",
+        "kindEn": "a akes · Gathering"
+      },
+      "req": "IR-F2",
+      "steps": [
+        {
+          "kind": "talk",
+          "npc": "elder_f_iraraley",
+          "spot": "iraraley_plaza",
+          "r": 8,
+          "text": "到朗島廣場，聽女性長輩說明今天的聚會",
+          "textEn": "Go to the Iraraley plaza and hear the woman elder explain today's gathering",
+          "lines": [
+            {
+              "who": "@npc",
+              "zh": "今天是好月的聚會。大家會穿正式一點的衣服，到廣場謝謝這一季的收成，也把東西分出去。",
+              "en": "Today is the good-month gathering. People dress a little more formally, come to the plaza to give thanks for this season's harvest, and share food."
+            },
+            {
+              "who": "@npc",
+              "zh": "你在旁邊看就好。不要走進大家一起跳、搗小米的圈子。",
+              "en": "Watch from the side. Do not walk into the dancing or the millet-pounding circle."
+            },
+            {
+              "who": "@npc",
+              "zh": "也不要靠近拍人的臉、家屋，或掛出來的帽子和項鏈。要拍，先問。",
+              "en": "Do not take close photographs of people's faces, of houses, or of any hats and necklaces that have been hung out. If you want to take a picture, ask first."
+            }
+          ],
+          "art": "stories/millet_good_month/millet_good_month_02"
+        },
+        {
+          "kind": "photo",
+          "spot": "iraraley_plaza",
+          "r": 10,
+          "text": "站在廣場旁邊，拍下好月節的遠景",
+          "textEn": "Stand at the side of the plaza and photograph the good-month gathering from a distance",
+          "lines": [
+            {
+              "who": "@me",
+              "zh": "我站遠一點，拍廣場和遠處的人影，不拍臉。",
+              "en": "I stand further back and photograph the plaza and the figures in the distance, not anyone's face."
+            },
+            {
+              "who": "elder_f_iraraley",
+              "zh": "這是朗島自己的日子。來看可以，走進圈裡跳不行。",
+              "en": "This is Iraraley's own day. It is all right to come and watch. It is not all right to walk into the circle and dance."
+            }
+          ],
+          "art": "stories/millet_good_month/millet_good_month_02"
+        },
+        {
+          "kind": "talk",
+          "npc": "elder_f_iraraley",
+          "text": "女性長輩請你把一包分享送出去",
+          "textEn": "The woman elder asks you to deliver a share bundle",
+          "lines": [
+            {
+              "who": "@npc",
+              "zh": "這一包是要送出去的：小米、芋頭、南瓜，還有飛魚乾。請你送到那邊那位族人手上。",
+              "en": "This bundle is to be given away: millet, taro, pumpkin, and dried flying fish. Please take it to that villager over there."
+            },
+            {
+              "who": "@npc",
+              "zh": "分享比熱鬧重要。",
+              "en": "Sharing matters more than a busy scene."
+            }
+          ],
+          "gives": {
+            "items": [
+              "good_month_share"
+            ]
+          },
+          "art": "stories/millet_good_month/millet_good_month_03"
+        },
+        {
+          "kind": "talk",
+          "npc": "villager_iraraley_a",
+          "text": "把分享送到朗島的族人手上",
+          "textEn": "Deliver the share to an Iraraley villager",
+          "lines": [
+            {
+              "who": "@me",
+              "zh": "這是長輩要我送來的。",
+              "en": "The elder asked me to bring this to you."
+            },
+            {
+              "who": "@npc",
+              "zh": "謝謝。這一季的東西，就是要這樣一家一家送出去。",
+              "en": "Thank you. This is how this season's food is meant to go out, family to family."
+            }
+          ],
+          "gives": {
+            "consume": {
+              "good_month_share": 1
+            },
+            "relation": 1
+          },
+          "art": "stories/millet_good_month/millet_good_month_03"
+        },
+        {
+          "kind": "talk",
+          "npc": "elder_f_iraraley",
+          "text": "向朗島的女性長輩回報",
+          "textEn": "Report to the Iraraley woman elder",
+          "lines": [
+            {
+              "who": "@npc",
+              "zh": "你今天有幫忙送，也知道要在旁邊看，這樣很好。",
+              "en": "You helped with the sharing today, and you knew to watch from the side. That is good."
+            },
+            {
+              "who": "@npc",
+              "zh": "飛魚季到這裡要停了。大船下午會推回船屋。這個月是一年最豐足的時候。",
+              "en": "Flying-fish season stops here. In the afternoon the large boats are pushed back into the boathouses. This is the most abundant month of the year."
+            }
+          ],
+          "gives": {
+            "relation": 1,
+            "flags": [
+              "iraraley_good_month_done"
+            ],
+            "toast": [
+              "好月的分享送到了",
+              "你把一包分享送到了朗島族人手上。"
+            ],
+            "toastEn": [
+              "The good-month share was delivered",
+              "You brought a share bundle to an Iraraley villager."
+            ]
+          },
+          "art": "stories/millet_good_month/millet_good_month_04"
+        }
+      ],
+      "hint": {
+        "tier": "direct",
+        "from": "朗島",
+        "fromEn": "Iraraley",
+        "zh": "朗島的廣場要辦好月的聚會。女性長輩請人幫忙把收成送出去。",
+        "en": "The Iraraley plaza is holding a good-month gathering. The woman elder needs help delivering the harvest shares."
+      }
     }
   ]
 }

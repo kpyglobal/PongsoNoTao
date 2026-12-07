@@ -12,7 +12,6 @@ import {
   LANDMARKS,
   LAKES,
   type Lake,
-  JIMAGAOD,
   runwayLocal,
   VILLAGE_DEFS,
   TARO_FIELDS,
@@ -32,7 +31,8 @@ import {
 import { planFootpaths, PATH_HALF, type Footpath, type PathTarget } from './paths';
 import { yieldIfBusy, yieldToUi } from '../core/frame';
 import { coastSdf, seaNormal } from './coast';
-import { geo, MAP_SCALE as K } from './outline';
+import { MAP_SCALE as K } from './outline';
+import { terrainHeight, terrainCoverage, terrainLandDist } from './terrainData';
 import { lerp, clamp01, smoothstep } from '../core/math';
 
 // kept as re-exports: island.ts and others import these from the heightfield module
@@ -93,26 +93,6 @@ export function fbm(x: number, z: number, oct = 4): number {
   }
   return v;
 }
-/** Ridged multifractal, 0..~1, high values = sharp crests. */
-function ridged(x: number, z: number, oct = 5): number {
-  let v = 0;
-  let a = 0.55;
-  let f = 1;
-  let w = 1;
-  let norm = 0;
-  for (let i = 0; i < oct; i++) {
-    let n = 1 - Math.abs(noise(x * f + i * 31.7, z * f + i * 11.3) * 2 - 1);
-    n *= n;
-    n *= w;
-    w = clamp01(n * 1.6);
-    v += n * a;
-    norm += a;
-    a *= 0.5;
-    f *= 2.1;
-  }
-  return v / norm;
-}
-
 function gauss(x: number, z: number, cx: number, cz: number, rx: number, rz: number): number {
   const dx = (x - cx) / rx;
   const dz = (z - cz) / rz;
@@ -141,51 +121,6 @@ function coastField(x: number, z: number): number {
   d += (fbm((x * 0.13) / K, (z * 0.13) / K) - 0.5) * 0.03;
   d += (fbm(x * 0.32, z * 0.32, 3) - 0.5) * 0.014;
   return d;
-}
-
-interface RidgeNode { x: number; z: number; h: number }
-interface Ridge { nodes: RidgeNode[]; w: number; sharp: number }
-
-/** 0.1.4: real relief: 紅頭山 (548 m) north-west of centre, 大森山 (480 m) in the south-east lobe, a spine between */
-const P_HONGTOU = geo(121.53455, 22.05303);
-const P_DASEN = geo(121.58571, 22.01032);
-const RIDGES_014: Ridge[] = [
-  // main spine: north-west corner → 紅頭山 → saddle → 大森山 → south-east cape
-  { nodes: [{ x: -40, z: -36, h: 4.5 }, { x: -29, z: -25, h: 9.5 }, { x: P_HONGTOU.x / K, z: P_HONGTOU.z / K, h: 14.5 }, { x: -4, z: 0, h: 10.5 }, { x: 12, z: 14, h: 9.0 }, { x: 28, z: 28, h: 10.5 }, { x: P_DASEN.x / K, z: P_DASEN.z / K, h: 12.5 }, { x: 48, z: 40, h: 4.5 }], w: 20, sharp: 1.05 },
-  // north ridge toward 雙獅岩 (the north-east corner)
-  { nodes: [{ x: P_HONGTOU.x / K, z: P_HONGTOU.z / K, h: 13 }, { x: -4, z: -26, h: 10.5 }, { x: 8, z: -36, h: 7.5 }, { x: 16, z: -44, h: 3.5 }], w: 16, sharp: 1.0 },
-  // east-central hills between 東清 and 野銀 (kept off the shore)
-  { nodes: [{ x: -4, z: 0, h: 10 }, { x: 6, z: -6, h: 7.5 }, { x: 6, z: -18, h: 6.5 }], w: 12, sharp: 1.0 },
-  // spur down toward 椰油 (west; it stops short of the airport's coastal flat)
-  { nodes: [{ x: P_HONGTOU.x / K, z: P_HONGTOU.z / K, h: 13 }, { x: -24, z: -10, h: 7 }, { x: -27, z: -9, h: 4.0 }], w: 9, sharp: 1.0 },
-  // spur toward 漁人 / 紅頭 (south)
-  { nodes: [{ x: -4, z: 0, h: 10 }, { x: 0, z: 10, h: 6 }, { x: 2, z: 15, h: 3 }], w: 10, sharp: 1.0 },
-  // south-east lobe: 大森山 down to 青青草原
-  { nodes: [{ x: P_DASEN.x / K, z: P_DASEN.z / K, h: 12 }, { x: 32, z: 40, h: 5.5 }, { x: 26, z: 43, h: 2.5 }], w: 10, sharp: 1.0 },
-];
-/** 0.1.5: the 0.1.4 ridge lines (written in 0.1.4 units), scaled up with the island */
-const RIDGES: Ridge[] = RIDGES_014.map((r) => ({ ...r, w: r.w * K, nodes: r.nodes.map((n) => ({ x: n.x * K, z: n.z * K, h: n.h })) }));
-
-function ridgeField(x: number, z: number): number {
-  let best = 0;
-  let second = 0;
-  for (const r of RIDGES) {
-    for (let i = 0; i < r.nodes.length - 1; i++) {
-      const a = r.nodes[i];
-      const b = r.nodes[i + 1];
-      const { d, t } = segDist(x, z, a.x, a.z, b.x, b.z);
-      if (d > r.w) continue;
-      const h = lerp(a.h, b.h, t);
-      const u = d / r.w;
-      const k = Math.pow(1 - u, r.sharp) * (0.55 + 0.45 * (1 - u)) * h;
-      if (k > best) {
-        second = best;
-        best = k;
-      } else if (k > second) second = k;
-    }
-  }
-  // smooth max so saddles between ridges stay sculpted, not flat
-  return best + second * 0.08;
 }
 
 /** 0..1 how rocky/cliffy the coastline is at this spot. */
@@ -221,72 +156,19 @@ function villageRectDist(v: (typeof VILLAGE_DEFS)[number], x: number, z: number)
   return { dist: Math.hypot(du, dw), w };
 }
 
-/** 0..1 proximity to a settlement: mountains relax into gentle coastal terraces there. */
-function settleProx(x: number, z: number): number {
-  let p = 0;
-  for (const v of VILLAGE_DEFS) {
-    const { dist } = villageRectDist(v, x, z);
-    p = Math.max(p, 1 - smoothstep(0, 14, dist));
-  }
-  // 0.1.4: the airport and the clinic sit on gentle coastal flats too
-  const { across, along } = runwayLocal(x, z);
-  const R = FACILITIES.runway;
-  p = Math.max(p, 1 - smoothstep(0, 14, Math.hypot(Math.max(0, Math.abs(across) - R.hx - 6), Math.max(0, Math.abs(along) - R.hz))));
-  const cl = FACILITIES.clinic;
-  p = Math.max(p, 1 - smoothstep(0, 12, Math.max(0, Math.hypot(x - cl.x, z - cl.z) - 4)));
-  return p;
-}
-
-/** 0.1.5: the 中橫公路 runs through a pass: the ridges are lowered along its corridor (1 = untouched) */
-const CROSS_BOX = (() => {
-  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-  for (const [x, z] of CROSS_ROAD) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-  return { x0: x0 - 20, x1: x1 + 20, z0: z0 - 20, z1: z1 + 20 };
-})();
-const PASS_IN = 3, PASS_OUT = 18;
-function crossPass(x: number, z: number): number {
-  if (x < CROSS_BOX.x0 || x > CROSS_BOX.x1 || z < CROSS_BOX.z0 || z > CROSS_BOX.z1) return 1;
-  let best = Infinity;
-  for (let i = 0; i < CROSS_ROAD.length - 1; i++) {
-    const [ax, az] = CROSS_ROAD[i], [bx, bz] = CROSS_ROAD[i + 1];
-    if (Math.min(ax, bx) - PASS_OUT > x || Math.max(ax, bx) + PASS_OUT < x || Math.min(az, bz) - PASS_OUT > z || Math.max(az, bz) + PASS_OUT < z) continue;
-    best = Math.min(best, segDist(x, z, ax, az, bx, bz).d);
-  }
-  return 1 - 0.7 * (1 - smoothstep(PASS_IN, PASS_OUT, best));
-}
-
 /** natural terrain before any human shaping. */
 function naturalRaw(x: number, z: number): { h: number; s: number; cliff: number } {
   const d = coastField(x, z);
   const s = 1 - d; // > 0 inland
   const cliff = cliffiness(x, z);
 
-  // domain warp for organic ridges
-  const wx = x + (fbm((x * 0.045) / K + 3.1, (z * 0.045) / K) - 0.5) * 9 * K;
-  const wz = z + (fbm((x * 0.045) / K, (z * 0.045) / K + 7.7) - 0.5) * 9 * K;
-  const R = ridgeField(wx, wz) * crossPass(x, z);
-  const rn = ridged((wx * 0.085) / K, (wz * 0.085) / K, 5);
-  const inland = smoothstep(-0.02, 0.2, s);
-  const prox = settleProx(x, z);
-  let mountain = (R * inland + smoothstep(0.05, 0.75, s) * 3.2) * (1 - 0.82 * prox);
-  // eroded crests and carved gullies (valleys) — strongest on mid slopes
-  mountain *= 0.84 + 0.3 * rn;
-  mountain -= Math.pow(1 - rn, 2.0) * 0.26 * R * smoothstep(0.05, 0.3, s);
-  mountain += (fbm(x * 0.21, z * 0.21, 3) - 0.5) * 0.9 * inland;
-
   let h: number;
   if (s >= 0) {
-    const beachH = s * 6.5 + smoothstep(0.02, 0.2, s) * 0.5;
-    const capH = (2.2 + noise(x * 0.11, z * 0.11) * 2.6) * smoothstep(0.0, 0.03, s);
-    const cliffH = capH + s * 6.5;
-    h = lerp(beachH, cliffH, cliff) + Math.max(0, mountain);
-    // soft terracing of grassy mid slopes (ridged agricultural / erosion steps)
-    // (style v2: kept away from the shore so the beach slope meets the sea without a step)
-    const zone = smoothstep(2, 4, h) * (1 - smoothstep(10, 14, h)) * smoothstep(0.1, 0.25, s);
-    const step = 1.35;
-    const t = h / step;
-    const terr = (Math.floor(t) + smoothstep(0.25, 0.75, fract(t))) * step;
-    h = lerp(h, terr, 0.32 * zone);
+    // map 1.5: the baked real elevation (terrainData.ts, VE 2x), eased up from the waterline over the first 2.5 u
+    // inland so the beach meets the sea without a step; a little fine noise (<= 0.25 u) keeps it from looking milled
+    const G = terrainHeight(x, z);
+    const inlandU = s * COAST_R;
+    h = Math.max(0, G) * smoothstep(0, 2.5, inlandU) + (fbm(x * 0.21, z * 0.21, 3) - 0.5) * 0.5 * smoothstep(1, 4, inlandU);
   } else {
     // fringing reef shelf, rock ledges with tidal pools, then drop-off
     const reefW = 0.045 + noise(x * 0.09, z * 0.09) * 0.05;
@@ -306,18 +188,18 @@ function naturalRaw(x: number, z: number): { h: number; s: number; cliff: number
   return { h, s, cliff };
 }
 
-/** Little Lanyu — Jimagaod. */
+
+/** Little Lanyu — Jimagaod: the baked grid carries its real shape (it is not part of the 蘭嶼 outline polygon) */
 function jimagaod(x: number, z: number): { h: number; mask: number } {
-  const lx = JIMAGAOD.x;
-  const lz = JIMAGAOD.z;
-  const ld = Math.hypot((x - lx) / 6.8, (z - lz) / 5.6) + (fbm(x * 0.2, z * 0.2) - 0.5) * 0.18;
-  const mask = smoothstep(1.12, 0.9, ld);
-  if (ld > 1.6) return { h: -100, mask: 0 };
-  const rn = ridged(x * 0.18, z * 0.18, 4);
-  const top = Math.pow(clamp01(1 - ld), 1.2) * 6.2 + gauss(x, z, lx + 0.6, lz - 0.5, 2.6, 2.2) * 2.2;
-  let h = (mask > 0 ? 0.9 * smoothstep(0, 0.06, 1 - ld) : 0) + top * (0.85 + rn * 0.3);
-  if (ld > 1) h = lerp(-0.4, -7, smoothstep(1.0, 1.4, ld)) + (fbm(x * 0.4, z * 0.4) - 0.5) * 0.5;
-  return { h, mask };
+  if (x < 118 || x > 182 || z < 214 || z > 280) return { h: -100, mask: 0 };
+  const cov = terrainCoverage(x, z);
+  const ld = terrainLandDist(x, z, 4);
+  if (cov <= 0 && ld >= 4) return { h: -100, mask: 0 };
+  const mask = smoothstep(0.3, 0.7, cov);
+  const G = terrainHeight(x, z);
+  const hLand = Math.max(0.06, G) + (fbm(x * 0.21, z * 0.21, 3) - 0.5) * 0.5 * smoothstep(1, 3, ld === 0 ? 3 : 0);
+  const hSea = lerp(-0.4, -7, smoothstep(0.3, 3.5, ld)) + (fbm(x * 0.4, z * 0.4) - 0.5) * 0.5 * smoothstep(0.5, 2, ld);
+  return { h: lerp(hSea, hLand, mask), mask };
 }
 
 // ---------------------------------------------------------------------------
@@ -363,6 +245,62 @@ export function distToRing(x: number, z: number): number {
   return best;
 }
 
+/**
+ * Spatial-hashed exact Euclidean distance to the nearest road centreline segment within `ROAD_HASH_PAD` u
+ * (returns Infinity quickly when no road segment is nearby). Used per albedo texel so diagonal road kerbs
+ * follow the analytic road polyline instead of bilinearly interpolating the 0.5 u grid.
+ */
+const ROAD_SEG_CELL = 4;
+const ROAD_HASH_PAD = 2.2;
+let ROAD_SEG_GRID: { nx: number; nz: number; x0: number; z0: number; cells: (number[] | null)[] } | null = null;
+function roadSegGrid() {
+  if (ROAD_SEG_GRID) return ROAD_SEG_GRID;
+  const x0 = TERRAIN_BOX.xMin;
+  const z0 = TERRAIN_BOX.zMin;
+  const nx = Math.ceil((TERRAIN_BOX.xMax - x0) / ROAD_SEG_CELL) + 1;
+  const nz = Math.ceil((TERRAIN_BOX.zMax - z0) / ROAD_SEG_CELL) + 1;
+  const cells: (number[] | null)[] = new Array(nx * nz).fill(null);
+  for (let s = 0; s < ROAD_SEGS.length; s++) {
+    const [ax, az, bx, bz] = ROAD_SEGS[s];
+    const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - ROAD_HASH_PAD - x0) / ROAD_SEG_CELL));
+    const i1 = Math.min(nx - 1, Math.floor((Math.max(ax, bx) + ROAD_HASH_PAD - x0) / ROAD_SEG_CELL));
+    const j0 = Math.max(0, Math.floor((Math.min(az, bz) - ROAD_HASH_PAD - z0) / ROAD_SEG_CELL));
+    const j1 = Math.min(nz - 1, Math.floor((Math.max(az, bz) + ROAD_HASH_PAD - z0) / ROAD_SEG_CELL));
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const k = j * nx + i;
+        let arr = cells[k];
+        if (!arr) cells[k] = arr = [];
+        arr.push(s);
+      }
+    }
+  }
+  ROAD_SEG_GRID = { nx, nz, x0, z0, cells };
+  return ROAD_SEG_GRID;
+}
+
+export function roadDistFast(x: number, z: number): number {
+  const g = roadSegGrid();
+  const i = Math.floor((x - g.x0) / ROAD_SEG_CELL);
+  const j = Math.floor((z - g.z0) / ROAD_SEG_CELL);
+  if (i < 0 || j < 0 || i >= g.nx || j >= g.nz) return Infinity;
+  const arr = g.cells[j * g.nx + i];
+  if (!arr) return Infinity;
+  let best2 = Infinity;
+  for (let m = 0; m < arr.length; m++) {
+    const seg = ROAD_SEGS[arr[m]];
+    const ax = seg[0], az = seg[1], abx = seg[2] - ax, abz = seg[3] - az;
+    const len2 = abx * abx + abz * abz || 1;
+    let t = ((x - ax) * abx + (z - az) * abz) / len2;
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    const dx = x - (ax + abx * t);
+    const dz = z - (az + abz * t);
+    const d2 = dx * dx + dz * dz;
+    if (d2 < best2) best2 = d2;
+  }
+  return Math.sqrt(best2);
+}
+
 const LAKE_SURF = new Map<string, number>();
 /** a lake's water level: the natural ground at its centre (kept above the sea) */
 export function lakeSurface(lk: Lake): number {
@@ -384,43 +322,124 @@ export const ALL_STRUCTURES: Structure[] = (() => {
 const VAHEY = ALL_STRUCTURES.filter((s) => s.kind === 'vahey');
 export const PIT_DEPTH = 0.95;
 
-function flattenRect(h: number, x: number, z: number, cx: number, cz: number, hx: number, hz: number, target: number, soft = 0.4): number {
-  const dx = Math.abs(x - cx) / hx;
-  const dz = Math.abs(z - cz) / hz;
-  const d = Math.max(dx, dz);
-  if (d > 1) return h;
-  const t = smoothstep(1, soft, d);
-  return lerp(h, target, t);
+/**
+ * map 1.5: artificial banks (road cuts / embankments, pad terraces, runway and yard aprons) are an explicit
+ * slope-limited surface, not a lerp to the bed: an uphill cut is `bedH + BANK_G * offset` (about 37 degrees),
+ * smooth-min'd with the natural ground so its top blends back into the DEM; a downhill fill is the mirror
+ * (`bedH - BANK_G * offset`, smooth-max'd). Where the ground is gentler than the bank nothing changes (no trench).
+ * Real DEM cliffs (smoothed DEM slope above ~45-55 degrees, or a coastal cliff) are left steep (`bankGuard`).
+ */
+const BANK_G = Math.tan((37 * Math.PI) / 180);
+/** vertical smooth-min / smooth-max width (about 2 u along the bank) */
+const BANK_K = BANK_G * 2;
+/** a bank is only searched for this far (u) from its bed; deeper cuts end in the DEM beyond it */
+const BANK_REACH = 28;
+/** an embankment is built up to this height (u) of fill, fading to none by FILL_NONE */
+const FILL_FULL = 2.5;
+const FILL_NONE = 6;
+/** polynomial smooth minimum (never above min(a, b), at most k/4 below it) */
+function smin(a: number, b: number, k: number): number {
+  const t = Math.max(k - Math.abs(a - b), 0) / k;
+  return Math.min(a, b) - t * t * k * 0.25;
+}
+function demSlope(x: number, z: number): number {
+  const e = 1;
+  const gx = (terrainHeight(x + e, z) - terrainHeight(x - e, z)) / (2 * e);
+  const gz = (terrainHeight(x, z + e) - terrainHeight(x, z - e)) / (2 * e);
+  return Math.hypot(gx, gz);
+}
+const DEM_FREE = Math.tan((41 * Math.PI) / 180);
+const DEM_CLIFF = Math.tan((49 * Math.PI) / 180);
+const PAD_DEM_FREE = Math.tan((55 * Math.PI) / 180);
+const PAD_DEM_CLIFF = Math.tan((64 * Math.PI) / 180);
+/**
+ * 1 = ok to lay a bank here; 0 = the smoothed DEM itself (or, when `cliff` is supplied for road banks, a coastal cliff)
+ * is already a cliff, leave it. Village / pad / taro banks pass no `cliff` (inland `cliffiness` is a material mask,
+ * not elevation) and guard only true >55-64 deg DEM cliffs so cuts into 45-52 deg village hillsides lay back smoothly.
+ */
+function bankGuard(x: number, z: number, cliff?: () => number): number {
+  const s = demSlope(x, z);
+  if (cliff) return (1 - smoothstep(DEM_FREE, DEM_CLIFF, s)) * (1 - smoothstep(0.6, 0.9, cliff()));
+  return 1 - smoothstep(PAD_DEM_FREE, PAD_DEM_CLIFF, s);
+}
+/** an uphill cut: ground `h` laid back to the bank surface `surf` (never below `bed`) */
+function cutTo(h: number, bed: number, surf: number, x: number, z: number, cliff?: () => number): number {
+  if (h <= bed || h < surf - BANK_K) return h; // nothing to cut
+  const cut = Math.max(bed, smin(h, surf, BANK_K));
+  return lerp(h, cut, bankGuard(x, z, cliff));
+}
+function cutBank(h: number, bed: number, off: number, x: number, z: number, cliff?: () => number): number {
+  return cutTo(h, bed, bed + BANK_G * Math.max(0, off), x, z, cliff);
+}
+/** a downhill fill: ground `h` raised to the embankment surface `surf` (landward of the shore only, never above `bed`) */
+function fillTo(h: number, bed: number, surf: number, x: number, z: number, cliff?: () => number, fadeDeep = true): number {
+  if (h >= bed || h > surf + BANK_K || h < 0.3) return h;
+  const t = Math.max(BANK_K - Math.abs(h - surf), 0) / BANK_K;
+  const fill = Math.min(bed, Math.max(h, surf) + t * t * BANK_K * 0.25);
+  // a road far above the ground (a high bed over a gully) is not buried in an embankment: fade the fill out
+  const deep = fadeDeep ? 1 - smoothstep(FILL_FULL, FILL_NONE, bed - h) : 1;
+  return lerp(h, fill, bankGuard(x, z, cliff) * deep);
+}
+function fillBank(h: number, bed: number, off: number, x: number, z: number, cliff?: () => number, fadeDeep = true): number {
+  return fillTo(h, bed, bed - BANK_G * Math.max(0, off), x, z, cliff, fadeDeep);
+}
+
+/** flat core of a rectangle at `target`, banks laid back to BANK_G outside it (cuts), short ease for fills */
+function flattenRect(h: number, x: number, z: number, cx: number, cz: number, hx: number, hz: number, target: number, soft = 0.4, worldX = x, worldZ = z): number {
+  const coreX = hx * soft, coreZ = hz * soft;
+  const ox = Math.max(0, Math.abs(x - cx) - coreX);
+  const oz = Math.max(0, Math.abs(z - cz) - coreZ);
+  const outside = Math.hypot(ox, oz);
+  if (outside <= 0) return target;
+  if (h > target) {
+    if (h - target < 0.02) return target;
+    return cutBank(h, target, outside, worldX, worldZ, () => naturalRaw(worldX, worldZ).cliff);
+  }
+  const feather = hx * (1 - soft);
+  if (outside > feather) return h;
+  return lerp(h, target, 1 - smoothstep(0, feather, outside));
+}
+
+/** ground height after natural + village band + building pads (the slope a taro field is carved into) */
+function groundBeforeTaro(x: number, z: number): number {
+  const nat = naturalRaw(x, z);
+  const shapeGate = Math.max(smoothstep(0.2, 0.3, nat.h), smoothstep(0.0, 0.03, nat.s));
+  let h = applyVillageBand(x, z, nat.h, nat.s, shapeGate).h;
+  if (shapeGate > 0) h = lerp(h, padShape(x, z, h), shapeGate);
+  return h;
 }
 
 function initFieldTops(): void {
   for (const f of TARO_FIELDS) {
-    // upper (inland) edge height of the natural slope
+    // upper (inland) and lower (seaward) edge heights of the shaped hillside the field sits on
     const U = f.tiers * f.cellU;
     const ux = f.cx - f.fx * U * 0.5;
     const uz = f.cz - f.fz * U * 0.5;
     const lx = f.cx + f.fx * U * 0.5;
     const lz = f.cz + f.fz * U * 0.5;
-    const top = naturalRaw(ux, uz).h;
-    const bottom = Math.max(1.1, naturalRaw(lx, lz).h);
+    const top = groundBeforeTaro(ux, uz);
+    const bottom = Math.max(1.1, groundBeforeTaro(lx, lz));
     f.drop = Math.max(0.36, Math.min(1.05, (top - bottom) / f.tiers));
     f.top = Math.max(bottom + f.drop * (f.tiers - 0.5), Math.min(top, bottom + f.drop * f.tiers + 0.6));
   }
 }
-initFieldTops();
 
-
-function taroAt(f: TaroField, x: number, z: number): { w: number; h: number; inCell: number } | null {
+function taroAt(f: TaroField, x: number, z: number): { w: number; h: number; inCell: number; off: number } | null {
   const { u, v } = fieldLocal(f, x, z);
   const U = f.tiers * f.cellU;
   const V = f.cols * f.cellV;
   const m = 3.6;
-  if (Math.abs(u) > U / 2 + m || Math.abs(v) > V / 2 + m) return null;
+  if (Math.abs(u) > U / 2 + BANK_REACH || Math.abs(v) > V / 2 + BANK_REACH) return null;
   const du = Math.max(0, Math.abs(u) - U / 2);
   const dv = Math.max(0, Math.abs(v) - V / 2 - 0.6);
-  const w = 1 - smoothstep(0, m, Math.hypot(du, dv));
+  const off = Math.hypot(du, dv);
+  const w = 1 - smoothstep(0, m, off);
   const i = Math.max(0, Math.min(f.tiers - 1, Math.floor((u + U / 2) / f.cellU)));
-  const level = f.top - i * f.drop;
+  const stepLevel = f.top - i * f.drop;
+  // outside the side rim (dv > 0), ease tier steps into a continuous slope so the side bank has no stair notches
+  const uCont = Math.max(0, Math.min(f.tiers - 1, (u + U / 2) / f.cellU - 0.5));
+  const smoothLevel = f.top - uCont * f.drop;
+  const level = dv > 0 ? lerp(stepLevel, smoothLevel, smoothstep(0, 0.8, dv)) : stepLevel;
   // cell-local position for basin + stone rim
   const lu = u + U / 2 - (i + 0.5) * f.cellU;
   const vv = v + V / 2 - tierShift(f, i);
@@ -430,7 +449,7 @@ function taroAt(f: TaroField, x: number, z: number): { w: number; h: number; inC
   const ev = f.cellV / 2 - Math.abs(lv);
   const edge = Math.min(eu, ev);
   const inside = du === 0 && dv === 0 ? smoothstep(0.12, 0.3, edge) : 0;
-  return { w, h: level - inside * 0.16, inCell: inside };
+  return { w, h: level - inside * 0.16, inCell: inside, off };
 }
 
 interface Raw {
@@ -442,28 +461,46 @@ interface Raw {
   bund: number;
   village: number;
   pit: number;
+  wall: number;
   runway: number;
   path: number;
 }
 
 
-/** the village ground band (stepped, gentle) applied to a natural height */
-function villageBand(x: number, z: number, h0: number, s0: number): { h: number; village: number } {
+/** apply the stepped village ground band; uphill cuts outside the village box lay back to BANK_G */
+function applyVillageBand(x: number, z: number, h0: number, s0: number, shapeGate: number): { h: number; village: number } {
   let h = h0;
   let village = 0;
+  if (shapeGate <= 0) return { h, village };
+  const sGate = smoothstep(-0.02, 0.03, s0);
+  if (sGate <= 0) return { h, village };
   for (const v of VILLAGE_DEFS) {
     const { dist, w } = villageRectDist(v, x, z);
-    if (dist > 3.5) continue;
-    const k = 1 - smoothstep(0, 3.5, dist);
-    const lo = v.plazaH + Math.max(0, -w) * 0.05;
-    const hi = v.plazaH + 0.3 + Math.max(0, -w) * 0.22 + Math.max(0, -w - 5) * 0.5;
-    const target = Math.min(hi, Math.max(lo, h));
-    if (h > 0.25 || s0 > 0.01) {
-      h = lerp(h, target, k * smoothstep(-0.02, 0.03, s0));
-      village = Math.max(village, k);
+    if (dist > BANK_REACH) continue;
+    const ext = VILLAGE_EXT.get(v) ?? villageExtent(v);
+    const wEdge = Math.max(ext.w0, Math.min(ext.w1, w));
+    const lo = v.plazaH + Math.max(0, -wEdge) * 0.05;
+    const hi = v.plazaH + 0.3 + Math.max(0, -wEdge) * 0.22 + Math.max(0, -wEdge - 5) * 0.5;
+    if (dist <= 0) {
+      const target = Math.min(hi, Math.max(lo, h));
+      h = lerp(h, target, shapeGate * sGate);
+      village = Math.max(village, shapeGate);
+    } else {
+      if (dist <= 3.5) {
+        const k = (1 - smoothstep(0, 3.5, dist)) * shapeGate;
+        village = Math.max(village, k);
+        if (h < lo) h = lerp(h, lo, k * sGate);
+      }
+      if (h > hi) h = lerp(h, cutBank(h, hi, dist, x, z), shapeGate * sGate);
     }
   }
   return { h, village };
+}
+
+/** the village ground band (stepped, gentle) applied to a natural height */
+function villageBand(x: number, z: number, h0: number, s0: number): { h: number; village: number } {
+  const shapeGate = h0 > 0.25 || s0 > 0.01 ? 1 : 0;
+  return applyVillageBand(x, z, h0, s0, shapeGate);
 }
 
 /**
@@ -473,7 +510,8 @@ function villageBand(x: number, z: number, h0: number, s0: number): { h: number;
  */
 const PAD_MARGIN: Record<string, number> = { vahey: 1.0, makarang: 0.7, tagakal: 0.6, modern: 0.8, shop: 0.8, church: 0.9 };
 const PAD_EASE = 1.6;
-interface Pad { x: number; z: number; c: number; s: number; px: number; pz: number; h: number; r: number }
+interface Pad { x: number; z: number; c: number; s: number; px: number; pz: number; cx: number; cz: number; h: number; r: number }
+const PAD_CORE = 0.1;
 let PADS: Pad[] | null = null;
 function pads(): Pad[] {
   if (PADS) return PADS;
@@ -493,24 +531,104 @@ function pads(): Pad[] {
     }
     h = Math.min(h, lo + 0.35);
     if (st.kind === 'tagakal') h = Math.max(h, 0.45);
-    return { x: st.x, z: st.z, c, s: sn, px, pz, h, r: Math.hypot(px, pz) + PAD_EASE };
+    return { x: st.x, z: st.z, c, s: sn, px, pz, cx: st.hw + PAD_CORE, cz: st.hd + PAD_CORE, h, r: Math.hypot(px, pz) + BANK_REACH };
   });
   return PADS;
 }
-/** terrace pads at (x, z): blended target height and weight (0 = none) */
-function padAt(x: number, z: number): { h: number; k: number } {
-  let ws = 0, hs = 0, kmax = 0;
+/** terrace pads at (x, z): flat top, an uphill cut laid back to BANK_G, a short ease where the ground falls away */
+function padShape(x: number, z: number, h: number): number {
+  let flatW = 0, flatH = 0;
+  const near: PadNear[] = [];
+  let out = h;
+  for (const p of pads()) {
+    const dx = x - p.x, dz = z - p.z;
+    if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue;
+    const ax = Math.abs(dx * p.c - dz * p.s), az = Math.abs(dx * p.s + dz * p.c);
+    const d = Math.hypot(Math.max(0, ax - p.px), Math.max(0, az - p.pz));
+    // distance to the building-footprint core of the pad (footprint + PAD_CORE), used to ramp between pads of different level
+    const dc = Math.hypot(Math.max(0, ax - p.cx), Math.max(0, az - p.cz));
+    if (dc < PAD_LINK_REACH) near.push({ d: dc, h: p.h, p });
+    if (d <= 0) { flatW++; flatH += p.h; continue; }
+    if (out > p.h) out = cutBank(out, p.h, d, x, z);
+    else if (d < PAD_EASE) out = lerp(out, p.h, 1 - smoothstep(0, PAD_EASE, d));
+  }
+  return linkPads(flatW > 0 ? flatH / flatW : out, near);
+}
+/**
+ * Two pads of different level close together (the back / front vahey rows: tops 3.35 vs 1.29 u, houses 5 u apart so
+ * their 1 u margins overlap) cannot each lay their own 37 deg bank without the banks crossing: the uphill cut of the
+ * low pad and the ease of the high pad overlapped into a 4.3 u mid-gap bump and a 70 deg face, with the overlap
+ * averaged to a 2.3 u flat. Between such a pair the ground is instead one monotone straight ramp from the high pad's
+ * building core (footprint + PAD_CORE) to the low pad's, the gentlest slope that still leaves a level floor under both
+ * houses, faded back to the independent banks when the gap is wider than the 37 deg run.
+ */
+const PAD_LINK_REACH = 6;
+const PAD_LINK_MIN_DROP = 0.5;
+interface PadNear { d: number; h: number; p: Pad }
+/** distance between the building cores of two pads (sampled around the first one's boundary) */
+const SEP_CACHE = new Map<Pad, Map<Pad, number>>();
+function coreSep(a: Pad, b: Pad): number {
+  let m = SEP_CACHE.get(a);
+  if (!m) SEP_CACHE.set(a, (m = new Map()));
+  const hit = m.get(b);
+  if (hit !== undefined) return hit;
+  let best = Infinity;
+  const N = 24;
+  for (let i = 0; i < N * 4; i++) {
+    const t = ((i % N) / N) * 2 - 1;
+    const side = Math.floor(i / N);
+    const lx = side === 0 ? a.cx : side === 1 ? -a.cx : t * a.cx;
+    const lz = side === 2 ? a.cz : side === 3 ? -a.cz : t * a.cz;
+    const wx = a.x + lx * a.c + lz * a.s, wz = a.z - lx * a.s + lz * a.c;
+    const dx = wx - b.x, dz = wz - b.z;
+    const bx = Math.abs(dx * b.c - dz * b.s), bz = Math.abs(dx * b.s + dz * b.c);
+    best = Math.min(best, Math.hypot(Math.max(0, bx - b.cx), Math.max(0, bz - b.cz)));
+  }
+  m.set(b, best);
+  return best;
+}
+/** strength (0..1) of the pad-to-pad retaining ramp at the last padShape() sample: paints as clean masonry, not strata */
+let padWall = 0;
+function linkPads(base: number, near: PadNear[]): number {
+  let best = 0, link = base;
+  for (let i = 0; i < near.length; i++) {
+    for (let j = 0; j < near.length; j++) {
+      const hi = near[i], lo = near[j];
+      const drop = hi.h - lo.h;
+      if (drop < PAD_LINK_MIN_DROP) continue;
+      const run = drop / BANK_G;
+      const gap = hi.d + lo.d;
+      // the point must lie between the two cores (on the way from one to the other), not beside one of them
+      if (gap > coreSep(hi.p, lo.p) * 1.12 + 0.25) continue;
+      const k = 1 - smoothstep(run * 1.05, run * 1.7, gap);
+      if (k <= best) continue;
+      best = k;
+      link = lerp(hi.h, lo.h, hi.d / gap);
+    }
+  }
+  padWall = best;
+  return best > 0 ? lerp(base, link, best) : base;
+}
+/** 1 on a pad top, fading to 0 over 0.6 u beyond its edge (road banks leave pad tops alone) */
+function padCore(x: number, z: number): number {
+  let k = 0;
   for (const p of pads()) {
     const dx = x - p.x, dz = z - p.z;
     if (Math.abs(dx) > p.r || Math.abs(dz) > p.r) continue;
     const lx = Math.abs(dx * p.c - dz * p.s) - p.px;
     const lz = Math.abs(dx * p.s + dz * p.c) - p.pz;
     const d = Math.hypot(Math.max(0, lx), Math.max(0, lz));
-    if (d >= PAD_EASE) continue;
-    const k = 1 - smoothstep(0, PAD_EASE, d);
-    ws += k; hs += k * p.h; kmax = Math.max(kmax, k);
+    if (d < 0.6) k = Math.max(k, 1 - smoothstep(0, 0.6, d));
   }
-  return ws > 0 ? { h: hs / ws, k: kmax } : { h: 0, k: 0 };
+  return k;
+}
+initFieldTops();
+
+/** the clinic pad level: the natural ground at the clinic (map 1.5: it stands on real slopes), never below 1.3 */
+let CLINIC_PAD: number | null = null;
+function clinicPadH(): number {
+  if (CLINIC_PAD === null) CLINIC_PAD = Math.max(1.3, naturalRaw(FACILITIES.clinic.x, FACILITIES.clinic.z).h);
+  return CLINIC_PAD;
 }
 
 function shaped(x: number, z: number): Raw {
@@ -518,25 +636,17 @@ function shaped(x: number, z: number): Raw {
   let h = nat.h;
   let land = smoothstep(-0.005, 0.02, nat.s);
 
-  let village = 0;
-  for (const v of VILLAGE_DEFS) {
-    const { dist, w } = villageRectDist(v, x, z);
-    if (dist > 3.5) continue;
-    const k = 1 - smoothstep(0, 3.5, dist);
-    // stepped village ground: clamp natural slope into a gentle band
-    const lo = v.plazaH + Math.max(0, -w) * 0.05;
-    const hi = v.plazaH + 0.3 + Math.max(0, -w) * 0.22 + Math.max(0, -w - 5) * 0.5;
-    const target = Math.min(hi, Math.max(lo, h));
-    if (h > 0.25 || nat.s > 0.01) {
-      h = lerp(h, target, k * smoothstep(-0.02, 0.03, nat.s));
-      village = Math.max(village, k);
-    }
-  }
+  // shoreline smoothing: the village / pad shaping fades in over the first ~2 u inland of the waterline. It used to
+  // switch on at a hard threshold (`h > 0.25 || s > 0.01`), which cut a one-cell cliff along the s = 0.01 contour of the
+  // 1 m coast field: on the 0.5 u mesh that contour is a staircase (the "一階一階的怪角" on beaches in front of villages).
+  const shapeGate = Math.max(smoothstep(0.2, 0.3, nat.h), smoothstep(0.0, 0.03, nat.s));
+  const vb = applyVillageBand(x, z, h, nat.s, shapeGate);
+  h = vb.h;
+  const village = vb.village;
   // 0.1.5: level terraces under the buildings
-  {
-    const pd = padAt(x, z);
-    if (pd.k > 0 && (h > 0.25 || nat.s > 0.01)) h = lerp(h, pd.h, pd.k * (pd.k * (3 - 2 * pd.k)));
-  }
+  padWall = 0;
+  if (shapeGate > 0) h = lerp(h, padShape(x, z, h), shapeGate);
+  const wall = padWall * shapeGate;
 
   // sunken underground-house pits (地下屋 vahey)
   let pit = 0;
@@ -559,18 +669,22 @@ function shaped(x: number, z: number): Raw {
   // runway (蘭嶼機場) + Kaiyuan harbour apron
   let runway = 0;
   const R = FACILITIES.runway;
-  if (nat.s > -0.03) {
+  // the runway / apron / harbour flattening also faded in over ~0.5 u instead of switching on at a hard `s > -0.03` /
+  // `s > -0.02` offshore threshold (a cliff that followed the 1 m coast grid)
+  const rwGate = smoothstep(-0.034, -0.026, nat.s);
+  if (rwGate > 0) {
     // 0.1.4: the runway is turned to follow the shore (runway-local across / along)
     const { across, along } = runwayLocal(x, z);
-    const rw = flattenRect(h, across, along, 0, 0, R.hx + 2.4, R.hz + 2.4, 1.05, 0.72);
-    runway = smoothstep(1, 0.8, Math.max(Math.abs(across) / (R.hx + 0.2), Math.abs(along) / (R.hz + 0.2)));
-    h = rw;
+    let hr = flattenRect(h, across, along, 0, 0, R.hx + 2.4, R.hz + 2.4, 1.05, 0.72, x, z);
+    runway = smoothstep(1, 0.8, Math.max(Math.abs(across) / (R.hx + 0.2), Math.abs(along) / (R.hz + 0.2))) * rwGate;
     // terminal apron (its long side along the runway)
     const T = FACILITIES.terminal;
     const tl = runwayLocal(T.x, T.z);
-    h = flattenRect(h, across, along, tl.across, tl.along, 3.6, 6.0, 1.1, 0.55);
+    hr = flattenRect(hr, across, along, tl.across, tl.along, 3.6, 6.0, 1.1, 0.55, x, z);
+    h = lerp(h, hr, rwGate);
   }
-  if (nat.s > -0.02) h = flattenRect(h, x, z, FACILITIES.harbor.x + 3.5, FACILITIES.harbor.z + 0.3, 6.5, 3.4, 0.75);
+  const hbGate = smoothstep(-0.024, -0.016, nat.s);
+  if (hbGate > 0) h = lerp(h, flattenRect(h, x, z, FACILITIES.harbor.x + 3.5, FACILITIES.harbor.z + 0.3, 6.5, 3.4, 0.75), hbGate);
   // 0.1.1: reclaimed quay joining the 開元港 apron to the shore (in 0.1.0 a 4–5 m strip of sea
   // separated the apron from the island, so the arriving party could never walk off the dock)
   {
@@ -581,7 +695,7 @@ function shaped(x: number, z: number): Raw {
     }
   }
   // clinic pad (Imorod)
-  h = flattenRect(h, x, z, FACILITIES.clinic.x, FACILITIES.clinic.z, 4.0, 4.0, 1.3, 0.5);
+  h = flattenRect(h, x, z, FACILITIES.clinic.x, FACILITIES.clinic.z, 4.0, 4.0, clinicPadH(), 0.5);
 
   // taro terraces: basin (sunken water / crop) vs stone bund path
   let terrace = 0;
@@ -589,23 +703,36 @@ function shaped(x: number, z: number): Raw {
   for (const f of TARO_FIELDS) {
     const t = taroAt(f, x, z);
     if (!t) continue;
-    h = lerp(h, t.h, t.w);
+    // the uphill side of a field is laid back to a BANK_G bank; where the ground falls away it is a BANK_G embankment
+    // (no deep-fill fadeout, so a terrace never drops off as a vertical pedestal; pad tops stay flat)
+    if (t.off > 0) {
+      const free = 1 - padCore(x, z);
+      if (free > 0) {
+        if (h > t.h + 0.02) h = lerp(h, cutBank(h, t.h, t.off, x, z), free);
+        else if (h < t.h) h = lerp(h, fillBank(h, t.h, t.off, x, z, undefined, false), free);
+      }
+    } else {
+      h = lerp(h, t.h, t.w);
+    }
     terrace = Math.max(terrace, t.inCell * t.w);
-    bund = Math.max(bund, t.w * (1 - t.inCell));
+    // paint-only weight: the stone rim stays on the field itself (plus the ~0.6 u side lip). `t.w` fades over 3.6 u
+    // for the height blend, which painted a wide pale paver halo on the open ground / laid-back banks around the field
+    bund = Math.max(bund, (1 - smoothstep(0, 0.9, t.off)) * (1 - t.inCell));
   }
 
-  return { h, land, cliff: nat.cliff, road: 0, terrace, bund, village, pit, runway, path: 0 };
+  return { h, land, cliff: nat.cliff, road: 0, terrace, bund, village, pit, wall, runway, path: 0 };
 }
 
 // 0.1.5: flatten the 環島公路 bed to an along-path moving average and blend the shoulders,
 // so walking is less bumpy without cliffs, water ingress, or floating buildings.
 const ROAD_WIN = 14;
-const ROAD_BED = 1.35;
 const ROAD_SHOULDER = 3.6;
+/** half width (u) of the flat road bed the banks start from */
+const ROAD_FLAT = 0.85;
 /** blend width (m) where two road lines meet */
 const ROAD_JOIN = 3.0;
-/** steepest climb on the 中橫公路 (rise per metre) */
-const ROAD_GRADE = 0.2;
+/** steepest climb on the 中橫公路 (rise per metre); 0.3 at the 2x vertical exaggeration of map 1.5 (it was 0.2) */
+const ROAD_GRADE = 0.3;
 
 type RoadProf = { pts: { x: number; z: number; s: number; h: number }[]; closed: boolean; len: number };
 let ROAD_PROF: RoadProf[] | null = null;
@@ -686,32 +813,85 @@ function ensureRoadProfile(): void {
   ROAD_PROF = out;
 }
 
+/** road profile points bucketed on a 32 u hash (index into `pts`), so a query only looks at the 3x3 cells around it */
+const RH = 32;
+let ROAD_HASH: Map<number, number[]>[] | null = null;
+const rhKey = (i: number, j: number): number => (i + 400) * 1000 + (j + 400);
+function roadHash(): Map<number, number[]>[] {
+  if (ROAD_HASH) return ROAD_HASH;
+  ensureRoadProfile();
+  ROAD_HASH = ROAD_PROF!.map((pr) => {
+    const m = new Map<number, number[]>();
+    pr.pts.forEach((pt, i) => {
+      const k = rhKey(Math.floor(pt.x / RH), Math.floor(pt.z / RH));
+      const arr = m.get(k);
+      if (arr) arr.push(i); else m.set(k, [i]);
+    });
+    return m;
+  });
+  return ROAD_HASH;
+}
+
+/**
+ * The slope-limited bank envelope of every road bed point within reach: `cut` = min of (bed + BANK_G * offset),
+ * `fill` = max of (bed - BANK_G * offset). Taking the envelope over all points (not only the nearest) keeps the bank
+ * continuous where two road sections with different bed heights meet or run side by side.
+ */
+function roadBank(x: number, z: number): { cut: number; fill: number } {
+  const hash = roadHash();
+  const ci = Math.floor(x / RH), cj = Math.floor(z / RH);
+  let cut = Infinity, fill = -Infinity;
+  const R2 = BANK_REACH * BANK_REACH;
+  ROAD_PROF!.forEach((pr, ri) => {
+    for (let a = ci - 1; a <= ci + 1; a++) for (let b = cj - 1; b <= cj + 1; b++) {
+      const cell = hash[ri].get(rhKey(a, b));
+      if (!cell) continue;
+      for (const i of cell) {
+        const pt = pr.pts[i];
+        const dd = (pt.x - x) * (pt.x - x) + (pt.z - z) * (pt.z - z);
+        if (dd > R2) continue;
+        const off = Math.max(0, Math.sqrt(dd) - ROAD_FLAT);
+        const c = pt.h + BANK_G * off, f = pt.h - BANK_G * off;
+        if (c < cut) cut = c;
+        if (f > fill) fill = f;
+      }
+    }
+  });
+  return { cut, fill };
+}
+
 function roadTarget(x: number, z: number): { d: number; H: number } {
   const d = distToRing(x, z);
-  if (d > 5.5 && (d > CROSS_BANK || distToCross(x, z) > CROSS_BANK)) return { d, H: ROAD_BANK_H };
-  ensureRoadProfile();
+  if (d > BANK_REACH) return { d, H: ROAD_BANK_H };
+  const hash = roadHash();
+  const ci = Math.floor(x / RH), cj = Math.floor(z / RH);
   // nearest point on each road line; where a side road meets the ring the lines are blended by distance,
   // so their smoothed beds join without a step
   const near: { d: number; H: number }[] = [];
-  for (const pr of ROAD_PROF!) {
+  ROAD_PROF!.forEach((pr, ri) => {
     const pts = pr.pts;
     const n = pts.length;
     let best = 1e18, H = ROAD_BANK_H;
-    for (let i = 0; i < n; i++) {
-      const pt = pts[i];
-      const dd = (pt.x - x) * (pt.x - x) + (pt.z - z) * (pt.z - z);
-      if (dd >= best) continue;
-      best = dd;
-      const q = pts[i + 1 < n ? i + 1 : (pr.closed ? 0 : i)];
-      const vx = q.x - pt.x, vz = q.z - pt.z;
-      const L2 = vx * vx + vz * vz;
-      const u = L2 > 0 ? Math.max(0, Math.min(1, ((x - pt.x) * vx + (z - pt.z) * vz) / L2)) : 0;
-      H = pt.h + (q.h - pt.h) * u;
+    for (let a = ci - 1; a <= ci + 1; a++) for (let b = cj - 1; b <= cj + 1; b++) {
+      const cell = hash[ri].get(rhKey(a, b));
+      if (!cell) continue;
+      for (const i of cell) {
+        const pt = pts[i];
+        const dd = (pt.x - x) * (pt.x - x) + (pt.z - z) * (pt.z - z);
+        if (dd >= best) continue;
+        best = dd;
+        const q = pts[i + 1 < n ? i + 1 : (pr.closed ? 0 : i)];
+        const vx = q.x - pt.x, vz = q.z - pt.z;
+        const L2 = vx * vx + vz * vz;
+        const u = L2 > 0 ? Math.max(0, Math.min(1, ((x - pt.x) * vx + (z - pt.z) * vz) / L2)) : 0;
+        H = pt.h + (q.h - pt.h) * u;
+      }
     }
-    if (n) near.push({ d: Math.sqrt(best), H });
-  }
+    if (best < 1e17) near.push({ d: Math.sqrt(best), H });
+  });
   if (!near.length) return { d, H: ROAD_BANK_H };
-  const dMin = Math.min(...near.map((c) => c.d));
+  let dMin = Infinity;
+  for (const c of near) dMin = Math.min(dMin, c.d);
   let ws = 0, hs = 0;
   for (const c of near) {
     const w = Math.max(0, 1 - (c.d - dMin) / ROAD_JOIN);
@@ -721,48 +901,37 @@ function roadTarget(x: number, z: number): { d: number; H: number } {
   return { d, H: hs / ws };
 }
 
-const CROSS_BANK = 10;
-function distToCross(x: number, z: number): number {
-  if (x < CROSS_BOX.x0 || x > CROSS_BOX.x1 || z < CROSS_BOX.z0 || z > CROSS_BOX.z1) return Infinity;
-  let best = Infinity;
-  for (let i = 0; i < CROSS_ROAD.length - 1; i++) {
-    const [ax, az] = CROSS_ROAD[i], [bx, bz] = CROSS_ROAD[i + 1];
-    if (Math.min(ax, bx) - CROSS_BANK > x || Math.max(ax, bx) + CROSS_BANK < x || Math.min(az, bz) - CROSS_BANK > z || Math.max(az, bz) + CROSS_BANK < z) continue;
-    best = Math.min(best, segDist(x, z, ax, az, bx, bz).d);
-  }
-  return best;
-}
-
 function applyRoad(r: Raw, x: number, z: number): void {
   const { d, H } = roadTarget(x, z);
-  if (d > CROSS_BANK) return;
+  if (d > BANK_REACH) return;
   const pit = r.pit;
   if (d < 5.0 && pit === 0 && r.h < ROAD_BANK_H && r.h > -3) {
     const k = 1 - smoothstep(1.5, 5.0, d);
     r.h = lerp(r.h, ROAD_BANK_H, k * k * (3 - 2 * k));
     r.land = Math.max(r.land, 1 - smoothstep(1.9, 2.4, d));
   }
-  if (d < ROAD_SHOULDER && pit < 0.85) {
-    const bed = 1 - smoothstep(0.85, ROAD_BED, d);
-    const sh = 1 - smoothstep(ROAD_BED, ROAD_SHOULDER, d);
-    const w = (bed * 0.97 + (sh - bed) * 0.5) * (1 - pit);
-    r.h = lerp(r.h, Math.max(0.6, H), w);
-  }
-  // 0.1.5: the 中橫公路 cuts through hillsides: lay its uphill bank back over CROSS_BANK m (a slope, not a wall)
-  if (d < CROSS_BANK && r.h > H + 0.3 && r.village < 0.05 && pit === 0) {
-    const dc = distToCross(x, z);
-    if (dc < CROSS_BANK) {
-      const pd = padAt(x, z);
-      const k = (1 - smoothstep(ROAD_SHOULDER - 1.2, CROSS_BANK, dc)) * (1 - pd.k);
-      r.h = lerp(r.h, Math.max(H, lerp(H, r.h, 0.3)), k);
+  // map 1.5: a cut into the hill is laid back to a ~37 degree bank (smooth-min with the natural ground), the
+  // downhill side gets the mirror embankment; pad tops (padCore) and real DEM cliffs (bankGuard) are left alone.
+  // Gentle ground is not touched, so there is no trench.
+  if (pit === 0) {
+    const core = padCore(x, z);
+    if (core < 1) {
+      const bk = roadBank(x, z);
+      const hb = r.h > H ? cutTo(r.h, H, bk.cut, x, z, () => r.cliff) : fillTo(r.h, H, bk.fill, x, z, () => r.cliff);
+      r.h = lerp(r.h, hb, 1 - core);
     }
   }
-  if (r.land > 0.5 && r.h > 0.35) r.road = smoothstep(1.25, 0.55, d) * (1 - pit);
-  else r.road = 0;
+  if (d < ROAD_SHOULDER && pit < 0.85) {
+    // smooth C1 distance-field shoulder: widen bed ease (0.85..1.55) to overlap sh (1.35..3.6), removing the kerb kink
+    const bed = 1 - smoothstep(0.85, 1.55, d);
+    const sh = 1 - smoothstep(1.35, ROAD_SHOULDER, d);
+    const w = (bed * 0.47 + sh * 0.5) * (1 - pit);
+    r.h = lerp(r.h, Math.max(0.6, H), w);
+  }
+  // soft coastal/height gate instead of a hard per-cell threshold on g.road / mask.b
+  r.road = smoothstep(1.25, 0.55, d) * (1 - pit) * smoothstep(0.35, 0.65, r.land) * smoothstep(0.25, 0.45, r.h);
   if (d < 2.4 && pit === 0) r.land = Math.max(r.land, 1 - smoothstep(1.9, 2.4, d));
 }
-
-
 
 /**
  * 0.1.5: the 氣象站 yard: a level strip from the 中橫公路 to the station (it stood on the bank above the road cut).
@@ -787,16 +956,18 @@ function yards(): Yard[] {
 const YARD_EASE = 2.2;
 function applyYards(r: Raw, x: number, z: number): void {
   for (const y of yards()) {
-    if (x < Math.min(y.ax, y.bx) - y.r - YARD_EASE || x > Math.max(y.ax, y.bx) + y.r + YARD_EASE) continue;
-    if (z < Math.min(y.az, y.bz) - y.r - YARD_EASE || z > Math.max(y.az, y.bz) + y.r + YARD_EASE) continue;
+    if (x < Math.min(y.ax, y.bx) - y.r - BANK_REACH || x > Math.max(y.ax, y.bx) + y.r + BANK_REACH) continue;
+    if (z < Math.min(y.az, y.bz) - y.r - BANK_REACH || z > Math.max(y.az, y.bz) + y.r + BANK_REACH) continue;
     const { d, t } = segDist(x, z, y.ax, y.az, y.bx, y.bz);
     const e = d - y.r;
-    if (e >= YARD_EASE) continue;
-    // level with the road beside it (following its grade), and the road bed itself left alone
     const rt = roadTarget(x, z);
-    const k = (e <= 0 ? 1 : 1 - smoothstep(0, YARD_EASE, e)) * smoothstep(1.0, 2.6, rt.d);
-    if (k <= 0) continue;
-    r.h = lerp(r.h, rt.H + 0.15 * t, k);
+    const target = rt.H + 0.15 * t;
+    // level with the road beside it (following its grade), and the road bed itself left alone
+    const away = smoothstep(1.0, 2.6, rt.d);
+    if (away <= 0) continue;
+    if (e <= 0) { r.h = lerp(r.h, target, away); continue; }
+    if (r.h > target) r.h = lerp(r.h, cutBank(r.h, target, e, x, z, () => r.cliff), away);
+    else if (e < YARD_EASE) r.h = lerp(r.h, target, (1 - smoothstep(0, YARD_EASE, e)) * away);
   }
 }
 
@@ -834,10 +1005,21 @@ export function pathTargets(): PathTarget[] {
   out.push({ id: 'terminal', box: fb[1] });
   for (const l of LANDMARKS) {
     if (!l.at) continue;
-    if (l.build === 'station') out.push({ id: `station:${l.id}`, box: { x: l.at.x, z: l.at.z, yaw: 0, hw: 1.5, hd: 1.2 } });
+    if (l.build === 'station') out.push({ id: `station:${l.id}`, box: { x: l.at.x, z: l.at.z, yaw: 0, hw: 1.5, hd: 1.2 }, trail: true });
     if (l.build === 'lighthouse') out.push({ id: `lighthouse:${l.id}`, box: { x: l.at.x, z: l.at.z, yaw: 0, hw: 1.3, hd: 1.3 } });
   }
+  // map 1.5 (plan 8.7): the 大天池 lookout gets a mountain trail from the road below (the lake is not near a road)
+  for (const lk of LAKES) if (lk.id === 'big_lake') out.push({ id: `trail:${lk.id}`, box: { x: lk.view.x, z: lk.view.z, yaw: 0, hw: 0.3, hd: 0.3 }, trail: true });
   return out;
+}
+
+/** extra cost a mountain trail pays per step on steep ground (the baked relief; steeper than ~0.3 costs more and more) */
+function trailCost(x: number, z: number): number {
+  const e = 0.7;
+  const gx = (terrainHeight(x + e, z) - terrainHeight(x - e, z)) / (2 * e);
+  const gz = (terrainHeight(x, z + e) - terrainHeight(x, z - e)) / (2 * e);
+  const s = Math.hypot(gx, gz);
+  return s > 0.3 ? 14 * Math.pow(s - 0.3, 1.5) : 0;
 }
 
 /** solid boxes the paths keep clear of (buildings, clinic, terminal, plane, yacht, built landmarks) */
@@ -867,7 +1049,7 @@ export function pathBlocked(x: number, z: number): boolean {
 let FOOT: { paths: Footpath[]; failed: string[] } | null = null;
 /** the planned footpaths (door → road / another path) */
 export function footpaths(): { paths: Footpath[]; failed: string[] } {
-  if (!FOOT) FOOT = planFootpaths(pathTargets(), { boxes: pathSolidBoxes(), blocked: pathBlocked, roadDist: distToRing, roadPoint: nearestRoadPoint });
+  if (!FOOT) FOOT = planFootpaths(pathTargets(), { boxes: pathSolidBoxes(), blocked: pathBlocked, roadDist: distToRing, roadPoint: nearestRoadPoint, cost: trailCost });
   return FOOT;
 }
 
@@ -964,7 +1146,7 @@ export function distToPath(x: number, z: number): number {
 
 const PATH_EASE = 1.35;
 /** steepest footpath ramp (rise per metre) */
-const PATH_GRADE = 0.42;
+const PATH_GRADE = 0.75;
 function applyPath(r: Raw, x: number, z: number): void {
   const { d, H } = pathTarget(x, z);
   if (d >= PATH_EASE) return;
@@ -1003,7 +1185,8 @@ function raw(x: number, z: number): Raw {
     h = j.h;
   }
   land = Math.max(land, j.mask);
-  if (land > 0.5 && h < 0.06 && pit === 0) h = 0.06;
+  // soft instead of `land > 0.5` : the 0.06 floor on land used to switch on along the land = 0.5 contour
+  if (h < 0.06 && pit === 0) h += (0.06 - h) * smoothstep(0.35, 0.65, land);
 
   r.h = h;
   r.land = land;
@@ -1014,11 +1197,15 @@ function raw(x: number, z: number): Raw {
 // baked grid
 // ---------------------------------------------------------------------------
 
-/** 0.1.4: the bigger real-outline island (≈ ±58 m) + the 開元港 breakwater (west) + 小蘭嶼 (south-east); ~0.34 m cells */
-/** 0.1.5: the 0.1.4 box scaled with the island (小蘭嶼 kept the same gap off the south-east cape); ~0.37 m cells */
-export const TERRAIN_BOX = { xMin: Math.floor(-72 * K), zMin: Math.floor(-62 * K), xMax: Math.ceil(66 * K), zMax: Math.ceil(JIMAGAOD.z + 10) };
-export const GRID_NX = Math.round((TERRAIN_BOX.xMax - TERRAIN_BOX.xMin) / 0.37) + 1;
-export const GRID_NZ = Math.round((TERRAIN_BOX.zMax - TERRAIN_BOX.zMin) / 0.37) + 1;
+/**
+ * map 1.5: the whole of 蘭嶼 (x -122..123, z -111..111 at 23.52 u/km, the 開元港 breakwater a little west of it) plus
+ * 小蘭嶼 (south-east, x 135..158, z 231..259) with a margin of sea; 0.5 u cells (~0.37 u before the 1.5x map: the
+ * box is 2.6x bigger in area, so the cell grew to keep the grid at ~480k cells)
+ */
+export const TERRAIN_BOX = { xMin: -135, zMin: -122, xMax: 175, zMax: 272 };
+export const GRID_CELL = 0.5;
+export const GRID_NX = Math.round((TERRAIN_BOX.xMax - TERRAIN_BOX.xMin) / GRID_CELL) + 1;
+export const GRID_NZ = Math.round((TERRAIN_BOX.zMax - TERRAIN_BOX.zMin) / GRID_CELL) + 1;
 const CX = (TERRAIN_BOX.xMax - TERRAIN_BOX.xMin) / (GRID_NX - 1);
 const CZ = (TERRAIN_BOX.zMax - TERRAIN_BOX.zMin) / (GRID_NZ - 1);
 
@@ -1029,6 +1216,7 @@ export interface Grid {
   road: Float32Array;
   terrace: Float32Array;
   /** 0.1.5: footpaths */
+  wall: Float32Array;
   path: Float32Array;
   bund: Float32Array;
   village: Float32Array;
@@ -1049,6 +1237,7 @@ function allocGrid(): Grid {
     cliff: new Float32Array(n),
     road: new Float32Array(n),
     terrace: new Float32Array(n),
+    wall: new Float32Array(n),
     path: new Float32Array(n),
     bund: new Float32Array(n),
     village: new Float32Array(n),
@@ -1072,6 +1261,7 @@ function fillRawRows(g: Grid, j0: number, j1: number): void {
       g.cliff[k] = r.cliff;
       g.road[k] = r.road;
       g.terrace[k] = r.terrace;
+      g.wall[k] = r.wall;
       g.path[k] = r.path;
       g.bund[k] = r.bund;
       g.village[k] = r.village;
@@ -1237,8 +1427,15 @@ export function getSlope(x: number, z: number): number {
 
 export const WATER_LEVEL = 0;
 export const WALK_WATER_MARGIN = 0.16;
-export const WALK_MAX_HEIGHT = 12.5;
-export const WALK_MAX_SLOPE = 2.6;
+/**
+ * map 1.5: there is no height cap any more (the 氣象站 and 大天池 are high up). The ground gradient (rise / run) above
+ * which off-road ground is not walkable: 1.0 = 45 degrees. Roads and trails are exempt (collision.ts canStand).
+ */
+export const WALK_MAX_SLOPE = 1.0;
+/** slope speed curve: walking speed factor is 1 on flat ground and falls to this at WALK_MAX_SLOPE (45 degrees) */
+export const SLOPE_SPEED_MIN = 0.35;
+/** on a road or trail the slope slows you only this fraction as much */
+export const SLOPE_SPEED_ROAD_SHARE = 0.3;
 
 /** Sunken 水芋田 basin (not the surrounding stone bund). */
 export function inTaroBasin(x: number, z: number): boolean {

@@ -1,0 +1,95 @@
+id,kind,zh,lon,lat,cur_x,cur_z,osm_cur_x,osm_cur_z,drift_cur_vs_osm_u,blind15_x,blind15_z,prop_x,prop_z,delta_x,delta_z,delta_len_u,prop_vs_blind15_u,rule,anchor,prop_on_land,prop_height_u,flags,note,source
+yayo,village,,121.5125,22.048,-59.1,-22.3,-60.7,-7.2,15.2,-88.7,-33.5,-90.0,-15.3,-30.9,7.0,31.7,18.2,coast,,True,0.9,live-drifts-from-osm-15u,,layout.ts mkCoast; live shift 18.6 m
+iraraley,village,,121.52622,22.0778,-33.1,-55.8,-38.5,-58.9,6.2,-49.7,-83.7,-52.6,-90.7,-19.5,-34.9,40.0,7.6,coast,,True,0.8,,,layout.ts mkCoast; live shift 0 m
+iranmeylek,village,,121.56458,22.05782,24.2,-40.3,23.6,-24.2,16.1,36.4,-60.5,32.6,-38.3,8.4,2.0,8.6,22.5,coast,,True,1.1,live-drifts-from-osm-16u,,layout.ts mkCoast; live shift -29 m
+ivalino,village,,121.56639,22.03827,17.3,-6.9,26.5,9.7,19.0,26.0,-10.4,43.1,4.5,25.8,11.4,28.1,22.6,coast,,False,0.0,proposed-not-on-land|live-drifts-from-osm-19u,,layout.ts mkCoast; live shift -14 m
+imorod,village,,121.55367,22.02549,14.5,31.2,5.9,31.8,8.6,21.8,46.8,13.2,48.8,-1.4,17.6,17.6,8.9,coast,,True,1.3,live-drifts-from-osm-9u,,layout.ts mkCoast; live shift -6 m
+iratay,village,,121.54292,22.02742,-29.6,15.9,-11.5,28.5,22.1,-44.4,23.9,-17.0,40.2,12.6,24.3,27.4,31.9,coast,,True,2.2,live-drifts-from-osm-22u,,layout.ts mkCoast; live shift 21 m
+hongtoushan,landmark,紅頭山,121.53455,22.05303,-25.0,-15.9,-25.0,-15.9,0.0,-37.5,-23.9,-37.5,-23.9,-12.5,-8.0,14.9,0.0,geo,,True,23.0,height>12.5u,,layout.ts lm()
+dasenshan,landmark,大森山,121.58571,22.01032,57.8,58.1,57.8,58.1,0.1,86.7,87.2,86.6,87.2,28.8,29.1,41.0,0.1,geo,,True,19.8,height>12.5u,,layout.ts lm()
+qingqing,landmark,青青草原,121.57221,22.00559,34.9,62.8,35.9,66.3,3.7,52.4,94.2,53.7,101.1,18.8,38.3,42.7,7.1,coast,,True,2.0,,,layout.ts lm()
+battleship,landmark,軍艦岩,121.579642,22.07872,37.7,-61.9,47.9,-60.5,10.3,56.6,-92.9,54.7,-95.1,17.0,-33.2,37.3,2.9,coast,,False,0.0,live-drifts-from-osm-10u,,layout.ts lm()
+twinlions,landmark,雙獅岩,121.567086,22.083503,27.6,-68.8,27.6,-68.8,0.0,41.4,-103.2,42.4,-103.9,14.8,-35.1,38.1,1.2,coast,,True,0.8,,,layout.ts lm()
+hongtou_rock,landmark,紅頭岩,121.5066,22.0645,-63.5,-32.5,-70.2,-35.8,7.5,-95.3,-48.8,-97.2,-48.3,-33.7,-15.8,37.2,2.0,coast,,True,1.0,,,"layout.ts shoreLm T(lon,lat)"
+tank_rock,landmark,坦克岩,121.50514,22.08538,-72.9,-69.3,-72.6,-72.0,2.7,-109.4,-104.0,-108.1,-106.3,-35.2,-37.0,51.0,2.7,coast,,True,0.8,,,"layout.ts shoreLm T(lon,lat)"
+lighthouse,landmark,蘭嶼燈塔,121.50303,22.08089,-73.1,-62.5,-76.0,-64.2,3.4,-109.7,-93.8,-115.0,-95.4,-41.9,-32.9,53.2,5.5,coast,,True,5.4,,"built landmark stands at live -76, -64.2; cur x/z is the player's spot",layout.ts lm()
+jade_rock,landmark,玉女岩,121.51739,22.08029,-52.7,-61.8,-52.8,-63.2,1.4,-79.1,-92.7,-79.2,-93.9,-26.5,-32.1,41.6,1.2,coast,,True,1.7,,,"layout.ts shoreLm T(lon,lat)"
+lovers_cave,landmark,情人洞,121.57351,22.06198,33.0,-32.0,38.0,-31.4,5.0,49.5,-48.0,55.6,-45.8,22.6,-13.8,26.5,6.5,coast,,True,0.9,,,"layout.ts shoreLm T(lon,lat)"
+skyline_gap,landmark,一線天,121.565485,22.048045000000002,21.8,-6.1,24.1,-6.9,2.4,32.7,-9.2,34.0,-9.3,12.2,-3.2,12.6,1.3,coast,,True,1.5,,,"layout.ts cwBetween(T_IRANMEYLEK,T_IVALINO,0.5); fraction f along the shore arc, 'not certain'"
+helmet_rock,landmark,鋼盔岩,121.573035,22.027365,55.0,25.6,55.8,23.4,2.4,82.5,38.4,83.0,37.3,28.0,11.7,30.3,1.2,coast,,True,0.4,,,"layout.ts cwBetween(T_IVALINO,T_DRAGON,0.3); fraction f along the shore arc, 'not certain'"
+elephant_rock,landmark,象鼻岩,121.580123,22.015733,78.4,41.4,81.2,41.0,2.9,117.6,62.1,119.6,62.9,41.2,21.5,46.5,2.1,coast,,True,2.9,,,"layout.ts cwBetween(T_IVALINO,T_DRAGON,0.62); fraction f along the shore arc, 'not certain'"
+dragonhead_rock,landmark,龍頭岩,121.58854,22.00192,62.3,71.1,62.3,72.7,1.6,93.5,106.7,93.2,108.2,30.9,37.1,48.2,1.6,coast,,True,1.9,,,layout.ts shoreLm at T_DRAGON
+lanyu_falls,landmark,蘭嶼的瀑布,121.59481,22.01492,71.0,50.4,72.5,50.1,1.5,106.5,75.6,109.4,75.8,38.4,25.4,46.1,2.9,coast,,True,4.6,,"built landmark stands at live 74, 50.1; cur x/z is the player's spot",layout.ts lm()
+old_man_rock,landmark,老人岩,121.57232,22.00352,37.2,67.0,36.1,69.9,3.1,55.8,100.5,54.6,101.6,17.4,34.6,38.7,1.7,coast,,True,2.0,,,"layout.ts shoreLm T(lon,lat)"
+carp_rock,landmark,鯉魚岩,121.5652856,22.0170388,25.2,48.6,23.3,50.0,2.4,37.8,72.9,36.0,73.2,10.8,24.6,26.8,1.8,coast,,True,1.7,,,"layout.ts cwBetween(T_DRAGON,T_IMOROD,0.86); fraction f along the shore arc, 'not certain'"
+weather_station,landmark,蘭嶼氣象站,121.55834,22.03699,-11.4,-11.7,13.5,11.9,34.3,-17.1,-17.6,20.2,17.8,31.6,29.5,43.3,51.4,geo,,True,12.9,live-drifts-from-osm-34u|height>12.5u,"built landmark stands at live -14.6, -12.2; cur x/z is the player's spot",layout.ts lm()
+small_lake,lake,小天池,121.5102,22.07747,-64.4,-58.3,-64.4,-58.3,0.0,-96.6,-87.5,-90.7,-89.2,-26.3,-30.9,40.5,6.1,coast,,True,8.1,,"r 1.7 u unscaled; lookout live at -60.2, -55.2",layout.ts mkLake geo()
+big_lake,lake,大天池,121.57281,22.02078,37.0,40.0,36.9,40.0,0.1,55.5,60.0,55.3,60.0,18.3,20.0,27.1,0.2,geo,,True,16.5,height>12.5u,"r 2.6 u unscaled; lookout live at 32.1, 36.5",layout.ts mkLake geo(); live moves it to the nearest interior spot
+mantou_rock,landmark,饅頭岩,121.50942,22.04618,-71.0,1.1,-65.7,-4.1,7.4,-106.5,1.7,-94.9,-1.0,-23.9,-2.1,24.0,11.9,coast,,False,0.0,,decor only,"layout.ts MANTOU_ROCK T(lon,lat), 7 m off shore"
+jimagaod,island,小蘭嶼,,,64.0,95.0,,,,96.0,142.5,146.4,245.2,82.4,150.2,171.3,114.4,dem,,True,3.3,,"live brings it closer (real bearing, gap shortened to ~0.6 of real); proposed = centroid of the baked 小蘭嶼 DEM mask (the real spot, ~285 u from the origin). Integration may want to shorten the gap again.",
+harbor,place:facility,開元港,,,-68.5,-26.8,,,,-102.8,-40.2,-99.4,-19.8,-30.9,7.0,31.7,20.7,follow,yayo,False,0.0,,,content/places.json
+clinic,place:facility,蘭嶼衛生所,,,-10.5,20.3,,,,-15.8,30.5,-15.8,30.5,-5.3,10.2,11.4,0.0,blind-1.5,,True,7.3,needs-osm-point,no OSM point in repo,content/places.json
+airport,place:facility,蘭嶼機場,,,-34.7,-0.1,,,,-52.1,-0.2,-52.1,-0.2,-17.4,-0.1,17.4,0.0,blind-1.5,,True,9.1,needs-osm-point,no OSM point in repo (live: AIRPORT block in layout.ts),content/places.json
+taro_yayo,place:taro,椰油水芋田,,,-49.5,-24.8,,,,-74.3,-37.2,-80.4,-17.8,-30.9,7.0,31.7,20.4,follow,yayo,True,3.2,,,content/places.json
+taro_iraraley,place:taro,朗島水芋田,,,-37.0,-46.4,,,,-55.5,-69.6,-56.5,-81.3,-19.5,-34.9,40.0,11.7,follow,iraraley,True,6.8,,,content/places.json
+taro_iranmeylek,place:taro,東清水芋田,,,14.9,-37.3,,,,22.4,-56.0,23.3,-35.3,8.4,2.0,8.6,20.7,follow,iranmeylek,True,2.9,,,content/places.json
+taro_ivalino,place:taro,野銀水芋田,,,7.3,-7.2,,,,11.0,-10.8,33.1,4.2,25.8,11.4,28.1,26.7,follow,ivalino,True,3.9,,,content/places.json
+taro_imorod,place:taro,紅頭水芋田,,,1.0,18.9,,,,1.5,28.4,-0.4,36.5,-1.4,17.6,17.6,8.3,follow,imorod,True,3.0,,,content/places.json
+taro_iratay,place:taro,漁人水芋田,,,-23.8,7.7,,,,-35.7,11.6,-11.2,32.0,12.6,24.3,27.4,31.9,follow,iratay,True,5.8,,,content/places.json
+fishzone_west,place:sea,西岸飛魚海域,,,-77.1,-16.3,,,,-115.7,-24.5,-108.0,-9.3,-30.9,7.0,31.7,17.0,follow,yayo,False,0.0,,,content/places.json
+fishzone_east,place:sea,東清灣外海,,,44.1,-42.5,,,,66.2,-63.8,52.5,-40.5,8.4,2.0,8.6,27.0,follow,iranmeylek,False,0.0,,,content/places.json
+peak,place:landmark,紅頭山一帶,,,-36.9,-18.1,,,,-55.4,-27.2,-49.4,-26.1,-12.5,-8.0,14.9,6.0,follow,hongtoushan,True,15.4,height>12.5u,,content/places.json
+iranmeylek_beach,place:shore,東清灣沙灘,,,29.3,-42.3,,,,44.0,-63.5,37.7,-40.3,8.4,2.0,8.6,24.0,follow,iranmeylek,True,0.7,,,content/places.json
+iratay_shore,place:shore,漁人灘頭,,,-35.0,18.0,,,,-52.5,27.0,-22.4,42.3,12.6,24.3,27.4,33.8,follow,iratay,True,2.3,,,content/places.json
+iratay_school,place:facility,漁人的學校操場,,,-28.0,19.1,,,,-42.0,28.7,-15.4,43.4,12.6,24.3,27.4,30.4,follow,iratay,True,1.1,,,content/places.json
+wakay_iratay,place:field,漁人的地瓜田,,,-31.4,8.1,,,,-47.1,12.2,-18.8,32.4,12.6,24.3,27.4,34.8,follow,iratay,True,7.0,,,content/places.json
+owl_road,place:roadside,西岸路邊樹林,,,-56.9,-8.1,,,,-85.4,-12.2,-87.8,-1.1,-30.9,7.0,31.7,11.3,follow,yayo,False,0.0,proposed-not-on-land,,content/places.json
+five_caves_view,place:viewpoint,五孔洞（路邊遠看）,,,-56.3,-52.8,,,,-84.5,-79.2,-82.6,-83.7,-26.3,-30.9,40.5,4.8,follow,small_lake,True,8.6,,,content/places.json
+small_lake_view,place:viewpoint,小天池（遠看）,,,-60.2,-55.2,,,,-90.3,-82.8,-86.5,-86.1,-26.3,-30.9,40.5,5.0,follow,small_lake,True,9.9,,,content/places.json
+big_lake_view,place:viewpoint,大天池（遠看）,,,32.1,36.5,,,,48.2,54.8,50.4,56.5,18.3,20.0,27.1,2.9,follow,big_lake,True,16.4,height>12.5u,,content/places.json
+badai_view,place:viewpoint,八代灣觀景點,,,4.2,21.1,,,,6.3,31.7,2.8,38.7,-1.4,17.6,17.6,7.8,follow,imorod,True,2.2,,,content/places.json
+hutou_slope,place:viewpoint,虎頭坡,,,-46.9,-8.3,,,,-70.4,-12.5,-77.8,-1.3,-30.9,7.0,31.7,13.4,follow,yayo,True,0.6,,,content/places.json
+thatch_field,place:field,山坡上的茅草地,,,-54.9,-40.3,,,,-82.4,-60.5,-85.8,-33.3,-30.9,7.0,31.7,27.4,follow,yayo,True,8.2,,,content/places.json
+hen_rock_bay,place:shore,母雞岩下方海灣,121.5488,22.0868,,,-2.0,-74.5,,,,-1.3,-100.6,,,,,coast,,True,0.5,,"computed in places.ts (coast arc point, 2.6 m inset); no live x/z exported",places.ts
+ps_p01,photo_spot,紅頭岩,121.5066,22.0645,-63.5,-32.5,-70.2,-35.8,7.5,-95.3,-48.8,-97.2,-48.3,-33.7,-15.8,37.2,2.0,inherit,hongtou_rock,True,1.0,,stands at place hongtou_rock; radius r=12 u unscaled,content/photoSpots
+ps_p02,photo_spot,鯉魚岩,121.5652856,22.0170388,25.2,48.6,23.3,50.0,2.4,37.8,72.9,36.0,73.2,10.8,24.6,26.8,1.8,inherit,carp_rock,True,1.7,,stands at place carp_rock; radius r=14 u unscaled,content/photoSpots
+ps_p03,photo_spot,坦克岩,121.50514,22.08538,-72.9,-69.3,-72.6,-72.0,2.7,-109.4,-104.0,-108.1,-106.3,-35.2,-37.0,51.0,2.7,inherit,tank_rock,True,0.8,,stands at place tank_rock; radius r=14 u unscaled,content/photoSpots
+ps_p04,photo_spot,從蘭嶼燈塔遠眺,121.50303,22.08089,-73.1,-62.5,-76.0,-64.2,3.4,-109.7,-93.8,-115.0,-95.4,-41.9,-32.9,53.2,5.5,inherit,lighthouse,True,5.4,,stands at place lighthouse; radius r=10 u unscaled,content/photoSpots
+ps_p05,photo_spot,五孔洞（只在外遠拍）,,,-56.3,-52.8,,,,-84.5,-79.2,-82.6,-83.7,-26.3,-30.9,40.5,4.8,inherit,five_caves_view,True,8.6,,stands at place five_caves_view; radius r=6 u unscaled,content/photoSpots
+ps_p06,photo_spot,玉女岩,121.51739,22.08029,-52.7,-61.8,-52.8,-63.2,1.4,-79.1,-92.7,-79.2,-93.9,-26.5,-32.1,41.6,1.2,inherit,jade_rock,True,1.7,,stands at place jade_rock; radius r=12 u unscaled,content/photoSpots
+ps_p07,photo_spot,小天池（只遠拍）,,,-60.2,-55.2,,,,-90.3,-82.8,-86.5,-86.1,-26.3,-30.9,40.5,5.0,inherit,small_lake_view,True,9.9,,stands at place small_lake_view; radius r=8 u unscaled,content/photoSpots
+ps_p08,photo_spot,母雞岩,121.5488,22.0868,,,-2.0,-74.5,,,,-1.3,-100.6,,,,,inherit,hen_rock_bay,True,0.5,,stands at place hen_rock_bay; radius r=14 u unscaled,content/photoSpots
+ps_p09,photo_spot,雙獅岩的星空,121.567086,22.083503,27.6,-68.8,27.6,-68.8,0.0,41.4,-103.2,42.4,-103.9,14.8,-35.1,38.1,1.2,inherit,twinlions,True,0.8,,stands at place twinlions; radius r=16 u unscaled,content/photoSpots
+ps_p10,photo_spot,從岸上遠拍軍艦岩,121.579642,22.07872,37.7,-61.9,47.9,-60.5,10.3,56.6,-92.9,54.7,-95.1,17.0,-33.2,37.3,2.9,inherit,battleship,False,0.0,live-drifts-from-osm-10u,stands at place battleship; radius r=18 u unscaled,content/photoSpots
+ps_p11,photo_spot,情人洞,121.57351,22.06198,33.0,-32.0,38.0,-31.4,5.0,49.5,-48.0,55.6,-45.8,22.6,-13.8,26.5,6.5,inherit,lovers_cave,True,0.9,,stands at place lovers_cave; radius r=12 u unscaled,content/photoSpots
+ps_p12,photo_spot,一線天,121.565485,22.048045000000002,21.8,-6.1,24.1,-6.9,2.4,32.7,-9.2,34.0,-9.3,12.2,-3.2,12.6,1.3,inherit,skyline_gap,True,1.5,,stands at place skyline_gap; radius r=10 u unscaled,content/photoSpots
+ps_p13,photo_spot,東清灣日出,,,29.3,-42.3,,,,44.0,-63.5,37.7,-40.3,8.4,2.0,8.6,24.0,inherit,iranmeylek_beach,True,0.7,,stands at place iranmeylek_beach; radius r=12 u unscaled,content/photoSpots
+ps_p14,photo_spot,鋼盔岩,121.573035,22.027365,55.0,25.6,55.8,23.4,2.4,82.5,38.4,83.0,37.3,28.0,11.7,30.3,1.2,inherit,helmet_rock,True,0.4,,stands at place helmet_rock; radius r=12 u unscaled,content/photoSpots
+ps_p15,photo_spot,象鼻岩,121.580123,22.015733,78.4,41.4,81.2,41.0,2.9,117.6,62.1,119.6,62.9,41.2,21.5,46.5,2.1,inherit,elephant_rock,True,2.9,,stands at place elephant_rock; radius r=12 u unscaled,content/photoSpots
+ps_p16,photo_spot,蘭嶼瀑布,121.59481,22.01492,71.0,50.4,72.5,50.1,1.5,106.5,75.6,109.4,75.8,38.4,25.4,46.1,2.9,inherit,lanyu_falls,True,4.6,,stands at place lanyu_falls; radius r=8 u unscaled,content/photoSpots
+ps_p17,photo_spot,龍頭岩,121.58854,22.00192,62.3,71.1,62.3,72.7,1.6,93.5,106.7,93.2,108.2,30.9,37.1,48.2,1.6,inherit,dragonhead_rock,True,1.9,,stands at place dragonhead_rock; radius r=14 u unscaled,content/photoSpots
+ps_p18,photo_spot,大天池（只遠拍）,,,32.1,36.5,,,,48.2,54.8,50.4,56.5,18.3,20.0,27.1,2.9,inherit,big_lake_view,True,16.4,height>12.5u,stands at place big_lake_view; radius r=8 u unscaled,content/photoSpots
+ps_p19,photo_spot,老人岩,121.57232,22.00352,37.2,67.0,36.1,69.9,3.1,55.8,100.5,54.6,101.6,17.4,34.6,38.7,1.7,inherit,old_man_rock,True,2.0,,stands at place old_man_rock; radius r=12 u unscaled,content/photoSpots
+ps_p20,photo_spot,青青草原的黃昏,121.57221,22.00559,34.9,62.8,35.9,66.3,3.7,52.4,94.2,53.7,101.1,18.8,38.3,42.7,7.1,inherit,qingqing,True,2.0,,stands at place qingqing; radius r=10 u unscaled,content/photoSpots
+ps_p21,photo_spot,八代灣（飛魚季只能在部落外遠拍）,,,4.2,21.1,,,,6.3,31.7,2.8,38.7,-1.4,17.6,17.6,7.8,inherit,badai_view,True,2.2,,stands at place badai_view; radius r=12 u unscaled,content/photoSpots
+ps_p22,photo_spot,饅頭岩,,,-46.9,-8.3,,,,-70.4,-12.5,-77.8,-1.3,-30.9,7.0,31.7,13.4,inherit,hutou_slope,True,0.6,,stands at place hutou_slope; radius r=12 u unscaled,content/photoSpots
+ps_p23,photo_spot,開元港,,,-68.5,-26.8,,,,-102.8,-40.2,-99.4,-19.8,-30.9,7.0,31.7,20.7,inherit,harbor,False,0.0,,stands at place harbor; radius r=9 u unscaled,content/photoSpots
+ps_p24,photo_spot,蘭嶼航空站（只拍景）,,,-34.7,-0.1,,,,-52.1,-0.2,-52.1,-0.2,-17.4,-0.1,17.4,0.0,inherit,airport,True,9.1,,stands at place airport; radius r=9 u unscaled,content/photoSpots
+ps_p25,photo_spot,從蘭嶼氣象觀測站俯瞰,121.55834,22.03699,-11.4,-11.7,13.5,11.9,34.3,-17.1,-17.6,20.2,17.8,31.6,29.5,43.3,51.4,inherit,weather_station,True,12.9,live-drifts-from-osm-34u|height>12.5u,stands at place weather_station; radius r=10 u unscaled,content/photoSpots
+ps_p26,photo_spot,野銀傳統家屋（先問屋主）,121.56639,22.03827,17.3,-6.9,26.5,9.7,19.0,26.0,-10.4,43.1,4.5,25.8,11.4,28.1,22.6,inherit,ivalino,False,0.0,proposed-not-on-land|live-drifts-from-osm-19u,stands at place ivalino; radius r=12 u unscaled,content/photoSpots
+ps_p27,photo_spot,朗島灣的拼板舟（先問船主）,121.52622,22.0778,-33.1,-55.8,-38.5,-58.9,6.2,-49.7,-83.7,-52.6,-90.7,-19.5,-34.9,40.0,7.6,inherit,iraraley,True,0.8,,stands at place iraraley; radius r=12 u unscaled,content/photoSpots
+ps_u1,photo_spot,母雞岩浮潛,121.5488,22.0868,,,-2.0,-74.5,,,,-1.3,-100.6,,,,,inherit,hen_rock_bay,True,0.5,,stands at place hen_rock_bay; radius r=10 u unscaled,content/photoSpots
+ps_u2,photo_spot,椰油港斷崖：跟潛水教練做淺水氣瓶潛水,,,,,,,,,,,,,,,,inherit,,,,,ref 'yayo_dive': place not in the table,content/photoSpots
+ps_u3,photo_spot,隱藏：旅人的水下視角,121.5488,22.0868,,,-2.0,-74.5,,,,-1.3,-100.6,,,,,inherit,hen_rock_bay,True,0.5,,stands at place hen_rock_bay; radius r=10 u unscaled,content/photoSpots
+ps_p28,photo_spot,開元港的夜燈,,,-68.5,-26.8,,,,-102.8,-40.2,-99.4,-19.8,-30.9,7.0,31.7,20.7,inherit,harbor,False,0.0,,stands at place harbor; radius r=9 u unscaled,content/photoSpots
+ps_p29,photo_spot,東清灣的月出,,,29.3,-42.3,,,,44.0,-63.5,37.7,-40.3,8.4,2.0,8.6,24.0,inherit,iranmeylek_beach,True,0.7,,stands at place iranmeylek_beach; radius r=8 u unscaled,content/photoSpots
+ps_p30,photo_spot,東北季風的浪,121.52622,22.0778,-33.1,-55.8,-38.5,-58.9,6.2,-49.7,-83.7,-52.6,-90.7,-19.5,-34.9,40.0,7.6,inherit,iraraley,True,0.8,,stands at place iraraley; radius r=10 u unscaled,content/photoSpots
+ps_nt3,photo_spot,路邊的蘭嶼角鴞,,,-56.9,-8.1,,,,-85.4,-12.2,-87.8,-1.1,-30.9,7.0,31.7,11.3,inherit,owl_road,False,0.0,proposed-not-on-land,stands at place owl_road; radius r=6 u unscaled,content/photoSpots
+cross_road_00,road_vertex,中橫公路 OSM way 106286207 vertex,121.55562,22.02441,,,9.1,33.7,,,,13.6,50.5,,,,,geo,,True,0.8,,raw OSM vertex; the live road is rounded and joined to the villages (not these exact points),layout.ts CROSS_REAL
+cross_road_01,road_vertex,中橫公路 OSM way 106286207 vertex,121.552,22.02801,,,3.2,27.5,,,,4.8,41.2,,,,,geo,,True,2.5,,raw OSM vertex; the live road is rounded and joined to the villages (not these exact points),layout.ts CROSS_REAL
+cross_road_02,road_vertex,中橫公路 OSM way 106286207 vertex,121.55539,22.02938,,,8.7,25.1,,,,13.0,37.6,,,,,geo,,True,6.2,,raw OSM vertex; the live road is rounded and joined to the villages (not these exact points),layout.ts CROSS_REAL
+cross_road_03,road_vertex,中橫公路 OSM way 106286207 vertex,121.55613,22.03267,,,9.9,19.4,,,,14.8,29.1,,,,,geo,,True,7.0,,raw OSM vertex; the live road is rounded and joined to the villages (not these exact points),layout.ts CROSS_REAL
+cross_road_04,road_vertex,中橫公路 OSM way 106286207 vertex,121.55984,22.03578,,,15.9,14.0,,,,23.8,21.0,,,,,geo,,True,10.9,,raw OSM vertex; the live road is rounded and joined to the villages (not these exact points),layout.ts CROSS_REAL
+cross_road_05,road_vertex,中橫公路 OSM way 106286207 vertex,121.56588,22.03395,,,25.7,17.2,,,,38.5,25.7,,,,,geo,,True,6.6,,raw OSM vertex; the live road is rounded and joined to the villages (not these exact points),layout.ts CROSS_REAL
+cross_road_06,road_vertex,中橫公路 OSM way 106286207 vertex,121.56462,22.03552,,,23.6,14.4,,,,35.4,21.6,,,,,geo,,True,6.4,,raw OSM vertex; the live road is rounded and joined to the villages (not these exact points),layout.ts CROSS_REAL
+cross_road_07,road_vertex,中橫公路 OSM way 106286207 vertex,121.56628,22.0392,,,26.3,8.1,,,,39.5,12.1,,,,,geo,,True,1.5,,raw OSM vertex; the live road is rounded and joined to the villages (not these exact points),layout.ts CROSS_REAL

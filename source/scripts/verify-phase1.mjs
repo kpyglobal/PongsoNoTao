@@ -184,16 +184,39 @@ try {
       await ev(() => window.__TAO_RPG__.switchMember('t'));
       await ev(() => window.__TAO_RPG__.setTime('night'));
       await ev(() => window.__TAO_RPG__.switchMember('f'));
+      // oneSide is on: a side quest has no open steps until it is picked
+      const pickC1 = () => ev(() => {
+        const side = window.__TAO_SIDE_QUESTS__;
+        if (side?.pickSide) return side.pickSide('C1');
+        const q = window.__TAO_RPG__?.quests;
+        if (q?.startSide) return q.startSide('C1');
+        return null;
+      });
+      await pickC1();
       const c1 = await ev(() => window.__TAO_RPG__.questTarget('C1'));
       await ev((p) => { const g = window.__TAO_RPG__; g.teleport(p.x, p.z); g.gatherParty(); g.useSpot(); }, c1);
       await drain();
       check(`${T}: C1 blocked without headlamp`, (await q('C1')).status === 'active');
       await ev(() => window.__TAO_RPG__.setTime('day'));
+      // S1 (buy headlamp) is also a side quest; with oneSide on it must be picked before the shop talk works
+      await ev(() => {
+        const side = window.__TAO_SIDE_QUESTS__;
+        if (side?.pickSide) return side.pickSide('S1');
+        const qe = window.__TAO_RPG__?.quests;
+        if (qe?.startSide) return qe.startSide('S1');
+        return null;
+      });
       await talk('shop_yayo');
       await ev(() => window.__TAO_RPG__.setTime('night'));
+      await ev(() => window.__TAO_RPG__.switchMember('f'));
+      await pickC1();
       await ev((p) => { const g = window.__TAO_RPG__; g.closeAll(); g.teleport(p.x, p.z); g.gatherParty(); g.useSpot(); }, c1);
       await drain();
-      check(`${T}: C1 done with headlamp at night`, (await q('C1')).status === 'done');
+      const c1done = await ev(() => {
+        const g = window.__TAO_RPG__;
+        return { q: g.quest('C1'), hasLamp: (g.items?.() ?? {}).headlamp ?? g.questState?.()?.items?.headlamp ?? null, side: g.quests?.sideCurrent?.()?.id ?? window.__TAO_SIDE_QUESTS__?.currentSide?.()?.id ?? null };
+      });
+      check(`${T}: C1 done with headlamp at night`, c1done.q.status === 'done', c1done);
       await ev(() => window.__TAO_RPG__.setTime('day'));
       await ev(() => window.__TAO_RPG__.switchMember('t'));
       await talk('villager_taro');
@@ -205,7 +228,7 @@ try {
 
     // 9) quest log
     const counts = await ev(() => window.__TAO_RPG__.questCounts());
-    check(`${T}: 163 quests (41/88/34: content/)`, counts.total === 163 && counts.main === 41 && counts.side === 88 && counts.photo === 34, counts);
+    check(`${T}: 165 quests (41/90/34: content/)`, counts.total === 165 && counts.main === 41 && counts.side === 90 && counts.photo === 34, counts);
     await ev(() => { const g = window.__TAO_RPG__; g.closeAll(); g.fastTravel('yayo'); });
     await sleep(1500);
     await shot('08-hud-tracker', 600);

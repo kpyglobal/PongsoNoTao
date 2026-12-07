@@ -5,6 +5,9 @@ import { PAINT } from '../render/styleConfig';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { Assets } from './assets';
 import { CAM_DEFAULT } from './camera';
+import { CameraArm } from './cameraArm';
+import { occluderFadeState, snapOccluderFade, updateOccluderFade } from '../render/occluderFade';
+import { partyGhostCount, updatePartyOutline } from '../render/partyOutline';
 import { Input, type InputAction } from './input';
 import { GameState, isLangMode, readStoredLang, writeStoredLang, type ArrivalWay, type Gender, type LangMode } from './state';
 import { arrivalSpawn, buildArrivalProps } from '../world/arrival';
@@ -26,23 +29,28 @@ import { Player, type PlayerMode } from '../entities/player';
 import { NpcSystem, NPC_LOAD_AHEAD, type NpcActor, type NpcPace, npcWalkRate, npcWalkSpeed } from '../entities/npcs';
 import { UI, type Overlay } from '../ui/dom';
 import { isIOS, preferredPixelRatio } from './device';
-import { quality } from './quality';
+import { quality, effectiveDpr, FrameMeter } from './quality';
 import { clamp } from './math';
 import { checkShape, fmt, type DialogueNode, type DialogueUnlocks, type PlayableOrigin, type UiContent } from './content';
 import { content, type ContentDB } from '../content/loader';
 import { Dialogue } from '../systems/dialogue';
+import { activeEvent as activeCeremony, ceremonialDebug, npcPortraitKey, playerPortraitKey, setCeremonialCtx } from '../systems/ceremonial';
 import { Inventory } from '../systems/inventory';
 import { Gathering, type LiveNode } from '../systems/gathering';
 import { PhotoSpots } from '../systems/photoSpots';
+import { Collections } from '../systems/collections';
+import { wireS3 } from '../systems/s3Bridge';
+import { Stories } from '../systems/stories';
 import { Recipes } from '../systems/recipes';
 import { Outfits } from '../systems/outfits';
 import { fitClock, seasonTag } from '../systems/timeWindow';
 import { yieldToUi } from './frame';
 import { lastPaintMs, Island, WORLD_BOX } from '../world/island';
+import { separateSpawn } from '../world/standValidator';
 import { initCollision, canStand, findSafeStand, PLAYER_RADIUS, NPC_RADIUS } from '../world/collision';
 import { buildShade, shadeAt, shadeStats } from '../world/shade';
 import type { SpriteBillboard } from '../entities/billboard';
-import { LANDMARKS, facilityBoxes, remapSavePos, remapSavePos014, remapSavePos015, useWorldLang, VILLAGE_DEFS, FACILITIES } from '../world/layout';
+import { LANDMARKS, facilityBoxes, useWorldLang, VILLAGE_DEFS, FACILITIES } from '../world/layout';
 import { LANYU_OUTLINE, MAP_SCALE } from '../world/outline';
 import { WORLD_REV } from '../world/legacy';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -55,21 +63,27 @@ import { CHAR_WORLD_H, WALK_ANIM_RATE } from '../entities/billboard';
 import type { QuestCardVM } from '../ui/dom';
 import { startBgm, isCultureQuest, segueToTitle, titleIntroSeconds } from '../systems/audio/bgm';
 import { sfxSting } from '../systems/audio/sfx';
-import { closeImagePopup, showDive, showSongCard, renderAlbum, renderSaveTab, type AlbumVM, type SongVM } from '../ui/phase1b';
+import { closeImagePopup, showSongCard, renderAlbum, renderSaveTab, type AlbumVM, type SongVM } from '../ui/phase1b';
 import { tr, uiLang } from '../ui/i18n';
-import { CardQueue, CARD_ART, photoEl, postcardEl, recipeEl, type CardJob } from '../ui/cards';
-import { itemCard, itemIcon, needRows, outfitCard, photoCard, recipeCard, recipeRows, wordCard, type CardCtx } from '../ui/cardData';
+import { CardQueue, CARD_ART, postcardEl, recipeEl, type CardJob } from '../ui/cards';
+import { itemCard, itemIcon, needRows, outfitCard, recipeCard, recipeRows, wordCard, type CardCtx } from '../ui/cardData';
 import { questPageJob } from '../ui/questPage';
 import { fxOn } from '../ui/fly';
-import { sfxShutter } from '../systems/audio/sfx';
 import { onWarmProgress, warmBackground, warmVillage, warmStats } from '../systems/prefetch';
 import { villageTrackPath } from '../systems/audio/bgm';
 import { findWalkPath } from '../systems/autoWalk';
+import { nearestTarget, tryInteract, nearestQuestSpot } from '../systems/interact';
+import { snapEffects, takePhoto, scenicHere, scenicTick, diveSpotId } from '../systems/photo';
+import type { VfHandle } from '../ui/viewfinder/overlay';
+import { debugViewfinderApi, viewfinderWanted, openViewfinderFor } from '../systems/viewfinder';
+import type { VfShot } from '../ui/viewfinder/data';
+import { guidePoint, guideWaiting, updateGuideArrow } from '../systems/guide';
+import { Footprints } from '../systems/footprints';
+import { getTrailMode, setTrailMode, TrailAuto, type TrailMode } from '../systems/trailMode';
+import { roadGraphInfo, roadRoute } from '../systems/roadRoute';
 
 const ROLE_ZH: Record<Role, string> = { m: '族男', f: '族女', t: '旅人' };
-/** 0.1.5: small camera icon for a scenic spot already in the album (drawn, no emoji font needed) */
-const CAMERA_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="3" y="9" width="26" height="18" rx="4" fill="#fffaf0" stroke="#2c2118" stroke-width="2"/><path d="M11 9l2-4h6l2 4" fill="#fffaf0" stroke="#2c2118" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="18" r="5.5" fill="#1f6f70" stroke="#2c2118" stroke-width="2"/><circle cx="24.5" cy="13" r="1.4" fill="#b33a32"/></svg>')}`;
-type DlgLine = { who: string; zh: string; tao: string; portrait?: string; unlocks?: DialogueUnlocks };
+export type DlgLine = { who: string; zh: string; tao: string; portrait?: string; art?: string; unlocks?: DialogueUnlocks };
 
 /** What the player is doing; overlays (journal / travel / help) sit on top of it. */
 type Activity = 'cover' | 'explore' | 'dialogue' | 'minigame';
@@ -108,25 +122,27 @@ function charZoomScale(dist: number): number {
 
 
 export class Game {
-  private renderer: THREE.WebGLRenderer;
+  renderer: THREE.WebGLRenderer;
   private labelRenderer: CSS2DRenderer;
   private scene = new THREE.Scene();
-  private camera: THREE.PerspectiveCamera;
+  /** S2 2.2 footprint trail (mid-range guidance), driven from systems/guide.ts */
+  readonly footprints = new Footprints(this.scene);
+  camera: THREE.PerspectiveCamera;
   private clock = new THREE.Clock();
   private assets = new Assets();
   private input: Input;
-  private state = new GameState();
-  private ui: UI;
-  private island!: Island;
+  state = new GameState();
+  ui: UI;
+  island!: Island;
   private sky!: SkyLighting;
   private ocean!: Ocean;
-  private decor!: WorldDecor;
+  decor!: WorldDecor;
   private terraces!: TaroTerraces;
   private post!: PostFX;
   private focus: { x: number; z: number } | null = null;
   private coverHold = false;
   /** 0.1.4 arrival cut-scene in progress (title music keeps playing; begin() runs when it ends or is skipped) */
-  private arrival: {
+  arrival: {
     /** 'intro': the painted ride while the island loads; 'notebook': the quest-log stamp for 抵達蘭嶼 */
     phase: 'intro' | 'notebook';
     t0: number;
@@ -160,25 +176,33 @@ export class Game {
   private arrivalPeriod: Period | null = null;
   private activity: Activity = 'cover';
   private overlay: Overlay | null = null;
-  private content!: UiContent;
+  content!: UiContent;
   private camCur = { yaw: 0.55, pitch: 0.62, dist: CAM_DEFAULT.dist, x: 0, y: 0, z: 0 };
-  private player!: Player;
-  private npcs!: NpcSystem;
+  player!: Player;
+  npcs!: NpcSystem;
   private goats!: GoatHerds;
   private lootV = new THREE.Vector3();
-  private places: Record<string, PlaceRec> = {};
+  places: Record<string, PlaceRec> = {};
   private groundFx = true;
   private diveOpen = false;
   /** bundled content (content/*.json via src/content/loader.ts) and the systems built on it */
-  private db!: ContentDB;
+  db!: ContentDB;
   private dlg!: Dialogue;
-  private inv!: Inventory;
+  inv!: Inventory;
   private gathering!: Gathering;
-  private photos!: PhotoSpots;
+  photos!: PhotoSpots;
+  /** S3 5.4 / 5.7: grouped collections (photos, ingredients, recipes, words, marine) and their group rewards */
+  collections!: Collections;
+  /** S4 7.1 / 7.4: story paper data (window.__TAO_STORIES__ / __TAO_RPG__.stories) */
+  stories!: Stories;
+  private pushCollections: () => void = () => {};
   private recipeSys!: Recipes;
   private outfits!: Outfits;
   /** per-NPC talk counter (rotates chat lines) */
   private chatTurn = new Map<string, number>();
+  /** spring-arm: hills between the camera and the party shorten the boom / raise the pitch (core/cameraArm.ts) */
+  private arm = new CameraArm();
+  private armOn = false;
   private camYaw = 0.62;
   private camPitch = 0.6;
   private camDist = CAM_DEFAULT.dist;
@@ -210,17 +234,21 @@ export class Game {
   }
   private raf = 0;
   private frameNo = 0;
+  /** debug / checks only: skip simulation (NPCs, time, input) so snapshots stay deterministic; still renders */
+  private debugPaused = false;
   private contextLost = false;
   private resizeRaf = 0;
   /** runs once when the current dialogue queue empties (e.g. 飛魚季 → start the fish mini-game) */
   private afterDialogue: (() => void) | null = null;
   private snapCam = true;
-  private party!: Party;
-  private quests!: QuestEngine;
-  private questTick = 0;
+  party!: Party;
+  quests!: QuestEngine;
+  questTick = 0;
   private saveTick = 0;
   private saveWarned = false;
   private questDirty = true;
+  /** the ceremonial event the party bar was last drawn for (portraits swap when it changes) */
+  private cerSeen: string | null = null;
   private markerRoot = new THREE.Group();
   private markers = new Map<string, { obj: CSS2DObject; el: HTMLElement; npc?: NpcActor; key: string }>();
   ready = false;
@@ -231,19 +259,31 @@ export class Game {
   private villageWarm = new Set<string>();
   private bgWarmAt = 0;
   /** 0.1.6 guide arrow toward the tracked quest's next place (menu / settings switch, saved in localStorage) */
-  private guideOn = readGuidePref();
-  private guideTarget: { x: number; z: number } | null = null;
+  guideOn = readGuidePref();
+  guideTarget: { x: number; z: number } | null = null;
   /** 0.1.6 tap-to-walk: what the walk is for (talk / gather on arrival) and the marker on the ground */
   private autoGoal: { kind: 'npc'; npc: NpcActor } | { kind: 'gather'; node: LiveNode } | null = null;
   private walkMark: HTMLElement | null = null;
-  private readonly gv = new THREE.Vector3();
+  readonly gv = new THREE.Vector3();
+  private readonly sv = new THREE.Vector3();
+  private readonly frameMeter = new FrameMeter();
+  private lastRenderAt = 0;
+  private modalSkip = 0;
+
+  /** ground point (x, z) is inside the camera view (with a small margin); false when behind the camera */
+  isOnScreen(x: number, z: number): boolean {
+    const v = this.sv.set(x, Math.max(0, this.island.heightAt(x, z)) + 1, z).project(this.camera);
+    return v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+  }
   /** 0.1.5 unlock cards / quest pages / photos (src/ui/cards.ts) */
-  private cards!: CardQueue;
+  cards!: CardQueue;
   /** cards, quest pages and arrival photos run on their own (off in automated runs unless ?cards=1; tests can switch) */
-  private cardsAuto = fxOn();
+  cardsAuto = fxOn();
   /** scenic spots the party stood in at the last check (first-visit photos / revisit camera icon) */
-  private scenicIn = new Set<string>();
-  private scenicLast: { x: number; z: number } | null = null;
+  scenicIn = new Set<string>();
+  /** S5: the open viewfinder overlay (null = closed). While set the game is modal and the 3D scene is not drawn. */
+  vf: VfHandle | null = null;
+  scenicLast: { x: number; z: number } | null = null;
   private scenicT = 0;
   private lastSnap = '';
 
@@ -268,7 +308,8 @@ export class Game {
       this.ui.setLoad(1, '這個瀏覽器無法啟動 3D 畫面，請改用 Safari 或 Chrome 再試一次。');
       throw err;
     }
-    this.renderer.setPixelRatio(preferredPixelRatio());
+    quality(); // resolve the tier first: software GL / an earlier demote also sets the DPR ceiling
+    this.renderer.setPixelRatio(effectiveDpr(preferredPixelRatio()));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
@@ -313,10 +354,10 @@ export class Game {
     this.input.onAction = (a) => this.onAction(a);
     this.input.onAnyKey = () => this.ui.onAnyKey();
     this.ui.hooks = {
-      onOrigin: (id, idF, gender) => {
+      onOrigin: async (id, idF, gender) => {
         // S2: one save slot — ask before a new journey replaces it
         const meta = this.saveMeta(readSave());
-        if (meta && !window.confirm(tr(`開始新旅程會覆蓋現有存檔：\n${meta}\n\n確定要重新開始嗎？（想保留可以先到手札「存檔」匯出）`))) return;
+        if (meta && !(await this.ui.confirm(tr(`開始新旅程會覆蓋現有存檔：\n${meta}\n\n確定要重新開始嗎？（想保留可以先到手札「存檔」匯出）`), { ok: '重新開始', cancel: '先保留' }))) return;
         // 0.1.4: next, how the party reaches the island (off: straight to 開元港, as before)
         if (introEnabled()) {
           this.pendingStart = { id, idF, gender };
@@ -581,7 +622,7 @@ export class Game {
     const landTex = await bakeLandFieldAsync(
       WORLD_BOX.xMin, WORLD_BOX.zMin, WORLD_BOX.xMax, WORLD_BOX.zMax,
       (x, z) => sampleHM(x, z),
-      512,
+      quality().landFieldSize,
       (p) => this.progress(0.90 + p * 0.03, '描上海岸與礁棚……'),
     );
     this.ocean = new Ocean(landTex, WORLD_BOX);
@@ -613,9 +654,42 @@ export class Game {
     this.party.group.visible = false;
     this.scene.add(this.party.group);
     this.quests = new QuestEngine(this.db.questFile);
+    setCeremonialCtx({ season: () => this.state.season, questStep: (id) => this.quests.active.get(id), flag: (f) => this.quests.flags.has(f) });
     this.inv = new Inventory(this.db.items, () => this.quests);
     this.gathering = new Gathering(this.db.gatherNodes);
     this.photos = new PhotoSpots(this.db.photoSpots);
+    this.collections = new Collections(
+      {
+        album: () => this.state.album,
+        ingredients: () => this.state.ingredients,
+        recipes: () => this.state.recipes,
+        words: () => this.state.glossary,
+        marine: () => this.quests.collect,
+      },
+      this.db.photoSpots,
+    );
+    this.stories = new Stories(() => this.collections);
+    (window as unknown as { __TAO_STORIES__: Stories }).__TAO_STORIES__ = this.stories;
+    this.quests.collectionHost = this.collections.questHost();
+    // a claimed group reward is a quest flag, so content reqs ({ flag }) and the UI can read it: reward:<reward id>
+    this.collections.onClaim = (r) => this.quests.flags.add(`reward:${r.id}`);
+    // S4 0: publish the side-quest picker API, turn quests.oneSide on, keep the UI's collections snapshot fresh
+    this.pushCollections = wireS3(this.quests, this.collections, this.ui, () => { this.questDirty = true; }).pushCollections;
+    // S4 7.1 / 7.4: let the story paper subscribe to stories.onOpen (logic hook is a property, UI expects a subscribe fn)
+    this.ui.setStoriesApi({
+      list: () => this.stories.list(),
+      get: (id) => this.stories.get(id),
+      onOpen: (cb) => {
+        const prev = this.stories.onOpen;
+        this.stories.onOpen = (story) => {
+          prev?.(story);
+          cb(story);
+        };
+        return () => {
+          this.stories.onOpen = prev;
+        };
+      },
+    });
     this.outfits = new Outfits(this.db.outfits, () => this.quests);
     this.ui.codexVM = () => ({
       inv: this.inv,
@@ -625,6 +699,7 @@ export class Game {
       card: this.cardCtx(),
       recipesKnown: this.state.recipes,
     });
+    this.pushCollections();
     // 0.1.5 cards: every first unlock (word, item, recipe) → a card
     GameState.setFreshHook((kind, ids) => {
       if (kind === 'glossary') this.discover(ids.map((i) => `w:${i}`));
@@ -665,6 +740,7 @@ export class Game {
 
     this.addQuestPlaces();
     this.npcs = new NpcSystem(this.assets, this.db.npcs, this.places);
+    this.npcs.isOnScreen = (x, z) => this.isOnScreen(x, z);
     this.npcs.applySchedule(this.state.period, this.state.season);
     this.scene.add(this.npcs.group);
 
@@ -863,6 +939,8 @@ export class Game {
       this.activity = 'explore';
       this.ui.hideOverlaysStart();
       this.quests.reset();
+      this.collections.reset();
+      this.stories.reset();
       this.quests.flags.add('party_created');
       this.quests.flags.add(`arrived_${this.state.arrival}`); // Q01's lines (StepLine.if) follow the choice
       this.memberKey = {};
@@ -895,17 +973,17 @@ export class Game {
       this.state.started = true;
       this.setHostPlaces();
       this.quests.load(sv.quests);
+      this.collections.load(sv.collections);
+      this.stories.load(sv.stories);
+      this.collections.migrateQuests(this.quests.legacyCollected);
+      this.pushCollections();
       this.seedCards();
       const c: Role = ROLES.includes(sv.party.controlled) ? sv.party.controlled : 't';
       const pos0 = sv.party.pos ?? ({} as SaveJSON['party']['pos']);
-      // 0.1.4: a save from the old oval island keeps each member near the same village on the new map
-      // 0.1.5: a 0.1.4 save (world 2) keeps each member near the same village / facility on the bigger island
+      // map 1.5 (world revision 5): the island is 1.5x bigger and re-laid-out, so a save from an older world has no
+      // usable party position: everyone restarts at the normal spawn (the harbour). Everything else in the save loads as usual.
       const rev = sv.world ?? 1;
-      // 0.1.6: a 0.1.5 save (world 3) follows 紅頭 / 漁人 to their new spots
-      const remap = rev < 2 ? remapSavePos : rev < 3 ? remapSavePos014 : rev < WORLD_REV ? remapSavePos015 : null;
-      const pos = remap
-        ? (Object.fromEntries(Object.entries(pos0).map(([r, p]) => [r, p ? remap(p.x, p.z) : p])) as SaveJSON['party']['pos'])
-        : pos0;
+      const pos = rev < WORLD_REV ? ({} as SaveJSON['party']['pos']) : pos0;
       const me = pos[c] ?? { x: this.places.harbor.x, z: this.places.harbor.z };
       this.player.group.visible = true;
       this.player.setScooter(false);
@@ -925,8 +1003,8 @@ export class Game {
       this.snapCam = true;
       this.activity = 'explore';
       this.ui.hideOverlaysStart();
-      this.setPeriod(this.state.period);
-      this.setSeason(this.state.season);
+      this.setPeriod(this.state.period, true);
+      this.setSeason(this.state.season, true);
       this.setLang(this.state.lang);
       this.syncQuestCtx();
       this.handleQuestEvents(this.quests.refresh(), true); // M4: silent, but marks the log dirty
@@ -943,31 +1021,33 @@ export class Game {
       // S3: do not leave a half-loaded journal behind
       Object.assign(this.state, new GameState(), { lang: this.state.lang });
       this.quests.reset();
+      this.collections.reset();
+      this.stories.reset();
       this.state.started = false;
       this.activity = 'cover';
       this.ui.showOrigin();
     }
   }
 
-  private setPeriod(p: Period): void {
+  private setPeriod(p: Period, snap = false): void {
     // gathering: daily limits reset when the night ends
     if (this.quests && Gathering.newDay(this.state.period, p)) this.gathering.resetDay(this.quests.counters);
     this.state.period = p;
     this.state.seenTimes.add(p);
     if (this.state.seenTimes.size === 4) this.maybeMilestone('all-times', this.content.text.allTimesTitle, this.content.text.allTimesBody);
     this.applyAtmosphere();
-    this.npcs.applySchedule(p, this.state.season);
+    this.npcs.applySchedule(p, this.state.season, snap);
     this.goats?.setPeriod(p);
     this.ui.syncChips(p, this.state.season, this.state.lang);
     this.onClockChange();
   }
 
-  private setSeason(s: Season): void {
+  private setSeason(s: Season, snap = false): void {
     this.state.season = s;
     this.state.seenSeasons.add(s);
     if (this.state.seenSeasons.size === 4) this.maybeMilestone('all-seasons', this.content.text.allSeasonsTitle, this.content.text.allSeasonsBody);
     this.applyAtmosphere();
-    this.npcs.applySchedule(this.state.period, s);
+    this.npcs.applySchedule(this.state.period, s, snap);
     this.ui.syncChips(this.state.period, s, this.state.lang);
     this.onClockChange();
   }
@@ -1013,7 +1093,7 @@ export class Game {
     this.ui.syncLang(m);
     if (this.dlgQueue.length) {
       const cur = this.dlgQueue[0];
-      this.ui.openDialogue(cur.who, cur.zh, cur.tao, m, this.dlgQueue.length === 1, cur.portrait);
+      this.ui.openDialogue(cur.who, cur.zh, cur.tao, m, this.dlgQueue.length === 1, cur.portrait, cur.art);
     }
     if (this.state.started) this.saveNow();
   }
@@ -1059,7 +1139,7 @@ export class Game {
       return;
     }
     this.activity = 'dialogue';
-    this.ui.openDialogue(cur.who, cur.zh, cur.tao, this.state.lang, this.dlgQueue.length === 1, cur.portrait);
+    this.ui.openDialogue(cur.who, cur.zh, cur.tao, this.state.lang, this.dlgQueue.length === 1, cur.portrait, cur.art);
   }
 
   private advanceDialogue(): void {
@@ -1077,12 +1157,13 @@ export class Game {
   }
 
   /** every layer that should swallow world interaction and movement */
-  private isModalOpen(): boolean {
-    return this.mode !== 'explore' || this.diveOpen || !!this.cards?.open;
+  isModalOpen(): boolean {
+    return this.mode !== 'explore' || this.diveOpen || !!this.cards?.open || !!this.vf;
   }
 
   /** close every modal layer: mini-game, dialogue queue, journal, travel sheet, help */
   private closeAll(): void {
+    this.vf?.close();
     if (this.mg) this.cancelMinigame();
     if (this.diveOpen) {
       closeImagePopup(); // the dive counts as seen; playDive finishes the step
@@ -1098,56 +1179,12 @@ export class Game {
     if (this.activity !== 'cover') this.activity = 'explore';
   }
 
-  /** closest NPC (preferred) or decor interactable in reach, shared by the prompt and the interact action */
-  private nearestTarget(): { npc: NpcActor } | { spot: { q: QuestDef; st: QuestStep; sub: number } } | { gather: LiveNode } | { it: WorldDecor['interactables'][number] } | null {
-    const px = this.player.x;
-    const pz = this.player.z;
-    const npc = this.npcs.nearest(px, pz, 2.4);
-    // nearest gather spot in range (貝類 / 海菜 share the 東清 shore)
-    const g = this.gatherSpots().filter((s) => Math.hypot(s.x - px, s.z - pz) <= s.r).sort((a, b) => Number(!!a.blocked) - Number(!!b.blocked) || Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))[0];
-    // a passer-by wandering over a gather node must not block it (they only have small talk)
-    if (npc && !(g && npc.def.role === 'passerby')) return { npc };
-    const spot = this.nearestQuestSpot(px, pz);
-    // quest spots have wide radii (8–12 m) and would swallow the small gather nodes inside them:
-    // a gather node wins when the quest step can't run now, or when the player stands closer to the node
-    if (spot && g && (!spot.ready || Math.hypot(g.x - px, g.z - pz) < spot.d)) return { gather: g };
-    if (spot) return { spot };
-    if (g) return { gather: g };
-    let best: WorldDecor['interactables'][number] | null = null;
-    let bestD = Infinity;
-    for (const it of this.decor.interactables) {
-      const d = Math.hypot(it.x - px, it.z - pz);
-      if (d <= it.r && d < bestD) {
-        bestD = d;
-        best = it;
-      }
-    }
-    return best ? { it: best } : null;
+  nearestTarget(): { npc: NpcActor } | { spot: { q: QuestDef; st: QuestStep; sub: number } } | { gather: LiveNode } | { it: WorldDecor['interactables'][number] } | null {
+    return nearestTarget(this);
   }
 
   private tryInteract(): void {
-    if (!this.state.started || this.isModalOpen()) return;
-    const near = this.nearestTarget();
-    if (near && 'npc' in near) {
-      this.talkToNpc(near.npc);
-      return;
-    }
-    if (near && 'spot' in near) {
-      this.useQuestSpot(near.spot.q, near.spot.st, near.spot.sub);
-      return;
-    }
-    if (near && 'gather' in near) {
-      this.useGatherNode(near.gather);
-      return;
-    }
-    if (near) {
-      const T = this.content.text;
-      if (near.it.kind === 'clinic') this.runInteract('clinic_nutrition', T.clinicWho, 'nurse');
-      else if (near.it.kind === 'taro') this.startMinigame('taro');
-      else if (near.it.kind === 'fish') this.handleFish();
-      else if (near.it.kind === 'look') this.runInteract('jimagaod_look', T.lookWho, this.protagonistPortrait());
-      else this.ui.toast(near.it.label, T.placeHint);
-    }
+    tryInteract(this);
   }
 
   private tintList: SpriteBillboard[] = [];
@@ -1222,13 +1259,20 @@ export class Game {
     return { m: this.roleOutfit('m'), f: this.roleOutfit('f'), t: this.roleOutfit('t') };
   }
 
-  private protagonistPortrait(): string {
+  protagonistPortrait(): string {
     return this.rolePortrait(this.party?.controlled ?? 't');
   }
 
   /** Painted portraits: 族男 local / 族女 local_f; traveller visitor_m / visitor (old 外國 saves migrate in GameState.fromJSON). */
   private rolePortrait(r: Role): string {
-    return this.outfits.look(r, { sheet: this.baseOutfit(r), portrait: this.basePortrait(r) }, this.state.gender === 'f' ? 'f' : 'm').portrait;
+    const p = this.outfits.look(r, { sheet: this.baseOutfit(r), portrait: this.basePortrait(r) }, this.state.gender === 'f' ? 'f' : 'm').portrait;
+    // ceremonial events swap only the plain local portraits (an equipped outfit keeps its own); the traveller never changes
+    return r === 't' ? p : playerPortraitKey(r, p);
+  }
+
+  /** an NPC's portrait key: ceremonial while an event covers it (src/systems/ceremonial.ts), else the normal one */
+  private npcPortrait(def: { id: string; portrait?: string } | undefined): string | undefined {
+    return def?.portrait ? npcPortraitKey(def.id, def.portrait) : def?.portrait;
   }
 
   private basePortrait(r: Role): string {
@@ -1261,7 +1305,7 @@ export class Game {
     return ok;
   }
 
-  private runInteract(id: string, fallbackWho: string, portrait?: string, preferWho = false): void {
+  runInteract(id: string, fallbackWho: string, portrait?: string, preferWho = false): void {
     if (id === 'auto-fish') {
       this.handleFish();
       return;
@@ -1314,7 +1358,7 @@ export class Game {
     return this.dlg.node(id) as DialogueNode | undefined;
   }
 
-  private handleFish(): void {
+  handleFish(): void {
     const fisher = this.content.text.fisherWho;
     if (this.state.season === 'rayon') {
       const node = this.dialogueNode('fish_rayon');
@@ -1330,7 +1374,7 @@ export class Game {
     this.openLines(node.speaker?.zh || fisher, node.lines, node.unlocks, 'villager_harbor');
   }
 
-  private startMinigame(kind: 'taro' | 'fish', done?: (ok: boolean) => void): void {
+  startMinigame(kind: 'taro' | 'fish', done?: (ok: boolean) => void): void {
     this.mg = { kind, t: 0.08, dir: 1, s0: 0.62, s1: 0.78 };
     this.mgDone = done ?? null;
     const m = this.content.minigames[kind];
@@ -1437,7 +1481,7 @@ export class Game {
   }
 
   /** who an NPC token in quest data means: @host = the host family's elder, @hostf = the host village's a akes, @giver = the quest's 女／男耆老 */
-  private npcFor(token: string | undefined, q: QuestDef): string {
+  npcFor(token: string | undefined, q: QuestDef): string {
     // quests are resolved for the party's homes at start / load (resolveQuests); tokens left here use the same rule
     if (token?.startsWith('@')) return tokenNpc(token, q, questHome(q, this.homes()), this.homes(), this.quests.file.elders) ?? token;
     return token ?? '';
@@ -1555,13 +1599,13 @@ export class Game {
 
   /** speaker tokens in quest lines → name + portrait */
   private speaker(who: string, npc: NpcActor | null): { who: string; portrait?: string } {
-    if (who === '@npc' && npc) return { who: npc.def.name.zh, portrait: npc.def.portrait };
+    if (who === '@npc' && npc) return { who: npc.def.name.zh, portrait: this.npcPortrait(npc.def) };
     if (who === '@me') return { who: ROLE_ZH[this.party.controlled], portrait: this.protagonistPortrait() };
     // NPC ids (content quests name the speaker directly) and @host / @hostf / @giver tokens
     const id = this.speakerNpcId(who, npc);
     if (id) {
       const d = this.npcs.byId(id)?.def ?? this.db.npcs.find((n) => n.id === id);
-      if (d) return { who: d.name.zh, portrait: d.portrait };
+      if (d) return { who: d.name.zh, portrait: this.npcPortrait(d) };
     }
     if (who === '@m' || who === '@f' || who === '@t') {
       const r = who.slice(1) as Role;
@@ -1579,11 +1623,11 @@ export class Game {
     return this.db.npcs.some((n) => n.id === who) ? who : null;
   }
 
-  private toDlg(lines: StepLine[], npc: NpcActor | null): DlgLine[] {
+  toDlg(lines: StepLine[], npc: NpcActor | null): DlgLine[] {
     return lines.filter((l) => !l.if || this.quests.flags.has(l.if)).map((l) => ({ ...this.speaker(l.who, npc), zh: l.zh, tao: l.tao ?? '' }));
   }
 
-  private openQueue(lines: DlgLine[], after?: () => void): void {
+  openQueue(lines: DlgLine[], after?: () => void): void {
     this.dlgQueue = lines.slice();
     this.afterDialogue = after ?? null;
     this.showCurrentLine();
@@ -1593,6 +1637,7 @@ export class Game {
   private runStep(q: QuestDef, st: QuestStep, npc: NpcActor | null, extra: DlgLine[] = [], onDone?: () => void, sub = -1): void {
     this.audioSceneQuest = q.id; // 0.1.4 audio: manifest decides whether this scene is cultural
     const lines = [...this.toDlg(st.lines ?? [], npc), ...extra];
+    if (st.art) for (const l of lines) l.art = st.art;
     const idx = this.quests.active.get(q.id);
     const finish = (): void => {
       onDone?.();
@@ -1601,6 +1646,14 @@ export class Game {
       if (sub >= 0 && this.quests.taskDone(q, sub)) return;
       this.completeStep(q, sub);
     };
+    // S4 7.1: a story step opens the story paper when the UI has one; without it the plain lines play as before.
+    // The step completes right away (the paper is only a reading view), so a UI that never reports "closed" cannot stall the quest.
+    // Visible side effects (toasts, song card) wait until the paper is closed: they must never cover it.
+    if (st.story && !extra.length && this.stories.open(st.story)) {
+      this.ui.beginPopupHold();
+      try { finish(); } finally { this.ui.endPopupHold(); }
+      return;
+    }
     if (!lines.length) {
       finish();
       return;
@@ -1608,7 +1661,7 @@ export class Game {
     this.openQueue(lines, finish);
   }
 
-  private completeStep(q: QuestDef, sub = -1): void {
+  completeStep(q: QuestDef, sub = -1): void {
     // glossary / toast via quests.onGives (M5); a member part of a tasks step finishes the step when it is the last one
     const ev = sub >= 0 ? this.quests.completeTask(q, sub) : this.quests.advance(q);
     this.syncQuestCtx();
@@ -1642,7 +1695,7 @@ export class Game {
   }
 
   /** why the controlled member cannot do this step right now (null = go) */
-  private stepBlock(q: QuestDef, st: QuestStep, as?: Role): string | null {
+  stepBlock(q: QuestDef, st: QuestStep, as?: Role): string | null {
     const role = as ?? this.party.controlled;
     const E = this.quests;
     // party split: a solo trip blocks everything else; quests whose members are all away wait for them
@@ -1736,7 +1789,7 @@ export class Game {
       const ph = q.hint.phrase ? this.quests.file.phrases[q.hint.phrase] : undefined;
       if (!ph) continue;
       ids.push(id);
-      out.push({ who: npc.def.name.zh, portrait: npc.def.portrait, zh: '（長輩只用族語說了一句話。聽不懂……先記進手札，帶去椰油的學校問族語老師。）', tao: ph.tao });
+      out.push({ who: npc.def.name.zh, portrait: this.npcPortrait(npc.def), zh: '（長輩只用族語說了一句話。聽不懂……先記進手札，帶去椰油的學校問族語老師。）', tao: ph.tao });
     }
     return { lines: out, ids };
   }
@@ -1749,12 +1802,19 @@ export class Game {
     this.questDirty = true;
   }
 
+  /** the party's own home elders (the men's and women's villages and the host family) */
+  ownElders(): Set<string> {
+    const h = this.homes();
+    const el = this.quests.file.elders;
+    return new Set([elderM(h.m, el), elderF(h.m, el), elderM(h.f, el), elderF(h.f, el), elderM(h.host, el), elderF(h.host, el)]);
+  }
+
   private hostId(): string {
     return elderM(this.homes().host, this.quests.file.elders);
   }
 
   /** quest-aware talk: a runnable step wins; otherwise explain what is missing; otherwise the NPC's usual lines */
-  private talkToNpc(npc: NpcActor, prefer?: string): void {
+  talkToNpc(npc: NpcActor, prefer?: string): void {
     const id = npc.def.id;
     // batch 1b: 第一次見到某人 (U2 needs the dive coach) — refresh so a quest unlocked by meeting is runnable now
     if (!this.quests.flags.has(`met_npc_${id}`)) {
@@ -1762,12 +1822,24 @@ export class Game {
       this.handleQuestEvents(this.quests.refresh());
     }
     const cands: { q: QuestDef; st: QuestStep; sub: number }[] = [];
+    let held: QuestDef | null = null;
     for (const [qid] of this.quests.active) {
       const q = this.quests.get(qid)!;
       for (const o of this.quests.openSteps(q)) {
-        if (o.st.kind === 'talk' && this.npcFor(o.st.npc, q) === id) cands.push({ q, st: o.st, sub: o.sub });
+        if (o.st.kind === 'talk' && this.npcFor(o.st.npc, q) === id) {
+          // 0.14: a "visit village X" main quest (it has a `village`: K1–K9 …) must not be finished by a casual hello
+          // to one of the party's own home elders (K4 was: the player lives with them and chats every day); track it
+          // or pick it from the tracker first. Visiting another village's elder, and quests whose elder comes from a
+          // @giver / @host alias (no `village`), are unchanged.
+          if (q.village && q.line === 'main' && q.id !== prefer && q !== this.quests.current() && this.ownElders().has(id)) {
+            held = held ?? q;
+            continue;
+          }
+          cands.push({ q, st: o.st, sub: o.sub });
+        }
       }
     }
+    if (held && !cands.length) this.ui.toast(held.name.zh, '想完成這件事，請先在任務追蹤器選它。');
     const rank = (q: QuestDef): number => (q.line === 'main' ? 0 : q.line === 'side' ? 1 : 2);
     cands.sort((a, b) => (a.q.id === prefer ? -1 : 0) - (b.q.id === prefer ? -1 : 0) || rank(a.q) - rank(b.q));
     let run: { q: QuestDef; st: QuestStep; sub: number } | null = null;
@@ -1825,10 +1897,10 @@ export class Game {
       }
       return;
     }
-    this.runInteract(npc.interactId, npc.def.name.zh, npc.def.portrait, true);
+    this.runInteract(npc.interactId, npc.def.name.zh, this.npcPortrait(npc.def), true);
   }
 
-  private spotPos(st: QuestStep): { x: number; z: number } | null {
+  spotPos(st: QuestStep): { x: number; z: number } | null {
     const p = st.spot ? this.photos.resolve({ places: this.places, landmarks: LANDMARKS }, st.spot) : null;
     return p ? { x: p.x, z: p.z } : null;
   }
@@ -1838,39 +1910,18 @@ export class Game {
   }
 
   /** a quest's own window plus its photo spot's window (time / season / periods / tide) */
-  private questWindow(q: QuestDef): { ok: boolean; why: string } {
+  questWindow(q: QuestDef): { ok: boolean; why: string } {
     const w = this.quests.windowOk(q);
     if (!w.ok) return w;
     const ps = this.photos.window(q.id);
     return ps ? this.quests.windowOk(ps) : w;
   }
 
-  private nearestQuestSpot(px: number, pz: number): { q: QuestDef; st: QuestStep; sub: number; d: number; ready: boolean } | null {
-    let best: { q: QuestDef; st: QuestStep; sub: number; d: number; ready: boolean } | null = null;
-    let bd = Infinity;
-    for (const [qid] of this.quests.active) {
-      const q = this.quests.get(qid)!;
-      for (const { st, sub } of this.quests.openSteps(q)) {
-        if (st.kind !== 'spot' && st.kind !== 'photo') continue;
-        const p = this.spotPos(st);
-        if (!p) continue;
-        // several quests can share a spot (e.g. the host taro field): steps the controlled member can do win
-        const d = Math.hypot(p.x - px, p.z - pz);
-        if (d > (st.r ?? 6)) continue;
-        // photo steps belong to the traveller; a step that would only show a "not now" toast loses to one that can run
-        const me = this.party.controlled;
-        const can = st.kind === 'photo' ? this.travellerHere() : this.quests.canAct(st, q, me);
-        const score = d + (can ? 0 : 1000) + (can && this.stepBlock(q, st, st.kind === 'photo' ? 't' : undefined) ? 500 : 0);
-        if (score < bd) {
-          bd = score;
-          best = { q, st, sub, d, ready: score < 500 };
-        }
-      }
-    }
-    return best;
+  nearestQuestSpot(px: number, pz: number): { q: QuestDef; st: QuestStep; sub: number; d: number; ready: boolean } | null {
+    return nearestQuestSpot(this, px, pz);
   }
 
-  private useQuestSpot(q: QuestDef, st: QuestStep, sub = -1): void {
+  useQuestSpot(q: QuestDef, st: QuestStep, sub = -1): void {
     this.audioSceneQuest = q.id; // 0.1.4 audio: also cover a mini-game before its dialogue
     if (st.kind === 'photo') {
       this.takePhoto(q, st, sub);
@@ -1882,9 +1933,12 @@ export class Game {
       return;
     }
     if (st.dive) {
-      void this.playDive(st.dive).then(() => {
-        this.runStep(q, st, null, [], undefined, sub);
-      });
+      const whyDive = this.stepBlock(q, st);
+      if (whyDive) {
+        this.ui.toast(q.name.zh, whyDive);
+        return;
+      }
+      void this.playDive(st.dive, q, st, sub);
       return;
     }
     if (st.minigame) {
@@ -1912,7 +1966,7 @@ export class Game {
 
   // ------------------------------------------------------------------ 0.1.5 cards, quest pages, scenic photos
 
-  private cardCtx(): CardCtx {
+  cardCtx(): CardCtx {
     return {
       items: this.db.items,
       recipes: this.db.recipes,
@@ -1972,13 +2026,13 @@ export class Game {
   }
 
   /** the traveller is with the party and close by (or is the one being played) */
-  private travellerHere(): boolean {
+  travellerHere(): boolean {
     if (this.party.controlled === 't') return true;
     if (this.quests.members.t.st !== 'party') return false;
     return this.missingMembers(['t']).length === 0;
   }
 
-  private snapLine(spot: string): DlgLine | null {
+  snapLine(spot: string): DlgLine | null {
     const lines = this.db.photoSpots.find((p) => p.id === spot)?.snap ?? [];
     if (!lines.length) return null;
     const pool = lines.length > 1 ? lines.filter((l) => l.zh !== this.lastSnap) : lines;
@@ -1988,108 +2042,26 @@ export class Game {
   }
 
   /** without the traveller nothing is saved; whoever leads says the traveller would want a photo */
-  private photoNoTraveller(): void {
+  photoNoTraveller(): void {
     const lines = ['這裡好漂亮……旅人一定會想拍一張。等旅人回隊再一起來吧。', '旅人不在，相機也不在。下次帶旅人一起來拍吧。'];
     const zh = lines[Math.floor(Math.random() * lines.length)];
     this.openQueue([{ ...this.speaker(`@${this.party.controlled}`, null), zh, tao: '' }]);
   }
 
-  /** flash (no flash for the owl) + shutter, the printed photo flies into the album, then the traveller's 📸 line */
-  private snapEffects(spot: string | null, lines: DlgLine[]): void {
-    const def = spot ? this.db.photoSpots.find((p) => p.id === spot) : undefined;
-    if (def?.noFlash) sfxShutter();
-    else this.ui.flash();
-    if (!this.cardsAuto || !spot) {
-      this.ui.popLoot('相簿＋1', this.player.x, this.player.z);
-      return;
-    }
-    const d = photoCard(this.cardCtx(), spot);
-    const say = this.snapLine(spot);
-    const after = (): void => {
-      const all = [...(say ? [say] : []), ...lines];
-      if (all.length) this.openQueue(all);
-    };
-    if (!d) {
-      after();
-      return;
-    }
-    this.cards.push({ el: photoEl(d), kind: 'photo', key: d.key, front: true, auto: 2.4, after, hint: '收進相簿' });
+  snapEffects(spot: string | null, lines: DlgLine[]): void {
+    snapEffects(this, spot, lines);
   }
 
-  /** a photo step (scenic spot): the traveller has to be in the party */
-  private takePhoto(q: QuestDef, st: QuestStep, sub = -1): void {
-    if (!this.travellerHere()) {
-      this.photoNoTraveller();
-      return;
-    }
-    const why = this.stepBlock(q, st, 't');
-    if (why) {
-      this.ui.toast(q.name.zh, why);
-      return;
-    }
-    const spot = this.photos.forQuest(q.id)?.id ?? null;
-    if (spot) this.state.album.add(spot);
-    const lines = this.cardsAuto ? this.toDlg(st.lines ?? [], null) : [];
-    this.completeStep(q, sub);
-    this.snapEffects(spot, lines);
-    for (const p of this.db.photoSpots) if (p.id === spot) this.scenicIn.add(p.id);
+  takePhoto(q: QuestDef, st: QuestStep, sub = -1): void {
+    takePhoto(this, q, st, sub);
   }
 
-  /** scenic spots within reach (photo spot defs with a world position) */
-  private scenicHere(x: number, z: number): { def: PhotoSpotDef; q: QuestDef | undefined }[] {
-    const out: { def: PhotoSpotDef; q: QuestDef | undefined }[] = [];
-    for (const def of this.db.photoSpots) {
-      if (def.id.startsWith('ps_u')) continue; // underwater shots come from the dives
-      const at = def.place ?? def.landmark;
-      const p = at ? this.photos.resolve({ places: this.places, landmarks: LANDMARKS }, at) : null;
-      if (!p) continue;
-      if (Math.hypot(p.x - x, p.z - z) > (def.r ?? 8)) continue;
-      out.push({ def, q: def.quest ? this.quests.get(def.quest) : undefined });
-    }
-    return out;
+  scenicHere(x: number, z: number): { def: PhotoSpotDef; q: QuestDef | undefined }[] {
+    return scenicHere(this, x, z);
   }
 
-  /**
-   * walking into a scenic spot: first visit with the traveller → photo; without → the leader's remark;
-   * already in the album → just a small camera icon. A teleport (fast travel) does not count as a visit.
-   */
   private scenicTick(force: boolean): void {
-    if (!this.state.started || !this.cardsAuto || this.arrival) return;
-    const x = this.player.x;
-    const z = this.player.z;
-    const last = this.scenicLast;
-    this.scenicLast = { x, z };
-    const jumped = !force && (!last || Math.hypot(last.x - x, last.z - z) > 12);
-    const here = this.scenicHere(x, z);
-    const ids = new Set(here.map((h) => h.def.id));
-    const entered = here.filter((h) => !this.scenicIn.has(h.def.id));
-    if (this.isModalOpen() && !force) return; // check again once the dialogue / card is gone
-    this.scenicIn = ids;
-    if (jumped) return;
-    for (const { def, q } of entered) {
-      if (this.state.album.has(def.id)) {
-        this.ui.popLoot('', x, z, CAMERA_ICON);
-        continue;
-      }
-      if (!q) continue;
-      const step = this.quests.active.has(q.id) ? this.quests.openSteps(q).find((o) => o.st.kind === 'photo') : undefined;
-      if (step) {
-        if (!this.questWindow(q).ok) continue;
-        this.takePhoto(q, step.st, step.sub);
-        return;
-      }
-      // a photo quest finished before 0.1.5 (album empty): the first visit with the traveller prints it now
-      if (this.quests.done.has(q.id) && this.quests.windowOk(def).ok) {
-        if (!this.travellerHere()) {
-          this.photoNoTraveller();
-          return;
-        }
-        this.state.album.add(def.id);
-        this.snapEffects(def.id, []);
-        this.saveNow();
-        return;
-      }
-    }
+    scenicTick(this, force);
   }
 
   /** recipe ingredients whose names the party does not know yet (found or taught) */
@@ -2197,7 +2169,7 @@ export class Game {
   }
 
   /** gather / observe nodes that are live now */
-  private gatherSpots(): LiveNode[] {
+  gatherSpots(): LiveNode[] {
     return this.gathering.live({
       places: this.places,
       windowOk: (w) => this.quests.windowOk(w),
@@ -2209,7 +2181,7 @@ export class Game {
     });
   }
 
-  private useGatherNode(n: LiveNode): void {
+  useGatherNode(n: LiveNode): void {
     if (n.blocked) {
       this.ui.toast(n.label, n.blocked);
       return;
@@ -2265,6 +2237,11 @@ export class Game {
     if (this.questTick > 0 && !this.questDirty) return;
     this.questTick = 0.5;
     this.syncQuestCtx();
+    const cer = activeCeremony()?.id ?? null;
+    if (cer !== this.cerSeen) {
+      this.cerSeen = cer;
+      this.refreshPartyUi();
+    }
     if (!this.isModalOpen()) {
       this.handleQuestEvents(this.quests.refresh());
       this.runPendingAutoLines();
@@ -2306,6 +2283,7 @@ export class Game {
         name: q.name.zh,
         objective: st.text + (prog ? `（${prog.have}/${prog.need}）` : ''),
         warn,
+        portrait: q.line === 'main' ? this.npcPortrait((q.giver ? this.npcs.byId(this.giverId(q))?.def : (st.npc ? this.npcs.byId(this.npcFor(st.npc, q))?.def : undefined)) ?? this.npcs.byId(this.giverId(q))?.def) : undefined,
       });
     } else this.ui.setTracker(null);
     if (cards && this.overlay === 'journal') this.ui.setQuests(this.questCards());
@@ -2470,7 +2448,7 @@ export class Game {
     resolveQuests(this.db.quests, h, this.quests.file.elders);
     // the a akes (女性長輩) of the 主人家 and of the 族女's home wait on their family porch (J1–J3 / Q07, 芋田／織布)
     if (this.npcs) {
-      this.npcs.applySchedule(this.state.period, this.state.season);
+      this.npcs.applySchedule(this.state.period, this.state.season, true);
       for (const v of new Set([h.host, h.f])) {
         const id = this.hostFemaleId(v);
         const porch = v === h.host ? P.host_weave : P[`host_weave@${v}`];
@@ -2484,15 +2462,23 @@ export class Game {
    * U1 / U2 / U3: one illustration per spot pops up (same picture for everyone, 2026-11) and is collected.
    * U3 (hidden, traveller POV) opens once U1 was done with the traveller there.
    */
-  private async playDive(kind: 'A' | 'B' | 'POV'): Promise<void> {
-    this.diveOpen = true;
-    try {
+  /**
+   * U1 / U2 / U3: the dive photo goes through the painted viewfinder (single layer) when that mode
+   * is on, or the one-tap snap otherwise. Same traveller gate as land photos. Closing the
+   * viewfinder without a shutter leaves the step unfinished. The old image popup is no longer used.
+   */
+  private playDive(kind: 'A' | 'B' | 'POV', q: QuestDef, st: QuestStep, sub: number): Promise<boolean> {
+    if (!this.travellerHere()) {
+      this.photoNoTraveller();
+      return Promise.resolve(false);
+    }
+    const spot = diveSpotId(kind);
+    const finish = (shot: VfShot | null): void => {
+      this.state.album.add(spot);
+      if (shot) this.state.shots[spot] = shot;
       if (kind === 'POV') {
-        await showDive({ kind, title: '旅人的水下視角', caption: '旅人在水下拍的一組 3 張照片（收藏）' });
         for (let i = 1; i <= 3; i++) this.quests.collect.add(`pov:${i}`);
       } else {
-        const title = kind === 'A' ? '水下美景 A｜母雞岩下方海灣（浮潛）' : '水下美景 B｜椰油港外的平台邊緣（淺水氣瓶）';
-        await showDive({ kind, title, caption: '點一下畫面就收進相簿' });
         this.quests.collect.add(`uw:${kind}`);
         if (kind === 'A') {
           const pos = this.party.positions(this.player);
@@ -2500,13 +2486,20 @@ export class Game {
           if (tHere) this.quests.flags.add('u1_by_t');
         }
       }
-    } finally {
-      this.diveOpen = false;
+      const lines = this.cardsAuto ? this.toDlg(st.lines ?? [], null) : [];
+      this.completeStep(q, sub);
+      this.snapEffects(spot, lines);
+    };
+    if (viewfinderWanted(spot)) {
+      return openViewfinderFor(this, spot, (shot) => {
+        if (shot) finish(shot);
+      }).then((r) => {
+        if (r === 'failed') finish(null);
+        return r === 'opened' || r === 'failed';
+      });
     }
-    this.syncQuestCtx();
-    this.handleQuestEvents(this.quests.refresh()); // e.g. hidden U3 right after U1
-    this.questDirty = true;
-    this.saveNow();
+    finish(null);
+    return Promise.resolve(true);
   }
 
   private songVM(id: string): SongVM | null {
@@ -2519,7 +2512,7 @@ export class Game {
     const vm = this.songVM(id);
     if (!vm) return;
     this.quests.collect.add(`song:${id}`);
-    showSongCard(vm);
+    this.ui.popup(() => showSongCard(vm));
   }
 
   private albumVM(): AlbumVM {
@@ -2548,6 +2541,8 @@ export class Game {
       state: this.state.toJSON(),
       party: { controlled: this.party.controlled, pos: this.party.positions(this.player), scooter: this.player.scooter },
       quests: this.quests.toJSON(),
+      collections: this.collections.toJSON(),
+      stories: this.stories.toJSON(),
     };
   }
 
@@ -2609,8 +2604,10 @@ export class Game {
     return `家鄉：${home}｜完成 ${n} 項任務｜${when.getMonth() + 1}/${when.getDate()} ${hh}:${mm}`;
   }
 
-  private saveNow(): void {
+  saveNow(): void {
     if (!this.state.started || !this.party) return;
+    this.collections.newlyComplete();
+    this.pushCollections(); // S3 5.7: groups finished since the last save (UI listens on collections.onGroupComplete)
     if (!writeSave(this.buildSave()) && !this.saveWarned) {
       // S7: tell the player once that progress is not being kept
       this.saveWarned = true;
@@ -2655,9 +2652,17 @@ export class Game {
     }
     this.raf = requestAnimationFrame(this.loop);
     this.frameNo++;
+    if (this.debugPaused) {
+      this.clock.getDelta();
+      return;
+    }
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const t = this.clock.elapsedTime;
     this.input.beginFrame();
+    // S1.P: time between two fully rendered explore frames feeds the slow-machine auto-demote
+    const nowMs = performance.now();
+    const sincePrev = this.lastRenderAt ? nowMs - this.lastRenderAt : 0;
+    this.lastRenderAt = 0;
     // 0.1.4: title / party / arrival screens and the painted ride run on the light intro scene
     if (this.intro && !this.state.started && (!this.arrival || this.arrival.phase === 'intro')) {
       this.input.consumeInteract();
@@ -2684,9 +2689,18 @@ export class Game {
       this.scenicTick(false);
       if (this.state.started && !this.arrival) this.villageTick();
     }
+    // S5: the viewfinder covers the whole screen: no 3D drawing at all while it is open
+    if (this.vf && this.state.started && !this.arrival) {
+      this.input.consumeDrag();
+      return;
+    }
+    // S1.P: while a dialogue / card / sheet covers the world, draw it only every 4th frame (DOM stays at full rate)
+    if (this.state.started && !this.arrival && this.isModalOpen() && !this.mg && !this.diveOpen && this.modalSkip++ % 4 !== 0) return;
+    if (!this.isModalOpen()) this.modalSkip = 0;
     const blocked = !this.state.started || this.isModalOpen();
     this.player.update(dt, this.input, this.camera, blocked);
     if (this.state.started) this.party.update(dt, this.camera, this.player);
+    updatePartyOutline(dt, this.armOn, this.player, this.party); // faint see-through ghost where the party is hidden
     if (this.streamTick <= 0 || performance.now() - this.streamAt > 400) this.streamNpcs();
     this.npcs.update(dt, this.camera, this.player);
     this.goats?.update(dt, this.player.x, this.player.z);
@@ -2723,15 +2737,17 @@ export class Game {
     c.x += (fx - c.x) * k;
     c.y += (fy - c.y) * k;
     c.z += (fz - c.z) * k;
+    const o = this.armOrbit(c, dt, k === 1);
     this.camera.position.set(
-      c.x + Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist,
-      c.y + Math.sin(c.pitch) * c.dist,
-      c.z + Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist,
+      c.x + Math.sin(c.yaw) * Math.cos(o.pitch) * o.dist,
+      c.y + Math.sin(o.pitch) * o.dist,
+      c.z + Math.cos(c.yaw) * Math.cos(o.pitch) * o.dist,
     );
     // never dip the camera into a ridge
     const ground = this.island.heightAt(this.camera.position.x, this.camera.position.z);
     if (this.camera.position.y < ground + 1.2) this.camera.position.y = ground + 1.2;
     this.camera.lookAt(c.x, c.y, c.z);
+    updateOccluderFade(dt, this.camera.position, c.x, c.y, c.z, this.armOn); // trees between the camera and the party go see-through
     this.sky.follow(c.x, c.y, c.z);
     this.sky.setShadowSpan(c.dist * 0.95 + 8);
     const fog = this.scene.fog as THREE.Fog;
@@ -2775,6 +2791,11 @@ export class Game {
 
     this.post.render(dt);
     this.labelRenderer.render(this.scene, this.camera);
+    // S1.P: only count frames that followed another full frame (a skipped modal frame would read as a slow one)
+    if (this.state.started && !this.isModalOpen()) {
+      this.lastRenderAt = performance.now();
+      if (sincePrev > 0 && this.frameMeter.add(sincePrev)) this.resize(); // demoted: DPR 1 applies now
+    }
   };
 
   /** coalesce bursts of resize events (iOS URL bar, window drags) into one per frame */
@@ -2792,13 +2813,21 @@ export class Game {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     // DPR can change when moving between monitors or zooming
-    this.renderer.setPixelRatio(preferredPixelRatio());
+    this.renderer.setPixelRatio(effectiveDpr(preferredPixelRatio()));
     this.renderer.setSize(w, h);
     this.post?.setSize(w, h);
     this.intro?.resize(w / h);
     this.labelRenderer.setSize(w, h);
   }
 
+
+  /** the orbit after the spring-arm (only in normal play: not on the cover, arrival, cut-scenes or the wide map view) */
+  private armOrbit(c: { x: number; y: number; z: number; yaw: number; pitch: number; dist: number }, dt: number, snap: boolean): { pitch: number; dist: number } {
+    this.armOn = this.state.started && !this.arrival && this.camFy === null && c.dist < CAM_MAX_DIST * 1.25;
+    if (this.armOn) return this.arm.resolve(c.x, c.y, c.z, c.yaw, c.pitch, c.dist, dt, snap);
+    this.arm.reset();
+    return { pitch: c.pitch, dist: c.dist };
+  }
 
   /** Snap the actual THREE camera to the current orbit targets (used by setCamera and tests). */
   private syncCamera(): void {
@@ -2812,10 +2841,11 @@ export class Game {
     c.x = fx;
     c.y = fy;
     c.z = fz;
+    const o = this.armOrbit(c, 0, true);
     this.camera.position.set(
-      c.x + Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist,
-      c.y + Math.sin(c.pitch) * c.dist,
-      c.z + Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist,
+      c.x + Math.sin(c.yaw) * Math.cos(o.pitch) * o.dist,
+      c.y + Math.sin(o.pitch) * o.dist,
+      c.z + Math.cos(c.yaw) * Math.cos(o.pitch) * o.dist,
     );
     const ground = this.island.heightAt(this.camera.position.x, this.camera.position.z);
     if (this.camera.position.y < ground + 1.2) this.camera.position.y = ground + 1.2;
@@ -2877,28 +2907,12 @@ export class Game {
     if (!on) this.ui.setGuideArrow(null);
   }
 
-  /** where the tracked quest goes next: its first open step the controlled member can do (NPC / spot / regroup point) */
   private guidePoint(): { x: number; z: number } | null {
-    const E = this.quests;
-    if (E.meet && this.places[E.meet]) return { x: this.places[E.meet].x, z: this.places[E.meet].z };
-    const q = E.current();
-    if (!q) return null;
-    const me = this.party.controlled;
-    const steps = E.openSteps(q);
-    const pick = steps.find(({ st }) => (st.actor ?? q.roles).includes(me)) ?? steps[0];
-    if (!pick) return null;
-    const st = pick.st;
-    if (st.kind === 'talk') {
-      const a = this.npcs.byId(this.npcFor(st.npc, q));
-      return a ? { x: a.x, z: a.z } : null;
-    }
-    if (st.kind === 'spot' || st.kind === 'photo') return this.spotPos(st);
-    return null;
+    return guidePoint(this);
   }
 
   /** per frame (playing): guide arrow, tap-to-walk marker and arrival */
   private frame016(dt: number): void {
-    void dt;
     const w = this.renderer.domElement.clientWidth;
     const h = this.renderer.domElement.clientHeight;
     // tap-to-walk
@@ -2925,53 +2939,11 @@ export class Game {
       const v = this.gv.set(g.x, Math.max(0, this.island.heightAt(g.x, g.z)) + 0.05, g.z).project(this.camera);
       this.walkMark.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * h).toFixed(1)}px)`;
     }
-    // guide arrow
-    if (this.questTick === 0.5 || !this.guideTarget) this.guideTarget = this.guideOn ? this.guidePoint() : null;
-    const t = this.guideOn && !this.isModalOpen() && this.mode === 'explore' ? this.guideTarget : null;
-    if (!t) { this.ui.setGuideArrow(null); return; }
-    const dist = Math.hypot(t.x - pl.x, t.z - pl.z);
-    if (dist < 6) { this.ui.setGuideArrow(null); return; }
-    const ty = Math.max(0, this.island.heightAt(t.x, t.z)) + 2.2;
-    const view = this.gv.set(t.x, ty, t.z).applyMatrix4(this.camera.matrixWorldInverse);
-    const inFront = view.z < -0.5;
-    const v = this.gv.set(t.x, ty, t.z).project(this.camera);
-    const sx = (v.x * 0.5 + 0.5) * w;
-    const sy = (-v.y * 0.5 + 0.5) * h;
-    const mx = 46, myTop = 96, myBot = 120;
-    const label = `${Math.round(dist)} m`;
-    if (inFront && sx > mx && sx < w - mx && sy > myTop && sy < h - myBot) {
-      // on screen: a small arrow just above the place, pointing down at it
-      this.ui.setGuideArrow({ ...this.guideClear(sx, sy - 34), deg: 180, dist: label, near: dist < 14 });
-      return;
-    }
-    // off screen: on an ellipse around the middle of the screen, pointing the way
-    const cv = this.gv.set(t.x, ty, t.z).applyMatrix4(this.camera.matrixWorldInverse);
-    const a = Math.atan2(cv.x, -cv.z);
-    const cx = w / 2, cy = h / 2 + 10;
-    const rx = w / 2 - mx, ry = h / 2 - (myTop + myBot) / 2;
-    this.ui.setGuideArrow({ ...this.guideClear(cx + Math.sin(a) * rx, cy - Math.cos(a) * ry), deg: (a * 180) / Math.PI, dist: label, near: false });
+    updateGuideArrow(this, w, h, dt);
   }
 
-  private guideAvoid: DOMRect | null = null;
-  private guideAvoidAt = 0;
-  /** keep the guide arrow (and its distance line) off the quest tracker card at the top left */
-  private guideClear(x: number, y: number): { x: number; y: number } {
-    const now = performance.now();
-    if (now - this.guideAvoidAt > 500) {
-      this.guideAvoidAt = now;
-      const el = document.getElementById('quest-tracker');
-      this.guideAvoid = el && !el.hidden ? el.getBoundingClientRect() : null;
-    }
-    const r = this.guideAvoid;
-    const pad = 30;
-    if (r && r.width > 0 && x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad + 12) {
-      const h = this.renderer.domElement.clientHeight;
-      // below the card when there is room, otherwise just right of it
-      if (r.bottom + pad + 12 < h - 140) return { x, y: r.bottom + pad + 12 };
-      return { x: r.right + pad, y };
-    }
-    return { x, y };
-  }
+  guideAvoid: DOMRect | null = null;
+  guideAvoidAt = 0;
 
   private showWalkMark(on: boolean | null): void {
     if (!this.walkMark) {
@@ -3081,7 +3053,10 @@ export class Game {
       z = p.z + 2.2;
       zh = p.zh;
     }
-    this.player.spawn(x, z);
+    // 0.8: do not land on top of somebody (clinic: two people 0.35 m apart); pick the nearest free standing spot
+    const land = findSafeStand(x, z, PLAYER_RADIUS);
+    const free = separateSpawn(land, this.npcs.actors.map((a) => ({ x: a.x, z: a.z })), 1.8, PLAYER_RADIUS);
+    this.player.spawn(free.x, free.z);
     this.party.snapAround(this.player);
     this.streamTick = 0;
     this.resetView();
@@ -3191,6 +3166,13 @@ export class Game {
         this.streamTick = 0;
       },
       places: this.places,
+      /** S2 checks: the live NPC system (roles, leash, period change, exclusion) */
+      npcSys: this.npcs,
+      /** S2 2.1 check: road / footpath route between two points */
+      roadRoute: (x0: number, z0: number, x1: number, z1: number) => roadRoute({ x: x0, z: z0 }, { x: x1, z: z1 }),
+      roadGraphInfo: () => roadGraphInfo(),
+      footprints: this.footprints,
+      trailMode: { get: () => getTrailMode(), set: (m: TrailMode) => setTrailMode(m), Auto: TrailAuto },
       /** sheet row the controlled character shows (0.1.1 facing check) */
       facing: () => ({ dir: this.player.active.dir, yaw: this.player.yaw, mode: this.player.mode, walking: this.player.active.walking, eight: this.player.active.eight, rows: this.player.active.rows }),
       /** flora billboards within r of a road centreline (0.1.1 road audit; grass / flowers listed separately) */
@@ -3201,6 +3183,18 @@ export class Game {
       },
       playerPos: () => ({ x: this.player.x, z: this.player.z, yaw: this.player.yaw, scooter: this.player.scooter, mode: this.player.mode }),
       cam: () => ({ yaw: this.camYaw, pitch: this.camPitch, dist: this.camDist }),
+      /** spring-arm state: the asked orbit vs the one the camera really uses, and what the last resolve cost */
+      camArmReset: () => { this.arm.reset(); snapOccluderFade(this.armOn); },
+      camArm: () => {
+        const passes = this.arm.passes; // read before the clear test below adds its own pass
+        const c = this.camCur;
+        const cp = this.camera.position;
+        const dx = cp.x - c.x, dy = cp.y - c.y, dz = cp.z - c.z;
+        const len = Math.hypot(dx, dy, dz);
+        // is the line from the look target to the real camera free of terrain (no margin)?
+        const clear = this.arm.firstBlock(c.x, c.y, c.z, Math.atan2(dx, dz), Math.asin(dy / len), len, 0.15) < 0;
+        return { active: this.arm.out.active, share: this.arm.distMul, pitchAdd: this.arm.pitchAdd, passes, dist: len, pitch: this.arm.out.pitch, clear, fade: occluderFadeState().on, ghosts: partyGhostCount() };
+      },
       camLimits: () => ({ min: CAM_MIN_DIST, def: CAM_DEFAULT.dist, max: CAM_MAX_DIST, scale: charZoomScale(this.camDist) }),
       /** zoom like the wheel / pinch (clamped to the limits) */
       zoomTo: (d: number) => { this.camDist = clamp(d, CAM_MIN_DIST, CAM_MAX_DIST); },
@@ -3212,6 +3206,8 @@ export class Game {
       toggleScooter: () => this.toggleScooter(),
       fastTravel: (id: string) => this.fastTravel(id),
       canStandAt: (x: number, z: number) => canStand(x, z, PLAYER_RADIUS),
+      /** same test with the NPC body radius (what NPC movement itself uses) */
+      canStandNpcAt: (x: number, z: number) => canStand(x, z, NPC_RADIUS),
       /** 0.1.5 map phase: terrain box and road lines (screenshots / tests) */
       mapInfo: () => ({ box: { ...TERRAIN_BOX }, roads: roadPolylines().map((pl) => pl.map(([x, z]) => ({ x, z }))) }),
       /** distance to the ring-road centre line (verify: is the scooter really on the road?) */
@@ -3257,12 +3253,15 @@ export class Game {
       },
       /** close every modal layer: mini-game, dialogue queue, journal, help */
       closeAll: () => this.closeAll(),
+      /** S5 viewfinder: open at a spot id in day / night, read its state, move the layers, press the shutter (?debug only) */
+      viewfinder: debugViewfinderApi(this),
       openModals: () => {
         const open: string[] = [];
         if (this.activity === 'minigame') open.push('minigame');
         if (this.activity === 'dialogue') open.push('dialogue');
         if (this.overlay) open.push(this.overlay);
         if (this.diveOpen) open.push('dive');
+        if (this.vf) open.push('viewfinder');
         return open;
       },
       /** test hooks for the P1 regressions (fish hand-off, dialogue queue, stuck input) */
@@ -3291,8 +3290,17 @@ export class Game {
         },
         camDist: () => this.camDist,
         warm: () => warmStats(),
-        guide: () => ({ on: this.guideOn, target: this.guidePoint() }),
+        guide: () => ({ on: this.guideOn, target: this.guidePoint(), waiting: guideWaiting() }),
         setGuide: (on: boolean) => this.setGuide(on),
+        /** S0 regression hook: which target the interact prompt / key would pick right now (no side effects) */
+        nearestTarget: () => {
+          const n = this.nearestTarget();
+          if (!n) return null;
+          if ('npc' in n) return { kind: 'npc', id: n.npc.def.id };
+          if ('spot' in n) return { kind: 'spot', quest: n.spot.q.id, step: n.spot.st.kind };
+          if ('gather' in n) return { kind: 'gather', id: n.gather.id };
+          return { kind: 'decor', id: n.it.kind };
+        },
         /** screen point of an NPC's chest (for a tap) */
         npcScreen: (id: string) => {
           const a = this.npcs.byId(id);
@@ -3414,6 +3422,7 @@ export class Game {
         a.sync(true);
         return { x: safe.x, z: safe.z };
       },
+      pauseSim: (on = true) => { this.debugPaused = !!on; return this.debugPaused; },
       tickNpcs: (dt: number, steps = 1) => {
         for (let i = 0; i < steps; i++) {
           this.npcs.tickMoves(dt, this.player);
@@ -3460,6 +3469,22 @@ export class Game {
         }
         const p = this.spotPos(st);
         return p ? { kind: st.kind, x: p.x, z: p.z, r: st.r ?? 6 } : null;
+      },
+      /** S3 5.3 (check use): what is doable right now - one entry per quest with an open step whose window is open, plus live gather nodes */
+      doableNow: () => {
+        const quests: { id: string; kind: string; x: number; z: number }[] = [];
+        for (const q of this.quests.defs) {
+          if (!this.quests.active.has(q.id) || !q.playable || q.silent || !this.questWindow(q).ok) continue;
+          for (const { st } of this.quests.openSteps(q)) {
+            const a = st.kind === 'talk' ? this.npcs.byId(this.npcFor(st.npc, q)) : null;
+            const p = st.kind === 'talk' ? (a ? { x: a.x, z: a.z } : null) : st.kind === 'spot' || st.kind === 'photo' ? this.spotPos(st) : null;
+            if (p) {
+              quests.push({ id: q.id, kind: st.kind, x: p.x, z: p.z });
+              break;
+            }
+          }
+        }
+        return { quests, gather: this.gatherSpots().filter((n) => !n.blocked).map((n) => ({ id: n.id, x: n.x, z: n.z })) };
       },
       useSpot: () => {
         const s2 = this.nearestQuestSpot(this.player.x, this.player.z);
@@ -3518,7 +3543,9 @@ export class Game {
       /** teleport to a place id (places.json + derived), an NPC id, or a quest's current target */
       goto: (id: string) => {
         const a = this.npcs.byId(id);
-        const p = a ? { x: a.x + 1.1, z: a.z + 0.6 } : this.places[id] ? { x: this.places[id].x, z: this.places[id].z + 1.2 } : null;
+        // layout landmarks (hongtou_rock, ...) resolve too: debug only, lands on the landmark's standing spot
+        const lm = !a && !this.places[id] ? LANDMARKS.find((l) => l.id === id) : undefined;
+        const p = a ? { x: a.x + 1.1, z: a.z + 0.6 } : this.places[id] ? { x: this.places[id].x, z: this.places[id].z + 1.2 } : lm ? { x: lm.x, z: lm.z } : null;
         if (!p) return false;
         const s2 = canStand(p.x, p.z, PLAYER_RADIUS) ? p : (api.roadPointNear(p.x, p.z, 6) ?? p);
         this.player.spawn(s2.x, s2.z);
@@ -3560,6 +3587,20 @@ export class Game {
       items: () => ({ ...this.quests.items }),
       recipes: () => ({ recipes: [...this.state.recipes], ingredients: [...this.state.ingredients], need: this.neededIngredients() }),
       /** unlock a quest now (prerequisites skipped), optionally at step k */
+      /** S2 3.2 check: the quest engine (separate main / side tracker state) */
+      questEngine: this.quests,
+      /** ceremonial portraits: active() / setForce(eventId | null | undefined) / npc() / player() / url() */
+      ceremonial: (() => {
+        const c = ceremonialDebug();
+        return { ...c, setForce: (id: string | null | undefined) => { c.setForce(id); this.questDirty = true; } };
+      })(),
+      collections: this.collections,
+      stories: this.stories,
+      /** S2 check: track a quest like the HUD tracker button does */
+      trackQuest: (id: string) => {
+        this.quests.tracked = id;
+        this.questDirty = true;
+      },
       startQuest: (id: string, k = 0) => {
         const q = this.quests.get(id);
         if (!q) return false;
@@ -3726,18 +3767,21 @@ function drawMinimap(ctx: CanvasRenderingContext2D, w: number, h: number, box: {
       const x = xMin + (px / (w - 1)) * (xMax - xMin);
       const s = sample(x, z);
       const i = (py * w + px) * 4;
-      let r = 28, gch = 58, b = 72;
-      if (s.mask > 0.45 && s.height > -0.05) {
-        r = 86; gch = 124; b = 62;
-        if (s.beach > 0.25) { r = 232; gch = 214; b = 160; }
-        if (s.cliff > 0.45) { r = 90; gch = 86; b = 78; }
-        if (s.village > 0.35) { r = 198; gch = 184; b = 140; }
-        if (s.terrace > 0.2) { r = 72; gch = 96; b = 52; }
-        if (s.bund > 0.25) { r = 214; gch = 204; b = 176; }
-        if (s.road > 0.12 || distToRing(x, z) < 1.3) { r = 236; gch = 228; b = 206; }
-        else if (s.path > 0.35) { r = 214; gch = 200; b = 168; }
-      } else if (s.height > -1.4) {
-        r = 62; gch = 110; b = 122;
+      // sea: deep -> shallow shelf, soft edge (no hard height threshold)
+      const shelf = 1 - THREE.MathUtils.smoothstep(s.height, -1.7, -1.1);
+      let r = 28 + (62 - 28) * shelf, gch = 58 + (110 - 58) * shelf, b = 72 + (122 - 72) * shelf;
+      // land weight: a soft coast (the old hard `mask > 0.45 && height > -0.05` test printed the grid's staircase)
+      const lw = THREE.MathUtils.smoothstep(s.mask, 0.3, 0.6) * THREE.MathUtils.smoothstep(s.height, -0.12, 0.03);
+      if (lw > 0.002) {
+        let lr = 86, lg = 124, lb = 62;
+        if (s.beach > 0.25) { lr = 232; lg = 214; lb = 160; }
+        if (s.cliff > 0.45) { lr = 90; lg = 86; lb = 78; }
+        if (s.village > 0.35) { lr = 198; lg = 184; lb = 140; }
+        if (s.terrace > 0.2) { lr = 72; lg = 96; lb = 52; }
+        if (s.bund > 0.25) { lr = 214; lg = 204; lb = 176; }
+        if (s.road > 0.12 || distToRing(x, z) < 1.3) { lr = 236; lg = 228; lb = 206; }
+        else if (s.path > 0.35) { lr = 214; lg = 200; lb = 168; }
+        r += (lr - r) * lw; gch += (lg - gch) * lw; b += (lb - b) * lw;
       }
       d[i] = r; d[i + 1] = gch; d[i + 2] = b; d[i + 3] = 255;
     }

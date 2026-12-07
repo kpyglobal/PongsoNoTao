@@ -87,8 +87,8 @@
             },
             {
               "who": "@f",
-              "zh": "開元港旁邊有租車行，我們沿著環島公路走過去，租好機車再回家跟家人報到吧。",
-              "en": "There's a scooter rental shop by Kaiyuan Harbour. Let's walk along the round-island road, rent a scooter, then go home to the family.",
+              "zh": "開元港旁有租車行，沿環島公路走過去，租好機車再回家報到吧。",
+              "en": "There's a scooter rental shop by Kaiyuan Harbour. Let's walk over, rent a scooter, then go home.",
               "if": "arrived_plane"
             },
             {
@@ -878,6 +878,7 @@
           ],
           "text": "全隊坐在主人家的涼亭上，聽長輩說明島上的規矩",
           "textEn": "The whole party sits on the host family's pavilion and hears the elder explain the island's rules",
+          "story": "story:island-rules",
           "lines": [
             {
               "who": "@host",
@@ -886,23 +887,13 @@
             },
             {
               "who": "@host",
-              "zh": "飛魚季的時候，灘頭和拼板舟有很多規矩。旅人不要進灘頭，也不要碰船。",
-              "en": "In flying fish season, there are many rules about the beach and the plank boats. Travellers shouldn't go onto the boat beach or touch the boats."
+              "zh": "飛魚季，旅人不進灘頭、不碰船；女孩子不碰拼板舟、不上船。",
+              "en": "In flying fish season, travellers stay off the boat beach and away from the boats. Girls don't touch the plank boats or get on them."
             },
             {
               "who": "@host",
-              "zh": "女孩子在飛魚季不碰拼板舟、不上船。",
-              "en": "In flying fish season, girls don't touch the plank boats or get on them."
-            },
-            {
-              "who": "@host",
-              "zh": "部落的祭儀不要靠近，也不要拍。想拍人或家屋，先問一聲。",
-              "en": "Don't go near village ceremonies, and don't take photos of them. If you want a photo of a person or a house, ask first."
-            },
-            {
-              "who": "@host",
-              "zh": "曬魚架上的魚，是一家人一整年的糧食，不要隨便碰。",
-              "en": "The fish on the drying racks are a family's food for the whole year. Don't touch them."
+              "zh": "祭儀不要靠近、不要拍；想拍人或家屋，先問一聲。曬魚架上的魚是一家人一整年的糧食，不要碰。",
+              "en": "Stay away from ceremonies and don't photograph them. Ask before photographing a person or a house. The fish on the drying racks feed a family all year; leave them alone."
             },
             {
               "who": "@host",

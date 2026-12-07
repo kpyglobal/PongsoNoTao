@@ -1,0 +1,127 @@
+import type { Game } from '../core/game';
+import type { QuestDef, QuestStep } from '../quests/types';
+import type { NpcActor } from '../entities/npcs';
+import type { LiveNode } from './gathering';
+import type { WorldDecor } from '../world/populate';
+
+/**
+ * Interact priority rank (lower wins): 0 the tracked quest's target, 1 anyone / any spot with an open quest step,
+ * 2 other named people, 3 passers-by. Distance only breaks ties inside a rank.
+ */
+function npcRanks(g: Game): Map<string, number> {
+  const out = new Map<string, number>();
+  const me = g.party.controlled;
+  const cur = g.quests.current();
+  for (const [qid] of g.quests.active) {
+    const q = g.quests.get(qid);
+    if (!q) continue;
+    for (const { st } of g.quests.openSteps(q)) {
+      if (st.kind !== 'talk' || !(st.actor ?? q.roles).includes(me)) continue;
+      const id = g.npcFor(st.npc, q);
+      const r = q === cur ? 0 : 1;
+      out.set(id, Math.min(out.get(id) ?? 9, r));
+    }
+  }
+  return out;
+}
+
+/** NPCs the tracked quest wants the controlled member to talk to now (rank 0): guide focus, 4.3 hold, 2.3 near marker */
+export function trackedNpcIds(g: Game): string[] {
+  const out: string[] = [];
+  for (const [id, r] of npcRanks(g)) if (r === 0) out.push(id);
+  return out;
+}
+
+function pickNpc(g: Game, px: number, pz: number): { npc: NpcActor; rank: number } | null {
+  const near = g.npcs.within(px, pz, 2.4);
+  if (!near.length) return null;
+  const ranks = npcRanks(g);
+  let best: { npc: NpcActor; rank: number; d: number } | null = null;
+  for (const npc of near) {
+    const rank = ranks.get(npc.def.id) ?? (npc.def.role === 'passerby' ? 3 : 2);
+    const d = Math.hypot(npc.x - px, npc.z - pz);
+    if (!best || rank < best.rank || (rank === best.rank && d < best.d)) best = { npc, rank, d };
+  }
+  return best;
+}
+
+/** best NPC (by priority, then distance), quest spot or decor interactable in reach, shared by the prompt and the interact action */
+export function nearestTarget(g: Game): { npc: NpcActor } | { spot: { q: QuestDef; st: QuestStep; sub: number } } | { gather: LiveNode } | { it: WorldDecor['interactables'][number] } | null {
+  const px = g.player.x;
+  const pz = g.player.z;
+  const pick = pickNpc(g, px, pz);
+  let npc = pick?.npc ?? null;
+  // nearest gather spot in range (貝類 / 海菜 share the 東清 shore)
+  const gn = g.gatherSpots().filter((s) => Math.hypot(s.x - px, s.z - pz) <= s.r).sort((a, b) => Number(!!a.blocked) - Number(!!b.blocked) || Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))[0];
+  // a passer-by wandering over a gather node must not block it (they only have small talk)
+  const spot = g.nearestQuestSpot(px, pz);
+  // a spot whose step can run now (rank 0 tracked, 1 other) beats a person who has nothing to do with any quest
+  const spotRank = spot?.ready ? (spot.q === g.quests.current() ? 0 : 1) : 9;
+  if (npc && pick && spotRank < pick.rank) npc = null;
+  if (npc && !(gn && npc.def.role === 'passerby')) return { npc };
+  // quest spots have wide radii (8–12 m) and would swallow the small gather nodes inside them:
+  // a gather node wins when the quest step can't run now, or when the player stands closer to the node
+  if (spot && gn && (!spot.ready || Math.hypot(gn.x - px, gn.z - pz) < spot.d)) return { gather: gn };
+  if (spot) return { spot };
+  if (gn) return { gather: gn };
+  let best: WorldDecor['interactables'][number] | null = null;
+  let bestD = Infinity;
+  for (const it of g.decor.interactables) {
+    const d = Math.hypot(it.x - px, it.z - pz);
+    if (d <= it.r && d < bestD) {
+      bestD = d;
+      best = it;
+    }
+  }
+  return best ? { it: best } : null;
+}
+
+export function tryInteract(g: Game): void {
+  if (!g.state.started || g.isModalOpen()) return;
+  const near = g.nearestTarget();
+  if (near && 'npc' in near) {
+    g.talkToNpc(near.npc);
+    return;
+  }
+  if (near && 'spot' in near) {
+    g.useQuestSpot(near.spot.q, near.spot.st, near.spot.sub);
+    return;
+  }
+  if (near && 'gather' in near) {
+    g.useGatherNode(near.gather);
+    return;
+  }
+  if (near) {
+    const T = g.content.text;
+    if (near.it.kind === 'clinic') g.runInteract('clinic_nutrition', T.clinicWho, 'nurse');
+    else if (near.it.kind === 'taro') g.startMinigame('taro');
+    else if (near.it.kind === 'fish') g.handleFish();
+    else if (near.it.kind === 'look') g.runInteract('jimagaod_look', T.lookWho, g.protagonistPortrait());
+    else g.ui.toast(near.it.label, T.placeHint);
+  }
+}
+
+export function nearestQuestSpot(g: Game, px: number, pz: number): { q: QuestDef; st: QuestStep; sub: number; d: number; ready: boolean } | null {
+  let best: { q: QuestDef; st: QuestStep; sub: number; d: number; ready: boolean } | null = null;
+  let bd = Infinity;
+  for (const [qid] of g.quests.active) {
+    const q = g.quests.get(qid)!;
+    for (const { st, sub } of g.quests.openSteps(q)) {
+      if (st.kind !== 'spot' && st.kind !== 'photo') continue;
+      const p = g.spotPos(st);
+      if (!p) continue;
+      // several quests can share a spot (e.g. the host taro field): steps the controlled member can do win
+      const d = Math.hypot(p.x - px, p.z - pz);
+      if (d > (st.r ?? 6)) continue;
+      // photo steps belong to the traveller; a step that would only show a "not now" toast loses to one that can run
+      const me = g.party.controlled;
+      const can = st.kind === 'photo' ? g.travellerHere() : g.quests.canAct(st, q, me);
+      const score = d + (can ? 0 : 1000) + (can && g.stepBlock(q, st, st.kind === 'photo' ? 't' : undefined) ? 500 : 0);
+      if (score < bd) {
+        bd = score;
+        best = { q, st, sub, d, ready: score < 500 };
+      }
+    }
+  }
+  return best;
+}
