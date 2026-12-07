@@ -117,7 +117,8 @@ function tileNoise(x: number, z: number): number {
   const b = NOISE_TILE[iz * S + i1];
   const c = NOISE_TILE[j1 * S + ix];
   const d = NOISE_TILE[j1 * S + i1];
-  return bilerp(a, b, c, d, tx, tz);
+  // smoothstep-eased weights: plain linear interpolation of a random lattice leaves visible square creases / cells
+  return bilerp(a, b, c, d, tx * tx * (3 - 2 * tx), tz * tz * (3 - 2 * tz));
 }
 
 async function paintTerrain(width: number, height: number, onProgress?: (p: number) => void): Promise<{ albedo: THREE.CanvasTexture; mask: THREE.DataTexture }> {
@@ -177,14 +178,21 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
       const dither = (((pxl * 73856093) ^ (py * 19349663)) & 255) / 255 - 0.5;
 
       let col: RGB;
-      if (land < 0.5 && h < 0.02) {
+      // seabed vs. land: a soft blend over land 0.35..0.65 / height 0..0.04 (was a hard `land < 0.5 && h < 0.02`
+      // switch, which printed the 0.5 u grid's staircase onto the shoreline colour)
+      const seaW = (1 - smoothstep(0.35, 0.65, land)) * (1 - smoothstep(0.0, 0.04, h));
+      let seabed: RGB | null = null;
+      if (seaW > 0.001) {
         // seabed under translucent water
-        const depth = -h;
-        col = mix(C.seabedSand, C.seabedDeep, smoothstep(0.3, 4.5, depth));
+        const depth = Math.max(0, -h);
+        let sb = mix(C.seabedSand, C.seabedDeep, smoothstep(0.3, 4.5, depth));
         const coral = smoothstep(0.55, 0.75, n3) * (1 - smoothstep(1.2, 3, depth));
-        col = mix(col, n1 > 0.5 ? C.coral : C.coralRed, coral * 0.75);
-        col = mix(col, C.basalt, cliff * (1 - smoothstep(0.0, 1.2, depth)) * 0.65);
-        col = mul(col, 0.92 + n1 * 0.16);
+        sb = mix(sb, n1 > 0.5 ? C.coral : C.coralRed, coral * 0.75);
+        sb = mix(sb, C.basalt, cliff * (1 - smoothstep(0.0, 1.2, depth)) * 0.65);
+        seabed = mul(sb, 0.92 + n1 * 0.16);
+      }
+      if (seaW > 0.999 && seabed) {
+        col = seabed;
       } else {
         // --- grass with gold-olive highlights on sunny convex ridges, deep green in gullies
         const sunny = smoothstep(0.55, 0.98, lambert);
@@ -274,6 +282,7 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
         // baked painterly light + ambient occlusion from curvature
         const ao = clamp01(1 - Math.max(0, curv) * 2.8);
         col = mul(col, (0.82 + lambert * 0.3) * (0.78 + 0.22 * ao) * (0.96 + n1 * 0.08));
+        if (seabed) col = mix(col, seabed, seaW);
       }
       // pixel dither keeps the HD-2D "crisp pixel" grain
       col = mul(col, 1 + dither * 0.05);
@@ -298,10 +307,11 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
     const slope = g.slope[k];
     const land = g.land[k];
     const h = g.h[k];
-    const rock = clamp01(smoothstep(1.35, 2.2, slope) * (1 - smoothstep(0.3, 0.8, g.forest[k])) + g.cliff[k] * smoothstep(0.55, 1.3, slope) * 0.7 * smoothstep(5.0, 1.0, h)) * (land > 0.5 ? 1 : 0);
-    const sand = land > 0.5 ? smoothstep(1.35, 0.4, h) * (1 - g.village[k] * 0.6) : 1;
+    const lw = smoothstep(0.35, 0.65, land); // soft land weight (was a hard land > 0.5 switch)
+    const rock = clamp01(smoothstep(1.35, 2.2, slope) * (1 - smoothstep(0.3, 0.8, g.forest[k])) + g.cliff[k] * smoothstep(0.55, 1.3, slope) * 0.7 * smoothstep(5.0, 1.0, h)) * lw;
+    const sand = lw * smoothstep(1.35, 0.4, h) * (1 - g.village[k] * 0.6) + (1 - lw);
     const built = clamp01(Math.max(g.road[k], g.path[k], g.village[k] * 0.9, g.pit[k], g.runway[k], g.terrace[k]));
-    const grassW = land > 0.5 ? clamp01(1 - rock - sand - built) : 0;
+    const grassW = lw * clamp01(1 - rock - sand - built);
     maskData[k * 4] = rock * 255;
     maskData[k * 4 + 1] = sand * 255;
     maskData[k * 4 + 2] = built * 255;

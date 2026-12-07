@@ -19,6 +19,10 @@ export interface Quality {
   /** does the island terrain mesh cast shadows (it still receives them) */
   terrainCastShadow: boolean;
   shadowType: THREE.ShadowMapType;
+  /** side (texels) of the baked shore / depth field the ocean shader samples */
+  landFieldSize: number;
+  /** ocean shader: number of travelling wave layers (4 desktop, 3 mobile) */
+  waveLayers: number;
 }
 
 const DEMOTED_KEY = 'tao-quality-demoted';
@@ -71,9 +75,9 @@ function detectTier(): QualityTier {
 
 function make(tier: QualityTier): Quality {
   if (tier === 'mobile') {
-    return { tier, reflectorEvery: 2, tiltCombined: true, bloomScale: 0.5, terrainCastShadow: false, shadowType: THREE.PCFShadowMap };
+    return { tier, reflectorEvery: 2, tiltCombined: true, bloomScale: 0.5, terrainCastShadow: false, shadowType: THREE.PCFShadowMap, landFieldSize: 768, waveLayers: 3 };
   }
-  return { tier, reflectorEvery: 1, tiltCombined: false, bloomScale: 1, terrainCastShadow: true, shadowType: THREE.PCFSoftShadowMap };
+  return { tier, reflectorEvery: 1, tiltCombined: false, bloomScale: 1, terrainCastShadow: true, shadowType: THREE.PCFSoftShadowMap, landFieldSize: 1024, waveLayers: 4 };
 }
 
 let cached: Quality | null = null;

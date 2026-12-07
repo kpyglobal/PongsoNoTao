@@ -195,7 +195,7 @@ const PaintShader = {
       // washes: soft value banding in perceptual space (4 bands, soft steps)
       float l = max(lum(c), 1e-4);
       float pl = sqrt(l) * 4.0;
-      float band = (floor(pl) + smoothstep(0.3, 0.7, fract(pl))) / 4.0;
+      float band = (floor(pl) + smoothstep(0.16, 0.84, fract(pl))) / 4.0;
       c *= mix(1.0, (band * band) / l, uBand);
 #if POOL
       // pigment pooling: darken where the colour changes (edge darkening of a drying wash)
