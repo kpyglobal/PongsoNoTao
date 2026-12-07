@@ -271,8 +271,8 @@
         "seasonEn": "Land crab season (to be confirmed), at night",
         "pre": "I2；可提早接，頭燈來自 S1",
         "preEn": "I2; can be taken early, headlamp from S1",
-        "unlock": "陸蟹卡、水煮陸蟹料理卡、C2",
-        "unlockEn": "Land crab card, boiled land crab recipe card, C2",
+        "unlock": "陸蟹卡、C2",
+        "unlockEn": "Land crab card, C2",
         "kind": "提早接、道具卡關＋時段",
         "kindEn": "Take early, needs an item + time of day"
       },

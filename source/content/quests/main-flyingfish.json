@@ -1317,7 +1317,7 @@
         "en": "Share the catch with the crew and relatives"
       },
       "time": "day",
-      "seasons": [],
+      "seasons": ["winter"],
       "roles": [
         "m"
       ],
@@ -1327,8 +1327,8 @@
         "whoEn": "Tao man",
         "coop": "單人",
         "coopEn": "Solo",
-        "season": "非飛魚季為主",
-        "seasonEn": "Mostly outside flying fish season",
+        "season": "非飛魚季",
+        "seasonEn": "Outside flying fish season",
         "pre": "F1",
         "unlock": "部落關係",
         "unlockEn": "Village ties",
