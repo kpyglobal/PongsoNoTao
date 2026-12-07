@@ -264,7 +264,7 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
           fig.append(img);
           box.append(fig);
         }
-        box.append(h('p', 'nd-body muted', '還沒拍下這裡。'));
+        box.append(h('p', 'nd-body muted', `還沒拍下這裡。到「${group.title}」一帶走走，旅人在隊伍裡、看到「拍照」提示時按互動就能拍。`));
       }
     },
   };

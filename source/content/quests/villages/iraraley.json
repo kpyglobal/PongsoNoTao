@@ -536,6 +536,7 @@
               "You brought a share bundle to an Iraraley villager."
             ]
           },
+          "story": "story:sharing-the-catch",
           "art": "stories/millet_good_month/millet_good_month_04"
         }
       ],

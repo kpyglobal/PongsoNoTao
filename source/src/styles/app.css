@@ -602,6 +602,8 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .timing-sweet { position: absolute; top: 0; bottom: 0; background: #7bc47a; }
 .timing-needle { position: absolute; top: -3px; bottom: -3px; width: 3px; background: var(--red); }
 .minigame .go { margin-top: 12px; }
+.minigame .mg-close { position: absolute; top: 6px; right: 6px; }
+.minigame .mg-msg { margin: 10px 0 0; font-weight: 700; color: var(--red); }
 
 @media (max-width: 640px) {
   .hud-top { left: calc(8px + var(--safe-l)); right: calc(8px + var(--safe-r)); top: calc(8px + var(--safe-t)); }
@@ -801,12 +803,13 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   color: var(--ink-soft); font: 700 13px/1 var(--font); padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
 }
+.quest-tracker .qt-hide::after { content: ''; position: absolute; inset: -9px; } /* 40 px touch target, same look */
 .quest-tracker .qt-hide:hover { background: var(--paper-2); color: var(--ink); }
 .qt-restore-bar { display: flex; flex-wrap: wrap; gap: 5px; }
 .qt-restore-bar[hidden] { display: none; }
 .qt-restore {
-  appearance: none; cursor: pointer; border-radius: 999px; padding: 3px 9px;
-  font: 700 calc(11px * var(--ts, 1)) var(--font); color: var(--foam);
+  appearance: none; cursor: pointer; border-radius: 999px; padding: 6px 12px; min-height: 32px;
+  font: 700 calc(12px * var(--ts, 1)) var(--font); color: var(--foam);
   background: var(--red); border: 1px solid rgba(44, 33, 24, 0.28);
   box-shadow: 0 2px 8px rgba(20, 30, 36, 0.16);
 }
@@ -929,7 +932,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .save-warn strong { color: var(--red); }
 .save-sec { background: rgba(255,255,255,0.55); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .save-code { width: 100%; font-family: ui-monospace, Menlo, monospace; font-size: 12px; border-radius: 8px; border: 1px solid rgba(44,33,24,0.25); padding: 8px; background: #fff; resize: vertical; }
-.save-tab .btn-ghost {
+.save-tab .btn-ghost, .save-sec .btn-ghost {
   border: 1px solid rgba(31,111,112,0.45); background: #fff; color: var(--teal-deep); border-radius: 999px; padding: 6px 14px;
   font: inherit; font-size: calc(13px * var(--ts, 1)); cursor: pointer;
 }
@@ -2029,3 +2032,68 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 @media (max-width: 720px) {
   .nb-stories-btn { padding: 2px 8px; font-size: calc(11.5px * var(--ts, 1)); }
 }
+
+.dlg-note { margin-top: 6px; font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); font-style: italic; }
+.dlg-note[hidden] { display: none; }
+
+/* playfix r2 F25: a mouse + keyboard desktop gets no touch stick and a normal-size 互動 button */
+@media (hover: hover) and (pointer: fine) and (min-width: 641px) {
+  #ui-root .vpad { display: none !important; }
+  .cam-btns .act { width: auto; min-width: 64px; height: 36px; padding: 0 14px; border-radius: 999px; font-size: calc(13px * var(--ts, 1)); }
+}
+
+.save-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+
+/* playfix r2 F14: short landscape phones: the minimap moves to the right edge under the notebook buttons, so it no longer
+   covers the party bar and the quest cards stacked down the left side */
+@media (max-height: 460px) and (orientation: landscape) {
+  .minimap { left: auto; right: calc(12px + var(--safe-r)); bottom: auto; top: calc(58px + var(--safe-t, 0px)); width: 84px; height: 108px; }
+}
+
+/* playfix r2b F22: 選單 shows a pressed state, and stays dark while its panel is open */
+.cam-btns .qm-btn:active { transform: translateY(1px) scale(0.95); box-shadow: inset 0 2px 6px rgba(0,0,0,0.25); background: var(--paper-2); }
+.cam-btns .qm-btn.on:active { background: var(--teal); }
+
+/* playfix r2b F38: category / giver chips wrap on wide screens (no clipping at 1440); on phones they scroll with the fade cue */
+@media (min-width: 641px) and (min-height: 561px) {
+  .nb-chips, .nb-giver-strip { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
+  .nb-chip-row::before, .nb-chip-row::after { display: none; }
+}
+
+/* playfix r2b F21: phones: smaller storyteller portrait, footer hint clear of it, and room under the last paragraph */
+@media (max-width: 780px) {
+  .story-teller { width: 72px; left: 8px; }
+  .st-frame { width: 58px; }
+  .sp-foot { padding-left: 84px; }
+  .sp-paper-hint { font-size: calc(12px * var(--ts, 1)); line-height: 1.35; }
+  .sp-paper-viewport { padding-bottom: 72px; }
+}
+
+/* playfix r2b F16: the card grid scrolls inside its own area, so cards never paint over the legend / 篩選 / footer row (short landscape) */
+.nb-grid { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+
+/* playfix r2b F14: notices never cover the time / season chips: phones show them above the prompt, landscape beside the minimap */
+@media (max-width: 640px) {
+  .unlock-toast { top: auto; right: 50%; bottom: calc(214px + var(--safe-b)); transform: translateX(50%); max-width: min(300px, calc(100vw - 24px - var(--safe-l) - var(--safe-r))); }
+  .unlock-toast.show.has-portrait { max-width: min(300px, calc(100vw - 24px - var(--safe-l) - var(--safe-r))); }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .unlock-toast { top: calc(58px + var(--safe-t)); right: calc(108px + var(--safe-r)); bottom: auto; transform: none; }
+}
+
+.switch-offer { appearance: none; cursor: pointer; border: 1.5px solid var(--teal); background: var(--teal-deep); color: var(--foam); border-radius: 999px; padding: 6px 14px; min-height: 34px; font: 700 calc(13px * var(--ts, 1)) var(--font); box-shadow: var(--shadow); align-self: flex-start; }
+.switch-offer[hidden] { display: none; }
+
+/* playfix r2b F12: help sheet: close + settings stay on screen while the rows scroll; text-size controls don't jump */
+.help-sheet header { position: sticky; top: -14px; z-index: 3; margin: -14px -16px 8px; padding: 12px 16px 8px; background: linear-gradient(180deg, rgba(250,243,226,1) 80%, rgba(250,243,226,0)); }
+.help-sheet header .help-head-btns { display: flex; align-items: center; gap: 8px; }
+.help-settings { appearance: none; cursor: pointer; border: 1px solid rgba(31,111,112,0.45); background: #fff; color: var(--teal-deep); border-radius: 999px; padding: 6px 12px; min-height: 36px; font: 600 calc(13px * var(--ts, 1)) var(--font); }
+.help-sheet { overflow-anchor: none; }
+
+/* playfix r2b F16: English: the long 'Encyclopedia' tab and 'Back to game' no longer fight for the corner (close shows only the ✕ with its label for screen readers) */
+html[data-ui="en"] .journal .panel-close .pc-txt { display: none; }
+html[data-ui="en"] #journal-tabs button { font-size: calc(12px * var(--ts, 1)); letter-spacing: 0; }
+
+/* playfix r2b F16: codex item art never pokes out of the detail page */
+#nb-detail { min-width: 0; overflow-x: hidden; }
+.nd-dish { max-width: 100%; }

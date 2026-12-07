@@ -3,6 +3,7 @@ import type { QuestStep } from '../quests/types';
 import { Recipes } from './recipes';
 import { trackedNpcIds } from './interact';
 import { guideRoute, pointAlong } from './roadRoute';
+import { walkAim } from './walkRoute';
 import { getTrailMode, TrailAuto } from './trailMode';
 
 /** beyond this distance (m) the edge arrow follows the road route and is always shown (2.1) */
@@ -16,6 +17,16 @@ const ROUTE_LOOKAHEAD = 14;
  * windowOk. The HUD (UI agent) can read it with guideWaiting() to show the sun / moon / season icon.
  */
 let waiting: { quest: string; why: string } | null = null;
+/** the quest the guide arrow is following now (its short name is drawn next to the distance) */
+let guideFor: { id: string; name: string } | null = null;
+export function guideQuestName(): string {
+  return guideFor?.name ?? '';
+}
+/** short player-facing name: the part after 「：」 (the task), at most 9 characters */
+function shortName(zh: string): string {
+  const t = (zh.includes('：') ? zh.slice(zh.indexOf('：') + 1) : zh).trim();
+  return t.length > 9 ? `${t.slice(0, 9)}…` : t;
+}
 export function guideWaiting(): { quest: string; why: string } | null {
   return waiting;
 }
@@ -23,9 +34,20 @@ export function guideWaiting(): { quest: string; why: string } | null {
 /** where the tracked quest goes next: its first open step the controlled member can do (NPC / spot / regroup point) */
 export function guidePoint(g: Game): { x: number; z: number } | null {
   const E = g.quests;
-  if (E.meet && g.places[E.meet]) return { x: g.places[E.meet].x, z: g.places[E.meet].z };
-  const q = E.current();
   waiting = null;
+  guideFor = null;
+  const me = g.party.controlled;
+  // the arrow follows what the player is working on: the picked / tracked side quest first, else the main quest
+  const side = E.currentSide();
+  const q = side && E.phase(side) === 'started' ? side : E.current();
+  if (q) guideFor = { id: q.id, name: shortName(q.name.zh) };
+  // party split: the controlled member follows their own errand (their part of a `tasks` step, or the step they can
+  // do); the regroup point is only for a member who has nothing left to do apart
+  if (E.meet && g.places[E.meet]) {
+    const own = splitLeg(g, me, q);
+    if (own) return own;
+    return { x: g.places[E.meet].x, z: g.places[E.meet].z };
+  }
   if (!q) return null;
   // 5.6: a quest gated on time / season / tide (its own window, or its photo spot's) is not pointed at while it is closed
   const win = g.questWindow(q);
@@ -33,17 +55,33 @@ export function guidePoint(g: Game): { x: number; z: number } | null {
     waiting = { quest: q.id, why: win.why };
     return null;
   }
-  const me = g.party.controlled;
   const steps = E.openSteps(q);
   const pick = steps.find(({ st }) => (st.actor ?? q.roles).includes(me)) ?? steps[0];
   if (!pick) return null;
-  const st = pick.st;
+  return stepPoint(g, q, pick.st);
+}
+
+function stepPoint(g: Game, q: import('../quests/types').QuestDef, st: QuestStep): { x: number; z: number } | null {
   if (st.kind === 'talk') {
     const a = g.npcs.byId(g.npcFor(st.npc, q));
     return a ? { x: a.x, z: a.z } : null;
   }
   if (st.kind === 'spot' || st.kind === 'photo') return g.spotPos(st);
   if (st.kind === 'auto') return gatherPoint(g, st.until);
+  return null;
+}
+
+/** where the controlled member's own open errand is while the party is split (null: nothing left for them) */
+export function splitLeg(g: Game, me: import('../quests/types').Role, first: import('../quests/types').QuestDef | null): { x: number; z: number } | null {
+  const E = g.quests;
+  const order = [first, ...E.defs.filter((x) => x !== first && E.active.has(x.id) && x.playable && !x.silent)].filter((x): x is import('../quests/types').QuestDef => !!x);
+  for (const q of order) {
+    if (!E.active.has(q.id) || !g.questWindow(q).ok) continue;
+    const mine = E.openSteps(q).find(({ st }) => (st.actor ?? q.roles).includes(me) && st.kind !== 'auto');
+    if (!mine) continue;
+    const p = stepPoint(g, q, mine.st);
+    if (p) return p;
+  }
   return null;
 }
 
@@ -61,23 +99,48 @@ function gatherPoint(g: Game, until: QuestStep['until']): { x: number; z: number
   return best ? { x: best.x, z: best.z } : null;
 }
 
-/** keep the guide arrow (and its distance line) off the quest tracker card at the top left */
+/** HUD blocks the guide arrow / pin must not sit under: tracker, chip bar + party, minimap, 選單 / 互動, stick, journal buttons */
+const AVOID_SEL = ['#quest-tracker', '.chipbar', '.party-bar', '#minimap', '#cam-btns', '#vpad', '.hud-right'];
+let avoidRects: DOMRect[] = [];
+
+/** keep the guide arrow (and its distance line) clear of every HUD block: pushed out through the nearest free edge */
 export function guideClear(g: Game, x: number, y: number): { x: number; y: number } {
   const now = performance.now();
   if (now - g.guideAvoidAt > 500) {
     g.guideAvoidAt = now;
-    const el = document.getElementById('quest-tracker');
-    g.guideAvoid = el && !el.hidden ? el.getBoundingClientRect() : null;
+    avoidRects = [];
+    for (const sel of AVOID_SEL) {
+      const el = document.querySelector<HTMLElement>(sel);
+      if (!el || el.hidden || getComputedStyle(el).display === 'none') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) avoidRects.push(r);
+    }
   }
-  const r = g.guideAvoid;
+  const w = g.renderer.domElement.clientWidth;
+  const h = g.renderer.domElement.clientHeight;
   const pad = 30;
-  if (r && r.width > 0 && x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad + 12) {
-    const h = g.renderer.domElement.clientHeight;
-    // below the card when there is room, otherwise just right of it
-    if (r.bottom + pad + 12 < h - 140) return { x, y: r.bottom + pad + 12 };
-    return { x: r.right + pad, y };
+  let px = x, py = y;
+  // a few passes: moving out of one block can land in the next
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = false;
+    for (const r of avoidRects) {
+      if (px > r.left - pad && px < r.right + pad && py > r.top - pad && py < r.bottom + pad + 12) {
+        const opts = [
+          { x: px, y: r.bottom + pad + 12, d: Math.abs(py - (r.bottom + pad + 12)) },
+          { x: px, y: r.top - pad, d: Math.abs(py - (r.top - pad)) },
+          { x: r.right + pad, y: py, d: Math.abs(px - (r.right + pad)) },
+          { x: r.left - pad, y: py, d: Math.abs(px - (r.left - pad)) },
+        ].filter((o) => o.x > 20 && o.x < w - 20 && o.y > 20 && o.y < h - 20);
+        if (opts.length) {
+          opts.sort((a, b) => a.d - b.d);
+          px = opts[0].x; py = opts[0].y;
+          moved = true;
+        }
+      }
+    }
+    if (!moved) break;
   }
-  return { x, y };
+  return { x: px, y: py };
 }
 
 /** mid guidance band (m): the footprint trail shows from NEAR_GUIDE (2.3 takes over inside it) up to FAR_GUIDE */
@@ -104,8 +167,11 @@ function driveTrail(g: Game, t: { x: number; z: number } | null, dist: number, f
   let show = false;
   if (t && eligible) {
     // the cached route may start a few metres behind the player: restart it at the player
-    const route = guideRoute(pl, t);
-    const path = [{ x: pl.x, z: pl.z }, ...(route ? route.slice(1) : [t])];
+    const road = guideRoute(pl, t);
+    const rl = road ? road[road.length - 1] : null;
+    const route = road && rl && Math.hypot(rl.x - t.x, rl.z - t.z) < 14 ? road : null;
+    const walked = route ? null : walkAim(pl, t, 6, performance.now());
+    const path = walked?.path ?? [{ x: pl.x, z: pl.z }, ...(route ? route.slice(1) : [t])];
     const key = `${Math.round(t.x / 2)},${Math.round(t.z / 2)}`;
     if (key !== trailKey) { trailKey = key; trailAuto.reset(); }
     const ahead = pointAlong(path, 6);
@@ -169,11 +235,18 @@ export function updateGuideArrow(g: Game, w: number, h: number, dt = 0): void {
   const focus = driveFocus(g, t, dist);
   if (dist < ARRIVED) { g.ui.setGuideArrow(null); return; }
   // 2.1: far away the edge arrow is always shown and points along the road / path, not straight at the target
-  const far = dist >= FAR_GUIDE;
+  let far = dist >= FAR_GUIDE;
   let aim = t;
   if (far) {
     const route = guideRoute(pl, t);
-    if (route) aim = pointAlong(route, ROUTE_LOOKAHEAD);
+    // a road route that stops short of the target (it only reaches the nearest road: the clinic road for 紅頭山) is no route
+    const last = route ? route[route.length - 1] : null;
+    if (route && last && Math.hypot(last.x - t.x, last.z - t.z) < 14) aim = pointAlong(route, ROUTE_LOOKAHEAD);
+  }
+  if (aim === t) {
+    // no road route, or close by: when the straight line runs into a wall / cliff / house, follow a real walking route
+    const w = walkAim(pl, t, ROUTE_LOOKAHEAD * 0.7, performance.now());
+    if (w) { aim = w.aim; far = true; }
   }
   const ty = Math.max(0, g.island.heightAt(aim.x, aim.z)) + 2.2;
   const view = g.gv.set(aim.x, ty, aim.z).applyMatrix4(g.camera.matrixWorldInverse);
@@ -183,7 +256,8 @@ export function updateGuideArrow(g: Game, w: number, h: number, dt = 0): void {
   const sy = (-v.y * 0.5 + 0.5) * h;
   const mx = 46, myTop = 96, myBot = 120;
   // 2.3: for a moment after coming near, the name pops next to the distance
-  const label = focus.name ? `${focus.name} · ${Math.round(dist)} m` : `${Math.round(dist)} m`;
+  const qn = guideQuestName();
+  const label = `${focus.name || qn ? `${focus.name || qn} · ` : ''}${Math.round(dist)} m`;
   if (!far && inFront && sx > mx && sx < w - mx && sy > myTop && sy < h - myBot) {
     // on screen: a small arrow just above the place, pointing down at it (bounces when near)
     g.ui.setGuideArrow({ ...guideClear(g, sx, sy - 34), deg: 180, dist: label, near: dist < NEAR_GUIDE });

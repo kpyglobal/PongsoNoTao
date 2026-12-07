@@ -25,6 +25,7 @@ export function snapEffects(g: Game, spot: string | null, lines: DlgLine[]): voi
   const def = spot ? g.db.photoSpots.find((p) => p.id === spot) : undefined;
   if (def?.noFlash) sfxShutter();
   else g.ui.flash();
+  g.ui.toast('拍好了', '照片收進手札的「相簿」');
   if (!g.cardsAuto || !spot) {
     g.ui.popLoot('相簿＋1', g.player.x, g.player.z);
     return;

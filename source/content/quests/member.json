@@ -545,18 +545,17 @@
           "actor": [
             "m"
           ],
-          "story": "story:sharing-the-catch",
           "gives": {
             "relation": 1,
             "flags": [
               "story_share"
             ],
             "toast": [
-              "「分享」故事卡",
+              "分魚給孩子和長輩",
               "小的 kalalaw 給了孩子或留作餌，有一種飛魚留給長輩。"
             ],
             "toastEn": [
-              "\"Sharing\" story card",
+              "Fish for the children and the elders",
               "The small kalalaw went to the children or were kept as bait, and one kind of flying fish was kept for the elders."
             ],
             "glossary": [

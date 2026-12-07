@@ -24,7 +24,7 @@ import { GoatHerds } from '../world/goats';
 import { addQuestPlaces, hostPlaces } from '../world/places';
 import { elderF, elderM, isVillage, questHome, resolveQuests, tokenNpc, VILLAGES, type Homes, type VillageId } from '../systems/homes';
 import { TaroTerraces } from '../world/paddies';
-import { sample, sampleHM, gridAsync, TERRAIN_BOX, distToRing, roadPolylines } from '../world/height';
+import { sample, sampleHM, gridAsync, TERRAIN_BOX, distToRing, roadPolylines, ALL_STRUCTURES } from '../world/height';
 import { Player, type PlayerMode } from '../entities/player';
 import { NpcSystem, NPC_LOAD_AHEAD, type NpcActor, type NpcPace, npcWalkRate, npcWalkSpeed } from '../entities/npcs';
 import { UI, type Overlay } from '../ui/dom';
@@ -65,7 +65,7 @@ import type { QuestCardVM } from '../ui/dom';
 import { startBgm, isCultureQuest, segueToTitle, titleIntroSeconds } from '../systems/audio/bgm';
 import { sfxSting } from '../systems/audio/sfx';
 import { closeImagePopup, showSongCard, renderAlbum, renderSaveTab, type AlbumVM, type SongVM } from '../ui/phase1b';
-import { tr, uiLang } from '../ui/i18n';
+import { takeResume, tr, uiLang } from '../ui/i18n';
 import { CardQueue, CARD_ART, postcardEl, recipeEl, type CardJob } from '../ui/cards';
 import { itemCard, itemIcon, needRows, outfitCard, recipeCard, recipeRows, wordCard, type CardCtx } from '../ui/cardData';
 import { questPageJob } from '../ui/questPage';
@@ -73,6 +73,7 @@ import { fxOn } from '../ui/fly';
 import { onWarmProgress, warmBackground, warmVillage, warmStats } from '../systems/prefetch';
 import { villageTrackPath } from '../systems/audio/bgm';
 import { findWalkPath } from '../systems/autoWalk';
+import { roomyStand } from '../systems/walkRoute';
 import { nearestTarget, tryInteract, nearestQuestSpot } from '../systems/interact';
 import { snapEffects, takePhoto, scenicHere, scenicTick, diveSpotId } from '../systems/photo';
 import type { VfHandle } from '../ui/viewfinder/overlay';
@@ -211,7 +212,7 @@ export class Game {
   private dlgQueue: DlgLine[] = [];
   /** 0.1.4 audio: the quest whose scene is open (cleared on return to exploration by the probe's mode check) */
   private audioSceneQuest: string | null = null;
-  private mg: { kind: 'taro' | 'fish' | 'reef'; t: number; dir: number; s0: number; s1: number } | null = null;
+  private mg: { kind: 'taro' | 'fish' | 'reef'; t: number; s0: number; s1: number; t0: number; armedAt: number | null; frozen: boolean } | null = null;
   /** quest mini-game (sea trip): called with the result instead of the free-play rewards */
   private mgDone: ((ok: boolean) => void) | null = null;
   /** test hook: the next mini-game hits by itself */
@@ -389,7 +390,8 @@ export class Game {
       },
       onInteract: () => this.tryInteract(),
       onDialogueNext: () => this.advanceDialogue(),
-      onMinigameHit: () => this.hitMinigame(),
+      onMinigameHit: (at) => this.hitMinigame(at),
+      onMinigameClose: () => this.cancelMinigame(),
       onPad: (x, z, active) => this.input.setPad(x, z, active),
       onCamBtn: (dir) => {
         this.camBtn = dir;
@@ -441,6 +443,16 @@ export class Game {
     if (!this.ready || !this.worldReady) return;
     if (a === 'escape' && this.cards.open) {
       this.cards.tap();
+      return;
+    }
+    if (a === 'escape' && !this.overlay && this.ui.isCamDrawerOpen()) {
+      this.ui.setCamDrawer(false); // Esc folds the 選單 panel
+      return;
+    }
+    if (a === 'escape' && !this.overlay && this.activity === 'dialogue') {
+      // Esc closes the conversation: the rest of the lines are read out at once so nothing the talk gives is lost
+      this.ui.finishTyping();
+      for (let i = 0; i < 400 && this.activity === 'dialogue' && this.dlgQueue.length; i++) this.advanceDialogue();
       return;
     }
     if (a === 'escape') {
@@ -526,6 +538,8 @@ export class Game {
       } catch { /* old browsers: the page fetches them when it needs them */ }
     }, 1200);
     this.expose();
+    // a language switch from inside the game reloads the page: go straight back to the saved spot, not the title
+    try { if (takeResume() && readSave()) void this.continueSaved(); } catch { /* storage blocked: the title stays */ }
     // 0.1.4 background music: picks a loop by place / night / sea (src/systems/audio/bgm.ts)
     startBgm(() => {
       const w = this.worldReady;
@@ -574,6 +588,7 @@ export class Game {
       // 0.1.5: the fast-travel map (the island crop of the same painting, with a pin per destination)
       {
         const box = travelMapBox();
+        addQuestPlaces(this.places); // derived spots (椰油的雜貨店 …) exist before the pins are placed; adds only missing ids
         const spots = this.content.travel.flatMap((t) => {
           const p = t.landmark ? LANDMARKS.find((l) => l.id === t.id) : this.places[t.id];
           return p ? [{ id: t.id, zh: t.zh, tao: t.tao, x: p.x, z: p.z, kind: (VILLAGE_DEFS.some((v) => v.id === t.id) ? 'tribe' : 'place') as 'tribe' | 'place' }] : [];
@@ -719,7 +734,7 @@ export class Game {
       (id) => this.places[id]?.zh ?? id,
       (id) => {
         const n = this.db.gatherNodes.find((g) => g.id === id);
-        return n ? { label: n.label, place: n.place } : null;
+        return n ? { label: n.label, place: n.place, hint: n.requires && n.requiresHint && !this.gatherSpots().some((sp) => sp.id === id && !sp.blocked) ? n.requiresHint : undefined } : null;
       },
     );
     // M5: every finished step's glossary / toast, also auto steps finished inside refresh()
@@ -727,7 +742,11 @@ export class Game {
       if (g.items?.length) sfxSting('item'); // 0.1.4 sound: item collection
       if (g.glossary?.length) {
         const fresh = this.state.unlock(this.state.glossary, g.glossary);
-        if (fresh.length && !this.cardsAuto) this.ui.toast('族語詞卡', `學會 ${fresh.length} 詞`);
+        if (fresh.length && !this.cardsAuto) {
+          // name the new words (zh meaning) so the toast is never a mystery count; the English plural follows the count
+          const names = fresh.map((id) => this.db.glossary.find((e) => e.id === id)?.zh).filter((x): x is string => !!x);
+          this.ui.toast('族語詞卡', names.length ? `學會新詞：${names.slice(0, 3).join('、')}${names.length > 3 ? `等 ${names.length} 詞` : ''}` : fresh.length === 1 ? '學會 1 個詞' : `學會 ${fresh.length} 詞`);
+        }
       }
       if (g.recipe) this.state.unlock(this.state.recipes, [g.recipe]);
       const ing = (g.items ?? []).filter((i) => this.db.items.get(i)?.category === 'ingredient');
@@ -1184,8 +1203,25 @@ export class Game {
     if (this.activity !== 'cover') this.activity = 'explore';
   }
 
+  /** what the prompt pill named on the last drawn frame; E / 互動 act on exactly this, even if the crowd moved since */
+  private shown: { target: ReturnType<Game['nearestTarget']>; frame: number; x: number; z: number } | null = null;
+
+  shownTarget(): ReturnType<Game['nearestTarget']> {
+    const s = this.shown;
+    if (s && this.frameNo - s.frame <= 3 && Math.hypot(s.x - this.player.x, s.z - this.player.z) < 1.5) return s.target;
+    return this.nearestTarget();
+  }
+
   nearestTarget(): { npc: NpcActor } | { spot: { q: QuestDef; st: QuestStep; sub: number } } | { gather: LiveNode } | { it: WorldDecor['interactables'][number] } | null {
     return nearestTarget(this);
+  }
+
+  /** talking / using a spot gets off the scooter first (walking pace, no engine in the dialogue); a short toast says so */
+  dismountForInteract(): void {
+    if (!this.player.scooter) return;
+    this.player.setScooter(false);
+    this.ui.setScooter(false);
+    this.ui.toast('先下車', '下了機車再和對方說話。');
   }
 
   private tryInteract(): void {
@@ -1380,16 +1416,26 @@ export class Game {
   }
 
   startMinigame(kind: 'taro' | 'fish' | 'reef', done?: (ok: boolean) => void): void {
-    this.mg = { kind, t: 0.08, dir: 1, s0: 0.62, s1: 0.78 };
+    this.mg = { kind, t: 0.08, s0: 0.62, s1: 0.78, t0: performance.now(), armedAt: null, frozen: false };
     this.mgDone = done ?? null;
     const m = this.content.minigames[kind];
     this.activity = 'minigame';
     this.ui.openMinigame(m.title, m.desc);
+    this.ui.setMinigameState(null, '把握時機');
     if (this.mgAuto) {
       this.mgAuto = false;
-      this.mg.t = (this.mg.s0 + this.mg.s1) / 2;
-      this.hitMinigame();
+      this.mg.armedAt = 0;
+      this.hitMinigame(performance.now(), (this.mg.s0 + this.mg.s1) / 2);
     }
+  }
+
+  /** needle position (0..1) at a moment: a triangle wave of elapsed time, so a hit is judged where the needle WAS at the input */
+  private mgPos(at: number): number {
+    const mg = this.mg;
+    if (!mg) return 0;
+    const u = 0.08 + (Math.max(0, at - mg.t0) / 1000) * 0.85;
+    const m = u % 2;
+    return m <= 1 ? m : 2 - m;
   }
 
   private cancelMinigame(): void {
@@ -1402,29 +1448,46 @@ export class Game {
     if (done && this.player.mode === 'canoe') this.setCanoe(false);
   }
 
-  private hitMinigame(): void {
-    if (!this.mg) return;
-    const ok = this.mg.t >= this.mg.s0 && this.mg.t <= this.mg.s1;
-    const m = this.content.minigames[this.mg.kind];
-    const kind = this.mg.kind;
+  /** `at` = when the player pressed (key / tap time); `pos` forces a needle position (auto test play) */
+  private hitMinigame(at: number = performance.now(), pos?: number): void {
+    const mg = this.mg;
+    if (!mg) return;
+    // pressed before the needle was on screen (or the same press that opened the panel): not a try
+    if (mg.armedAt === null || at < mg.armedAt) return;
+    if (mg.frozen) {
+      // 再試一次: the needle starts over
+      mg.frozen = false;
+      mg.t0 = performance.now();
+      mg.armedAt = null;
+      this.ui.setMinigameState(null, '把握時機');
+      return;
+    }
+    const here = pos ?? this.mgPos(at);
+    const ok = here >= mg.s0 && here <= mg.s1;
+    const m = this.content.minigames[mg.kind];
+    const kind = mg.kind;
+    if (!ok) {
+      mg.frozen = true;
+      mg.t = here;
+      this.ui.setNeedle(here, mg.s0, mg.s1);
+      const off = Math.max(1, Math.round(Math.min(Math.abs(here - mg.s0), Math.abs(here - mg.s1)) * 100));
+      this.ui.setMinigameState(`${here < mg.s0 ? '偏左了' : '偏右了'}，離綠色還差 ${off}%`, '再試一次');
+      return;
+    }
     const done = this.mgDone;
     this.mgDone = null;
     this.cancelMinigame();
     if (done) {
-      done(ok);
+      done(true);
       return;
     }
-    if (ok) {
-      // recipes: every success is one ingredient in the bag (水芋 from the taro field, 飛魚 from the fishing spot)
-      this.addIngredient(kind === 'taro' ? 'soli' : 'alibangbang', 1, kind === 'taro' ? '水芋田採收' : '捕飛魚體驗');
-      const st = this.state;
-      st.unlock(st.ingredients, m.unlocks.ingredients);
-      st.unlock(st.glossary, m.unlocks.glossary);
-      this.maybeMilestone(m.milestone.id, m.milestone.title, m.milestone.body);
-      this.ui.toast(m.success.title, m.success.body);
-    } else {
-      this.ui.toast(m.fail.title, m.fail.body);
-    }
+    // recipes: every success is one ingredient in the bag (水芋 from the taro field, 飛魚 from the fishing spot)
+    this.addIngredient(kind === 'taro' ? 'soli' : 'alibangbang', 1, kind === 'taro' ? '水芋田採收' : '捕飛魚體驗');
+    const st = this.state;
+    st.unlock(st.ingredients, m.unlocks.ingredients);
+    st.unlock(st.glossary, m.unlocks.glossary);
+    this.maybeMilestone(m.milestone.id, m.milestone.title, m.milestone.body);
+    this.ui.toast(m.success.title, m.success.body);
   }
 
   // ------------------------------------------------------------------ party + quests (Phase 1 batch 1)
@@ -1851,8 +1914,11 @@ export class Game {
       }
     }
     if (held && !cands.length) this.ui.toast(held.name.zh, '想完成這件事，請先在任務追蹤器選它。');
-    const rank = (q: QuestDef): number => (q.line === 'main' ? 0 : q.line === 'side' ? 1 : 2);
-    cands.sort((a, b) => (a.q.id === prefer ? -1 : 0) - (b.q.id === prefer ? -1 : 0) || rank(a.q) - rank(b.q));
+    // the quest the player is following (picked side, tracked main) answers first; only then the other main quests
+    const pickedSide = this.quests.currentSide();
+    const trackedMain = this.quests.currentMain();
+    const rank = (q: QuestDef): number => (q.id === prefer ? -3 : q === pickedSide ? -2 : q === trackedMain ? -1 : q.line === 'main' ? 0 : q.line === 'side' ? 1 : 2);
+    cands.sort((a, b) => rank(a.q) - rank(b.q));
     let run: { q: QuestDef; st: QuestStep; sub: number } | null = null;
     let why: { q: QuestDef; msg: string } | null = null;
     for (const c of cands) {
@@ -1861,7 +1927,8 @@ export class Game {
         run = c;
         break;
       }
-      if (!why) why = { q: c.q, msg };
+      // a "not now" notice belongs to the quest the player follows; other open quests never stack their notices on it
+      if (!why && rank(c.q) < 0) why = { q: c.q, msg };
     }
     const { lines: tao, ids: taoIds } = this.taoHintLines(npc);
     const teacher = id === 'teacher_yayo';
@@ -1905,7 +1972,10 @@ export class Game {
       const need = (this.quests.step(why.q)?.actor ?? why.q.roles).map((r) => ROLE_ZH[r]).join('或');
       const wrongMember = why.msg.startsWith('這件事要請');
       this.openQueue([{ ...this.speaker('@npc', npc), zh: wrongMember ? `這件事，請${need}來比較合適。` : why.msg, tao: '' }]);
-      if (wrongMember) this.ui.toast('需要換人', `點頭像換成${need}`);
+      if (wrongMember) {
+        this.ui.toast('需要換人', `點頭像換成${need}`);
+        this.offerSwitchFor(why.q, this.quests.step(why.q)?.actor ?? why.q.roles);
+      }
       return;
     }
     const nudge = this.sideNudge(npc);
@@ -1952,6 +2022,7 @@ export class Game {
     const why = this.stepBlock(q, st);
     if (why) {
       this.ui.toast(q.name.zh, why);
+      if (why.startsWith('這件事要請')) this.offerSwitchFor(q, st.actor ?? q.roles);
       return;
     }
     if (st.dive) {
@@ -2294,17 +2365,55 @@ export class Game {
     }
   }
 
+  /** wrong member: a one-tap 換成X button for the first member who may do it and can be switched to */
+  private offerSwitchFor(_q: QuestDef, roles: Role[]): void {
+    const r = roles.find((x) => x !== this.party.controlled && !this.quests.memberBlock(x));
+    if (r) this.ui.offerSwitch(r, ROLE_ZH[r]);
+  }
+
+  /** the person or place the step is about, in player words ('' when none) */
+  private stepWhere(q: QuestDef, st: QuestStep): string {
+    const part = st.kind === 'tasks' ? this.quests.openSteps(q)[0]?.st : st;
+    if (!part) return '';
+    if (part.kind === 'talk') return this.npcs.byId(this.npcFor(part.npc, q))?.def.name.zh ?? '';
+    if (part.kind === 'spot' || part.kind === 'photo') return this.spotName(part);
+    return '';
+  }
+
+  /** an `auto` step that waits for items: what is still missing and where each one comes from (shop, field, mini-game) */
+  private missingSources(st: QuestStep): string[] {
+    const out: string[] = [];
+    for (const r of Recipes.itemReqs(st.until)) {
+      const miss = r.min - this.inv.count(r.item);
+      if (miss > 0) out.push(`還缺${this.inv.name(r.item)} ×${miss}：${this.recipeSys.how(r.item)}`);
+    }
+    return out;
+  }
+
   /** HUD card for a quest's current step */
   private trackerVM(q: QuestDef): { line: string; name: string; objective: string; warn: string; portrait?: string; lineKind: 'main' | 'side' | 'photo' } | null {
-    const st = this.quests.step(q);
+    let st = this.quests.step(q);
     if (!st) return null;
     const prog = this.quests.reqProgress(q);
-    const warn = st.kind === 'auto' ? '' : this.stepBlock(q, st) ?? '';
+    let warn = st.kind === 'auto' ? this.missingSources(st).join('；') : this.stepBlock(q, st) ?? '';
+    if (st.kind === 'tasks' && st.tasks) {
+      // split party: the card shows the controlled member's own errand, not the sum of the three
+      const me = this.party.controlled;
+      const mine = this.quests.openSteps(q).find((o) => o.sub >= 0 && (o.st.actor ?? q.roles).includes(me));
+      if (mine) {
+        st = mine.st;
+        warn = this.stepBlock(q, mine.st) ?? '';
+      } else {
+        const where = this.quests.meet ? this.placeZh(this.quests.meet) : '';
+        st = { ...st, text: where ? `你的事辦完了，到${where}等大家` : '你的事辦完了，等其他人辦完' };
+        warn = '';
+      }
+    }
     return {
       line: q.line === 'main' ? '主線' : q.line === 'side' ? '支線' : '相簿',
       lineKind: q.line,
       name: plainQuestText(q.name.zh),
-      objective: plainQuestText(st.text) + (prog ? `（${prog.have}/${prog.need}）` : ''),
+      objective: plainQuestText(st.text) + (st.spot && /主人家/.test(st.text) && this.spotName(st) ? `（${this.spotName(st)}）` : '') + (prog ? `（${prog.have}/${prog.need}）` : ''),
       warn: plainQuestText(warn),
       portrait: q.line === 'main' ? this.npcPortrait((q.giver ? this.npcs.byId(this.giverId(q))?.def : (st.npc ? this.npcs.byId(this.npcFor(st.npc, q))?.def : undefined)) ?? this.npcs.byId(this.giverId(q))?.def) : undefined,
     };
@@ -2402,12 +2511,7 @@ export class Game {
         const away = roles.filter((r) => this.quests.memberBlock(r));
         if (away.length && away.length === roles.length) blocks.push(`成員離隊：${away.map((r) => `${ROLE_ZH[r]}${this.memberStatus(r)}`).join('；')}`);
         // recipes: what is still missing and where to get it
-        if (q.recipe && st.kind === 'auto') {
-          const need = this.neededIngredients();
-          for (const [id, n] of Object.entries(need)) {
-            if (st.until && JSON.stringify(st.until).includes(`"${id}"`)) blocks.push(`還缺${this.inv.name(id)} ×${n}：${this.recipeSys.how(id)}`);
-          }
-        }
+        if (st.kind === 'auto') blocks.push(...this.missingSources(st));
       }
       let hint: QuestCardVM['hint'] = null;
       if (status === 'active') {
@@ -2434,6 +2538,7 @@ export class Game {
         hint,
         placeholder: !q.playable && q.id !== 'Q01',
         tracked: cur?.id === q.id,
+        where: status === 'active' && st ? this.stepWhere(q, st) : undefined,
         ground: q.ground === 'fishing' ? '漁場（依傳統由族男出海）' : q.ground === 'dive' ? '潛點（觀光休閒，誰都能去）' : undefined,
         giver: q.giver ? `${this.db.meta.giverLabels?.[q.giver] ?? (q.giver === 'f' ? '女性長輩交辦、驗收' : '男性長輩交辦、驗收')}（${this.npcs.byId(this.giverId(q))?.def.name.zh ?? ''}）` : undefined,
         song: q.song && status !== 'locked' ? this.songVM(q.song) : null,
@@ -2472,9 +2577,11 @@ export class Game {
         if (st.kind === 'talk') {
           const a = this.npcs.byId(this.npcFor(st.npc, q));
           if (a && a.visible) add(`npc:${a.def.id}`, { x: a.x, z: a.z, y: 0, npc: a }, idx === 0, roles);
+          // a person whose sprite is not loaded yet (far away) still gets a marker at their post
+          else if (a && Math.hypot(a.x - px, a.z - pz) < 120) add(`npcpos:${a.def.id}`, { x: a.x, z: a.z, y: Math.max(0, this.island.heightAt(a.x, a.z)) + 2.6 }, idx === 0, roles);
         } else if (st.kind === 'spot' || st.kind === 'photo') {
           const p = this.spotPos(st);
-          if (p && Math.hypot(p.x - px, p.z - pz) < 70) add(`spot:${st.spot}`, { x: p.x, z: p.z, y: Math.max(0, this.island.heightAt(p.x, p.z)) + 2.6 }, idx === 0, roles);
+          if (p && (Math.hypot(p.x - px, p.z - pz) < 70 || q === E.current() || q === E.currentSide())) add(`spot:${st.spot}`, { x: p.x, z: p.z, y: Math.max(0, this.island.heightAt(p.x, p.z)) + 2.6 }, idx === 0, roles);
         }
       }
     }
@@ -2659,10 +2766,12 @@ export class Game {
     const a = document.createElement('a');
     const d = new Date();
     a.href = URL.createObjectURL(blob);
-    a.download = `pongso-no-tao-save-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+    const name = `pongso-no-tao-save-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+    a.download = name;
     document.body.append(a);
     a.click();
     a.remove();
+    this.ui.toast('存檔已下載', `檔名：${name}（在瀏覽器的「下載」資料夾）`);
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
@@ -2728,12 +2837,24 @@ export class Game {
     this.ui.syncLang(this.state.lang);
   }
 
+  /** English role names read as a common noun inside a sentence ("Talk to scooter rental owner"); place / people names keep their capital */
+  private promptName(name: string): string {
+    if (uiLang() !== 'en') return name;
+    const m = /^([A-Z][a-z]+) ([a-z])/.exec(name);
+    const PROPER = ['Yayo', 'Iraraley', 'Iranmeylek', 'Ivalino', 'Imorod', 'Iratay', 'Kaiyuan', 'Lanyu', 'Tao', 'Dongqing', 'Langdao', 'Hongtou', 'Yeyin'];
+    return m && !PROPER.includes(m[1]) ? name[0].toLowerCase() + name.slice(1) : name;
+  }
+
   /** the prompt text; `wait` = pressing E would do nothing for this member (someone else has to do it): no E key shown */
   private nearestPrompt(): { text: string; wait: boolean } | null {
-    if (!this.state.started || this.isModalOpen()) return null;
+    if (!this.state.started || this.isModalOpen()) {
+      this.shown = null;
+      return null;
+    }
     const near = this.nearestTarget();
+    this.shown = near ? { target: near, frame: this.frameNo, x: this.player.x, z: this.player.z } : null;
     if (!near) return null;
-    if ('npc' in near) return { text: fmt(this.content.text.talkPrompt, { name: near.npc.def.name.zh }), wait: false };
+    if ('npc' in near) return { text: fmt(this.content.text.talkPrompt, { name: this.promptName(near.npc.def.name.zh) }), wait: false };
     if ('spot' in near) {
       const { q, st } = near.spot;
       if (st.kind === 'photo') return { text: this.travellerHere() ? `拍照：${this.spotName(st)}` : '拍照（旅人要在隊伍裡）', wait: false };
@@ -2758,7 +2879,10 @@ export class Game {
       this.clock.getDelta();
       return;
     }
-    const dt = Math.min(this.clock.getDelta(), 0.05);
+    const rawDt = Math.min(this.clock.getDelta(), 0.25);
+    const dt = Math.min(rawDt, 0.05);
+    // slow devices: the player and party walk the whole elapsed time in 50 ms steps (no wading at 2 fps); the rest of the world keeps the clamp
+    const walkSteps = Math.max(1, Math.min(5, Math.round(rawDt / 0.05)));
     const t = this.clock.elapsedTime;
     this.input.beginFrame();
     // S1.P: time between two fully rendered explore frames feeds the slow-machine auto-demote
@@ -2781,7 +2905,7 @@ export class Game {
       if (mode === 'explore') this.tryInteract();
       else if (mode === 'dialogue') {
         if (!this.ui.finishTyping()) this.advanceDialogue(); // 0.1.4: first press shows the rest of a typing line
-      } else if (mode === 'minigame') this.hitMinigame();
+      } else if (mode === 'minigame') this.hitMinigame(this.input.lastInteractAt);
     }
 
     if (this.state.started && !this.arrival && this.cards.pending && !this.isModalOpen()) this.cards.pump();
@@ -2800,8 +2924,10 @@ export class Game {
     if (this.state.started && !this.arrival && this.isModalOpen() && !this.mg && !this.diveOpen && this.modalSkip++ % 4 !== 0) return;
     if (!this.isModalOpen()) this.modalSkip = 0;
     const blocked = !this.state.started || this.isModalOpen();
-    this.player.update(dt, this.input, this.camera, blocked);
-    if (this.state.started) this.party.update(dt, this.camera, this.player);
+    for (let n = 0; n < walkSteps; n++) {
+      this.player.update(dt, this.input, this.camera, blocked);
+      if (this.state.started) this.party.update(dt, this.camera, this.player);
+    }
     updatePartyOutline(dt, this.armOn, this.player, this.party); // faint see-through ghost where the party is hidden
     if (this.streamTick <= 0 || performance.now() - this.streamAt > 400) this.streamNpcs();
     this.npcs.update(dt, this.camera, this.player);
@@ -2880,16 +3006,11 @@ export class Game {
     }
 
     if (this.mg) {
-      this.mg.t += this.mg.dir * dt * 0.85;
-      if (this.mg.t > 1) {
-        this.mg.t = 1;
-        this.mg.dir = -1;
+      if (!this.mg.frozen) {
+        this.mg.t = this.mgPos(performance.now());
+        this.ui.setNeedle(this.mg.t, this.mg.s0, this.mg.s1);
+        if (this.mg.armedAt === null) this.mg.armedAt = performance.now(); // the needle is on screen from this frame on
       }
-      if (this.mg.t < 0) {
-        this.mg.t = 0;
-        this.mg.dir = 1;
-      }
-      this.ui.setNeedle(this.mg.t, this.mg.s0, this.mg.s1);
     }
 
     this.post.render(dt);
@@ -3063,8 +3184,10 @@ export class Game {
   private tapAt(sx: number, sy: number): void {
     if (!this.state.started || this.arrival || this.mode !== 'explore' || this.isModalOpen() || this.player.mode === 'canoe') return;
     const pl = this.player;
-    const RANGE = 12;
-    const PICK = 46; // px around the character / node on screen
+    // zoomed out to village scale the figures are small and far apart on the ground: reach and pick radius grow with the zoom
+    const zoom = Math.max(1, this.camDist / 25);
+    const RANGE = 12 * zoom;
+    const PICK = Math.min(96, 46 * zoom); // px around the character / node on screen
     const w = this.renderer.domElement.clientWidth;
     const h = this.renderer.domElement.clientHeight;
     const scr = (x: number, y: number, z: number): { x: number; y: number } | null => {
@@ -3116,7 +3239,8 @@ export class Game {
   private resetView(): void {
     this.camYaw = CAM_DEFAULT.yaw;
     this.camPitch = CAM_DEFAULT.pitch;
-    this.camDist = CAM_DEFAULT.dist;
+    // the same distance the village / open-country camera would choose here (a village starts at 19, open ground at 26)
+    this.camDist = this.villageIn ? Game.VILLAGE_CAM : Game.OPEN_CAM;
     this.focus = null;
     this.snapCam = true;
     this.syncCamera();
@@ -3157,7 +3281,7 @@ export class Game {
       zh = p.zh;
     }
     // 0.8: do not land on top of somebody (clinic: two people 0.35 m apart); pick the nearest free standing spot
-    const land = findSafeStand(x, z, PLAYER_RADIUS);
+    const land = roomyStand(findSafeStand(x, z, PLAYER_RADIUS)); // never a pocket between sheds / canoes / walls
     const free = separateSpawn(land, this.npcs.actors.map((a) => ({ x: a.x, z: a.z })), 1.8, PLAYER_RADIUS);
     this.player.spawn(free.x, free.z);
     this.party.snapAround(this.player);
@@ -3761,6 +3885,26 @@ export class Game {
       },
       abortSolo: () => this.abortSolo(),
       /** next mini-game succeeds by itself (sea trip / taro / fish) */
+      /** check use: screen position (css px) of an NPC's torso, or null when it is off screen */
+      npcScreen: (id: string) => {
+        const a = this.npcs.byId(id);
+        if (!a) return null;
+        const w = this.renderer.domElement.clientWidth;
+        const h = this.renderer.domElement.clientHeight;
+        const v = this.gv.set(a.x, Math.max(0, this.island.heightAt(a.x, a.z)) + CHAR_WORLD_H * 0.6, a.z).project(this.camera);
+        const x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
+        return v.z < 1 && x > 0 && x < w && y > 0 && y < h ? { x, y } : null;
+      },
+      /** check use: tap-to-walk state */
+      autoState: () => ({ goal: this.autoGoal?.kind ?? null, path: !!this.player.autoPath, result: this.player.autoResult }),
+      /** check use: gazebo (tagakal) positions */
+      gazebos: () => ALL_STRUCTURES.filter((st) => st.kind === 'tagakal').map((st) => ({ x: st.x, z: st.z })),
+      /** check use: where the guide arrow aims now */
+      guidePointNow: () => this.guidePoint(),
+      /** check use: open a mini-game, read its timing state, press at a given moment (performance.now ms) */
+      minigameStart: (kind: 'taro' | 'fish' | 'reef') => this.startMinigame(kind),
+      minigameInfo: () => (this.mg ? { open: true, t0: this.mg.t0, armed: this.mg.armedAt !== null, frozen: this.mg.frozen, s0: this.mg.s0, s1: this.mg.s1, msg: this.ui.el('#mg-msg').hidden ? '' : this.ui.el('#mg-msg').textContent, label: this.ui.el('#mg-hit').textContent } : { open: false }),
+      minigameHit: (at?: number) => this.hitMinigame(at),
       autoMinigame: (on = true) => {
         this.mgAuto = on;
       },
@@ -3848,6 +3992,14 @@ export class Game {
         if ('spot' in n) return `spot:${n.spot.q.id}`;
         if ('gather' in n) return `gather:${n.gather.id}`;
         return `it:${n.it.kind}`;
+      },
+      /** check use: the prompt label drawn now and the target E would act on (same object by construction) */
+      promptInfo: () => {
+        const p = this.nearestPrompt();
+        const t = this.shownTarget();
+        const id = !t ? null : 'npc' in t ? `npc:${t.npc.def.id}` : 'spot' in t ? `spot:${t.spot.q.id}` : 'gather' in t ? `gather:${t.gather.id}` : `it:${t.it.kind}`;
+        const name = t && 'npc' in t ? t.npc.def.name.zh : null;
+        return { label: p?.text ?? null, target: id, name };
       },
       /** NPC streaming: sprites alive now, sheets held, ids */
       npcLoaded: () => ({ loaded: this.npcs.loadedIds().length, total: this.npcs.actors.length, ...this.assets.streamStats(), groups: this.npcs.loadedGroups(), ids: this.npcs.loadedIds() }),

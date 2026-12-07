@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "q": "X01",
+      "want": "npc:teacher_yayo",
+      "got": "npc:teacher_yayo",
+      "labelHasName": true
+    },
+    {
+      "q": "X02",
+      "want": "npc:teacher_yayo",
+      "got": "npc:teacher_yayo",
+      "labelHasName": true
+    },
+    {
+      "q": "X03",
+      "want": "npc:teacher_yayo",
+      "got": "npc:teacher_yayo",
+      "labelHasName": true
+    },
+    {
+      "q": "M1",
+      "want": "npc:elder_yayo",
+      "got": "npc:elder_yayo",
+      "labelHasName": true
+    },
+    {
+      "q": "M3",
+      "want": "npc:elder_yayo",
+      "got": "npc:elder_yayo",
+      "labelHasName": true
+    }
+  ]
+}

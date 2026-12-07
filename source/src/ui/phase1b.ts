@@ -233,8 +233,10 @@ export function renderSaveTab(pages: HTMLElement, h: SaveTabHooks): void {
   uiRow.append(el('span', 'nb-set-label', '語言'), ...htmlToNodes(uiLangToggleHtml()));
   // 0.1.6: the guide arrow switch (the same one as in the 選單 panel)
   const guideRow = el('div', 'nb-set-row nb-set-guide');
-  const gb = el('button', 'nb-guide-btn', '導引箭頭');
+  const guideOn = document.getElementById('btn-guide')?.classList.contains('on') ?? true;
+  const gb = el('button', `nb-guide-btn${guideOn ? ' on' : ''}`, `導引箭頭：${guideOn ? '開' : '關'}`);
   gb.type = 'button';
+  gb.setAttribute('aria-pressed', String(guideOn));
   gb.dataset.guideToggle = '';
   guideRow.append(el('span', 'nb-set-label', '導引'), gb);
   // S2 2.4: three-way ground-trail mode (auto / always on / off); never turns off edge guide arrow
@@ -315,8 +317,15 @@ export function renderSaveTab(pages: HTMLElement, h: SaveTabHooks): void {
     if (f) run(await f.text());
     file.value = '';
   });
-  const fl = el('label', 'save-file-label', '從檔案匯入：');
-  fl.append(file);
+  // a styled button instead of the browser's own 「Choose File」 (the real input stays, hidden, for the picker)
+  file.className = 'save-file-input';
+  file.tabIndex = -1;
+  const pick = el('button', 'btn-ghost', '選擇檔案');
+  pick.type = 'button';
+  pick.id = 'save-pick';
+  pick.addEventListener('click', () => file.click());
+  const fl = el('div', 'save-file-label');
+  fl.append(el('span', '', '從檔案匯入：'), pick, file);
   im.append(fl, inBox, go, msg);
   root.append(im);
   pages.replaceChildren(root);

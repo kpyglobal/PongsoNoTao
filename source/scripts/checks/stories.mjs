@@ -11,17 +11,21 @@ const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e
 const storyDefs = JSON.parse(fs.readFileSync(path.join(CONTENT, 'stories.json'), 'utf8')).stories;
 const storyIds = new Set(storyDefs.map((s) => s.id));
 const stepStories = [];
+const storyOwner = {}; // story id -> quest ids whose steps give it
+let curQuest = null;
 const tao = [];
 const scan = (o, f) => {
   if (Array.isArray(o)) return o.forEach((x) => scan(x, f));
   if (!o || typeof o !== 'object') return;
-  if (typeof o.story === 'string' && ('kind' in o || 'lines' in o)) stepStories.push(o.story);
+  if (typeof o.id === 'string' && Array.isArray(o.steps)) curQuest = o.id;
+  if (typeof o.story === 'string' && ('kind' in o || 'lines' in o)) { stepStories.push(o.story); (storyOwner[o.story] ??= []).push(curQuest); }
   if (typeof o.tao === 'string') tao.push(`${path.relative(CONTENT, f)}\t${o.tao}`);
   for (const v of Object.values(o)) scan(v, f);
 };
 for (const f of walk(CONTENT).filter((x) => x.endsWith('.json') && /(quests|dialogue)/.test(x))) scan(JSON.parse(fs.readFileSync(f, 'utf8')), f);
 const contentSide = {
   storyIds: [...storyIds],
+  storyOwner,
   missingStories: stepStories.filter((s) => !storyIds.has(s)),
   bodyMismatch: storyDefs.filter((s) => s.body.zh.length !== s.body.en.length).map((s) => s.id),
   badIllustrationSlot: storyDefs.flatMap((s) => s.illustrations.filter((i) => i.after < 0 || i.after >= s.body.zh.length).map((i) => `${s.id}/${i.id}`)),
@@ -44,7 +48,7 @@ await withGame('stories', 8894, async (_page, ev) => {
     pending: window.__TAO_UI__.pendingPopupCount,
   }));
   const pop = {};
-  // A2 (song s01, story on the last step)
+  // A2 (song s01): finishing it no longer gives the 「分享」 story card (it comes with IR-F3 好月份分享)
   await ev(() => {
     const g = window.__TAO_RPG__;
     g.questEngine.forceDone('M4');
@@ -53,14 +57,31 @@ await withGame('stories', 8894, async (_page, ev) => {
     g.questEngine.startSide('A2');
     for (let i = 0; i < 8 && g.questEngine.active.get('A2') < 2; i++) { if (!g.runStep('A2', { fitWhen: true }).ok) break; }
   });
-  await sleep(9000); // earlier steps' toasts finish first, so only the story step's popups are measured
+  await sleep(9000);
   await ev(() => { const g = window.__TAO_RPG__; g.runStep('A2', { fitWhen: true }); });
   await sleep(300);
-  pop.a2Open = await snap();
   pop.a2DoneNow = await ev(() => window.__TAO_RPG__.questEngine.done.has('A2'));
+  pop.a2NoStory = (({ paper }) => ({ paper }))(await snap());
+  pop.a2StoryListed = await ev(() => window.__TAO_RPG__.stories.list().some((x) => x.id === 'story:sharing-the-catch' && !x.placeholder));
+  await ev(() => { document.getElementById('song-card')?.remove(); window.__TAO_RPG__.closeAll(); });
+  // IR-F3 (story on the last step): popups of the story step wait until the paper is closed
+  await ev(() => {
+    const g = window.__TAO_RPG__;
+    g.questEngine.forceDone('IR-F2');
+    g.closeAll();
+    g.fitWhen('IR-F3');
+    g.startQuest('IR-F3', 4);
+    g.questEngine.startSide('IR-F3');
+    for (let i = 0; i < 8 && g.questEngine.active.get('IR-F3') < 4; i++) { if (!g.runStep('IR-F3', { fitWhen: true }).ok) break; }
+  });
+  await sleep(9000);
+  await ev(() => { const g = window.__TAO_RPG__; g.fitWhen('IR-F3'); g.runStep('IR-F3', { fitWhen: true }); });
+  await sleep(300);
+  pop.f3Open = await snap();
+  pop.f3DoneNow = await ev(() => window.__TAO_RPG__.questEngine.done.has('IR-F3'));
   await ev(() => window.__TAO_UI__.closeStory());
   await sleep(300);
-  pop.a2Closed = await snap();
+  pop.f3Closed = await snap();
   await ev(() => document.getElementById('song-card')?.remove());
   // re-reading from the notebook never completes a quest and shows no popups
   await ev(() => window.__TAO_RPG__.stories.reopen('story:sharing-the-catch'));

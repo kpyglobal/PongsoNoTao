@@ -81,7 +81,8 @@ export interface UiHooks {
   onJournalTab: () => void;
   onInteract: () => void;
   onDialogueNext: () => void;
-  onMinigameHit: () => void;
+  onMinigameHit: (at?: number) => void;
+  onMinigameClose: () => void;
   onPad: (x: number, z: number, active: boolean) => void;
   onCamBtn: (dir: -1 | 1 | 0) => void;
   onCamReset: () => void;
@@ -138,6 +139,8 @@ export interface QuestCardVM {
   hint: { tier: 'direct' | 'vague' | 'tao'; from: string; text: string; tao?: string; state?: 'unheard' | 'heard' | 'translated' } | null;
   placeholder: boolean;
   tracked: boolean;
+  /** where the current step happens (person or place name), for 更多提示 */
+  where?: string;
   /** batch 1b: 漁場（族男）／潛點（誰都能去） chip */
   ground?: string;
   /** 分工: 女耆老／男耆老 交辦、驗收 chip */
@@ -389,7 +392,7 @@ export class UI {
         <div class="help-sheet" role="dialog" aria-modal="true" aria-labelledby="help-title">
           <header>
             <h3 id="help-title">操作說明</h3>
-            ${closeButton('help-close')}
+            <div class="help-head-btns"><button type="button" class="help-settings" id="help-settings">設定</button>${closeButton('help-close')}</div>
           </header>
           <div class="help-rows" id="help-rows"></div>
           <div class="text-size" id="text-size" role="radiogroup" aria-label="文字大小">
@@ -443,6 +446,7 @@ export class UI {
         <div class="line-zh" id="dlg-zh"></div>
         <div class="line-en hidden" id="dlg-en" lang="en"></div>
         <div class="line-tao" id="dlg-tao" lang="tao"></div>
+        <div class="dlg-note" id="dlg-note" role="status" hidden></div>
         <div class="dialogue-bar">
           <div class="dlg-lang-toggle" id="dlg-lang-toggle" role="radiogroup" aria-label="對話語言" data-keep-lang>
             <button type="button" data-dlg-lang="tao" role="radio" aria-checked="false" lang="tao">${isEn() ? 'Tao' : '族語'}</button>
@@ -487,12 +491,14 @@ export class UI {
         </div>
       </div>
       <div class="minigame" id="minigame" role="dialog" aria-modal="true" aria-labelledby="mg-title" aria-describedby="mg-desc">
+        ${closeButton('mg-close', { cls: 'mg-close', label: '關閉', iconOnly: true })}
         <h3 id="mg-title"></h3>
         <p id="mg-desc"></p>
         <div class="timing-track" id="mg-track">
           <div class="timing-sweet" id="mg-sweet"></div>
           <div class="timing-needle" id="mg-needle"></div>
         </div>
+        <p class="mg-msg" id="mg-msg" role="status" aria-live="polite" hidden></p>
         <button type="button" class="btn-primary go" id="mg-hit">把握時機</button>
       </div>
       <div class="confirm-backdrop" id="confirm-backdrop" hidden>
@@ -629,6 +635,7 @@ export class UI {
       this.dismissHelpToast();
     });
     this.el('#help-close').addEventListener('click', () => this.hooks.onOverlay('help', false));
+    this.el('#help-settings').addEventListener('click', () => { this.hooks.onOverlay('help', false); this.openJournalTab('save'); });
     onBackdropTap(this.el('#help-sheet'), (t) => t === this.el('#help-sheet'), () => this.hooks.onOverlay('help', false));
     let lastDlgPointerAt = -Infinity;
     const advanceDialogueUi = (): void => {
@@ -677,6 +684,9 @@ export class UI {
       if (!b || b.disabled) return;
       const v = b.dataset.dlgLang as DlgViewLang | undefined;
       if (v === 'tao' || v === 'zh' || v === 'en') this.dlg.setViewLang(v);
+      // the chip must not keep the keyboard: Space / Enter go back to advancing the dialogue
+      b.blur();
+      (this.el('#dlg-next') as HTMLElement).focus({ preventScroll: true });
     });
     this.el('#text-size').addEventListener('click', (e) => {
       const ts = (e.target as HTMLElement).dataset.ts;
@@ -725,7 +735,10 @@ export class UI {
       if (t && isTrailMode(t.dataset.trailMode)) this.setTrailMode(t.dataset.trailMode, true);
     });
     // a tap on the island folds the menu again
-    document.getElementById('game-canvas')?.addEventListener('pointerdown', () => { if (this.camDrawerOpen) this.setCamDrawer(false); });
+    // the 選單 panel folds on any tap outside it (canvas, HUD, other buttons), on a second tap of 選單, and on Esc
+    document.addEventListener('pointerdown', (e) => {
+      if (this.camDrawerOpen && !(e.target as HTMLElement | null)?.closest?.('#cam-btns')) this.setCamDrawer(false);
+    }, true);
     this.el('#btn-solo-abort').addEventListener('click', () => this.hooks.onSoloAbort?.());
     this.el('#btn-travel').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -737,7 +750,8 @@ export class UI {
     onBackdropTap(document, (t) => this.overlay === 'travel' && !(t as HTMLElement | null)?.closest?.('#travel-sheet, #btn-travel, #minimap, #confirm-backdrop'), () => this.hooks.onOverlay('travel', false));
     window.addEventListener('resize', () => this.fitTravelMap());
     window.visualViewport?.addEventListener('resize', () => this.fitTravelMap());
-    this.el('#mg-hit').addEventListener('click', () => this.hooks.onMinigameHit());
+    this.el('#mg-hit').addEventListener('click', (e) => this.hooks.onMinigameHit(e.timeStamp));
+    this.el('#mg-close').addEventListener('click', () => this.hooks.onMinigameClose());
     this.setupPad();
   }
 
@@ -935,6 +949,8 @@ export class UI {
 
   /** 文字大小 小／中／大 → CSS variable --ts on <html>; saved in localStorage */
   setTextSize(ts: TextSize, save: boolean): void {
+    const sheet = document.querySelector<HTMLElement>('.help-sheet');
+    const keep = sheet?.scrollTop ?? 0; // resizing the text must not throw the reader to another row
     document.documentElement.style.setProperty('--ts', String(TEXT_SCALE[ts]));
     document.documentElement.style.setProperty('--ts-root', String(TEXT_SCALE[ts])); // en.css scales English boxes from it
     document.documentElement.dataset.textSize = ts;
@@ -943,6 +959,7 @@ export class UI {
       b.classList.toggle('on', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
+    if (sheet) requestAnimationFrame(() => { sheet.scrollTop = keep; });
     if (save) {
       try { localStorage.setItem(TEXT_SIZE_KEY, ts); } catch { /* private mode: keep for this session only */ }
     }
@@ -1088,6 +1105,7 @@ export class UI {
     for (const b of this.root.querySelectorAll<HTMLElement>('#btn-guide, [data-guide-toggle]')) {
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (b.matches('[data-guide-toggle]')) b.textContent = `導引箭頭：${on ? '開' : '關'}`;
     }
   }
 
@@ -1192,6 +1210,10 @@ export class UI {
     el.hidden = true;
   }
 
+  isCamDrawerOpen(): boolean {
+    return this.camDrawerOpen;
+  }
+
   setCamDrawer(open: boolean): void {
     this.camDrawerOpen = open;
     this.el('#cam-drawer').classList.toggle('is-open', open);
@@ -1224,6 +1246,11 @@ export class UI {
   /** First-entry hint strip (auto = true); auto = false is the 「?」 button: toggle the help sheet. */
   showHelp(auto = false): void {
     if (auto) {
+      // the controls strip is a first-run hint: once per device (a resume, an import or a language switch must not replay it)
+      try {
+        if (localStorage.getItem('tao-help-seen') === '1') return;
+        localStorage.setItem('tao-help-seen', '1');
+      } catch { /* private mode: show it */ }
       this.hooks.onOverlay('help', false);
       const chips = this.isCompactUi() ? this.content?.help.toastTouch : this.content?.help.toastDesktop;
       this.el('#help-toast-msg').replaceChildren(...(chips ?? []).map((t) => span('k', t)));
@@ -1268,6 +1295,7 @@ export class UI {
       bd.classList.remove('closing');
       jr.getAnimations?.().forEach((a) => a.cancel());
       bd.classList.add('open');
+      this.nbInst?.resetFlip(); // reopen on the list, not on the card that was last read (the tab is kept)
       void zoomButton(jr, nbBtn, 'open', 900);
     } else if (prev === 'journal') {
       const tok = ++this.nbAnim;
@@ -1596,7 +1624,15 @@ export class UI {
 
   private enqueueToast(item: ToastItem): void {
     if (this.toastTimer !== null) {
-      if (this.toastQ.length < 4) this.toastQ.push(item);
+      // a finished quest is never dropped for lack of room: it jumps the queue and pushes out an older plain notice
+      if (item.title === '任務完成') {
+        if (this.toastQ.length >= 4) {
+          const drop = this.toastQ.findIndex((t) => t.title !== '任務完成');
+          if (drop >= 0) this.toastQ.splice(drop, 1);
+        }
+        const first = this.toastQ.findIndex((t) => t.title !== '任務完成');
+        this.toastQ.splice(first < 0 ? this.toastQ.length : first, 0, item);
+      } else if (this.toastQ.length < 4) this.toastQ.push(item);
       return;
     }
     this.showToast(item);
@@ -2138,7 +2174,7 @@ export class UI {
       clearBtn.addEventListener('click', () => this.clearActiveSideQuest());
       actions.append(clearBtn);
     } else {
-      const pickBtn = h('button', 'btn-primary sp-pick-btn', hasOtherActive ? '改做這個支線' : '接取這個支線') as HTMLButtonElement;
+      const pickBtn = h('button', 'btn-primary sp-pick-btn', hasOtherActive ? '先換別的支線，改做這個' : '接取這個支線') as HTMLButtonElement;
       pickBtn.type = 'button';
       pickBtn.dataset.sidePick = q.id;
       pickBtn.addEventListener('click', () => this.pickSideQuest(q.id));
@@ -2172,6 +2208,7 @@ export class UI {
         box.append(h('div', 'nd-label', '提示'), h('p', 'nd-body nd-hint', q.hint.text));
         const more: HTMLElement[] = [];
         const tierZh = q.hint.tier === 'direct' ? '直接提示' : q.hint.tier === 'vague' ? '模糊提示' : '族語提示';
+        if (q.where) more.push(h('p', 'nd-body', `這一步：${q.where}`));
         more.push(h('p', 'nd-body muted', `${tierZh}｜${q.hint.from}`));
         if (q.hint.tao) {
           const t = h('p', 'nd-tao', q.hint.tao);
@@ -2181,7 +2218,7 @@ export class UI {
         box.append(nbMore('更多提示', more));
       }
     } else {
-      box.append(h('p', 'nd-body muted', `已完成：${q.objective}`));
+      if (q.objective) box.append(h('p', 'nd-body muted', `已完成：${q.objective}`));
     }
     if (q.song) box.append(songBlock(q.song));
     if (!hideTrackBtn && q.status === 'active' && !q.placeholder) {
@@ -2190,6 +2227,27 @@ export class UI {
       tb.addEventListener('click', () => this.onTrack?.(q.id));
       box.append(tb);
     }
+  }
+
+  /** the wrong-member notice names who should do it: one tap switches to them (the offer folds after 9 s or once they are in control) */
+  private switchOfferTimer = 0;
+  offerSwitch(role: string, label: string): void {
+    let b = document.getElementById('switch-offer') as HTMLButtonElement | null;
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'switch-offer';
+      b.type = 'button';
+      b.className = 'switch-offer';
+      this.el('#party-bar').after(b);
+    }
+    b.hidden = false;
+    b.textContent = `換成${label}`;
+    b.onclick = () => {
+      this.hooks.onSwitch(role as never);
+      if (b) b.hidden = true;
+    };
+    window.clearTimeout(this.switchOfferTimer);
+    this.switchOfferTimer = window.setTimeout(() => { if (b) b.hidden = true; }, 9000);
   }
 
   /** HUD party bar (三個頭像) */
@@ -2309,6 +2367,13 @@ export class UI {
     if (!box.classList.contains('open')) return;
     box.classList.remove('open');
     if (box.contains(document.activeElement)) this.restoreFocus();
+  }
+  /** the line under the track (null hides it) and the label of the main button (把握時機 / 再試一次) */
+  setMinigameState(msg: string | null, label: string): void {
+    const m = this.el('#mg-msg');
+    m.hidden = !msg;
+    m.textContent = msg ?? '';
+    this.el('#mg-hit').textContent = label;
   }
   setNeedle(t: number, sweet0: number, sweet1: number): void {
     this.el('#mg-needle').style.left = `${t * 100}%`;
@@ -2477,7 +2542,7 @@ export class UI {
 
 /** which side of its pin each travel label sits on (l / r / t / b), so neighbouring labels don't overlap */
 const TRAVEL_LABEL_SIDE: Record<string, 'l' | 'r' | 't' | 'b'> = {
-  yayo: 'r', harbor: 't', iraraley: 'b', iranmeylek: 'l', ivalino: 'r', imorod: 'b', iratay: 'b', clinic: 't', airport: 'l', qingqing: 'r',
+  yayo: 'r', harbor: 't', yayo_shop: 'l', iraraley: 'b', iranmeylek: 'l', ivalino: 'r', imorod: 'b', iratay: 'b', clinic: 't', airport: 'l', qingqing: 'r',
 };
 
 function span(cls: string, text: string): HTMLSpanElement {

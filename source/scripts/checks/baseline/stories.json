@@ -5,6 +5,17 @@
       "story:black-winged-flyingfish",
       "story:sharing-the-catch"
     ],
+    "storyOwner": {
+      "story:black-winged-flyingfish": [
+        "NT1"
+      ],
+      "story:island-rules": [
+        "Q07"
+      ],
+      "story:sharing-the-catch": [
+        "IR-F3"
+      ]
+    },
     "missingStories": [],
     "bodyMismatch": [],
     "badIllustrationSlot": [],
@@ -13,19 +24,24 @@
     "taoHash": "e3db86fcc1c9542f8d5a1b88ec7f2fab86f24fa8"
   },
   "popup": {
-    "a2Open": {
+    "a2DoneNow": true,
+    "a2NoStory": {
+      "paper": false
+    },
+    "a2StoryListed": false,
+    "f3Open": {
       "paper": true,
       "song": false,
-      "toast": "unlock-toast",
-      "toastText": "部落關係漁獲在灘頭分好了。",
-      "pending": 4
-    },
-    "a2DoneNow": true,
-    "a2Closed": {
-      "paper": false,
-      "song": true,
       "toast": "unlock-toast show",
-      "toastText": "族語詞卡學會 1 詞",
+      "toastText": "族語詞卡學會新詞：piavehan 月（約國曆七月）",
+      "pending": 2
+    },
+    "f3DoneNow": true,
+    "f3Closed": {
+      "paper": false,
+      "song": false,
+      "toast": "unlock-toast show",
+      "toastText": "族語詞卡學會新詞：piavehan 月（約國曆七月）",
       "pending": 0
     },
     "reopen": {
