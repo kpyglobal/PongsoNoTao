@@ -127,8 +127,16 @@ const frag = /* glsl */ `
       // watercolor sea: soft-stepped washes (turquoise shallows -> deep blue); the reef / caustic detail rides on top
       float sb = shallow*3.0;
       float q = (floor(sb) + smoothstep(0.12,0.88,fract(sb)))/3.0;
+      // open water keeps darkening past the shelf: a richer blue-teal body away from shore
+      vec3 deepRich = uDeep * vec3(0.80, 0.90, 1.02);
       vec3 seaP = mix(uDeep, uShallow, q);
-      sea = mix(sea, seaP + (sea - seaBase)*0.6, 0.72);
+      seaP = mix(seaP, deepRich, smoothstep(2.5, 8.0, depth) * 0.75);
+      sea = mix(sea, seaP + (sea - seaBase)*0.6, 0.86);
+      // paper granulation + slow broad brush washes (two stretched noise fields drifting against each other)
+      float grain = noise(p*vec2(5.5, 6.3) + 17.0);
+      float wash1 = noise(p*vec2(0.16, 0.62) + vec2(uTime*0.020, -uTime*0.012));
+      float wash2 = noise(p*vec2(0.70, 0.19) + vec2(-uTime*0.016, uTime*0.022) + 31.0);
+      sea *= 0.90 + 0.22*wash1 + 0.14*wash2 + 0.05*(grain - 0.5);
     }
 
     vec2 ruv = vReflectUv.xy / vReflectUv.w;
@@ -136,9 +144,9 @@ const frag = /* glsl */ `
     vec2 dist = N.xz * (0.07 + 0.05*min(depth/5.0,1.0));
     vec3 refl = texture2D(tDiffuse, clamp(ruv+dist,0.001,0.999)).rgb;
     // planar terrain/sky/lantern reflection, strongest at grazing angles; a soft sky tint (period colour) on top
-    float reflW = clamp(0.08+fres*0.7 + uNight*0.18,0.0,0.8) * mix(1.0, 0.62, uPaint);
+    float reflW = clamp(0.08+fres*0.7 + uNight*0.18,0.0,0.8) * mix(1.0, 0.42, uPaint);
     vec3 col = mix(sea,refl,reflW);
-    col = mix(col, uFogColor * (1.0 - 0.25*uNight), fres * 0.22);
+    col = mix(col, uFogColor * (1.0 - 0.25*uNight), fres * mix(0.22, 0.10, uPaint));
     // sun: a broad sheen path plus sharp glints that slide with the swell; dim moonlit glints at night
     vec3 H = normalize(V+normalize(uSunDir));
     float nh = max(dot(N,H),0.0);
