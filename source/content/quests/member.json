@@ -545,6 +545,7 @@
           "actor": [
             "m"
           ],
+          "story": "story:sharing-the-catch",
           "gives": {
             "relation": 1,
             "flags": [
