@@ -1322,6 +1322,8 @@ export class UI {
       });
     }
     this.el('#travel-sheet').style.display = next === 'travel' ? 'flex' : 'none';
+    // r3d: while the travel map is open the HUD cards (chips, party, quest trackers) and the pop-up toast step aside
+    this.root.classList.toggle('travel-open', next === 'travel');
     if (next === 'travel') this.showTravelMap();
     if (next === 'help') this.fillHelpRows();
     this.el('#help-sheet').style.display = next === 'help' ? 'flex' : 'none';
@@ -2677,8 +2679,15 @@ export class UI {
       const bad = items.filter((it) => clashOf(it) > 2);
       if (!bad.length) break;
       for (const it of bad) {
+        // r3d: the label never gets narrower than its longest word, so no text is cut (the text itself is never clipped)
+        const full = it.lab.getBoundingClientRect().width;
         it.lab.classList.add(stage);
-        if (stage === 'wrap') it.lab.style.maxWidth = `${Math.max(56, Math.floor(it.lab.getBoundingClientRect().width * 0.62))}px`;
+        if (stage === 'wrap') {
+          it.lab.style.width = 'min-content';
+          const minW = Math.ceil(it.lab.getBoundingClientRect().width);
+          it.lab.style.width = '';
+          it.lab.style.maxWidth = `${Math.max(minW, Math.floor(full * 0.62))}px`;
+        }
         build(it);
       }
       solve();
