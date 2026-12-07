@@ -10,7 +10,7 @@ const EN_NOTE =
 
 export const hasReviewNote = (s: string): boolean => ZH_NOTE.test(s) || EN_NOTE.test(s);
 
-const CJK = /[㐀-鿿]/;
+const CJK = /[\u3400-\u9fff]/;
 const SEP = /([，；;]|,\s+)/;
 
 /** drop only the note clause(s) of one sentence (no end punctuation); '' when nothing is left */
