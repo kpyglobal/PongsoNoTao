@@ -510,4 +510,6 @@ export const EN: Record<string, string> = {
   '選擇檔案': 'Choose file',
   '顯示主線': 'Show main quest',
   '顯示支線': 'Show side quest',
+  '先換別的支線，改做這個': 'Put the current one down and do this instead',
+  '還有 {0} 個可接，點「看全部支線」': '{0} more are ready; tap "All side quests"',
 };

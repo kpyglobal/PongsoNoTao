@@ -2159,7 +2159,7 @@ export class UI {
       clearBtn.addEventListener('click', () => this.clearActiveSideQuest());
       actions.append(clearBtn);
     } else {
-      const pickBtn = h('button', 'btn-primary sp-pick-btn', hasOtherActive ? '改做這個支線' : '接取這個支線') as HTMLButtonElement;
+      const pickBtn = h('button', 'btn-primary sp-pick-btn', hasOtherActive ? '先換別的支線，改做這個' : '接取這個支線') as HTMLButtonElement;
       pickBtn.type = 'button';
       pickBtn.dataset.sidePick = q.id;
       pickBtn.addEventListener('click', () => this.pickSideQuest(q.id));

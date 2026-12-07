@@ -333,9 +333,13 @@ export function buildSideQuestPage(inp: SidePickerInput): NbGridPage {
   tools.append(h('span', 'nb-legend', '支線一次進行一個'), modeBtn);
 
   const doneCount = sides.filter((q) => q.status === 'done').length;
+  // every side quest the player could accept right now (not the 6-card cap); it drops as quests are accepted or finished
+  const readyCount = sides.filter((q) => q.status === 'active' && !q.placeholder && q.id !== activeId).length;
+  const hiddenReady = inp.showAllMode ? 0 : Math.max(0, readyCount - shortList.filter((q) => q.status === 'active' && q.id !== activeId).length);
+  if (hiddenReady > 0) tools.append(h('span', 'nb-legend sp-more', `還有 ${hiddenReady} 個可接，點「看全部支線」`));
   return {
     heading: '支線任務',
-    sub: `進行中 ${activeQuest ? 1 : 0} / 1・可接 ${shortList.length}・完成 ${doneCount}`,
+    sub: `進行中 ${activeQuest ? 1 : 0} / 1・可接 ${readyCount}・完成 ${doneCount}`,
     banner: buildActiveSlotBanner(activeQuest, inp.onFocusQuest, inp.onClear),
     chips,
     chipsStyle: 'portraits',
