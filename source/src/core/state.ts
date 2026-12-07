@@ -48,8 +48,6 @@ export interface GameStateJSON {
   period: Period;
   season: Season;
   lang: LangMode;
-  seenTimes: Period[];
-  seenSeasons: Season[];
   glossary: string[];
   recipes: string[];
   ingredients: string[];
@@ -79,8 +77,6 @@ export class GameState {
   period: Period = 'day';
   season: Season = 'rayon';
   lang: LangMode = 'both';
-  seenTimes = new Set<Period>(['day']);
-  seenSeasons = new Set<Season>(['rayon']);
   glossary = new Set<string>();
   recipes = new Set<string>();
   ingredients = new Set<string>();
@@ -132,8 +128,6 @@ export class GameState {
       period: this.period,
       season: this.season,
       lang: this.lang,
-      seenTimes: [...this.seenTimes],
-      seenSeasons: [...this.seenSeasons],
       glossary: [...this.glossary],
       recipes: [...this.recipes],
       ingredients: [...this.ingredients],
@@ -161,8 +155,6 @@ export class GameState {
     // 0.1.5: a save from before the split hometowns gives both Tao members the old shared village
     s.originM = ORIGINS.includes(j.originM as string) ? (j.originM as OriginId) : s.origin;
     s.originF = ORIGINS.includes(j.originF as string) ? (j.originF as OriginId) : s.origin;
-    if (Array.isArray(j.seenTimes)) s.seenTimes = new Set(j.seenTimes.filter((p) => PERIODS.some((x) => x.id === p)));
-    if (Array.isArray(j.seenSeasons)) s.seenSeasons = new Set(j.seenSeasons.filter((p) => SEASONS.some((x) => x.id === p)));
     if (Array.isArray(j.glossary)) s.glossary = new Set(j.glossary);
     if (Array.isArray(j.recipes)) s.recipes = new Set(j.recipes);
     if (Array.isArray(j.ingredients)) s.ingredients = new Set(j.ingredients);

@@ -63,10 +63,6 @@ export interface UiText {
   startErrorBody: string;
   visitorWho: string;
   originWho: string;
-  allTimesTitle: string;
-  allTimesBody: string;
-  allSeasonsTitle: string;
-  allSeasonsBody: string;
   journalUpdateTitle: string;
   journalGlossary: string;
   journalRecipes: string;
@@ -165,7 +161,7 @@ const CHECKS = {
 
 const TEXT_KEYS: (keyof UiText)[] = [
   'startTitle', 'startBody', 'startErrorTitle', 'startErrorBody', 'visitorWho', 'originWho',
-  'allTimesTitle', 'allTimesBody', 'allSeasonsTitle', 'allSeasonsBody', 'journalUpdateTitle',
+  'journalUpdateTitle',
   'journalGlossary', 'journalRecipes', 'journalIngredients', 'talkPrompt', 'placeHint', 'clinicWho',
   'lookWho', 'fisherWho', 'fallbackLine', 'scooterOnTitle', 'scooterOnBody', 'scooterOffTitle',
   'scooterOffBody', 'travelTitle', 'travelBody',

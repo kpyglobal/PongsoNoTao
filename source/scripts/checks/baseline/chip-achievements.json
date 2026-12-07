@@ -1,29 +1,19 @@
 {
   "start": {
-    "times": [
-      "day"
-    ],
-    "seasons": [
-      "rayon"
-    ],
     "milestones": [
       "arrive"
-    ]
+    ],
+    "total": 6
   },
   "chipCount": [
     4,
     5
   ],
   "afterChips": {
-    "times": [
-      "day"
-    ],
-    "seasons": [
-      "rayon"
-    ],
     "milestones": [
       "arrive"
-    ]
+    ],
+    "total": 6
   },
   "clockMoved": {
     "season": "off",
@@ -31,43 +21,25 @@
     "period": "night",
     "time": "night"
   },
-  "chipsUnchanged": true,
-  "afterTimes": {
-    "times": [
-      "day",
-      "dawn",
-      "dusk",
-      "night"
-    ],
-    "seasons": [
-      "rayon"
-    ],
+  "chipsAddNothing": true,
+  "afterClock": {
     "milestones": [
-      "arrive",
-      "all-times"
-    ]
+      "arrive"
+    ],
+    "total": 6
   },
-  "afterSeasons": {
-    "times": [
-      "day",
-      "dawn",
-      "dusk",
-      "night"
-    ],
-    "seasons": [
-      "rayon",
-      "meyvanwa",
-      "teyteyka",
-      "manoyotoyon",
-      "off"
-    ],
+  "clockAddsNothing": true,
+  "oldSave": {
+    "ok": true,
     "milestones": [
-      "arrive",
-      "all-times",
-      "all-seasons"
-    ]
+      "arrive"
+    ],
+    "total": 6,
+    "dropped": true,
+    "within": true,
+    "pageErrors": 0,
+    "toastShown": false
   },
-  "naturalCounts": true,
   "label": {
     "text": "⇄ 切換時段／季節",
     "title": "切換時段／季節",
