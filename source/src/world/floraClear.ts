@@ -151,7 +151,7 @@ export function tallFloraScatter(): TallPlant[] {
       if (distToRing(jx, jz) < ROAD_PLANT_CLEAR) continue;
       // 0.1.5: and off the footpaths
       if (distToPath(jx, jz) < PATH_PLANT_CLEAR) continue;
-      // map 1.5 zoom polish: thin highland forest (大天池, east/鉤盔岩, other high ground)
+      // map 1.5 zoom polish: thin highland forest (Da Tianchi, Helmet Rock (east), other high ground)
       // and leave grass clearings; mix scale/tint and existing shrub/tree kinds. Density/variation
       // only — instancing and materials stay in flora.ts.
       const highland = h >= 8;
