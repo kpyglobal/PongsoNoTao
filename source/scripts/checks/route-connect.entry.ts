@@ -96,3 +96,20 @@ console.log(`buildings with walkable ground at roof height: ${high.length}`); fo
 if (high.length) fails.push(`${high.length} buildings have walkable ground level with their eaves, e.g. ${high[0]}`);
 void getHeight;
 if (fails.length) { console.error(`FAIL route-connect: ${fails.length}`); for (const f of fails) console.error('  - ' + f); process.exitCode = 1; } else console.log('OK route-connect');
+
+// pockets: standable cells inside a village whose connected open ground (8 m flood) is tiny: a trap between sheds / canoes
+{
+  const tight: string[] = [];
+  for (const v of VILLAGE_DEFS) {
+    let n = 0;
+    for (let dx = -26; dx <= 26; dx += 1.5) for (let dz = -26; dz <= 26; dz += 1.5) {
+      const p = { x: v.cx + dx, z: v.cz + dz };
+      if (!canStand(p.x, p.z, PLAYER_RADIUS)) continue;
+      // reachable from the harbour region? only count cells connected to something big (>=150 m2 in 14 m) but themselves tight
+      const a = openArea(p, 8, 400);
+      if (a > 0 && a < 28 && openArea(p, 14, 600) < 28 * 3) { n++; if (n <= 2) tight.push(`${v.id} ${r1(p.x)},${r1(p.z)} (${a} m2 within 8 m)`); }
+    }
+    console.log(`village ${v.id}: ${n} pocket cells`);
+  }
+  for (const t of tight.slice(0, 8)) console.log('  pocket ' + t);
+}
