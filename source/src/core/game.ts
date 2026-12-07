@@ -350,7 +350,11 @@ export class Game {
     this.input = new Input(canvas);
     this.input.onReset = () => {
       this.camBtn = 0;
+      this.ui.releasePad();
     };
+    // safety net: if the stick claims to be held but no finger is left, drop it (and the knob) at once
+    this.input.padHeld = () => this.ui.padHeld();
+    this.input.onPadLost = () => this.ui.releasePad();
     this.input.onAction = (a) => this.onAction(a);
     this.input.onAnyKey = () => this.ui.onAnyKey();
     this.ui.hooks = {
@@ -3422,6 +3426,10 @@ export class Game {
         a.sync(true);
         return { x: safe.x, z: safe.z };
       },
+      /** debug: the movement vector the game would use this frame */
+      moveVec: () => ({ x: this.input.moveX, z: this.input.moveZ, active: this.input.padActive }),
+      /** debug: pretend the stick is held (the safety guard must then release it, no finger on the pad) */
+      forcePad: (x: number, z: number, active = true) => this.input.setPad(x, z, active),
       pauseSim: (on = true) => { this.debugPaused = !!on; return this.debugPaused; },
       tickNpcs: (dt: number, steps = 1) => {
         for (let i = 0; i < steps; i++) {

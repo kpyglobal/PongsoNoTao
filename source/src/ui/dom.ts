@@ -730,10 +730,25 @@ export class UI {
     this.setupPad();
   }
 
+  /** true while a finger / mouse really holds the virtual stick (Input polls this each frame as a safety net) */
+  padHeld(): boolean {
+    return this.padHeldFn();
+  }
+  private padHeldFn: () => boolean = () => false;
+  private padReleaseFn: () => void = () => undefined;
+  /** drop the stick right now (knob back to centre, movement 0) */
+  releasePad(): void {
+    this.padReleaseFn();
+  }
+
   private setupPad(): void {
     const pad = this.el('#vpad');
     const knob = this.el('#vpad-knob');
     let pid: number | null = null;
+    let kind = '';
+    let downAt = 0;
+    // fingers currently on the screen (any element): iOS can drop the pad's own pointerup, but window touchend still arrives
+    let liveTouches = 0;
     // the pad never moves while a finger is on it: measure once per touch, not per pointermove
     let c = { x: 0, y: 0, s: 1 };
     const measure = () => {
@@ -752,17 +767,53 @@ export class UI {
       knob.style.top = `${36 + dy * 32}px`;
       this.hooks.onPad(dx, dy, true);
     };
-    const end = () => {
+    // window-level fallbacks while a finger is down: pointer capture can fail on iOS, then pointerup lands elsewhere
+    const wMove = (e: PointerEvent) => {
+      if (pid === e.pointerId && !pad.hasPointerCapture?.(e.pointerId)) apply(e.clientX, e.clientY);
+    };
+    const wUp = (e: PointerEvent) => {
+      if (pid === e.pointerId) end();
+    };
+    let bound = false;
+    const bindWindow = () => {
+      if (bound) return;
+      bound = true;
+      window.addEventListener('pointermove', wMove, { passive: true });
+      window.addEventListener('pointerup', wUp, { passive: true });
+      window.addEventListener('pointercancel', wUp, { passive: true });
+    };
+    const unbindWindow = () => {
+      if (!bound) return;
+      bound = false;
+      window.removeEventListener('pointermove', wMove);
+      window.removeEventListener('pointerup', wUp);
+      window.removeEventListener('pointercancel', wUp);
+    };
+    const end = (): void => {
       pid = null;
+      kind = '';
       knob.style.left = '36px';
       knob.style.top = '36px';
+      unbindWindow();
       this.hooks.onPad(0, 0, false);
+    };
+    const wTouch = (e: TouchEvent) => {
+      liveTouches = e.touches.length;
+      if (liveTouches === 0 && pid !== null) end();
+    };
+    const wGone = () => end();
+    const wHidden = () => {
+      if (document.visibilityState !== 'visible') end();
     };
     const down = (e: PointerEvent) => {
       e.preventDefault();
       e.stopPropagation();
+      // a new press on the pad while an old id is still "held" means the old finger is gone: take over
       pid = e.pointerId;
-      try { pad.setPointerCapture?.(e.pointerId); } catch { /* synthetic / iOS capture miss */ }
+      kind = e.pointerType;
+      downAt = performance.now();
+      try { pad.setPointerCapture?.(e.pointerId); } catch { /* synthetic / iOS capture miss: window listeners cover it */ }
+      bindWindow();
       measure();
       apply(e.clientX, e.clientY);
     };
@@ -772,14 +823,34 @@ export class UI {
       apply(e.clientX, e.clientY);
     };
     const up = (e: PointerEvent) => {
-      if (pid !== null && e.pointerId !== pid) return;
+      if (pid === null || e.pointerId !== pid) return;
       end();
     };
     pad.addEventListener('pointerdown', down);
     pad.addEventListener('pointermove', move);
     pad.addEventListener('pointerup', up);
     pad.addEventListener('pointercancel', up);
-    pad.addEventListener('lostpointercapture', () => end());
+    pad.addEventListener('lostpointercapture', (e) => {
+      if (pid !== null && e.pointerId === pid) end();
+    });
+    window.addEventListener('touchstart', (e) => { liveTouches = e.touches.length; }, { passive: true, capture: true });
+    window.addEventListener('touchend', wTouch, { passive: true, capture: true });
+    window.addEventListener('touchcancel', wTouch, { passive: true, capture: true });
+    window.addEventListener('blur', wGone);
+    window.addEventListener('pagehide', wGone);
+    document.addEventListener('visibilitychange', wHidden);
+    // a long press on the pad must never open the callout / selection / context menu
+    const stop = (e: Event) => e.preventDefault();
+    pad.addEventListener('contextmenu', stop);
+    pad.addEventListener('selectstart', stop);
+    pad.addEventListener('dragstart', stop);
+    this.padReleaseFn = end;
+    this.padHeldFn = () => {
+      if (pid === null) return false;
+      // a touch pointer with no finger left on the screen is a ghost (its touchend was lost)
+      if (kind === 'touch' && liveTouches === 0 && performance.now() - downAt > 400) return false;
+      return true;
+    };
   }
 
   /** click plus pointerup — iOS Safari sometimes drops click inside a scrollable overlay. */
