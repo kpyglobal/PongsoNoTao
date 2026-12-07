@@ -55,11 +55,11 @@
             ],
             "toast": [
               "潮汐時鐘",
-              "畫面上方會顯示漲潮或退潮。現在先簡化成清晨與黃昏退潮。"
+              "畫面上方會顯示漲潮或退潮。"
             ],
             "toastEn": [
               "Tide clock",
-              "The top of the screen shows high or low tide. For now it's simplified to low tide at dawn and dusk."
+              "The top of the screen shows high or low tide."
             ]
           }
         }

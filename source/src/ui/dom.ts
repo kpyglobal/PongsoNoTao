@@ -2588,7 +2588,8 @@ function span(cls: string, text: string): HTMLSpanElement {
 
 /** Tao orthography: the glottal-stop letter is ’ (U+2019), never a straight ASCII apostrophe. */
 export function taoText(s: string): string {
-  return s.replace(/[\u0027\u02BC]/g, '\u2019');
+  // a "(教學草稿)" marker that rides on some Tao lines is production talk, not part of the line (the Tao words are never touched)
+  return s.replace(/\s*[（(]教學草稿[）)]/g, '').replace(/[\u0027\u02BC]/g, '\u2019');
 }
 
 /** 活動歌謠: first line as text + ⓘ source toggle (no audio yet) */

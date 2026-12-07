@@ -96,8 +96,8 @@
       "x": -3.8,
       "z": 34.3,
       "kind": "facility",
-      "flavor": "全島唯一衛生所，位於紅頭部落。遊戲中作為傳統食材與現代營養學對話的據點。",
-      "flavorEn": "The only health station on the island, in Imorod. In the game it is where traditional food and modern nutrition meet."
+      "flavor": "全島唯一衛生所，位於紅頭部落。",
+      "flavorEn": "The only health station on the island, in Imorod."
     },
     "airport": {
       "id": "airport",

@@ -361,8 +361,8 @@
             },
             {
               "who": "旁白",
-              "zh": "船身的紋樣屬於每一個家族，遊戲只呈現簡單的顏色。",
-              "en": "Hull patterns belong to each family. The game only shows simple colours."
+              "zh": "船身的紋樣屬於每一個家族。",
+              "en": "Hull patterns belong to each family."
             }
           ],
           "actor": [
@@ -517,8 +517,8 @@
           "lines": [
             {
               "who": "旁白",
-              "zh": "新船下水的儀式由家族和船組進行，遊戲不呈現儀式本身。",
-              "en": "The new boat's launch ceremony is done by the family and the crew. The game doesn't show the ceremony itself."
+              "zh": "新船下水的儀式由家族和船組進行。",
+              "en": "The new boat's launch ceremony is done by the family and the crew."
             },
             {
               "who": "@t",

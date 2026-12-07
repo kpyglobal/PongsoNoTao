@@ -35,6 +35,30 @@ const raw = readContentRaw('content');
 for (const [file, v] of Object.entries(raw)) hits(v, `raw ${file}`);
 hits(loadContentNode('content'), 'built');
 
+// playfix r3 N10: the game does not talk about itself (simplified / prototype / teaching toy / 'the game only shows …').
+// The 文化聲明 at the start (who: 文化聲明) and the start-screen footer are the real disclaimers and stay.
+const META_ZH = /簡化|遊戲(?:裡|中)?(?:只|不|先)|只呈現|體驗點|教學用|教學田|目前先|現在先|教學草稿|教學原型|遊戲世界|本遊戲|在遊戲中|遊戲一律/;
+const META_EN = /\b(?:the|this) game (?:only|doesn't|won't|shows|uses|always)|in the game|simplif|teaching (?:field|draft|prototype)|practice spot|prototype/i;
+const metaHits = (v: unknown, label: string, p = '', key = ''): void => {
+  if (typeof v === 'string') {
+    if (DEV.has(key) || key === 'tao') return;
+    if (META_ZH.test(v) || META_EN.test(v)) fails.push(`meta ${label} ${p}: ${v.slice(0, 80)}`);
+    return;
+  }
+  if (Array.isArray(v)) return v.forEach((x, i) => metaHits(x, label, `${p}[${i}]`, key));
+  if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    if (o.who === '文化聲明') return;
+    for (const [k, x] of Object.entries(o)) if (!DEV.has(k)) metaHits(x, label, `${p}.${k}`, k);
+  }
+};
+for (const [file, v] of Object.entries(raw)) {
+  const o = v as { text?: unknown };
+  // the planning table of a quest (text: { who, coop, season … }) is a design sheet, never shown
+  metaHits(v, file);
+  void o;
+}
+
 // the guard strips what leaks
 const samples: [string, string][] = [
   ['這道菜各家不同，細節還要請族人確認。', '這道菜各家不同。'],
@@ -59,6 +83,8 @@ for (const f of walkSrc('src')) {
   if (/content\/reviewNotes\.ts$|ui\/notebookV2\.ts$/.test(f)) continue; // the guard patterns themselves
   fs.readFileSync(f, 'utf8').split('\n').forEach((ln, i) => {
     if (hasReviewNote(ln) && !ALLOW.some((a) => a.test(ln))) fails.push(`src ${f}:${i + 1}: ${ln.trim().slice(0, 80)}`);
+    if (/^\s*(?:\/\/|\*|\/\*)/.test(ln) || !/['"`]/.test(ln)) return; // comments and code without strings
+    if (META_ZH.test(ln) && !ALLOW.some((a) => a.test(ln)) && !/教學草稿/.test(ln)) fails.push(`src meta ${f}:${i + 1}: ${ln.trim().slice(0, 80)}`);
   });
 }
 
