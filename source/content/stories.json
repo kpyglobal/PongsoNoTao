@@ -55,7 +55,7 @@
     },
     {
       "id": "story:sharing-the-catch",
-      "title": { "zh": "「分享」故事卡", "en": "Sharing story card" },
+      "title": { "zh": "「分享」故事卡", "en": "\"Sharing\" story card" },
       "source": "quest",
       "narrator": "@host",
       "body": {
