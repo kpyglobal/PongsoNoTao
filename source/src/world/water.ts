@@ -14,6 +14,7 @@ import { preferredReflectorSize } from '../core/device';
 import { quality } from '../core/quality';
 import { reflectHooks } from '../render/reflectHooks';
 import { fbm } from './height';
+import { FACILITIES } from './layout';
 
 function smoothstep01(a: number, b: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -56,6 +57,7 @@ const frag = /* glsl */ `
   uniform vec3 uSunColor;
   uniform float uNight;
   uniform float uDusk;
+  uniform vec2 uHarbor;
   uniform float uWave;
   uniform float uMotion;
   uniform float uPaint;
@@ -181,10 +183,13 @@ const frag = /* glsl */ `
     if (d < 0.52) {
       float nF = noise(p*2.3 + vec2(uTime*0.10,0.0));
       float fringe = (1.0 - smoothstep(0.005, 0.055, d + (nF-0.5)*0.06)) * smoothstep(0.2, 0.5, nF + 0.25*sin(uTime*1.1 + p.x*0.5 + p.y*0.4));
-      float c1 = fract(uTime*0.105 + noise(p*0.14)*0.9);
-      float c2 = fract(uTime*0.105 + noise(p*0.14 + 7.7)*0.9 + 0.5);
-      float wash = (washBand(d, c1, p) + washBand(d, c2, p + 3.3)) * uMotion;
-      foam = clamp(fringe*0.75 + wash*0.8, 0.0, 1.0);
+      // around the harbour / pier the wash is calmer: slower, weaker bands and a thinner fringe (beaches elsewhere keep full wash)
+      float hc = 1.0 - smoothstep(7.0, 30.0, distance(p, uHarbor));
+      float cs = uTime*0.105*(1.0 - 0.45*hc);
+      float c1 = fract(cs + noise(p*0.14)*0.9);
+      float c2 = fract(cs + noise(p*0.14 + 7.7)*0.9 + 0.5);
+      float wash = (washBand(d, c1, p) + washBand(d, c2, p + 3.3)) * uMotion * (1.0 - 0.6*hc);
+      foam = clamp(fringe*0.75*(1.0 - 0.3*hc) + wash*0.8, 0.0, 1.0);
     }
     vec3 foamCol = mix(vec3(0.86,0.94,0.9), uFogColor, 0.18) * (1.0 - 0.3*uNight);
     col = mix(col, foamCol, foam*0.7*(1.0-uNight*0.65));
@@ -228,6 +233,7 @@ export class Ocean {
         uSunColor: { value: new THREE.Color('#fff3d0') },
         uNight: { value: 0 },
         uDusk: { value: 0 },
+        uHarbor: { value: new THREE.Vector2(FACILITIES.harbor.x, FACILITIES.harbor.z) },
         uWave: { value: 1 },
         uMotion: { value: 1 },
         uPaint: { value: 1 },
