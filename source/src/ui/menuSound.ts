@@ -32,6 +32,14 @@ const CSS = `
 /* reserve room above the scrolling start card for the two settings rows on a phone */
 @media(max-width:640px) and (min-height:600px){#origin-screen .cover-card,#arrival-screen .cover-card{max-height:calc(100dvh - 148px - var(--safe-t,0px) - var(--safe-b,0px))}#origin-screen,#arrival-screen{padding-top:calc(96px + var(--safe-t,0px))}}
 
+/* playfix r2b F15: short landscape: the three rows become a wrapped strip across the top and the card starts below it */
+@media(max-height:460px) and (orientation:landscape){
+.menu-sound{left:calc(10px + var(--safe-l,0px));flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 10px}
+.menu-sound .ms-row{flex-wrap:nowrap}
+.menu-sound button{min-height:30px;padding:4px 9px}
+#origin-screen,#arrival-screen,#title-screen{padding-top:calc(78px + var(--safe-t,0px))}
+#origin-screen .cover-card,#arrival-screen .cover-card{max-height:calc(100dvh - 86px - var(--safe-t,0px) - var(--safe-b,0px))}
+}
 `;
 
 const SCREENS = ['#title-screen', '#origin-screen', '#arrival-screen'];

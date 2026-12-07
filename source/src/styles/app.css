@@ -2055,7 +2055,19 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .cam-btns .qm-btn.on:active { background: var(--teal); }
 
 /* playfix r2b F38: category / giver chips wrap on wide screens (no clipping at 1440); on phones they scroll with the fade cue */
-@media (min-width: 641px) {
+@media (min-width: 641px) and (min-height: 561px) {
   .nb-chips, .nb-giver-strip { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
   .nb-chip-row::before, .nb-chip-row::after { display: none; }
 }
+
+/* playfix r2b F21: phones: smaller storyteller portrait, footer hint clear of it, and room under the last paragraph */
+@media (max-width: 780px) {
+  .story-teller { width: 72px; left: 8px; }
+  .st-frame { width: 58px; }
+  .sp-foot { padding-left: 84px; }
+  .sp-paper-hint { font-size: calc(12px * var(--ts, 1)); line-height: 1.35; }
+  .sp-paper-viewport { padding-bottom: 72px; }
+}
+
+/* playfix r2b F16: the card grid scrolls inside its own area, so cards never paint over the legend / 篩選 / footer row (short landscape) */
+.nb-grid { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
