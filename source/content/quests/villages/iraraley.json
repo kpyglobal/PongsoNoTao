@@ -278,15 +278,20 @@
             },
             {
               "who": "@npc",
-              "zh": "這個月是一年裡最好的月份，我們叫它好月。",
-              "en": "This is the best month of the year. We call it the good month."
+              "zh": "這個月是一年裡最好的月份，我們叫它好月，族語叫 piavehan。",
+              "en": "This is the best month of the year. We call it the good month, piavehan."
             },
             {
               "who": "@npc",
               "zh": "長輩去年就商量好了，今年要辦收成的聚會。你來田裡幫我搬已經割下來的小米。只搬我指給你的，不要去別家的田。",
               "en": "The elders agreed last year that we would hold a harvest gathering this year. Come to the field and help me carry the millet I have already cut. Take only what I point to. Do not go into other families' fields."
             }
-          ]
+          ],
+          "gives": {
+            "glossary": [
+              "piavehan"
+            ]
+          }
         },
         {
           "kind": "spot",
@@ -297,8 +302,8 @@
           "lines": [
             {
               "who": "@me",
-              "zh": "小米是金黃色的，一束一束很重。",
-              "en": "The heads are golden, and each bundle is heavy."
+              "zh": "小米（kadai）是金黃色的，一束一束很重。",
+              "en": "The millet (kadai) heads are golden, and each bundle is heavy."
             },
             {
               "who": "elder_f_iraraley",
@@ -309,6 +314,9 @@
           "gives": {
             "items": [
               "millet"
+            ],
+            "glossary": [
+              "kadai"
             ]
           },
           "art": "stories/millet_good_month/millet_good_month_01"
@@ -407,8 +415,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "今天是好月的聚會。大家會穿正式一點的衣服，到廣場謝謝這一季的收成，也把東西分出去。",
-              "en": "Today is the good-month gathering. People dress a little more formally, come to the plaza to give thanks for this season's harvest, and share food."
+              "zh": "今天是好月的聚會，也是收穫祭 apiya vehan。大家會穿正式一點的衣服，到廣場謝謝這一季的收成，也把東西分出去。",
+              "en": "Today is the good-month gathering, the harvest rite apiya vehan. People dress a little more formally, come to the plaza to give thanks for this season's harvest, and share food."
             },
             {
               "who": "@npc",
@@ -421,7 +429,12 @@
               "en": "Do not take close photographs of people's faces, of houses, or of any hats and necklaces that have been hung out. If you want to take a picture, ask first."
             }
           ],
-          "art": "stories/millet_good_month/millet_good_month_02"
+          "art": "stories/millet_good_month/millet_good_month_02",
+          "gives": {
+            "glossary": [
+              "apiya-vehan"
+            ]
+          }
         },
         {
           "kind": "photo",

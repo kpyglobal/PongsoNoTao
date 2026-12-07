@@ -97,8 +97,8 @@
         "season": "退潮時段",
         "seasonEn": "At low tide",
         "pre": "I1",
-        "unlock": "貝類、海藻卡（族語名待族人提供）、I3",
-        "unlockEn": "Shellfish and seaweed cards (Tao names to come from the community), I3",
+        "unlock": "貝類、海藻卡（gogolo、omot）、I3",
+        "unlockEn": "Shellfish and seaweed cards (gogolo, omot), I3",
         "kind": "潮汐",
         "kindEn": "Tide"
       },
@@ -121,8 +121,8 @@
             },
             {
               "who": "@f",
-              "zh": "貝類、海藻的族語名稱還要請族人告訴我們，今天先用中文記下來。",
-              "en": "We still need the community to tell us the Tao names for shellfish and seaweed. Today we'll note them in Chinese."
+              "zh": "貝殼、貝螺類，族語叫 gogolo。潮池礁石上長得像髮絲的藻，叫 omot，可以吃。",
+              "en": "Shells and snails are called gogolo. The hair-like seaweed on the tide-pool rocks is called omot, and it can be eaten."
             }
           ],
           "gives": {
@@ -131,7 +131,11 @@
             ],
             "counter": {
               "lowTideOnTime": 1
-            }
+            },
+            "glossary": [
+              "gogolo",
+              "omot"
+            ]
           }
         }
       ],

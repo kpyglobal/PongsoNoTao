@@ -581,8 +581,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "天氣好，把魚剖開、抹鹽，掛到曬魚架上。",
-              "en": "Good weather. Split the fish, rub in salt and hang them on the drying rack."
+              "zh": "天氣好，把魚剖開、抹鹽，掛到曬魚架 zazawan 上。",
+              "en": "Good weather. Split the fish, rub in salt and hang them on the drying rack, the zazawan."
             }
           ],
           "actor": [
@@ -627,6 +627,9 @@
             "f"
           ],
           "gives": {
+            "glossary": [
+              "zazawan"
+            ],
             "flags": [
               "granary_fish"
             ],
@@ -712,8 +715,8 @@
             },
             {
               "who": "旁白",
-              "zh": "飛魚有自己的鍋、自己的盤子，從尾巴吃到頭，吃完要洗手。紅頭用姑婆芋的葉子蓋鍋，各村用的葉子不同。各家做法不同，還要請族人確認。",
-              "en": "Flying fish get their own pot and their own plate. They are eaten from tail to head, and you wash your hands afterwards. In Imorod the pot is covered with giant taro leaves; other villages use other leaves. Each family is different; this still needs checking with the community."
+              "zh": "飛魚有自己的鍋、自己的盤子 amongan，從尾巴吃到頭，吃完要洗手。紅頭用姑婆芋的葉子蓋鍋，各村用的葉子不同。各家做法不同，還要請族人確認。",
+              "en": "Flying fish get their own pot and their own plate, the amongan. They are eaten from tail to head, and you wash your hands afterwards. In Imorod the pot is covered with giant taro leaves; other villages use other leaves. Each family is different; this still needs checking with the community."
             }
           ],
           "actor": [
@@ -736,6 +739,9 @@
             "f"
           ],
           "gives": {
+            "glossary": [
+              "amongan"
+            ],
             "flags": [
               "dish_boiled_fish"
             ],
@@ -1152,6 +1158,7 @@
           "gives": {
             "glossary": [
               "teyteyka",
+              "kaliman",
               "manoyotoyon"
             ],
             "flags": [
@@ -1229,6 +1236,11 @@
             },
             {
               "who": "@npc",
+              "zh": "誰都可以吃的魚，叫 oyod；男人吃的魚，叫 rahet，女人不能吃。",
+              "en": "A fish that anyone may eat is called oyod. A fish that men eat is called rahet, and women may not eat it."
+            },
+            {
+              "who": "@npc",
               "zh": "捕的時候就要分清楚，拿回家才不會放錯鍋子。",
               "en": "Sort them when you catch them, so they don't end up in the wrong pot at home."
             }
@@ -1236,7 +1248,13 @@
           "need": [
             "m",
             "f"
-          ]
+          ],
+          "gives": {
+            "glossary": [
+              "oyod",
+              "rahet"
+            ]
+          }
         },
         {
           "kind": "spot",
@@ -1310,7 +1328,7 @@
       "giver": "m",
       "labourNote": "族男捕魚、族女處理，F1 本來就是雙人分工",
       "review": [
-        "女人魚、男人魚、老人魚的分類與飲食禁忌請族人確認；族語名稱暫不列出"
+        "女人魚、男人魚、老人魚的分類與飲食禁忌請族人確認；oyod、rahet 依原民會線上辭典（雅美語）；只有老人吃的那一類不列族語名"
       ]
     },
     {

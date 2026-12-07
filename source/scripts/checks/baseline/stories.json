@@ -18,14 +18,14 @@
       "song": false,
       "toast": "unlock-toast",
       "toastText": "部落關係漁獲在灘頭分好了。",
-      "pending": 3
+      "pending": 4
     },
     "a2DoneNow": true,
     "a2Closed": {
       "paper": false,
       "song": true,
       "toast": "unlock-toast show",
-      "toastText": "「分享」故事卡小的 kalalaw 給了孩子或留作餌，有一種飛魚留給長輩。",
+      "toastText": "族語詞卡學會 1 詞",
       "pending": 0
     },
     "reopen": {

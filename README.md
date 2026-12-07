@@ -10,7 +10,7 @@
 
 **Version 0.1.7**
 
-Pongso no Tao is a browser RPG set on Lanyu (Pongso no Tao). Players walk the island with a small party and learn about Tao language, culture, traditional food, ingredients and nutrition. The island has a millet field at Iraraley, painted sea and dusk water, and smoother terrain. Along the way you can collect the "Sharing" and "The black-winged flying fish" story cards, and look through a viewfinder at Iraraley's good-month plaza. The current build is an early prototype for review, not a finished or authorized cultural work.
+Pongso no Tao is a browser RPG set on Lanyu (Pongso no Tao). Players walk the island with a small party and learn about Tao language, culture, traditional food, ingredients and nutrition. The island has a millet field at Iraraley, painted sea and dusk water, and smoother terrain. Along the way you can collect the "Sharing" and "The black-winged flying fish" story cards, and look through a viewfinder at Iraraley's good-month plaza. The current build is an early prototype for review, not a finished or authorized cultural work. The game year runs from the fish-calling rite (meyvanwa, 招魚祭) through the flying-fish season (rayon, spring) and summer (teyteyka) to the end-of-eating rite (manoyotoyon) and winter (amian). Tao spellings follow the ILRDF online dictionary.
 
 - Play: <https://kpyglobal.github.io/PongsoNoTao/>
 - 攻略 / Guide: <https://kpyglobal.github.io/PongsoNoTao/guide.html> (a separate page; the game itself does not link to it)
@@ -161,6 +161,9 @@ Sources the game uses or cites. Full third-party terms are in [THIRD_PARTY_NOTIC
 
 - **族語 E 樂園** (Indigenous Language E-Park / ePark), including「生活常用語」, lesson material (level 5, lesson 9; level 7, lesson 7), and the **歌謠篇** (Yami / Tao songs) produced by 財團法人原住民族語言研究發展基金會 (Indigenous Languages Research and Development Foundation). Song texts in the game data are licensed as **CC BY-NC-SA 4.0** (non-commercial use, attribution required; other uses may require a separate request to the Foundation) and are marked 暫定. Song texts: <https://web.klokah.tw/text/main.php?user=sing42>. Item-level attribution is in `source/content/glossary.json`, `source/content/phrases.json` and `source/content/songs.json`.
 - **何德華、董瑪女《達悟語：語料、參考語法、及詞彙》** — Rau & Dong, *Yami Texts with Reference Grammar and Dictionary* (暫定 / provisional). Noted as a source for some glossary items in `source/content/glossary.json`.
+- **原住民族委員會／財團法人原住民族語言研究發展基金會《原住民族語言線上辭典・雅美語》** — ILRDF, Online Dictionary of Indigenous Languages, Yami (Tao), <https://e-dictionary.ilrdf.org.tw/> (full-text download edition of 2025-11-21; accessed 2026-12-06). Tao spellings, season names and glossary entries follow it; each entry cites its headword and link in `source/content/glossary.json`.
+- **楊政賢（2014）**〈文化禁忌、在地飲食與異族觀光：當代蘭嶼的觀光發展與「飛魚」的多重品味〉，《中國飲食文化》10(2): 63–108. Used for the small kalalaw flying fish given to children or used as bait, and a kind of flying fish reserved for elders.
+- **楊政賢（2025）**〈島嶼生態、生計經濟與歲時祭儀：蘭嶼 Minganangana（慰勞祭）與 Mapasamorang So Piyavean（收穫祭）的民俗變遷〉，《民俗曲藝》227: 89–135. Used for sharing dried flying fish and produce at the harvest rite with elders who have no one to support them, widows, and people who caught no flying fish.
 
 ### Music and sound / 音樂與音效
 
