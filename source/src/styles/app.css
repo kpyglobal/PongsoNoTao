@@ -2043,3 +2043,9 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 }
 
 .save-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+
+/* playfix r2 F14: short landscape phones: the minimap moves to the right edge under the notebook buttons, so it no longer
+   covers the party bar and the quest cards stacked down the left side */
+@media (max-height: 460px) and (orientation: landscape) {
+  .minimap { left: auto; right: calc(12px + var(--safe-r)); bottom: auto; top: calc(58px + var(--safe-t, 0px)); width: 84px; height: 108px; }
+}

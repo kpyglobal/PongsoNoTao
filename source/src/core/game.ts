@@ -584,6 +584,7 @@ export class Game {
       // 0.1.5: the fast-travel map (the island crop of the same painting, with a pin per destination)
       {
         const box = travelMapBox();
+        addQuestPlaces(this.places); // derived spots (椰油的雜貨店 …) exist before the pins are placed; adds only missing ids
         const spots = this.content.travel.flatMap((t) => {
           const p = t.landmark ? LANDMARKS.find((l) => l.id === t.id) : this.places[t.id];
           return p ? [{ id: t.id, zh: t.zh, tao: t.tao, x: p.x, z: p.z, kind: (VILLAGE_DEFS.some((v) => v.id === t.id) ? 'tribe' : 'place') as 'tribe' | 'place' }] : [];

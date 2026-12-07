@@ -26,9 +26,11 @@ await withGame('split-guide', 8925, async (_page, ev) => {
       const dLeg = t && npc ? Math.hypot(t.x - npc.x, t.z - npc.z) : null;
       res.rows[role] = { controlled: g.party().controlled, target: t ? [Math.round(t.x), Math.round(t.z)] : null, toMeet: dMeet && Math.round(dMeet), toLeg: dLeg === null ? null : Math.round(dLeg), tracker: g.tracker().replace(/\s+/g, ' ').slice(0, 80) };
     }
+    res.shopPin = !!document.querySelector('.travel-pin[data-id="yayo_shop"]');
     return res;
   });
   const bad = [];
+  if (!out.shopPin) bad.push('travel map has no 椰油的雜貨店 pin');
   for (const [role, r] of Object.entries(out.rows)) {
     if (r.controlled !== role) bad.push(`${role}: could not switch`);
     if (r.toLeg !== null && r.toLeg > 3) bad.push(`${role}: arrow is ${r.toLeg} m from the member's own leg`);
