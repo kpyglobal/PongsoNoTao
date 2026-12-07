@@ -3,9 +3,10 @@
  * route on the collision grid: walkRoute() finds a path between each listed pair, the path really is standable end to
  * end, and fast-travel landings are in the main connected ground (not a pocket).
  */
-import { VILLAGE_DEFS, LANDMARKS, FACILITIES } from '../../src/world/layout';
-import { grid, getHeight } from '../../src/world/height';
-import { canStand, findSafeStand, PLAYER_RADIUS } from '../../src/world/collision';
+import { VILLAGE_DEFS, LANDMARKS, FACILITIES, FOOTPRINT } from '../../src/world/layout';
+import { grid, getHeight, ALL_STRUCTURES } from '../../src/world/height';
+import { canStand, findSafeStand, PLAYER_RADIUS, ROOF_EAVE } from '../../src/world/collision';
+import { CLINIC_FOOT } from '../../src/world/layout';
 import { walkRoute, lineClear, openArea, roomyStand } from '../../src/systems/walkRoute';
 import placesJson from '../../content/places.json';
 import ui from '../../content/ui.json';
@@ -55,5 +56,43 @@ for (const t of (ui as unknown as { travel: { id: string; landmark?: boolean }[]
   if (!route) fails.push(`landing ${t.id}: no walking route from the harbour`);
   if (region < 120) fails.push(`landing ${t.id}: only ${region} m2 of open ground around the landing (pocket)`);
 }
+// roofs: no point under a roof (visual half-extents from world/buildings.ts) is standable
+const ROOF: Record<string, { hw: number; hd: number }> = {
+  vahey: { hw: 1.8, hd: 1.4 }, makarang: { hw: 1.35, hd: 1.25 }, tagakal: { hw: 1.3, hd: 1.15 },
+  modern: { hw: 1.6, hd: 1.3 }, shop: { hw: 1.78, hd: 1.48 }, church: { hw: 1.8, hd: 2.55 },
+};
+let roofSamples = 0;
+const roofBad: string[] = [];
+for (const st of ALL_STRUCTURES as { kind: string; x: number; z: number; yaw: number; village?: string }[]) {
+  const r = ROOF[st.kind];
+  if (!r) continue;
+  const c = Math.cos(st.yaw), sn = Math.sin(st.yaw);
+  for (let u = -r.hw + 0.3; u <= r.hw - 0.3; u += 0.4) for (let w = -r.hd + 0.3; w <= r.hd - 0.3; w += 0.4) {
+    const x = st.x + u * c + w * sn, z = st.z - u * sn + w * c;
+    roofSamples++;
+    if (canStand(x, z, PLAYER_RADIUS * 0.5)) roofBad.push(`${st.village ?? '?'} ${st.kind} at ${r1(st.x)},${r1(st.z)} (${r1(x)},${r1(z)})`);
+  }
+}
+console.log(`roof samples ${roofSamples}, standable ${roofBad.length}`);
+if (roofBad.length) fails.push(`${roofBad.length} roof points are standable, e.g. ${roofBad.slice(0, 3).join('; ')}`);
+// terrain beside a building must not rise to its eaves (the player would stand level with, i.e. 'on', the roof)
+const EAVE = ROOF_EAVE;
+const high: string[] = [];
+const allB = [...(ALL_STRUCTURES as { kind: string; x: number; z: number; yaw: number; village?: string }[]).map((s0) => ({ ...s0, ...FOOTPRINT[s0.kind as keyof typeof FOOTPRINT] })), { kind: 'clinic', village: 'clinic', x: FACILITIES.clinic.x, z: FACILITIES.clinic.z, yaw: FACILITIES.clinic.yaw, ...CLINIC_FOOT }];
+for (const st of allB) {
+  const e = EAVE[st.kind];
+  if (!e || st.kind === 'vahey') continue;
+  const base = getHeight(st.x, st.z);
+  const c = Math.cos(st.yaw), sn = Math.sin(st.yaw);
+  let worst = -9;
+  for (let u = -st.hw - 1.5; u <= st.hw + 1.5; u += 0.5) for (let w = -st.hd - 1.5; w <= st.hd + 1.5; w += 0.5) {
+    if (Math.abs(u) < st.hw && Math.abs(w) < st.hd) continue;
+    const x = st.x + u * c + w * sn, z = st.z - u * sn + w * c;
+    if (canStand(x, z, PLAYER_RADIUS)) worst = Math.max(worst, getHeight(x, z) - base);
+  }
+  if (worst > e - 0.3) high.push(`${st.village ?? '?'} ${st.kind} ${r1(st.x)},${r1(st.z)} walkable ground ${r1(worst)} above its base (eave ${e})`);
+}
+console.log(`buildings with walkable ground at roof height: ${high.length}`); for (const h of high.slice(0, 12)) console.log('  ' + h);
+if (high.length) fails.push(`${high.length} buildings have walkable ground level with their eaves, e.g. ${high[0]}`);
 void getHeight;
 if (fails.length) { console.error(`FAIL route-connect: ${fails.length}`); for (const f of fails) console.error('  - ' + f); process.exitCode = 1; } else console.log('OK route-connect');
