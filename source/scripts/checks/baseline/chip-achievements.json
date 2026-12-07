@@ -1,0 +1,104 @@
+{
+  "start": {
+    "times": [
+      "day"
+    ],
+    "seasons": [
+      "rayon"
+    ],
+    "milestones": [
+      "arrive"
+    ]
+  },
+  "chipCount": [
+    4,
+    5
+  ],
+  "afterChips": {
+    "times": [
+      "day"
+    ],
+    "seasons": [
+      "rayon"
+    ],
+    "milestones": [
+      "arrive"
+    ]
+  },
+  "clockMoved": {
+    "season": "off",
+    "seasonTag": "winter",
+    "period": "night",
+    "time": "night"
+  },
+  "chipsUnchanged": true,
+  "afterTimes": {
+    "times": [
+      "day",
+      "dawn",
+      "dusk",
+      "night"
+    ],
+    "seasons": [
+      "rayon"
+    ],
+    "milestones": [
+      "arrive",
+      "all-times"
+    ]
+  },
+  "afterSeasons": {
+    "times": [
+      "day",
+      "dawn",
+      "dusk",
+      "night"
+    ],
+    "seasons": [
+      "rayon",
+      "meyvanwa",
+      "teyteyka",
+      "manoyotoyon",
+      "off"
+    ],
+    "milestones": [
+      "arrive",
+      "all-times",
+      "all-seasons"
+    ]
+  },
+  "naturalCounts": true,
+  "label": {
+    "text": "⇄ 切換時段／季節",
+    "title": "切換時段／季節",
+    "aria": "切換時段／季節",
+    "visible": true
+  },
+  "sizes": {
+    "desk": {
+      "inside": true,
+      "overlaps": [],
+      "w": 645,
+      "h": 33
+    },
+    "mob": {
+      "inside": true,
+      "overlaps": [],
+      "w": 279,
+      "h": 74
+    },
+    "land": {
+      "inside": true,
+      "overlaps": [],
+      "w": 636,
+      "h": 59
+    },
+    "w420": {
+      "inside": true,
+      "overlaps": [],
+      "w": 279,
+      "h": 74
+    }
+  },
+  "pass": true
+}

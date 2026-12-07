@@ -31,6 +31,7 @@
     "check:no-review-notes": "node scripts/checks/no-review-notes.mjs",
     "check:story-teller": "node scripts/checks/story-teller.mjs",
     "check:ending-card": "node scripts/checks/ending-card.mjs",
+    "check:chip-achievements": "node scripts/checks/chip-achievements.mjs",
     "check:joystick": "node scripts/checks/joystick-release.mjs",
     "check:panel-close": "node scripts/checks/panel-close.mjs",
     "check:main-gates": "node scripts/checks/main-gates.mjs",

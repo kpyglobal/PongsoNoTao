@@ -351,8 +351,8 @@ export class UI {
       <div class="hud-top" id="hud" style="display:none">
         <div class="hud-left">
           <div class="hud-brand" aria-hidden="true"><b>Pongso no Tao</b><span>蘭嶼文化島</span></div>
-          <div class="chipbar" role="group" aria-label="切換時段與歲時">
-            <span class="chip-cue" aria-hidden="true">⇄</span>
+          <div class="chipbar" role="group" aria-label="切換時段／季節" title="切換時段／季節">
+            <span class="chip-cue" id="chip-label"><span aria-hidden="true">⇄ </span>切換時段／季節</span>
             <div class="chip-row" id="time-chips" role="group" aria-label="切換時段"></div>
             <div class="chip-sep"></div>
             <div class="chip-row" id="season-chips" role="group" aria-label="切換歲時"></div>

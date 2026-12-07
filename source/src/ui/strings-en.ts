@@ -530,4 +530,5 @@ export const EN: Record<string, string> = {
   '拍下的照片': 'Photos taken',
   '尾聲': 'Epilogue',
   '回顧': 'Review',
+  '切換時段／季節': 'Switch time / season',
 };

@@ -216,7 +216,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   }
 }
 .chipbar { border-radius: 14px; padding: 4px 5px; display: flex; align-items: center; gap: 4px; max-width: 100%; }
-.chip-cue { font-size: calc(11.5px * var(--ts, 1)); color: var(--teal-deep); font-weight: 700; padding: 0 2px 0 4px; user-select: none; }
+.chip-cue { font-size: calc(11px * var(--ts, 1)); color: var(--teal-deep); font-weight: 700; padding: 0 2px 0 4px; user-select: none; white-space: nowrap; }
 .chip-row { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
 .chip-sep { width: 1px; height: 18px; background: rgba(44,33,24,0.28); margin: 0 2px; flex: none; }
 .chip {
@@ -613,7 +613,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   .hud-brand b { font-size: calc(13px * var(--ts, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hud-brand span { display: none; }
   .chipbar { flex-direction: column; align-items: stretch; border-radius: 12px; padding: 4px; gap: 3px; max-width: 100%; }
-  .chip-cue { display: none; }
+  .chip-cue { display: block; font-size: calc(10.5px * var(--ts, 1)); padding: 0 4px 1px; line-height: 1.1; }
   .chip-sep { width: auto; height: 1px; margin: 1px 4px; }
   .chip { font-size: calc(11px * var(--ts, 1)); padding: 3px 7px; }
   .journal-btn { padding: 5px 9px; font-size: calc(12px * var(--ts, 1)); }
