@@ -3846,6 +3846,8 @@ export class Game {
       },
       abortSolo: () => this.abortSolo(),
       /** next mini-game succeeds by itself (sea trip / taro / fish) */
+      /** check use: where the guide arrow aims now */
+      guidePointNow: () => this.guidePoint(),
       /** check use: open a mini-game, read its timing state, press at a given moment (performance.now ms) */
       minigameStart: (kind: 'taro' | 'fish' | 'reef') => this.startMinigame(kind),
       minigameInfo: () => (this.mg ? { open: true, t0: this.mg.t0, armed: this.mg.armedAt !== null, frozen: this.mg.frozen, s0: this.mg.s0, s1: this.mg.s1, msg: this.ui.el('#mg-msg').hidden ? '' : this.ui.el('#mg-msg').textContent, label: this.ui.el('#mg-hit').textContent } : { open: false }),
