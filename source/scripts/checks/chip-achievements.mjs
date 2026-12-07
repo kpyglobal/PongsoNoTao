@@ -1,5 +1,6 @@
-// playfix r3 N8: the 時段／季節 chips are a convenience switch. Clicking them moves the clock but never counts for
-// 「島的四種光」 / 「歲時走一輪」 (state.seenTimes / seenSeasons stay as they were); time that arrives by play does (debug time-step).
+// playfix r3 N8 / r3c: the 時段／季節 chips are a convenience switch. r3c removed the achievements 「島的四種光」 / 「歲時走一輪」:
+// neither the chips nor time that passes in play unlocks any milestone any more, and a save that still holds the old ids
+// ("all-times", "all-seasons") loads cleanly: the ids are dropped, no error, and the achievement count stays within the total.
 // Also: the chip bar carries the visible label 「切換時段／季節」 with tooltip + aria, and it fits at phone / landscape / desktop sizes.
 import { withGame } from './_lib.mjs';
 
@@ -20,13 +21,31 @@ await withGame('chip-achievements', 8898, async (page, ev) => {
   }
   out.afterChips = await snap();
   out.clockMoved = await ev(() => window.__TAO_RPG__.clock());
-  out.chipsUnchanged = JSON.stringify(out.start) === JSON.stringify(out.afterChips);
-  // natural advance (debug time-step): counted
+  out.chipsAddNothing = JSON.stringify(out.start.milestones) === JSON.stringify(out.afterChips.milestones);
+  // natural advance (debug time-step): no milestone either
   for (const p of ['dawn', 'dusk', 'night', 'day']) await ev((x) => window.__TAO_RPG__.setTime(x), p);
-  out.afterTimes = await snap();
   for (const s of await ev(() => [...document.querySelectorAll('#season-chips .chip')].map((b) => b.id.replace('season-', '')))) await ev((x) => window.__TAO_RPG__.setSeason(x), s);
-  out.afterSeasons = await snap();
-  out.naturalCounts = out.afterTimes.times.length === 4 && out.afterTimes.milestones.includes('all-times') && out.afterSeasons.milestones.includes('all-seasons');
+  out.afterClock = await snap();
+  out.clockAddsNothing = !out.afterClock.milestones.includes('all-times') && !out.afterClock.milestones.includes('all-seasons') && out.afterClock.milestones.length === out.start.milestones.length;
+  // an old save that holds the removed ids
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
+  out.oldSave = await ev(() => {
+    const g = window.__TAO_RPG__;
+    const code = g.saveCode();
+    const json = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.slice(5)), (c) => c.charCodeAt(0))));
+    json.state.milestones = [...(json.state.milestones ?? []), 'all-times', 'all-seasons'];
+    json.state.seenTimes = ['day', 'dawn', 'dusk', 'night'];
+    json.state.seenSeasons = ['rayon', 'teyteyka', 'off'];
+    const bytes = new TextEncoder().encode(JSON.stringify(json));
+    let bin = ''; for (const b of bytes) bin += String.fromCharCode(b);
+    const r = g.importSave(`TAO1.${btoa(bin)}`);
+    const c = g.seenClock();
+    return { ok: r.ok, milestones: c.milestones, total: c.total, dropped: !c.milestones.includes('all-times') && !c.milestones.includes('all-seasons'), within: c.milestones.length <= c.total };
+  });
+  await sleep(400);
+  out.oldSave.pageErrors = errors.length;
+  out.oldSave.toastShown = await ev(() => [...document.querySelectorAll('.toast')].some((t) => /四種光|歲時走一輪/.test(t.textContent)));
   // label
   out.label = await ev(() => {
     const bar = document.querySelector('.chipbar');
@@ -44,7 +63,7 @@ await withGame('chip-achievements', 8898, async (page, ev) => {
       return { inside: bar.left >= 0 && bar.right <= innerWidth && bar.top >= 0 && bar.bottom <= innerHeight, overlaps: hit, w: Math.round(bar.width), h: Math.round(bar.height) };
     });
   }
-  out.pass = out.chipsUnchanged && out.naturalCounts && out.label.text === '⇄ 切換時段／季節' && out.label.title === '切換時段／季節' && out.label.aria === '切換時段／季節' && out.label.visible
+  out.pass = out.chipsAddNothing && out.clockAddsNothing && out.oldSave.ok && out.oldSave.dropped && out.oldSave.within && !out.oldSave.pageErrors && !out.oldSave.toastShown && out.label.text === '⇄ 切換時段／季節' && out.label.title === '切換時段／季節' && out.label.aria === '切換時段／季節' && out.label.visible
     && Object.values(out.sizes).every((s) => s.inside && !s.overlaps.length);
   console.log(out.pass ? 'PASS chip-achievements' : 'FAIL chip-achievements');
   if (!out.pass) process.exitCode = 1;

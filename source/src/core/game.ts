@@ -382,9 +382,8 @@ export class Game {
         this.ui.showOrigin();
       },
       onArrivalSkip: () => this.endArrival(),
-      // the 時段／季節 chips are a convenience switch: they never count as time that passed in play (milestones)
-      onPeriod: (p) => this.setPeriod(p, false, true),
-      onSeason: (s) => this.setSeason(s, false, true),
+      onPeriod: (p) => this.setPeriod(p),
+      onSeason: (s) => this.setSeason(s),
       onLang: (m) => this.setLang(m),
       onOverlay: (kind, open) => this.setOverlay(kind, open),
       onJournalTab: () => {
@@ -1003,6 +1002,9 @@ export class Game {
       this.closeAll();
       const st = GameState.fromJSON(sv.state);
       Object.assign(this.state, st);
+      // a save may hold achievements that no longer exist (e.g. 島的四種光 / 歲時走一輪, removed in r3c): drop them quietly
+      const known = new Set(this.db.milestones.map((m) => m.id));
+      this.state.milestones = new Set([...this.state.milestones].filter((id) => known.has(id)));
       this.state.started = true;
       this.setHostPlaces();
       this.quests.load(sv.quests);
@@ -1062,13 +1064,10 @@ export class Game {
     }
   }
 
-  /** `manual`: a chip click (not time that passed in play): it moves the clock but never counts for 「島的四種光」 */
-  private setPeriod(p: Period, snap = false, manual = false): void {
+  private setPeriod(p: Period, snap = false): void {
     // gathering: daily limits reset when the night ends
     if (this.quests && Gathering.newDay(this.state.period, p)) this.gathering.resetDay(this.quests.counters);
     this.state.period = p;
-    if (!manual) this.state.seenTimes.add(p);
-    if (!manual && this.state.seenTimes.size === 4) this.maybeMilestone('all-times', this.content.text.allTimesTitle, this.content.text.allTimesBody);
     this.applyAtmosphere();
     this.npcs.applySchedule(p, this.state.season, snap);
     this.goats?.setPeriod(p);
@@ -1076,10 +1075,8 @@ export class Game {
     this.onClockChange();
   }
 
-  private setSeason(s: Season, snap = false, manual = false): void {
+  private setSeason(s: Season, snap = false): void {
     this.state.season = s;
-    if (!manual) this.state.seenSeasons.add(s);
-    if (!manual && this.state.seenSeasons.size === 4) this.maybeMilestone('all-seasons', this.content.text.allSeasonsTitle, this.content.text.allSeasonsBody);
     this.applyAtmosphere();
     this.npcs.applySchedule(this.state.period, s, snap);
     this.ui.syncChips(this.state.period, s, this.state.lang);
@@ -3821,7 +3818,7 @@ export class Game {
         this.questDirty = true;
       },
       /** milestone counters of time / season seen in play (chip clicks never add to them) */
-      seenClock: () => ({ times: [...this.state.seenTimes], seasons: [...this.state.seenSeasons], milestones: [...this.state.milestones] }),
+      seenClock: () => ({ milestones: [...this.state.milestones], total: this.db.milestones.length }),
       markerCount: () => this.markers.size,
       saveNow: () => this.saveNow(),
       readSave: () => readSave(),

@@ -95,7 +95,12 @@ for (const f of src) {
     let s = null;
     if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) s = n.text;
     else if (ts.isTemplateExpression(n)) { s = n.head.text; n.templateSpans.forEach((sp, i) => { s += `{${i}}` + sp.literal.text; }); }
-    if (s !== null && CJK.test(s)) {
+    // a bilingual literal { zh: '…', en: '…' } (or { zh, en } pair in a story / collection / elder table) carries its own
+    // English: the player sees the `en` sibling, so the zh half never goes through tr()
+    const par = n.parent;
+    const bilingual = par && ts.isPropertyAssignment(par) && par.initializer === n && (ts.isIdentifier(par.name) || ts.isStringLiteral(par.name)) && par.name.text === 'zh'
+      && ts.isObjectLiteralExpression(par.parent) && par.parent.properties.some((p) => ts.isPropertyAssignment(p) && p.name?.text === 'en');
+    if (s !== null && CJK.test(s) && !bilingual) {
       const at = `${f}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}`;
       if (/[<>]/.test(s) && /<\/?[a-z]/.test(s)) {
         for (const m of s.matchAll(/>([^<]*)</g)) addU(m[1], at);
@@ -107,8 +112,21 @@ for (const f of src) {
   };
   visit(sf);
 }
+// narrow allowlist: one entry per piece (file + exact text) that is never shown on its own
+const ALLOW = [
+  ['src/core/game.ts', '找', 'one CJK glyph handed to document.fonts.load() to warm the web font; never shown'],
+  ['src/core/game.ts', '等 {0} 詞', 'tail of the toast 學會新詞：…等 N 詞; the whole sentence is in the table as 學會新詞：{0}等 {1} 詞'],
+  ['src/core/game.ts', '{0}，離綠色還差 {1}%', 'minigame hint assembled from the pieces below; the whole is in the table as 偏左了／偏右了，離綠色還差 {0}%'],
+  ['src/core/game.ts', '偏左了', 'ternary half of the minigame hint above (whole sentence is in the table)'],
+  ['src/core/game.ts', '偏右了', 'ternary half of the minigame hint above (whole sentence is in the table)'],
+  ['src/quests/plain.ts', '\\s*[（(]\\s*{0}(?:\\s*[–\\-—~～、,，/及和與]\\s*{1})*\\s*[）)]', 'a regular expression (strips quest codes); not text'],
+  ['src/ui/dom.ts', '繁中', 'the language-button name, a native language name like 中文; kept as is on purpose'],
+  ['src/ui/dom.ts', '集合點', 'startsWith() key used to shorten a text; the shown text goes through the table (集合點：{0})'],
+];
+const allowed = (u, at) => ALLOW.some(([f, z]) => at.startsWith(f + ':') && z === u);
 const left = [];
 for (const [u, at] of units) {
+  if (allowed(u, at)) continue;
   const sample = u.replace(/\{\d\}/g, 'X');
   let out = tr(sample);
   if (CJK.test(out) && out !== '中文' && out !== '中文＋English') left.push(`${at}  ${u.slice(0, 50)}  →  ${out.slice(0, 50)}`);

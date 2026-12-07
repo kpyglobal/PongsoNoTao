@@ -2562,10 +2562,12 @@ export class UI {
   }
 
   /**
-   * r3b: after layout, keep every pin label (and the tracked-quest label) fully inside the map frame.
-   * Per label: preferred side first, then the other sides; if none fits, shift it along the frame, then wrap / shrink it.
-   * Then a light pass flips one of two labels that still overlap, if it has a side that fits without a new overlap.
-   * Re-run on open, resize / orientation, text-scale change and when the quest pin moves.
+   * r3b/r3c: after layout, place every pin label (and the tracked-quest label) so that it stays fully inside the map frame,
+   * never overlaps another label and never covers a pin dot (or the quest / you-are-here mark).
+   * Each label tries its four sides (preferred first), slid along the side and pushed outward in small steps; the candidate
+   * with the lowest cost wins (overlap area ≫ displacement). A few rounds let neighbours give way to each other.
+   * Last resort per label, only if it still clashes: wrap to two lines, then a slightly smaller font.
+   * Re-run on open, resize / orientation, text-scale change, language change and when the quest pin moves.
    */
   fitTravelLabels(): void {
     const sheet = this.root.querySelector<HTMLElement>('#travel-sheet');
@@ -2577,78 +2579,114 @@ export class UI {
     const opp: Record<Side, Side> = { l: 'r', r: 'l', t: 'b', b: 't' };
     const frame = map.getBoundingClientRect();
     if (frame.width < 10) return;
-    const out = (r: DOMRect): number =>
-      Math.max(0, frame.left + M - r.left) + Math.max(0, r.right - (frame.right - M)) +
-      Math.max(0, frame.top + M - r.top) + Math.max(0, r.bottom - (frame.bottom - M));
-    type Item = { host: HTMLElement; lab: HTMLElement; pref: Side; side: Side; sides: Side[] };
+    type Box = { l: number; t: number; r: number; b: number };
+    const box = (r: DOMRect): Box => ({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+    const inter = (a: Box, b: Box): number => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
+    const outside = (a: Box): number =>
+      Math.max(0, frame.left + M - a.l) + Math.max(0, a.r - (frame.right - M)) + Math.max(0, frame.top + M - a.t) + Math.max(0, a.b - (frame.bottom - M));
+    type Cand = { side: Side; dx: number; dy: number; box: Box; pen: number };
+    type Item = { host: HTMLElement; lab: HTMLElement; pref: Side; cands: Cand[]; cur: Cand };
     const items: Item[] = [];
     for (const host of Array.from(map.querySelectorAll<HTMLElement>('.travel-pin, .travel-quest'))) {
       if (getComputedStyle(host).display === 'none') continue;
       const lab = host.querySelector<HTMLElement>('.lab, .tq-label');
       if (!lab) continue;
-      const isQ = host.classList.contains('travel-quest');
       const m = /lab-([lrtb])/.exec(host.dataset.pref ?? host.className);
       const pref: Side = (m?.[1] as Side) ?? 'r';
       if (!host.dataset.pref) host.dataset.pref = `lab-${pref}`;
-      // reset any earlier fitting
       lab.style.removeProperty('--lx'); lab.style.removeProperty('--ly'); lab.style.removeProperty('max-width');
-      lab.classList.remove('wrap');
-      const sides = [pref, opp[pref], ...SIDES.filter((s) => s !== pref && s !== opp[pref])];
-      const it: Item = { host, lab, pref, side: pref, sides: isQ ? sides : sides };
-      items.push(it);
+      lab.classList.remove('wrap', 'tiny');
+      items.push({ host, lab, pref, cands: [], cur: { side: pref, dx: 0, dy: 0, box: { l: 0, t: 0, r: 0, b: 0 }, pen: 0 } });
+    }
+    // the marks a label must not cover: pin dots, the quest mark, the you-are-here mark
+    const marks: Box[] = [];
+    for (const e of Array.from(map.querySelectorAll<HTMLElement>('.travel-pin .dot, .travel-quest .tq-mark, #travel-you'))) {
+      if (!e.getClientRects().length || getComputedStyle(e).display === 'none') continue;
+      const r = e.getBoundingClientRect();
+      const bx = { l: r.left - 1, t: r.top - 1, r: r.right + 1, b: r.bottom + 1 };
+      marks.push(bx);
     }
     const setSide = (it: Item, s: Side): void => {
       it.host.classList.remove('lab-l', 'lab-r', 'lab-t', 'lab-b');
       it.host.classList.add(`lab-${s}`);
-      it.side = s;
     };
-    const place = (it: Item): void => {
-      let best: { s: Side; o: number } | null = null;
-      for (const s of it.sides) {
+    /** measure the label on every side (no shift) and spread the candidates: slid along the side, pushed outward */
+    const build = (it: Item): void => {
+      it.lab.style.removeProperty('--lx'); it.lab.style.removeProperty('--ly');
+      const order: Side[] = [it.pref, opp[it.pref], ...SIDES.filter((s) => s !== it.pref && s !== opp[it.pref])];
+      const cands: Cand[] = [];
+      order.forEach((s, rank) => {
         setSide(it, s);
-        const o = out(it.lab.getBoundingClientRect());
-        if (o <= 0.5) return;
-        if (!best || o < best.o - 0.01) best = { s, o };
-      }
-      // nothing fits: wrap / shrink the label to the frame first
-      setSide(it, it.pref);
-      const lw = it.lab.getBoundingClientRect().width;
-      const room = frame.width - 2 * M - 24;
-      if (lw > room) {
-        it.lab.classList.add('wrap');
-        it.lab.style.maxWidth = `${Math.max(40, Math.floor(room * 0.6))}px`;
-      }
-      for (const s of it.sides) {
-        setSide(it, s);
-        if (out(it.lab.getBoundingClientRect()) <= 0.5) return;
-      }
-      // then shift along the frame (keep the least-overflowing side)
-      setSide(it, best ? best.s : it.pref);
-      const r = it.lab.getBoundingClientRect();
-      const dx = Math.max(0, frame.left + M - r.left) - Math.max(0, r.right - (frame.right - M));
-      const dy = Math.max(0, frame.top + M - r.top) - Math.max(0, r.bottom - (frame.bottom - M));
-      it.lab.style.setProperty('--lx', `${Math.round(dx)}px`);
-      it.lab.style.setProperty('--ly', `${Math.round(dy)}px`);
-    };
-    for (const it of items) place(it);
-    // a light de-collision pass (not over-engineered): flip the later label of an overlapping pair when another side fits cleanly
-    const area = (a: DOMRect, b: DOMRect): number => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
-    const clash = (it: Item): number => items.reduce((n, o) => n + (o === it ? 0 : area(it.lab.getBoundingClientRect(), o.lab.getBoundingClientRect())), 0);
-    for (let pass = 0; pass < 3; pass++) {
-      for (const it of items) {
-        if (clash(it) <= 2 || it.lab.style.getPropertyValue('--lx') || it.lab.style.getPropertyValue('--ly')) continue;
-        const keep = it.side;
-        let pick: Side | null = null;
-        let least = pass < 2 ? 2.01 : clash(it) - 2; // first passes: only a clean side; last pass: any side that clashes clearly less
-        for (const s of it.sides) {
-          if (s === keep) continue;
-          setSide(it, s);
-          if (out(it.lab.getBoundingClientRect()) > 0.5) continue;
-          const c = clash(it);
-          if (c < least) { least = c; pick = s; if (pass < 2) break; }
+        const bb = box(it.lab.getBoundingClientRect());
+        const w = bb.r - bb.l, h = bb.b - bb.t;
+        const horiz = s === 'l' || s === 'r'; // label sits beside the pin: slide vertically
+        const alongStep = (horiz ? h : w) / 2;
+        const sidePen = rank === 0 ? 0 : rank === 1 ? 3 : 6;
+        const out = s === 'l' || s === 't' ? -1 : 1;
+        for (let k = -6; k <= 6; k++) {
+          for (const push of [0, 8, 18, 32]) {
+            let dx = horiz ? push * out : k * alongStep;
+            let dy = horiz ? k * alongStep : push * out;
+            // also a variant clamped into the frame
+            const t = { l: bb.l + dx, t: bb.t + dy, r: bb.r + dx, b: bb.b + dy };
+            const fixX = Math.max(0, frame.left + M - t.l) - Math.max(0, t.r - (frame.right - M));
+            const fixY = Math.max(0, frame.top + M - t.t) - Math.max(0, t.b - (frame.bottom - M));
+            for (const [cx, cy] of [[0, 0], [fixX, fixY]] as const) {
+              if (cx === 0 && cy === 0 && cands.length && cands[cands.length - 1].dx === dx && cands[cands.length - 1].dy === dy) continue;
+              const ddx = dx + cx, ddy = dy + cy;
+              cands.push({ side: s, dx: ddx, dy: ddy, box: { l: bb.l + ddx, t: bb.t + ddy, r: bb.r + ddx, b: bb.b + ddy }, pen: sidePen + (Math.abs(ddx) + Math.abs(ddy)) * 0.18 + (cx || cy ? 0.5 : 0) });
+            }
+          }
         }
-        setSide(it, pick ?? keep);
+      });
+      it.cands = cands;
+      it.cur = cands.find((c) => c.side === it.pref && c.dx === 0 && c.dy === 0) ?? cands[0];
+    };
+    const cost = (it: Item, c: Cand): number => {
+      let v = c.pen + outside(c.box) * 500;
+      for (const o of items) if (o !== it) v += inter(c.box, o.cur.box) * 6;
+      for (const m of marks) v += inter(c.box, m) * 8;
+      return v;
+    };
+    const solve = (): void => {
+      for (let round = 0; round < 8; round++) {
+        let moved = false;
+        // most crowded first
+        const ordered = items.slice().sort((a, b) => cost(b, b.cur) - cost(a, a.cur));
+        for (const it of ordered) {
+          let best = it.cur, bv = cost(it, it.cur);
+          for (const c of it.cands) {
+            const v = cost(it, c);
+            if (v < bv - 0.001) { best = c; bv = v; }
+          }
+          if (best !== it.cur) { it.cur = best; moved = true; }
+        }
+        if (!moved) break;
       }
+    };
+    const clashOf = (it: Item): number => {
+      let v = outside(it.cur.box) * 500;
+      for (const o of items) if (o !== it) v += inter(it.cur.box, o.cur.box);
+      for (const m of marks) v += inter(it.cur.box, m);
+      return v;
+    };
+    for (const it of items) build(it);
+    solve();
+    // last resort per label: wrap to two lines, then a slightly smaller font; re-measure and solve again
+    for (const stage of ['wrap', 'tiny'] as const) {
+      const bad = items.filter((it) => clashOf(it) > 2);
+      if (!bad.length) break;
+      for (const it of bad) {
+        it.lab.classList.add(stage);
+        if (stage === 'wrap') it.lab.style.maxWidth = `${Math.max(56, Math.floor(it.lab.getBoundingClientRect().width * 0.62))}px`;
+        build(it);
+      }
+      solve();
+    }
+    for (const it of items) {
+      setSide(it, it.cur.side);
+      it.lab.style.setProperty('--lx', `${Math.round(it.cur.dx)}px`);
+      it.lab.style.setProperty('--ly', `${Math.round(it.cur.dy)}px`);
     }
   }
 
