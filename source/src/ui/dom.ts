@@ -677,6 +677,9 @@ export class UI {
       if (!b || b.disabled) return;
       const v = b.dataset.dlgLang as DlgViewLang | undefined;
       if (v === 'tao' || v === 'zh' || v === 'en') this.dlg.setViewLang(v);
+      // the chip must not keep the keyboard: Space / Enter go back to advancing the dialogue
+      b.blur();
+      (this.el('#dlg-next') as HTMLElement).focus({ preventScroll: true });
     });
     this.el('#text-size').addEventListener('click', (e) => {
       const ts = (e.target as HTMLElement).dataset.ts;
@@ -2477,7 +2480,7 @@ export class UI {
 
 /** which side of its pin each travel label sits on (l / r / t / b), so neighbouring labels don't overlap */
 const TRAVEL_LABEL_SIDE: Record<string, 'l' | 'r' | 't' | 'b'> = {
-  yayo: 'r', harbor: 't', iraraley: 'b', iranmeylek: 'l', ivalino: 'r', imorod: 'b', iratay: 'b', clinic: 't', airport: 'l', qingqing: 'r',
+  yayo: 'r', harbor: 't', yayo_shop: 'b', iraraley: 'b', iranmeylek: 'l', ivalino: 'r', imorod: 'b', iratay: 'b', clinic: 't', airport: 'l', qingqing: 'r',
 };
 
 function span(cls: string, text: string): HTMLSpanElement {

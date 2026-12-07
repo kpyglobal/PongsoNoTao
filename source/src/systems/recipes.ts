@@ -20,7 +20,7 @@ export class Recipes {
     private items: Map<string, ItemDef>,
     private npcName: (id: string) => string,
     private placeName: (id: string) => string,
-    private nodePlace: (node: string) => { label: string; place: string } | null,
+    private nodePlace: (node: string) => { label: string; place: string; hint?: string } | null,
   ) {
     for (const r of defs) this.byId.set(r.id, r);
   }
@@ -66,7 +66,7 @@ export class Recipes {
       if (s.kind === 'minigame') return s.id === 'fish' ? '飛魚季到開元港的捕飛魚體驗' : '任一部落的水芋田（採收）';
       if (s.kind === 'gather' || s.kind === 'observe') {
         const n = s.node ? this.nodePlace(s.node) : null;
-        return n ? `${this.placeName(n.place)}（${n.label}）` : '野外採集';
+        return n ? `${this.placeName(n.place)}（${n.label}）${n.hint ? `。${n.hint}` : ''}` : '野外採集';
       }
       return '';
     }).filter(Boolean);

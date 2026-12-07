@@ -23,9 +23,16 @@ export function guideWaiting(): { quest: string; why: string } | null {
 /** where the tracked quest goes next: its first open step the controlled member can do (NPC / spot / regroup point) */
 export function guidePoint(g: Game): { x: number; z: number } | null {
   const E = g.quests;
-  if (E.meet && g.places[E.meet]) return { x: g.places[E.meet].x, z: g.places[E.meet].z };
-  const q = E.current();
   waiting = null;
+  const me = g.party.controlled;
+  const q = E.current();
+  // party split: the controlled member follows their own errand (their part of a `tasks` step, or the step they can
+  // do); the regroup point is only for a member who has nothing left to do apart
+  if (E.meet && g.places[E.meet]) {
+    const own = splitLeg(g, me, q);
+    if (own) return own;
+    return { x: g.places[E.meet].x, z: g.places[E.meet].z };
+  }
   if (!q) return null;
   // 5.6: a quest gated on time / season / tide (its own window, or its photo spot's) is not pointed at while it is closed
   const win = g.questWindow(q);
@@ -33,17 +40,33 @@ export function guidePoint(g: Game): { x: number; z: number } | null {
     waiting = { quest: q.id, why: win.why };
     return null;
   }
-  const me = g.party.controlled;
   const steps = E.openSteps(q);
   const pick = steps.find(({ st }) => (st.actor ?? q.roles).includes(me)) ?? steps[0];
   if (!pick) return null;
-  const st = pick.st;
+  return stepPoint(g, q, pick.st);
+}
+
+function stepPoint(g: Game, q: import('../quests/types').QuestDef, st: QuestStep): { x: number; z: number } | null {
   if (st.kind === 'talk') {
     const a = g.npcs.byId(g.npcFor(st.npc, q));
     return a ? { x: a.x, z: a.z } : null;
   }
   if (st.kind === 'spot' || st.kind === 'photo') return g.spotPos(st);
   if (st.kind === 'auto') return gatherPoint(g, st.until);
+  return null;
+}
+
+/** where the controlled member's own open errand is while the party is split (null: nothing left for them) */
+export function splitLeg(g: Game, me: import('../quests/types').Role, first: import('../quests/types').QuestDef | null): { x: number; z: number } | null {
+  const E = g.quests;
+  const order = [first, ...E.defs.filter((x) => x !== first && E.active.has(x.id) && x.playable && !x.silent)].filter((x): x is import('../quests/types').QuestDef => !!x);
+  for (const q of order) {
+    if (!E.active.has(q.id) || !g.questWindow(q).ok) continue;
+    const mine = E.openSteps(q).find(({ st }) => (st.actor ?? q.roles).includes(me) && st.kind !== 'auto');
+    if (!mine) continue;
+    const p = stepPoint(g, q, mine.st);
+    if (p) return p;
+  }
   return null;
 }
 

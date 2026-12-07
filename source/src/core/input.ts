@@ -42,6 +42,8 @@ export class Input {
   private lastX = 0;
   private lastY = 0;
   private interactHeld = false;
+  /** key-down edges of the interact keys not yet consumed: a quick tap at low fps is released before the next frame polls */
+  private interactQueued = 0;
   private onKeyDown: (e: KeyboardEvent) => void;
   private onKeyUp: (e: KeyboardEvent) => void;
   private onPointerDown: (e: PointerEvent) => void;
@@ -77,6 +79,7 @@ export class Input {
       }
       // a focused button already fires its own click on Enter/Space; don't also treat it as "interact"
       if ((e.code === 'Enter' || e.code === 'Space') && target?.closest?.('button, a, [role="button"], select')) return;
+      if (!e.repeat && (e.code === 'KeyF' || e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE')) this.interactQueued = Math.min(this.interactQueued + 1, 2);
       this.keys.add(e.code);
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
         e.preventDefault();
@@ -203,6 +206,7 @@ export class Input {
   resetHeld(): void {
     this.keys.clear();
     this.interactHeld = false;
+    this.interactQueued = 0;
     this.padActive = false;
     this.moveX = 0;
     this.moveZ = 0;
@@ -253,6 +257,12 @@ export class Input {
 
   /** One-frame interact edge (E / F / Space / Enter). */
   consumeInteract(): boolean {
+    // edge on keydown: a press that began and ended between two frames still counts once
+    if (this.interactQueued > 0) {
+      this.interactQueued--;
+      this.interactHeld = this.keys.has('KeyF') || this.keys.has('Space') || this.keys.has('Enter') || this.keys.has('KeyE');
+      return true;
+    }
     const pressed =
       this.keys.has('KeyF') ||
       this.keys.has('Space') ||

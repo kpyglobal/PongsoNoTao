@@ -443,6 +443,12 @@ export class Game {
       this.cards.tap();
       return;
     }
+    if (a === 'escape' && !this.overlay && this.activity === 'dialogue') {
+      // Esc closes the conversation: the rest of the lines are read out at once so nothing the talk gives is lost
+      this.ui.finishTyping();
+      for (let i = 0; i < 400 && this.activity === 'dialogue' && this.dlgQueue.length; i++) this.advanceDialogue();
+      return;
+    }
     if (a === 'escape') {
       if (this.overlay) menuSfx('menu_cancel');
       if (this.overlay) this.setOverlay(this.overlay, false);
@@ -719,7 +725,7 @@ export class Game {
       (id) => this.places[id]?.zh ?? id,
       (id) => {
         const n = this.db.gatherNodes.find((g) => g.id === id);
-        return n ? { label: n.label, place: n.place } : null;
+        return n ? { label: n.label, place: n.place, hint: n.requires && n.requiresHint && !this.gatherSpots().some((sp) => sp.id === id && !sp.blocked) ? n.requiresHint : undefined } : null;
       },
     );
     // M5: every finished step's glossary / toast, also auto steps finished inside refresh()
@@ -1184,8 +1190,25 @@ export class Game {
     if (this.activity !== 'cover') this.activity = 'explore';
   }
 
+  /** what the prompt pill named on the last drawn frame; E / 互動 act on exactly this, even if the crowd moved since */
+  private shown: { target: ReturnType<Game['nearestTarget']>; frame: number; x: number; z: number } | null = null;
+
+  shownTarget(): ReturnType<Game['nearestTarget']> {
+    const s = this.shown;
+    if (s && this.frameNo - s.frame <= 3 && Math.hypot(s.x - this.player.x, s.z - this.player.z) < 1.5) return s.target;
+    return this.nearestTarget();
+  }
+
   nearestTarget(): { npc: NpcActor } | { spot: { q: QuestDef; st: QuestStep; sub: number } } | { gather: LiveNode } | { it: WorldDecor['interactables'][number] } | null {
     return nearestTarget(this);
+  }
+
+  /** talking / using a spot gets off the scooter first (walking pace, no engine in the dialogue); a short toast says so */
+  dismountForInteract(): void {
+    if (!this.player.scooter) return;
+    this.player.setScooter(false);
+    this.ui.setScooter(false);
+    this.ui.toast('先下車', '下了機車再和對方說話。');
   }
 
   private tryInteract(): void {
@@ -1851,8 +1874,11 @@ export class Game {
       }
     }
     if (held && !cands.length) this.ui.toast(held.name.zh, '想完成這件事，請先在任務追蹤器選它。');
-    const rank = (q: QuestDef): number => (q.line === 'main' ? 0 : q.line === 'side' ? 1 : 2);
-    cands.sort((a, b) => (a.q.id === prefer ? -1 : 0) - (b.q.id === prefer ? -1 : 0) || rank(a.q) - rank(b.q));
+    // the quest the player is following (picked side, tracked main) answers first; only then the other main quests
+    const pickedSide = this.quests.currentSide();
+    const trackedMain = this.quests.currentMain();
+    const rank = (q: QuestDef): number => (q.id === prefer ? -3 : q === pickedSide ? -2 : q === trackedMain ? -1 : q.line === 'main' ? 0 : q.line === 'side' ? 1 : 2);
+    cands.sort((a, b) => rank(a.q) - rank(b.q));
     let run: { q: QuestDef; st: QuestStep; sub: number } | null = null;
     let why: { q: QuestDef; msg: string } | null = null;
     for (const c of cands) {
@@ -1861,7 +1887,8 @@ export class Game {
         run = c;
         break;
       }
-      if (!why) why = { q: c.q, msg };
+      // a "not now" notice belongs to the quest the player follows; other open quests never stack their notices on it
+      if (!why && rank(c.q) < 0) why = { q: c.q, msg };
     }
     const { lines: tao, ids: taoIds } = this.taoHintLines(npc);
     const teacher = id === 'teacher_yayo';
@@ -2294,12 +2321,35 @@ export class Game {
     }
   }
 
+  /** an `auto` step that waits for items: what is still missing and where each one comes from (shop, field, mini-game) */
+  private missingSources(st: QuestStep): string[] {
+    const out: string[] = [];
+    for (const r of Recipes.itemReqs(st.until)) {
+      const miss = r.min - this.inv.count(r.item);
+      if (miss > 0) out.push(`還缺${this.inv.name(r.item)} ×${miss}：${this.recipeSys.how(r.item)}`);
+    }
+    return out;
+  }
+
   /** HUD card for a quest's current step */
   private trackerVM(q: QuestDef): { line: string; name: string; objective: string; warn: string; portrait?: string; lineKind: 'main' | 'side' | 'photo' } | null {
-    const st = this.quests.step(q);
+    let st = this.quests.step(q);
     if (!st) return null;
     const prog = this.quests.reqProgress(q);
-    const warn = st.kind === 'auto' ? '' : this.stepBlock(q, st) ?? '';
+    let warn = st.kind === 'auto' ? this.missingSources(st).join('；') : this.stepBlock(q, st) ?? '';
+    if (st.kind === 'tasks' && st.tasks) {
+      // split party: the card shows the controlled member's own errand, not the sum of the three
+      const me = this.party.controlled;
+      const mine = this.quests.openSteps(q).find((o) => o.sub >= 0 && (o.st.actor ?? q.roles).includes(me));
+      if (mine) {
+        st = mine.st;
+        warn = this.stepBlock(q, mine.st) ?? '';
+      } else {
+        const where = this.quests.meet ? this.placeZh(this.quests.meet) : '';
+        st = { ...st, text: where ? `你的事辦完了，到${where}等大家` : '你的事辦完了，等其他人辦完' };
+        warn = '';
+      }
+    }
     return {
       line: q.line === 'main' ? '主線' : q.line === 'side' ? '支線' : '相簿',
       lineKind: q.line,
@@ -2402,12 +2452,7 @@ export class Game {
         const away = roles.filter((r) => this.quests.memberBlock(r));
         if (away.length && away.length === roles.length) blocks.push(`成員離隊：${away.map((r) => `${ROLE_ZH[r]}${this.memberStatus(r)}`).join('；')}`);
         // recipes: what is still missing and where to get it
-        if (q.recipe && st.kind === 'auto') {
-          const need = this.neededIngredients();
-          for (const [id, n] of Object.entries(need)) {
-            if (st.until && JSON.stringify(st.until).includes(`"${id}"`)) blocks.push(`還缺${this.inv.name(id)} ×${n}：${this.recipeSys.how(id)}`);
-          }
-        }
+        if (st.kind === 'auto') blocks.push(...this.missingSources(st));
       }
       let hint: QuestCardVM['hint'] = null;
       if (status === 'active') {
@@ -2730,8 +2775,12 @@ export class Game {
 
   /** the prompt text; `wait` = pressing E would do nothing for this member (someone else has to do it): no E key shown */
   private nearestPrompt(): { text: string; wait: boolean } | null {
-    if (!this.state.started || this.isModalOpen()) return null;
+    if (!this.state.started || this.isModalOpen()) {
+      this.shown = null;
+      return null;
+    }
     const near = this.nearestTarget();
+    this.shown = near ? { target: near, frame: this.frameNo, x: this.player.x, z: this.player.z } : null;
     if (!near) return null;
     if ('npc' in near) return { text: fmt(this.content.text.talkPrompt, { name: near.npc.def.name.zh }), wait: false };
     if ('spot' in near) {
@@ -3848,6 +3897,14 @@ export class Game {
         if ('spot' in n) return `spot:${n.spot.q.id}`;
         if ('gather' in n) return `gather:${n.gather.id}`;
         return `it:${n.it.kind}`;
+      },
+      /** check use: the prompt label drawn now and the target E would act on (same object by construction) */
+      promptInfo: () => {
+        const p = this.nearestPrompt();
+        const t = this.shownTarget();
+        const id = !t ? null : 'npc' in t ? `npc:${t.npc.def.id}` : 'spot' in t ? `spot:${t.spot.q.id}` : 'gather' in t ? `gather:${t.gather.id}` : `it:${t.it.kind}`;
+        const name = t && 'npc' in t ? t.npc.def.name.zh : null;
+        return { label: p?.text ?? null, target: id, name };
       },
       /** NPC streaming: sprites alive now, sheets held, ids */
       npcLoaded: () => ({ loaded: this.npcs.loadedIds().length, total: this.npcs.actors.length, ...this.assets.streamStats(), groups: this.npcs.loadedGroups(), ids: this.npcs.loadedIds() }),
