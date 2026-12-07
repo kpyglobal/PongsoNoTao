@@ -2093,3 +2093,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 /* playfix r2b F16: English: the long 'Encyclopedia' tab and 'Back to game' no longer fight for the corner (close shows only the ✕ with its label for screen readers) */
 html[data-ui="en"] .journal .panel-close .pc-txt { display: none; }
 html[data-ui="en"] #journal-tabs button { font-size: calc(12px * var(--ts, 1)); letter-spacing: 0; }
+
+/* playfix r2b F16: codex item art never pokes out of the detail page */
+#nb-detail { min-width: 0; overflow-x: hidden; }
+.nd-dish { max-width: 100%; }

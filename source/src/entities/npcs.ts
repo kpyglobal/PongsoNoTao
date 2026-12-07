@@ -9,7 +9,7 @@ import {
   slideMove,
   NPC_RADIUS,
 } from '../world/collision';
-import { nearestRoadPoint, roadPolylines } from '../world/height';
+import { nearestRoadPoint, roadPolylines, ALL_STRUCTURES } from '../world/height';
 import type { Period, Season } from '../core/timeSeason';
 import { LANDMARKS } from '../world/layout';
 import { fixRoute, separateSpawn, type P } from '../world/standValidator';
@@ -510,6 +510,29 @@ function distToKeyExclusion(q: P, k: NpcActor, nowOnly = false): number {
   return d;
 }
 
+/** playfix r2b F4: the village 涼亭 (tagakal) and its approach stay free: nobody but the elder who tells the night story stands within this many metres */
+export const GAZEBO_FREE_R = 3.4;
+const gazebos = (): { x: number; z: number }[] => ALL_STRUCTURES.filter((st) => st.kind === 'tagakal'); // read late: the structure list is built with the height grid
+
+/** `p` moved out of every gazebo's free zone (a standable spot just outside it), or `p` itself */
+export function clearOfGazebo(p: P): P {
+  const gz = gazebos();
+  const free = (q: P): boolean => gz.every((g) => Math.hypot(q.x - g.x, q.z - g.z) >= GAZEBO_FREE_R);
+  if (free(p)) return p;
+  let best: P | null = null;
+  let bestD = Infinity;
+  for (let r = 1; r <= 12; r += 0.75) {
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2;
+      const q = { x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r };
+      if (!free(q) || !canStand(q.x, q.z, NPC_RADIUS) || hitsSolid(q.x, q.z, NPC_RADIUS + 0.25)) continue;
+      if (r < bestD) { bestD = r; best = q; }
+    }
+    if (best) return best; // the nearest free standable spot
+  }
+  return p;
+}
+
 /** 4.5: `p`, or a standable spot outside KEY_NPC_EXCLUSION of every key NPC. `nowOnly` = only their current position (runtime flee). */
 export function clearOfKeys(p: P, keys: NpcActor[], self: NpcActor, nowOnly = false): P {
   const margin = KEY_NPC_EXCLUSION + 0.3;
@@ -689,6 +712,8 @@ export class NpcSystem {
       pts.splice(0, pts.length, ...fixed);
       // 4.5 last: no passer-by stop stays inside a key NPC's exclusion (after separate/fixRoute, so they cannot undo it)
       if (a.keepOut) for (let i = 0; i < pts.length; i++) pts[i] = clearOfKeys(pts[i], a.keepOut, a);
+      // the gazebos stay free (the host elder's night-story seat is the one exception)
+      if (!/^(elder|weaver_elder)/.test(a.def.kind ?? '')) for (let i = 0; i < pts.length; i++) pts[i] = clearOfGazebo(pts[i]);
       if (pts[0]) claimed.push(pts[0]);
       // 4.1 / 4.2: leashed NPCs keep to the work point (staff: only the post itself)
       a.leash = leashOf(a.def);

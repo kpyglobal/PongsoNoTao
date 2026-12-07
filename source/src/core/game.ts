@@ -24,7 +24,7 @@ import { GoatHerds } from '../world/goats';
 import { addQuestPlaces, hostPlaces } from '../world/places';
 import { elderF, elderM, isVillage, questHome, resolveQuests, tokenNpc, VILLAGES, type Homes, type VillageId } from '../systems/homes';
 import { TaroTerraces } from '../world/paddies';
-import { sample, sampleHM, gridAsync, TERRAIN_BOX, distToRing, roadPolylines } from '../world/height';
+import { sample, sampleHM, gridAsync, TERRAIN_BOX, distToRing, roadPolylines, ALL_STRUCTURES } from '../world/height';
 import { Player, type PlayerMode } from '../entities/player';
 import { NpcSystem, NPC_LOAD_AHEAD, type NpcActor, type NpcPace, npcWalkRate, npcWalkSpeed } from '../entities/npcs';
 import { UI, type Overlay } from '../ui/dom';
@@ -3895,6 +3895,8 @@ export class Game {
         const x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
         return v.z < 1 && x > 0 && x < w && y > 0 && y < h ? { x, y } : null;
       },
+      /** check use: gazebo (tagakal) positions */
+      gazebos: () => ALL_STRUCTURES.filter((st) => st.kind === 'tagakal').map((st) => ({ x: st.x, z: st.z })),
       /** check use: where the guide arrow aims now */
       guidePointNow: () => this.guidePoint(),
       /** check use: open a mini-game, read its timing state, press at a given moment (performance.now ms) */
