@@ -429,9 +429,13 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 }
 .travel-quest .tq-label {
   position: absolute; left: 17px; top: -10px; max-width: 9.5em; padding: 1px 7px; border-radius: 999px;
+  transform: translate(var(--lx, 0px), var(--ly, 0px));
   background: #7a2a1d; color: #fffaf0; font: 700 calc(11px * var(--ts, 1))/1.5 var(--font);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 4px rgba(0,0,0,0.4);
 }
+.travel-quest.lab-l .tq-label { left: auto; right: 17px; }
+.travel-quest.lab-t .tq-label { left: 0; top: auto; bottom: 17px; transform: translate(calc(-50% + var(--lx, 0px)), var(--ly, 0px)); }
+.travel-quest.lab-b .tq-label { left: 0; top: 17px; transform: translate(calc(-50% + var(--lx, 0px)), var(--ly, 0px)); }
 .travel-pin {
   position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none;
   appearance: none; cursor: pointer; z-index: 2;
@@ -458,10 +462,12 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   font: 700 calc(13.5px * var(--ts, 1)) var(--font); color: var(--ink); line-height: 1.12;
 }
 .travel-pin .lab .tao { font-weight: 500; font-size: calc(10px * var(--ts, 1)); color: var(--teal-deep); letter-spacing: 0.03em; }
-.travel-pin.lab-r .lab { left: 11px; top: 0; transform: translateY(-50%); }
-.travel-pin.lab-l .lab { right: 11px; top: 0; transform: translateY(-50%); }
-.travel-pin.lab-t .lab { bottom: 11px; left: 0; transform: translateX(-50%); }
-.travel-pin.lab-b .lab { top: 11px; left: 0; transform: translateX(-50%); }
+.travel-pin.lab-r .lab { left: 11px; top: 0; transform: translate(var(--lx, 0px), calc(-50% + var(--ly, 0px))); }
+.travel-pin.lab-l .lab { right: 11px; top: 0; transform: translate(var(--lx, 0px), calc(-50% + var(--ly, 0px))); }
+.travel-pin.lab-t .lab { bottom: 11px; left: 0; transform: translate(calc(-50% + var(--lx, 0px)), var(--ly, 0px)); }
+.travel-pin.lab-b .lab { top: 11px; left: 0; transform: translate(calc(-50% + var(--lx, 0px)), var(--ly, 0px)); }
+/* r3b: a label that cannot fit the map frame on any side wraps instead of running out of it */
+.travel-pin .lab.wrap { white-space: normal; text-align: center; }
 .travel-pin:hover .lab, .travel-pin:focus-visible .lab { background: var(--teal-deep); color: var(--foam); }
 .travel-pin:hover .lab .tao, .travel-pin:focus-visible .lab .tao { color: var(--foam); }
 .travel-pin:focus-visible { outline: none; }

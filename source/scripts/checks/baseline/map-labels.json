@@ -1,0 +1,78 @@
+{
+  "rows": {
+    "390x844-m": {
+      "n": 12,
+      "bad": 0
+    },
+    "844x390-m": {
+      "n": 12,
+      "bad": 0
+    },
+    "1280x800-m": {
+      "n": 12,
+      "bad": 0
+    },
+    "390x844-l": {
+      "n": 12,
+      "bad": 0
+    },
+    "844x390-l": {
+      "n": 12,
+      "bad": 0
+    },
+    "320x568-l": {
+      "n": 12,
+      "bad": 0
+    },
+    "360x640-l": {
+      "n": 12,
+      "bad": 0
+    },
+    "420x900-l": {
+      "n": 12,
+      "bad": 0
+    },
+    "1280x800-l": {
+      "n": 12,
+      "bad": 0
+    },
+    "1440x900-l": {
+      "n": 12,
+      "bad": 0
+    }
+  },
+  "overlaps": {
+    "390x844-l": [
+      "harbor~yayo_shop:39",
+      "clinic~airport:95"
+    ],
+    "844x390-l": [
+      "quest~yayo_shop:521",
+      "yayo~airport:69",
+      "harbor~yayo_shop:28"
+    ],
+    "320x568-l": [
+      "quest~yayo_shop:1006",
+      "quest~airport:157",
+      "ivalino~imorod:25",
+      "imorod~clinic:239",
+      "iratay~clinic:169",
+      "harbor~yayo_shop:73"
+    ],
+    "360x640-l": [
+      "quest~yayo_shop:820",
+      "yayo~harbor:1033",
+      "yayo~yayo_shop:170",
+      "harbor~yayo_shop:55"
+    ],
+    "420x900-l": [
+      "harbor~yayo_shop:20"
+    ]
+  },
+  "liveResize": {
+    "n": 12,
+    "bad": 0
+  },
+  "total": 120,
+  "pass": true
+}
