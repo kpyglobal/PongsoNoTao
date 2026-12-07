@@ -23,15 +23,18 @@ export async function withGame(name, port, fn) {
     browser = await launchBrowser();
     const page = await browser.newPage();
     // Seed Math.random before any game JS runs (debug / checks only; players are unaffected).
-    await page.evaluateOnNewDocument(() => {
-      let s = 123456789;
+    // NPC_SEED=<n> picks another deterministic sequence; NPC_SEED=none leaves the real Math.random alone (unseeded run)
+    const SEED = process.env.NPC_SEED === 'none' ? null : Number(process.env.NPC_SEED ?? 123456789);
+    await page.evaluateOnNewDocument((seed) => {
+      if (seed === null) return;
+      let s = seed;
       Math.random = () => {
         s = (s + 0x6d2b79f5) | 0;
         let t = Math.imul(s ^ (s >>> 15), 1 | s);
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       };
-    });
+    }, SEED);
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('dialog', (d) => d.accept());
@@ -58,20 +61,22 @@ export async function withGame(name, port, fn) {
     });
     // Snap NPCs back to their period posts so a variable number of real-time frames cannot walk them around.
     // Positions then depend only on the seeded Math.random used by applySchedule (jitter / route picks).
-    await ev(() => {
+    await ev((seed) => {
       // Reseed here so a variable number of Math.random calls during boot cannot shift NPC jitter.
-      let s = 123456789;
+      if (seed !== null) {
+      let s = seed;
       Math.random = () => {
         s = (s + 0x6d2b79f5) | 0;
         let t = Math.imul(s ^ (s >>> 15), 1 | s);
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       };
+      }
       const g = window.__TAO_RPG__;
       const c = g.clock();
       g.npcSys.applySchedule(c.period, c.season, true);
       g.closeAll();
-    });
+    }, SEED);
     const snapshot = await fn(page, ev);
     if (errors.length) snapshot._pageErrors = errors.slice(0, 5);
     return finish(name, snapshot);

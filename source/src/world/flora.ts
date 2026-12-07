@@ -38,7 +38,14 @@ function keepOut(kind: string, x: number, z: number): boolean {
   return Math.abs(lx) < r && Math.abs(lz) < r;
 }
 
-export type FloraKind = keyof typeof ATLAS;
+/** atlas cells: `millet` / `millet_b` exist only after scripts/pack-millet-cell.mjs has added them to the atlas + json */
+export type FloraKind = keyof typeof ATLAS | 'millet' | 'millet_b';
+type Cell = { u: number; v: number; w: number; h: number; aspect: number };
+const CELLS = ATLAS as unknown as Record<string, Cell | undefined>;
+/** the atlas cell of a kind (UV and aspect always come from flora_atlas.json, never from hard-coded sizes) */
+export function floraCell(kind: string): Cell | undefined {
+  return CELLS[kind];
+}
 
 interface Item {
   kind: FloraKind;
@@ -53,9 +60,9 @@ interface Item {
 }
 
 /** relative sway strength per kind (trees barely move, grass flutters) */
-const SWAY: Record<FloraKind, number> = {
+const SWAY: Record<string, number> = {
   tree_a: 0.05, tree_b: 0.05, palm: 0.09, pandanus: 0.06, bush: 0.05,
-  grass: 0.16, morning_glory: 0.07, lily: 0.12, taro: 0.11,
+  grass: 0.16, morning_glory: 0.07, lily: 0.12, taro: 0.11, millet: 0.13, millet_b: 0.13,
 };
 
 let shadowTexCache: THREE.Texture | null = null;
@@ -94,8 +101,10 @@ export class Flora {
   }
 
   /** h = world height of the sprite; y defaults to terrain height. */
-  add(kind: FloraKind, x: number, z: number, h: number, opts: { y?: number; tint?: number; shadow?: number; seed?: number } = {}): void {
-    if (inMilletPlot(x, z, 0.5) || keepOut(kind, x, z) || plantHitsBuilding(kind, x, z) || plantBlocksView(kind, x, z, h)) return;
+  add(kind: FloraKind, x: number, z: number, h: number, opts: { y?: number; tint?: number; shadow?: number; seed?: number; crop?: boolean } = {}): void {
+    if (!CELLS[kind]) return; // cell not in the atlas (yet): nothing to draw
+    // `crop`: the millet field plants itself inside the plot, past the clearance filters
+    if (!opts.crop && (inMilletPlot(x, z, 0.5) || keepOut(kind, x, z) || plantHitsBuilding(kind, x, z) || plantBlocksView(kind, x, z, h))) return;
     const seed = opts.seed ?? Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
     this.items.push({
       kind, x, z, h,
@@ -153,7 +162,7 @@ export class Flora {
     const col = new THREE.Color();
     const shadows: Item[] = [];
     this.items.forEach((it, i) => {
-      const a = ATLAS[it.kind];
+      const a = CELLS[it.kind]!;
       const w = it.h * a.aspect;
       m.makeScale(w, it.h, 1);
       m.setPosition(it.x, it.y, it.z);
@@ -162,7 +171,7 @@ export class Flora {
       im.setColorAt(i, col);
       rect.set([a.u, a.v, a.w, a.h], i * 4);
       seed.set([it.sway, it.flip ? 1 : 0], i * 2);
-      swayK[i] = SWAY[it.kind];
+      swayK[i] = SWAY[it.kind] ?? 0.1;
       if (it.shadow > 0) shadows.push(it);
     });
     geo.setAttribute('aRect', new THREE.InstancedBufferAttribute(rect, 4));
@@ -181,7 +190,7 @@ export class Flora {
       const sm = new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
       const si = new THREE.InstancedMesh(sg, sm, shadows.length);
       shadows.forEach((it, i) => {
-        const a = ATLAS[it.kind];
+        const a = CELLS[it.kind]!;
         const r = it.h * a.aspect * (it.kind.startsWith('tree') ? 0.62 : 0.5) * it.shadow;
         m.makeScale(r * 1.15, 1, r * 0.8);
         m.setPosition(it.x + 0.12 * it.h, getHeight(it.x, it.z) + 0.05, it.z + 0.06 * it.h);

@@ -14,7 +14,7 @@
       "to": "night",
       "visiblePops": 0,
       "snappedOffscreen": true,
-      "fadingOnScreen": 2,
+      "fadingOnScreen": 0,
       "walkingOnScreen": "some",
       "pops": []
     },
@@ -23,7 +23,7 @@
       "to": "dawn",
       "visiblePops": 0,
       "snappedOffscreen": true,
-      "fadingOnScreen": 2,
+      "fadingOnScreen": 0,
       "walkingOnScreen": "some",
       "pops": []
     },
@@ -64,6 +64,33 @@
     "mode": "walk",
     "hadSprite": true
   },
+  "lateSprite": [
+    {
+      "id": "geologist",
+      "mode": "unloaded",
+      "onScreenAtChange": true,
+      "spriteAtChange": false,
+      "jumps": 1,
+      "popFrames": 0,
+      "alphaAtArrival": 0,
+      "ends": "shown",
+      "endsAtPost": true,
+      "visiblePops": 0
+    },
+    {
+      "id": "geologist",
+      "mode": "inflight",
+      "onScreenAtChange": true,
+      "spriteAtChange": false,
+      "jumps": 1,
+      "popFrames": 0,
+      "alphaAtArrival": 0,
+      "ends": "shown",
+      "endsAtPost": true,
+      "visiblePops": 0
+    }
+  ],
+  "lateSpriteVisiblePops": 0,
   "totalVisiblePops": 0,
   "camDist": 19
 }
