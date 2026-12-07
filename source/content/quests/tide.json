@@ -250,6 +250,14 @@
     },
     {
       "id": "C1",
+      "reviewNote": {
+        "zh": [
+          "陸蟹的季節和規矩還要請族人確認，今晚先只看、不抓。"
+        ],
+        "en": [
+          "The land crab season and its rules still need checking with the community. Tonight we only look, no catching."
+        ]
+      },
       "line": "side",
       "arc": "tide",
       "village": null,
@@ -300,8 +308,8 @@
             },
             {
               "who": "@f",
-              "zh": "陸蟹的季節和規矩還要請族人確認，今晚先只看、不抓。",
-              "en": "The land crab season and its rules still need checking with the community. Tonight we only look, no catching."
+              "zh": "今晚先只看、不抓。",
+              "en": "Tonight we only look, no catching."
             }
           ],
           "gives": {

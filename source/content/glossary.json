@@ -207,11 +207,19 @@
     },
     {
       "id": "kalang",
+      "reviewNote": {
+        "zh": [
+          "螃蟹的通稱。陸蟹的專名還要請族人告訴我們。"
+        ],
+        "en": [
+          "The general word for crab. We still need the Tao community to tell us the word for land crabs."
+        ]
+      },
       "tao": "kalang",
       "zh": "螃蟹",
       "en": "Crab",
-      "detail": "螃蟹的通稱。陸蟹的專名還要請族人告訴我們。",
-      "detailEn": "The general word for crab. We still need the Tao community to tell us the word for land crabs.",
+      "detail": "螃蟹的通稱。",
+      "detailEn": "The general word for crab.",
       "category": "食材",
       "categoryEn": "Food",
       "source": "族語 E 樂園第 5 階第 9 課（暫定）",

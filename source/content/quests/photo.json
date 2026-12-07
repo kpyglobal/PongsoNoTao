@@ -4,6 +4,11 @@
   "quests": [
     {
       "id": "P01",
+      "reviewNote": {
+        "zh": [
+          "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事，還要請族人告訴我們。"
+        ]
+      },
       "line": "photo",
       "arc": "photo",
       "village": null,
@@ -49,7 +54,7 @@
             },
             {
               "who": "旁白",
-              "zh": "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事，還要請族人告訴我們。",
+              "zh": "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事。",
               "en": "This name comes from tourist maps, based on its shape. The Tao people have their own name and story for this place — we still need them to tell us."
             }
           ]
@@ -66,6 +71,11 @@
     },
     {
       "id": "P02",
+      "reviewNote": {
+        "zh": [
+          "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事，還要請族人告訴我們。"
+        ]
+      },
       "line": "photo",
       "arc": "photo",
       "village": null,
@@ -111,7 +121,7 @@
             },
             {
               "who": "旁白",
-              "zh": "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事，還要請族人告訴我們。",
+              "zh": "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事。",
               "en": "This name comes from tourist maps, based on its shape. The Tao people have their own name and story for this place — we still need them to tell us."
             }
           ]
@@ -351,6 +361,14 @@
     },
     {
       "id": "P06",
+      "reviewNote": {
+        "zh": [
+          "觀光地圖上叫玉女岩。部落裡也有人說，早年族人夜裡去潮間帶時，會把火把放在這塊岩石上；名字和故事還要請族人確認。"
+        ],
+        "en": [
+          "Tourist maps call it Jade Maiden Rock. Some in the village say that long ago, people going to the tide flats at night would rest their torches on this rock. The name and story still need checking with the community."
+        ]
+      },
       "line": "photo",
       "arc": "photo",
       "village": null,
@@ -407,8 +425,8 @@
             },
             {
               "who": "旁白",
-              "zh": "觀光地圖上叫玉女岩。部落裡也有人說，早年族人夜裡去潮間帶時，會把火把放在這塊岩石上；名字和故事還要請族人確認。",
-              "en": "Tourist maps call it Jade Maiden Rock. Some in the village say that long ago, people going to the tide flats at night would rest their torches on this rock. The name and story still need checking with the community."
+              "zh": "觀光地圖上叫玉女岩。部落裡也有人說，早年族人夜裡去潮間帶時，會把火把放在這塊岩石上。",
+              "en": "Tourist maps call it Jade Maiden Rock. Some in the village say that long ago, people going to the tide flats at night would rest their torches on this rock."
             }
           ]
         }
@@ -530,6 +548,11 @@
     },
     {
       "id": "P08",
+      "reviewNote": {
+        "zh": [
+          "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事，還要請族人告訴我們。"
+        ]
+      },
       "line": "photo",
       "arc": "photo",
       "village": null,
@@ -589,7 +612,7 @@
             },
             {
               "who": "旁白",
-              "zh": "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事，還要請族人告訴我們。",
+              "zh": "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事。",
               "en": "This name comes from tourist maps, based on its shape. The Tao people have their own name and story for this place — we still need them to tell us."
             }
           ]
@@ -960,6 +983,11 @@
     },
     {
       "id": "P14",
+      "reviewNote": {
+        "zh": [
+          "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事，還要請族人告訴我們。"
+        ]
+      },
       "line": "photo",
       "arc": "photo",
       "village": null,
@@ -1020,7 +1048,7 @@
             },
             {
               "who": "旁白",
-              "zh": "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事，還要請族人告訴我們。",
+              "zh": "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事。",
               "en": "This name comes from tourist maps, based on its shape. The Tao people have their own name and story for this place — we still need them to tell us."
             }
           ]
@@ -1037,6 +1065,11 @@
     },
     {
       "id": "P15",
+      "reviewNote": {
+        "zh": [
+          "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事，還要請族人告訴我們。"
+        ]
+      },
       "line": "photo",
       "arc": "photo",
       "village": null,
@@ -1097,7 +1130,7 @@
             },
             {
               "who": "旁白",
-              "zh": "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事，還要請族人告訴我們。",
+              "zh": "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事。",
               "en": "This name comes from tourist maps, based on its shape. The Tao people have their own name and story for this place — we still need them to tell us."
             }
           ]
@@ -1377,6 +1410,11 @@
     },
     {
       "id": "P19",
+      "reviewNote": {
+        "zh": [
+          "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事，還要請族人告訴我們。"
+        ]
+      },
       "line": "photo",
       "arc": "photo",
       "village": null,
@@ -1437,7 +1475,7 @@
             },
             {
               "who": "旁白",
-              "zh": "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事，還要請族人告訴我們。",
+              "zh": "這個名字是觀光地圖上看形狀取的；族人對這裡有自己的名字和故事。",
               "en": "This name comes from tourist maps, based on its shape. The Tao people have their own name and story for this place — we still need them to tell us."
             }
           ]

@@ -2709,7 +2709,7 @@ export class Game {
   private songVM(id: string): SongVM | null {
     const s = this.quests.file.songs?.[id];
     if (!s) return null;
-    return { id, title: s.title, tao: s.tao, zh: s.zh, activity: s.activity, source: `來源：${s.source}｜${s.license}｜${s.status}，待族人校對｜${s.url}` };
+    return { id, title: s.title, tao: s.tao, zh: s.zh, activity: s.activity, source: `來源：${s.source}｜${s.license}｜${s.url}` };
   }
 
   private playSong(id: string): void {

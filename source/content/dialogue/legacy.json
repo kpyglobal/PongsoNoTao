@@ -1,4 +1,12 @@
 {
+  "reviewNote": {
+    "zh": [
+      "每個部落、每一家的做法不太一樣，細節還要請族人確認。"
+    ],
+    "en": [
+      "Each village and each family does it a bit differently. The details still need checking with the Tao community."
+    ]
+  },
   "note": "僅族語模式顯示的羅馬拼音在原型中為教學草稿，須於 Phase C 與族語協作者校訂後再視為正式文本。",
   "dialogues": {
     "origins": {
@@ -334,8 +342,8 @@
           "tao": ""
         },
         {
-          "zh": "每個部落、每一家的做法不太一樣，細節還要請族人確認。",
-          "en": "Each village and each family does it a bit differently. The details still need checking with the Tao community.",
+          "zh": "每個部落、每一家的做法不太一樣。",
+          "en": "Each village and each family does it a bit differently.",
           "tao": ""
         }
       ]

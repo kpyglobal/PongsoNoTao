@@ -4,6 +4,14 @@
   "quests": [
     {
       "id": "M1",
+      "reviewNote": {
+        "zh": [
+          "船組怎麼分工、哪些事只有船組的人能做，還要請族人確認。"
+        ],
+        "en": [
+          "How the crew splits the work, and which tasks only crew members can do, still needs checking with the community."
+        ]
+      },
       "line": "main",
       "arc": "main",
       "village": null,
@@ -46,8 +54,8 @@
             },
             {
               "who": "旁白",
-              "zh": "船組怎麼分工、哪些事只有船組的人能做，還要請族人確認。",
-              "en": "How the crew splits the work, and which tasks only crew members can do, still needs checking with the community."
+              "zh": "船組怎麼分工、哪些事只有船組的人能做。",
+              "en": "How the crew splits the work, and which tasks only crew members can do."
             }
           ]
         },
@@ -147,6 +155,14 @@
     },
     {
       "id": "M3",
+      "reviewNote": {
+        "zh": [
+          "依傳統，飛魚季出海捕魚由男子負責。遊戲裡只做時機練習；真正的漁團與規矩還要請族人確認。"
+        ],
+        "en": [
+          "By tradition, men go to sea for flying fish. The game only has a timing practice; the real crews and rules still need checking with the community."
+        ]
+      },
       "line": "main",
       "arc": "main",
       "village": null,
@@ -209,8 +225,8 @@
             },
             {
               "who": "旁白",
-              "zh": "依傳統，飛魚季出海捕魚由男子負責。遊戲裡只做時機練習；真正的漁團與規矩還要請族人確認。",
-              "en": "By tradition, men go to sea for flying fish. The game only has a timing practice; the real crews and rules still need checking with the community."
+              "zh": "依傳統，飛魚季出海捕魚由男子負責。遊戲裡只做時機練習。",
+              "en": "By tradition, men go to sea for flying fish. The game only has a timing practice."
             },
             {
               "who": "旁白",
@@ -656,6 +672,14 @@
     },
     {
       "id": "M7",
+      "reviewNote": {
+        "zh": [
+          "飛魚有自己的鍋、自己的盤子 amongan，從尾巴吃到頭，吃完要洗手。紅頭用姑婆芋的葉子蓋鍋，各村用的葉子不同。各家做法不同，還要請族人確認。"
+        ],
+        "en": [
+          "Flying fish get their own pot and their own plate, the amongan. They are eaten from tail to head, and you wash your hands afterwards. In Imorod the pot is covered with giant taro leaves; other villages use other leaves. Each family is different; this still needs checking with the community."
+        ]
+      },
       "line": "main",
       "arc": "main",
       "village": null,
@@ -715,8 +739,8 @@
             },
             {
               "who": "旁白",
-              "zh": "飛魚有自己的鍋、自己的盤子 amongan，從尾巴吃到頭，吃完要洗手。紅頭用姑婆芋的葉子蓋鍋，各村用的葉子不同。各家做法不同，還要請族人確認。",
-              "en": "Flying fish get their own pot and their own plate, the amongan. They are eaten from tail to head, and you wash your hands afterwards. In Imorod the pot is covered with giant taro leaves; other villages use other leaves. Each family is different; this still needs checking with the community."
+              "zh": "飛魚有自己的鍋、自己的盤子 amongan，從尾巴吃到頭，吃完要洗手。紅頭用姑婆芋的葉子蓋鍋，各村用的葉子不同。各家做法不同。",
+              "en": "Flying fish get their own pot and their own plate, the amongan. They are eaten from tail to head, and you wash your hands afterwards. In Imorod the pot is covered with giant taro leaves; other villages use other leaves. Each family is different."
             }
           ],
           "actor": [
@@ -1001,12 +1025,20 @@
     },
     {
       "id": "M10",
+      "reviewNote": {
+        "zh": [
+          "飛魚收藏（名稱待確認）"
+        ],
+        "en": [
+          "Storing flying fish (name to be confirmed)"
+        ]
+      },
       "line": "main",
       "arc": "main",
       "village": null,
       "name": {
-        "zh": "飛魚收藏（名稱待確認）",
-        "en": "Storing flying fish (name to be confirmed)"
+        "zh": "飛魚收藏",
+        "en": "Storing flying fish"
       },
       "time": "day",
       "seasons": [],
@@ -1106,12 +1138,20 @@
     },
     {
       "id": "M11",
+      "reviewNote": {
+        "zh": [
+          "飛魚終食（名稱待確認）"
+        ],
+        "en": [
+          "End of flying fish (name to be confirmed)"
+        ]
+      },
       "line": "main",
       "arc": "main",
       "village": null,
       "name": {
-        "zh": "飛魚終食（名稱待確認）",
-        "en": "End of flying fish (name to be confirmed)"
+        "zh": "飛魚終食",
+        "en": "End of flying fish"
       },
       "time": "day",
       "seasons": [

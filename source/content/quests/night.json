@@ -16,6 +16,14 @@
       "time": "night",
       "village": null,
       "id": "NT1",
+      "reviewNote": {
+        "zh": [
+          "這是流傳較廣的版本，各部落說法不同，還要請族人確認。"
+        ],
+        "en": [
+          "This is the most widely told version. Each village tells it differently; it still needs checking with the community."
+        ]
+      },
       "arc": "night",
       "name": {
         "zh": "涼亭下的夜晚故事",
@@ -84,8 +92,8 @@
             },
             {
               "who": "旁白",
-              "zh": "這是流傳較廣的版本，各部落說法不同，還要請族人確認。",
-              "en": "This is the most widely told version. Each village tells it differently; it still needs checking with the community."
+              "zh": "這是流傳較廣的版本，各部落說法不同。",
+              "en": "This is the most widely told version. Each village tells it differently."
             }
           ],
           "gives": {

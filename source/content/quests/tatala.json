@@ -417,12 +417,20 @@
     },
     {
       "id": "T5",
+      "reviewNote": {
+        "zh": [
+          "新船下水的芋頭（選用，整段待確認）"
+        ],
+        "en": [
+          "Taro for the new boat's launch (optional, whole part to be confirmed)"
+        ]
+      },
       "line": "side",
       "arc": "tatala",
       "village": null,
       "name": {
-        "zh": "新船下水的芋頭（選用，整段待確認）",
-        "en": "Taro for the new boat's launch (optional, whole part to be confirmed)"
+        "zh": "新船下水的芋頭（選用）",
+        "en": "Taro for the new boat's launch (optional)"
       },
       "time": "day",
       "seasons": [],
@@ -912,11 +920,16 @@
     },
     {
       "id": "T8",
+      "reviewNote": {
+        "zh": [
+          "小蘭嶼（整段待族人同意）"
+        ]
+      },
       "line": "side",
       "arc": "tatala",
       "village": null,
       "name": {
-        "zh": "小蘭嶼（整段待族人同意）",
+        "zh": "小蘭嶼",
         "en": "Little Orchid Island (whole part awaits community approval)"
       },
       "time": "day",

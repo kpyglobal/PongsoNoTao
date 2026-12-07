@@ -1052,12 +1052,22 @@
     },
     {
       "id": "B2",
+      "reviewNote": {
+        "zh": [
+          "文化工作者講海岸地名的故事（內容待確認）",
+          "故事卡（待族人提供）",
+          "相簿照片加上「族語地名」欄，等族人提供。"
+        ],
+        "en": [
+          "The culture worker tells stories of coastal place names (content to be confirmed)"
+        ]
+      },
       "line": "side",
       "arc": "later",
       "village": null,
       "name": {
-        "zh": "文化工作者講海岸地名的故事（內容待確認）",
-        "en": "The culture worker tells stories of coastal place names (content to be confirmed)"
+        "zh": "文化工作者講海岸地名的故事",
+        "en": "The culture worker tells stories of coastal place names"
       },
       "time": "day",
       "seasons": [],
@@ -1133,8 +1143,8 @@
               "place_names_card"
             ],
             "toast": [
-              "故事卡（待族人提供）",
-              "相簿照片加上「族語地名」欄，等族人提供。"
+              "故事卡",
+              "相簿照片加上「族語地名」欄。"
             ],
             "toastEn": [
               "Story card (from the community)",

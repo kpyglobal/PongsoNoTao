@@ -1,4 +1,22 @@
 {
+  "reviewNote": {
+    "zh": [
+      "每一家做法不太一樣，細節還要請族人確認。",
+      "每一家做法不太一樣，細節還要請族人確認。",
+      "每一家做法不太一樣，細節還要請族人確認。",
+      "每一家做法不太一樣，細節還要請族人確認。",
+      "每一家做法不太一樣，細節還要請族人確認。",
+      "每一家做法不太一樣，細節還要請族人確認。"
+    ],
+    "en": [
+      "Every family does it a bit differently. The details still need checking with the Tao community.",
+      "Every family does it a bit differently. The details still need checking with the Tao community.",
+      "Every family does it a bit differently. The details still need checking with the Tao community.",
+      "Every family does it a bit differently. The details still need checking with the Tao community.",
+      "Every family does it a bit differently. The details still need checking with the Tao community.",
+      "Every family does it a bit differently. The details still need checking with the Tao community."
+    ]
+  },
   "note": "女性長輩 a akes：帶領生產（水芋、食物、紡織）；每位也是該部落的食譜傳承者（keeper 區塊：invite / missing / teach / after，{need} 由程式代入缺少的食材）。",
   "dialogues": {
     "dlg_elder_f_yayo": {
@@ -90,8 +108,8 @@
             "en": "This is dried flying fish. Open the fish the family's way, salt it, and hang it to dry in the sun on cords made from screw-pine root. Keep it out of the rain. Dry it, put it away, and eat it all before the end-of-eating rite for flying fish. Whatever is left after the rite is not kept."
           },
           {
-            "zh": "每一家做法不太一樣，細節還要請族人確認。",
-            "en": "Every family does it a bit differently. The details still need checking with the Tao community."
+            "zh": "每一家做法不太一樣。",
+            "en": "Every family does it a bit differently."
           }
         ],
         "after": [
@@ -186,8 +204,8 @@
             "en": "Men plant and dig the yam, and their wives help weed. Peel it and boil it. That's all. Soft and easy on the stomach. When yam is offered to the ancestors, it is split open, never cut in half."
           },
           {
-            "zh": "每一家做法不太一樣，細節還要請族人確認。",
-            "en": "Every family does it a bit differently. The details still need checking with the Tao community."
+            "zh": "每一家做法不太一樣。",
+            "en": "Every family does it a bit differently."
           }
         ],
         "after": [
@@ -282,8 +300,8 @@
             "en": "Boil the shellfish on their own separate hearth, never with the staples, meat or crab. Eat seaweed raw or softened in the sun, as a side dish with dinner. Not every seaweed is edible. Only eat what a parent or elder has shown you."
           },
           {
-            "zh": "每一家做法不太一樣，細節還要請族人確認。",
-            "en": "Every family does it a bit differently. The details still need checking with the Tao community."
+            "zh": "每一家做法不太一樣。",
+            "en": "Every family does it a bit differently."
           }
         ],
         "after": [
@@ -379,8 +397,8 @@
             "en": "Wash it and boil it whole, without peeling or cutting, with the pot covered by taro leaves. Peel it when you eat it. The simplest dish, and the one we eat most."
           },
           {
-            "zh": "每一家做法不太一樣，細節還要請族人確認。",
-            "en": "Every family does it a bit differently. The details still need checking with the Tao community."
+            "zh": "每一家做法不太一樣。",
+            "en": "Every family does it a bit differently."
           }
         ],
         "after": [
@@ -475,8 +493,8 @@
             "en": "Boil the flying fish whole in seawater. Don't chop it. Keep the tail and fins. Use its own pot and its own plate, eat from tail to head, and wash your hands afterwards. Flying fish are never cooked with other fish, shellfish or crab, and the plate never holds meat. That's the rule."
           },
           {
-            "zh": "每一家做法不太一樣，細節還要請族人確認。",
-            "en": "Every family does it a bit differently. The details still need checking with the Tao community."
+            "zh": "每一家做法不太一樣。",
+            "en": "Every family does it a bit differently."
           }
         ],
         "after": [
@@ -575,8 +593,8 @@
             "en": "Put them in one pot, cover it with taro leaves and steam them, and eat them together as a meal. Cook once in the morning, and there is enough for dinner and the next morning. Simple, but filling."
           },
           {
-            "zh": "每一家做法不太一樣，細節還要請族人確認。",
-            "en": "Every family does it a bit differently. The details still need checking with the Tao community."
+            "zh": "每一家做法不太一樣。",
+            "en": "Every family does it a bit differently."
           }
         ],
         "after": [

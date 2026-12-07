@@ -217,7 +217,7 @@ export const EN: Record<string, string> = {
   '椰油港外的平台邊緣（淺水氣瓶）': 'The shelf edge outside Yayo harbour (shallow scuba)',
   '椰油港外平台（淺水氣瓶）': 'The shelf outside Yayo harbour (shallow scuba)',
   '點一下畫面就收進相簿': 'Tap the screen to add it to the album',
-  '來源：{0}｜{1}｜{2}，待族人校對｜{3}': 'Source: {0} | {1} | {2}, to be checked by the community | {3}',
+  '來源：{0}｜{1}｜{2}': 'Source: {0} | {1} | {2}',
   '沒有內容。請貼上存檔碼或選擇存檔檔案。': "There's nothing here. Paste a save code or choose a save file.",
   '看不懂這段存檔碼或檔案，請確認有完整複製。': "Couldn't read this save code or file. Check that it was copied in full.",
   '這不是 Pongso no Tao 的存檔，或是版本不相容。': "This isn't a Pongso no Tao save, or the version doesn't match.",
