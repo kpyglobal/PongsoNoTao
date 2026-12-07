@@ -2293,22 +2293,34 @@ export class Game {
     }
   }
 
+  /** HUD card for a quest's current step */
+  private trackerVM(q: QuestDef): { line: string; name: string; objective: string; warn: string; portrait?: string; lineKind: 'main' | 'side' | 'photo' } | null {
+    const st = this.quests.step(q);
+    if (!st) return null;
+    const prog = this.quests.reqProgress(q);
+    const warn = st.kind === 'auto' ? '' : this.stepBlock(q, st) ?? '';
+    return {
+      line: q.line === 'main' ? '主線' : q.line === 'side' ? '支線' : '相簿',
+      lineKind: q.line,
+      name: q.name.zh,
+      objective: st.text + (prog ? `（${prog.have}/${prog.need}）` : ''),
+      warn: warn,
+      portrait: q.line === 'main' ? this.npcPortrait((q.giver ? this.npcs.byId(this.giverId(q))?.def : (st.npc ? this.npcs.byId(this.npcFor(st.npc, q))?.def : undefined)) ?? this.npcs.byId(this.giverId(q))?.def) : undefined,
+    };
+  }
+
+  /**
+   * Two HUD slots from the quest state, each filled or cleared on its own (nothing keeps a finished quest on screen):
+   * main = the tracked / first open main quest, else what the next main chapter still waits for; side = only the side
+   * quest the player picked in the journal, never one that is merely available.
+   */
   private refreshQuestUi(cards: boolean): void {
-    const q = this.quests.current();
-    const st = q ? this.quests.step(q) : null;
-    if (q && st) {
-      const prog = this.quests.reqProgress(q);
-      const warn = st.kind === 'auto' ? '' : this.stepBlock(q, st) ?? '';
-      this.ui.setTracker({
-        line: q.line === 'main' ? '主線' : q.line === 'side' ? '支線' : '相簿',
-        name: q.name.zh,
-        objective: st.text + (prog ? `（${prog.have}/${prog.need}）` : ''),
-        warn,
-        portrait: q.line === 'main' ? this.npcPortrait((q.giver ? this.npcs.byId(this.giverId(q))?.def : (st.npc ? this.npcs.byId(this.npcFor(st.npc, q))?.def : undefined)) ?? this.npcs.byId(this.giverId(q))?.def) : undefined,
-      });
-    } else this.ui.setTracker(null);
-    const gate = !q || q.line !== 'main' ? this.gateTracker() : null;
-    if (gate) this.ui.setTracker(gate);
+    const E = this.quests;
+    const mq = E.currentMain();
+    const main = mq ? this.trackerVM(mq) : this.gateTracker();
+    const sq = E.currentSide();
+    const side = sq && E.phase(sq) === 'started' ? this.trackerVM(sq) : null;
+    this.ui.setTrackers({ main: main ? { ...main, lineKind: 'main' } : null, side });
     if (cards && this.overlay === 'journal') this.ui.setQuests(this.questCards());
   }
 
@@ -2411,6 +2423,7 @@ export class Game {
         id: q.id,
         line: q.line,
         status: status === 'done' ? 'done' : status === 'active' ? 'active' : 'locked',
+        phase: this.quests.phase(q),
         name: q.name.zh,
         roles: (st?.actor ?? q.roles).map((r) => ROLE_ZH[r]),
         coop: q.n >= 2 ? q.text.coop : '',

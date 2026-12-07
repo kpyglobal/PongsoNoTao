@@ -316,7 +316,7 @@ export function buildSideQuestPage(inp: SidePickerInput): NbGridPage {
       art: resolvePortrait(giverPortraitKey(gv, q.status === 'locked')),
       artStyle: q.status === 'locked' ? 'silhouette' : 'portrait',
       tracked: isPicked,
-      badge: !isPicked && q.status === 'active' ? (q.gatesMain ? '主線需要' : '可選') : undefined,
+      badge: !isPicked && q.status === 'active' ? (q.gatesMain ? '主線需要' : '可接') : undefined,
       data: { qid: q.id, line: 'side', giver: gv.id, picked: isPicked ? '1' : '0' },
       render: (box) => inp.renderDetail(box, q, isPicked, !!activeId && !isPicked),
     };
@@ -335,7 +335,7 @@ export function buildSideQuestPage(inp: SidePickerInput): NbGridPage {
   const doneCount = sides.filter((q) => q.status === 'done').length;
   return {
     heading: '支線任務',
-    sub: `進行中 ${activeQuest ? 1 : 0} / 1・可選 ${shortList.length}・完成 ${doneCount}`,
+    sub: `進行中 ${activeQuest ? 1 : 0} / 1・可接 ${shortList.length}・完成 ${doneCount}`,
     banner: buildActiveSlotBanner(activeQuest, inp.onFocusQuest, inp.onClear),
     chips,
     chipsStyle: 'portraits',

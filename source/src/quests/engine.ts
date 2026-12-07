@@ -135,6 +135,18 @@ export class QuestEngine {
     return q.hidden ? 'hidden' : 'locked';
   }
 
+  /**
+   * One source of truth for the HUD and the journal: `available` = unlocked but not started (a side quest nobody picked
+   * yet: the player accepts it in the journal), `started` = being worked on (every unlocked main quest, the picked side
+   * quest), `done`, `locked`. `active` above means "unlocked" and must not be shown as "in progress" for a side quest.
+   */
+  phase(q: QuestDef): 'done' | 'started' | 'available' | 'locked' {
+    const s = this.status(q);
+    if (s === 'done') return 'done';
+    if (s !== 'active') return 'locked';
+    return this.sideWorkable(q) ? 'started' : 'available';
+  }
+
   respectId(): RespectId | null {
     return this.respect >= 0 ? RESPECT[this.respect] : null;
   }

@@ -127,6 +127,8 @@ export interface QuestCardVM {
   id: string;
   line: 'main' | 'side' | 'photo';
   status: 'active' | 'done' | 'locked';
+  /** engine phase: `available` = unlocked but not started (a side quest to accept in the journal), `started` = in progress */
+  phase?: 'done' | 'started' | 'available' | 'locked';
   name: string;
   roles: string[];
   coop: string;
@@ -2068,7 +2070,8 @@ export class UI {
       return {
         key: q.id,
         title: q.name,
-        mark: q.status,
+        mark: q.phase === 'available' ? 'none' : q.status,
+        badge: q.phase === 'available' ? '可接' : undefined,
         art: resolvePortrait(portraitKey),
         artStyle: q.status === 'locked' ? 'silhouette' : 'portrait',
         tracked: q.tracked,

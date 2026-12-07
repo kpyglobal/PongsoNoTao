@@ -11,5 +11,16 @@
   "sideHidden": true,
   "mainHidden": true,
   "roundTrip": true,
-  "oldSaveLoads": true
+  "oldSaveLoads": true,
+  "hudCase": {
+    "mainShown": true,
+    "availableSideNotInHud": true,
+    "availablePhase": "available",
+    "availableCard": "available",
+    "pickedSideInHud": true,
+    "pickedPhase": "started",
+    "finishedMainGone": true,
+    "finishedSideGone": true,
+    "donePhase": "done"
+  }
 }

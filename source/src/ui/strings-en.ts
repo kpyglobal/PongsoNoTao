@@ -439,6 +439,7 @@ export const EN: Record<string, string> = {
   '改做這個支線': 'Switch to this quest',
   '接取這個支線': 'Start this quest',
   '可選': 'Pick',
+  '可接': 'Available',
   '目前沒有可接的支線。': 'No side quests available right now.',
   // --- S4 UI
   '關閉故事紙': 'Close story paper',
