@@ -43,6 +43,8 @@ export interface StoryEntry {
   narratorName?: string | StoryText;
   /** Optional portrait key or URL override. */
   portrait?: string;
+  /** The elder the player is listening to (name + portrait as in the dialogue box); wins over narrator / portrait. */
+  teller?: { id: string; portrait: string; zh: string; en: string };
   /** Story paragraphs (any of body / paragraphs / text accepted from logic layer). */
   body?: Array<string | StoryText> | { zh?: string[]; en?: string[]; tao?: string[] };
   paragraphs?: Array<string | StoryText>;

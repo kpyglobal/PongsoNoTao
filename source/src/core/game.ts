@@ -40,7 +40,7 @@ import { Gathering, type LiveNode } from '../systems/gathering';
 import { PhotoSpots } from '../systems/photoSpots';
 import { Collections } from '../systems/collections';
 import { wireS3 } from '../systems/s3Bridge';
-import { Stories } from '../systems/stories';
+import { Stories, type StoryTeller } from '../systems/stories';
 import { Recipes } from '../systems/recipes';
 import { Outfits } from '../systems/outfits';
 import { fitClock, seasonTag } from '../systems/timeWindow';
@@ -689,6 +689,7 @@ export class Game {
       this.db.photoSpots,
     );
     this.stories = new Stories(() => this.collections);
+    this.stories.resolveTeller = (who) => this.storyTeller(who);
     (window as unknown as { __TAO_STORIES__: Stories }).__TAO_STORIES__ = this.stories;
     this.quests.collectionHost = this.collections.questHost();
     // a claimed group reward is a quest flag, so content reqs ({ flag }) and the UI can read it: reward:<reward id>
@@ -1685,6 +1686,23 @@ export class Game {
     return { who };
   }
 
+  /** who tells a story step that has no NPC to talk to (a pavilion scene): the first NPC speaker of its lines, else the host elder */
+  private storyTellerToken(lines: StepLine[] | undefined): string {
+    for (const l of lines ?? []) {
+      if (l.who === '@hostf' || l.who === '@host') return l.who;
+      if (this.db.npcs.some((n) => n.id === l.who)) return l.who;
+    }
+    return '@host';
+  }
+
+  /** teller of a story paper: an NPC id or @host / @hostf → the name and portrait the dialogue box shows for that NPC */
+  private storyTeller(who: string): StoryTeller | undefined {
+    const id = who === '@host' ? this.hostId() : who === '@hostf' ? this.hostFemaleId() : who;
+    const d = this.npcs.byId(id)?.def ?? this.db.npcs.find((n) => n.id === id);
+    const portrait = this.npcPortrait(d);
+    return d && portrait ? { id: d.id, portrait, zh: d.name.zh, en: tr(d.name.zh) } : undefined;
+  }
+
   /** NPC id behind a speaker token (@host 主人家男耆老, @hostf 主人家女耆老, @giver 任務分派的耆老) or an NPC id */
   private speakerNpcId(who: string, npc: NpcActor | null): string | null {
     if (who === '@host') return this.hostId();
@@ -1720,7 +1738,7 @@ export class Game {
     // S4 7.1: a story step opens the story paper when the UI has one; without it the plain lines play as before.
     // The step completes right away (the paper is only a reading view), so a UI that never reports "closed" cannot stall the quest.
     // Visible side effects (toasts, song card) wait until the paper is closed: they must never cover it.
-    if (st.story && !extra.length && this.stories.open(st.story)) {
+    if (st.story && !extra.length && this.stories.open(st.story, npc?.def.id ?? this.storyTellerToken(st.lines))) {
       this.ui.beginPopupHold();
       try { finish(); } finally { this.ui.endPopupHold(); }
       return;
@@ -3838,6 +3856,8 @@ export class Game {
         this.quests.tracked = id;
         this.questDirty = true;
       },
+      /** NPC id of the host family's man elder (story teller of the pavilion stories) */
+      hostElderId: () => this.hostId(),
       startQuest: (id: string, k = 0) => {
         const q = this.quests.get(id);
         if (!q) return false;

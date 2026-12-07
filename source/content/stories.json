@@ -65,7 +65,7 @@
       "id": "story:sharing-the-catch",
       "title": { "zh": "「分享」故事卡", "en": "\"Sharing\" story card" },
       "source": "quest",
-      "narrator": "@host",
+      "narrator": "elder_f_iraraley",
       "body": {
         "zh": [
           "好月到了，apiya vehan，是收穫祭。飛魚乾和田裡的收成，都要拿出來分。",

@@ -30,12 +30,23 @@ export interface StoryDef {
   narrator: string;
   illustrations: StoryIllustration[];
   source: 'quest' | 'collection';
+  teller?: StoryTeller;
   /** a Tao cultural consultant still has to confirm this story (shown nowhere in game) */
   review?: string[];
 }
 
+/** who tells a story: the NPC the player is listening to (name and portrait as in the dialogue box) */
+export interface StoryTeller {
+  id: string;
+  portrait: string;
+  zh: string;
+  en: string;
+}
+
 export interface StoryEntry {
   id: string;
+  /** the elder who tells it in game (set when the story is opened or listed; see Stories.tellerOf) */
+  teller?: StoryTeller;
   title: { zh: string; en: string };
   narrator: string;
   source: 'quest' | 'collection';
@@ -47,11 +58,16 @@ export interface StoryEntry {
 export interface StoriesSaveJSON {
   v: 1;
   seen: string[];
+  /** story id → NPC id (or @host token) of the elder who told it; old saves have none and fall back to the story's own narrator */
+  tellers?: Record<string, string>;
 }
 
 export class Stories {
   private defs = new Map<string, StoryDef>();
   private seen = new Set<string>();
+  private tellers = new Map<string, string>();
+  /** the game turns an NPC id or a @host / @hostf token into the teller's name and portrait */
+  resolveTeller?: (who: string) => StoryTeller | undefined;
   /** the UI sets this to show the story paper; unset means "no story paper UI", callers keep their plain dialogue */
   onOpen?: (story: StoryDef) => void;
   /** fired when a story is opened for the first time (toast, notebook badge) */
@@ -84,8 +100,13 @@ export class Stories {
     return snap.groups.filter((g) => g.reward?.kind === 'elder-story' && g.reward.claimed).map((g) => g.reward as RewardDef);
   }
 
+  /** the teller of a story: who told it when it was opened, else the story's default narrator */
+  tellerOf(s: { id: string; narrator: string }): StoryTeller | undefined {
+    return this.resolveTeller?.(this.tellers.get(s.id) ?? s.narrator);
+  }
+
   private entry(s: StoryDef, placeholder = false): StoryEntry {
-    return { id: s.id, title: s.title, narrator: s.narrator, source: s.source, placeholder, illustrations: s.illustrations.length };
+    return { id: s.id, title: s.title, narrator: s.narrator, source: s.source, placeholder, illustrations: s.illustrations.length, teller: this.tellerOf(s) };
   }
 
   /** the story collection: quest stories already read, then collection story rewards already claimed (content order) */
@@ -95,7 +116,7 @@ export class Stories {
     for (const r of this.claimedRewards()) {
       const s = this.defs.get(r.id);
       if (s) out.push(this.entry(s));
-      else out.push({ id: r.id, title: r.name, narrator: '@host', source: 'collection', placeholder: true, illustrations: 0 });
+      else out.push({ id: r.id, title: r.name, narrator: '@host', source: 'collection', placeholder: true, illustrations: 0, teller: this.tellerOf({ id: r.id, narrator: '@host' }) });
     }
     return out;
   }
@@ -109,22 +130,25 @@ export class Stories {
   get(id: string): StoryDef | null {
     if (!this.readable(id)) return null;
     const s = this.defs.get(id);
-    if (s) return s;
+    if (s) return { ...s, teller: this.tellerOf(s) };
     const e = this.list().find((x) => x.id === id)!;
-    return { id, title: e.title, body: { zh: [], en: [] }, narrator: e.narrator, illustrations: [], source: 'collection' };
+    return { id, title: e.title, body: { zh: [], en: [] }, narrator: e.narrator, illustrations: [], source: 'collection', teller: e.teller };
   }
 
   /**
    * A quest step shows a story: marks it seen and calls onOpen. Returns true when the story paper took it (a UI is
    * listening and the story exists); false means the caller should play its normal dialogue lines.
+   * `teller`: the NPC id (or @host token) of the elder the player is listening to; kept for reopening from the collection.
    */
-  open(id: string): boolean {
+  open(id: string, teller?: string): boolean {
     const s = this.defs.get(id);
     if (!s || !this.onOpen) return false;
     const first = !this.seen.has(id);
     this.seen.add(id);
-    if (first) this.onFirstRead?.(s);
-    this.onOpen(s);
+    if (teller) this.tellers.set(id, teller);
+    const shown = { ...s, teller: this.tellerOf(s) };
+    if (first) this.onFirstRead?.(shown);
+    this.onOpen(shown);
     return true;
   }
 
@@ -137,15 +161,18 @@ export class Stories {
   }
 
   toJSON(): StoriesSaveJSON {
-    return { v: 1, seen: [...this.seen] };
+    return { v: 1, seen: [...this.seen], tellers: Object.fromEntries(this.tellers) };
   }
 
   load(j: Partial<StoriesSaveJSON> | undefined): void {
     this.seen.clear();
+    this.tellers.clear();
     for (const id of j?.seen ?? []) if (typeof id === 'string' && this.defs.has(id)) this.seen.add(id);
+    for (const [id, who] of Object.entries(j?.tellers ?? {})) if (typeof who === 'string' && this.defs.has(id)) this.tellers.set(id, who);
   }
 
   reset(): void {
     this.seen.clear();
+    this.tellers.clear();
   }
 }
