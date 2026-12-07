@@ -81,7 +81,8 @@ export interface UiHooks {
   onJournalTab: () => void;
   onInteract: () => void;
   onDialogueNext: () => void;
-  onMinigameHit: () => void;
+  onMinigameHit: (at?: number) => void;
+  onMinigameClose: () => void;
   onPad: (x: number, z: number, active: boolean) => void;
   onCamBtn: (dir: -1 | 1 | 0) => void;
   onCamReset: () => void;
@@ -487,12 +488,14 @@ export class UI {
         </div>
       </div>
       <div class="minigame" id="minigame" role="dialog" aria-modal="true" aria-labelledby="mg-title" aria-describedby="mg-desc">
+        ${closeButton('mg-close', { cls: 'mg-close', label: '關閉', iconOnly: true })}
         <h3 id="mg-title"></h3>
         <p id="mg-desc"></p>
         <div class="timing-track" id="mg-track">
           <div class="timing-sweet" id="mg-sweet"></div>
           <div class="timing-needle" id="mg-needle"></div>
         </div>
+        <p class="mg-msg" id="mg-msg" role="status" aria-live="polite" hidden></p>
         <button type="button" class="btn-primary go" id="mg-hit">把握時機</button>
       </div>
       <div class="confirm-backdrop" id="confirm-backdrop" hidden>
@@ -740,7 +743,8 @@ export class UI {
     onBackdropTap(document, (t) => this.overlay === 'travel' && !(t as HTMLElement | null)?.closest?.('#travel-sheet, #btn-travel, #minimap, #confirm-backdrop'), () => this.hooks.onOverlay('travel', false));
     window.addEventListener('resize', () => this.fitTravelMap());
     window.visualViewport?.addEventListener('resize', () => this.fitTravelMap());
-    this.el('#mg-hit').addEventListener('click', () => this.hooks.onMinigameHit());
+    this.el('#mg-hit').addEventListener('click', (e) => this.hooks.onMinigameHit(e.timeStamp));
+    this.el('#mg-close').addEventListener('click', () => this.hooks.onMinigameClose());
     this.setupPad();
   }
 
@@ -2312,6 +2316,13 @@ export class UI {
     if (!box.classList.contains('open')) return;
     box.classList.remove('open');
     if (box.contains(document.activeElement)) this.restoreFocus();
+  }
+  /** the line under the track (null hides it) and the label of the main button (把握時機 / 再試一次) */
+  setMinigameState(msg: string | null, label: string): void {
+    const m = this.el('#mg-msg');
+    m.hidden = !msg;
+    m.textContent = msg ?? '';
+    this.el('#mg-hit').textContent = label;
   }
   setNeedle(t: number, sweet0: number, sweet1: number): void {
     this.el('#mg-needle').style.left = `${t * 100}%`;

@@ -73,6 +73,7 @@ import { fxOn } from '../ui/fly';
 import { onWarmProgress, warmBackground, warmVillage, warmStats } from '../systems/prefetch';
 import { villageTrackPath } from '../systems/audio/bgm';
 import { findWalkPath } from '../systems/autoWalk';
+import { roomyStand } from '../systems/walkRoute';
 import { nearestTarget, tryInteract, nearestQuestSpot } from '../systems/interact';
 import { snapEffects, takePhoto, scenicHere, scenicTick, diveSpotId } from '../systems/photo';
 import type { VfHandle } from '../ui/viewfinder/overlay';
@@ -211,7 +212,7 @@ export class Game {
   private dlgQueue: DlgLine[] = [];
   /** 0.1.4 audio: the quest whose scene is open (cleared on return to exploration by the probe's mode check) */
   private audioSceneQuest: string | null = null;
-  private mg: { kind: 'taro' | 'fish' | 'reef'; t: number; dir: number; s0: number; s1: number } | null = null;
+  private mg: { kind: 'taro' | 'fish' | 'reef'; t: number; s0: number; s1: number; t0: number; armedAt: number | null; frozen: boolean } | null = null;
   /** quest mini-game (sea trip): called with the result instead of the free-play rewards */
   private mgDone: ((ok: boolean) => void) | null = null;
   /** test hook: the next mini-game hits by itself */
@@ -389,7 +390,8 @@ export class Game {
       },
       onInteract: () => this.tryInteract(),
       onDialogueNext: () => this.advanceDialogue(),
-      onMinigameHit: () => this.hitMinigame(),
+      onMinigameHit: (at) => this.hitMinigame(at),
+      onMinigameClose: () => this.cancelMinigame(),
       onPad: (x, z, active) => this.input.setPad(x, z, active),
       onCamBtn: (dir) => {
         this.camBtn = dir;
@@ -1403,16 +1405,26 @@ export class Game {
   }
 
   startMinigame(kind: 'taro' | 'fish' | 'reef', done?: (ok: boolean) => void): void {
-    this.mg = { kind, t: 0.08, dir: 1, s0: 0.62, s1: 0.78 };
+    this.mg = { kind, t: 0.08, s0: 0.62, s1: 0.78, t0: performance.now(), armedAt: null, frozen: false };
     this.mgDone = done ?? null;
     const m = this.content.minigames[kind];
     this.activity = 'minigame';
     this.ui.openMinigame(m.title, m.desc);
+    this.ui.setMinigameState(null, '把握時機');
     if (this.mgAuto) {
       this.mgAuto = false;
-      this.mg.t = (this.mg.s0 + this.mg.s1) / 2;
-      this.hitMinigame();
+      this.mg.armedAt = 0;
+      this.hitMinigame(performance.now(), (this.mg.s0 + this.mg.s1) / 2);
     }
+  }
+
+  /** needle position (0..1) at a moment: a triangle wave of elapsed time, so a hit is judged where the needle WAS at the input */
+  private mgPos(at: number): number {
+    const mg = this.mg;
+    if (!mg) return 0;
+    const u = 0.08 + (Math.max(0, at - mg.t0) / 1000) * 0.85;
+    const m = u % 2;
+    return m <= 1 ? m : 2 - m;
   }
 
   private cancelMinigame(): void {
@@ -1425,29 +1437,46 @@ export class Game {
     if (done && this.player.mode === 'canoe') this.setCanoe(false);
   }
 
-  private hitMinigame(): void {
-    if (!this.mg) return;
-    const ok = this.mg.t >= this.mg.s0 && this.mg.t <= this.mg.s1;
-    const m = this.content.minigames[this.mg.kind];
-    const kind = this.mg.kind;
+  /** `at` = when the player pressed (key / tap time); `pos` forces a needle position (auto test play) */
+  private hitMinigame(at: number = performance.now(), pos?: number): void {
+    const mg = this.mg;
+    if (!mg) return;
+    // pressed before the needle was on screen (or the same press that opened the panel): not a try
+    if (mg.armedAt === null || at < mg.armedAt) return;
+    if (mg.frozen) {
+      // 再試一次: the needle starts over
+      mg.frozen = false;
+      mg.t0 = performance.now();
+      mg.armedAt = null;
+      this.ui.setMinigameState(null, '把握時機');
+      return;
+    }
+    const here = pos ?? this.mgPos(at);
+    const ok = here >= mg.s0 && here <= mg.s1;
+    const m = this.content.minigames[mg.kind];
+    const kind = mg.kind;
+    if (!ok) {
+      mg.frozen = true;
+      mg.t = here;
+      this.ui.setNeedle(here, mg.s0, mg.s1);
+      const off = Math.max(1, Math.round(Math.min(Math.abs(here - mg.s0), Math.abs(here - mg.s1)) * 100));
+      this.ui.setMinigameState(`${here < mg.s0 ? '偏左了' : '偏右了'}，離綠色還差 ${off}%`, '再試一次');
+      return;
+    }
     const done = this.mgDone;
     this.mgDone = null;
     this.cancelMinigame();
     if (done) {
-      done(ok);
+      done(true);
       return;
     }
-    if (ok) {
-      // recipes: every success is one ingredient in the bag (水芋 from the taro field, 飛魚 from the fishing spot)
-      this.addIngredient(kind === 'taro' ? 'soli' : 'alibangbang', 1, kind === 'taro' ? '水芋田採收' : '捕飛魚體驗');
-      const st = this.state;
-      st.unlock(st.ingredients, m.unlocks.ingredients);
-      st.unlock(st.glossary, m.unlocks.glossary);
-      this.maybeMilestone(m.milestone.id, m.milestone.title, m.milestone.body);
-      this.ui.toast(m.success.title, m.success.body);
-    } else {
-      this.ui.toast(m.fail.title, m.fail.body);
-    }
+    // recipes: every success is one ingredient in the bag (水芋 from the taro field, 飛魚 from the fishing spot)
+    this.addIngredient(kind === 'taro' ? 'soli' : 'alibangbang', 1, kind === 'taro' ? '水芋田採收' : '捕飛魚體驗');
+    const st = this.state;
+    st.unlock(st.ingredients, m.unlocks.ingredients);
+    st.unlock(st.glossary, m.unlocks.glossary);
+    this.maybeMilestone(m.milestone.id, m.milestone.title, m.milestone.body);
+    this.ui.toast(m.success.title, m.success.body);
   }
 
   // ------------------------------------------------------------------ party + quests (Phase 1 batch 1)
@@ -2830,7 +2859,7 @@ export class Game {
       if (mode === 'explore') this.tryInteract();
       else if (mode === 'dialogue') {
         if (!this.ui.finishTyping()) this.advanceDialogue(); // 0.1.4: first press shows the rest of a typing line
-      } else if (mode === 'minigame') this.hitMinigame();
+      } else if (mode === 'minigame') this.hitMinigame(this.input.lastInteractAt);
     }
 
     if (this.state.started && !this.arrival && this.cards.pending && !this.isModalOpen()) this.cards.pump();
@@ -2929,16 +2958,11 @@ export class Game {
     }
 
     if (this.mg) {
-      this.mg.t += this.mg.dir * dt * 0.85;
-      if (this.mg.t > 1) {
-        this.mg.t = 1;
-        this.mg.dir = -1;
+      if (!this.mg.frozen) {
+        this.mg.t = this.mgPos(performance.now());
+        this.ui.setNeedle(this.mg.t, this.mg.s0, this.mg.s1);
+        if (this.mg.armedAt === null) this.mg.armedAt = performance.now(); // the needle is on screen from this frame on
       }
-      if (this.mg.t < 0) {
-        this.mg.t = 0;
-        this.mg.dir = 1;
-      }
-      this.ui.setNeedle(this.mg.t, this.mg.s0, this.mg.s1);
     }
 
     this.post.render(dt);
@@ -3206,7 +3230,7 @@ export class Game {
       zh = p.zh;
     }
     // 0.8: do not land on top of somebody (clinic: two people 0.35 m apart); pick the nearest free standing spot
-    const land = findSafeStand(x, z, PLAYER_RADIUS);
+    const land = roomyStand(findSafeStand(x, z, PLAYER_RADIUS)); // never a pocket between sheds / canoes / walls
     const free = separateSpawn(land, this.npcs.actors.map((a) => ({ x: a.x, z: a.z })), 1.8, PLAYER_RADIUS);
     this.player.spawn(free.x, free.z);
     this.party.snapAround(this.player);
@@ -3810,6 +3834,10 @@ export class Game {
       },
       abortSolo: () => this.abortSolo(),
       /** next mini-game succeeds by itself (sea trip / taro / fish) */
+      /** check use: open a mini-game, read its timing state, press at a given moment (performance.now ms) */
+      minigameStart: (kind: 'taro' | 'fish' | 'reef') => this.startMinigame(kind),
+      minigameInfo: () => (this.mg ? { open: true, t0: this.mg.t0, armed: this.mg.armedAt !== null, frozen: this.mg.frozen, s0: this.mg.s0, s1: this.mg.s1, msg: this.ui.el('#mg-msg').hidden ? '' : this.ui.el('#mg-msg').textContent, label: this.ui.el('#mg-hit').textContent } : { open: false }),
+      minigameHit: (at?: number) => this.hitMinigame(at),
       autoMinigame: (on = true) => {
         this.mgAuto = on;
       },

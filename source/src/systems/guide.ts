@@ -3,6 +3,7 @@ import type { QuestStep } from '../quests/types';
 import { Recipes } from './recipes';
 import { trackedNpcIds } from './interact';
 import { guideRoute, pointAlong } from './roadRoute';
+import { walkAim } from './walkRoute';
 import { getTrailMode, TrailAuto } from './trailMode';
 
 /** beyond this distance (m) the edge arrow follows the road route and is always shown (2.1) */
@@ -128,7 +129,8 @@ function driveTrail(g: Game, t: { x: number; z: number } | null, dist: number, f
   if (t && eligible) {
     // the cached route may start a few metres behind the player: restart it at the player
     const route = guideRoute(pl, t);
-    const path = [{ x: pl.x, z: pl.z }, ...(route ? route.slice(1) : [t])];
+    const walked = route ? null : walkAim(pl, t, 6, performance.now());
+    const path = walked?.path ?? [{ x: pl.x, z: pl.z }, ...(route ? route.slice(1) : [t])];
     const key = `${Math.round(t.x / 2)},${Math.round(t.z / 2)}`;
     if (key !== trailKey) { trailKey = key; trailAuto.reset(); }
     const ahead = pointAlong(path, 6);
@@ -192,11 +194,16 @@ export function updateGuideArrow(g: Game, w: number, h: number, dt = 0): void {
   const focus = driveFocus(g, t, dist);
   if (dist < ARRIVED) { g.ui.setGuideArrow(null); return; }
   // 2.1: far away the edge arrow is always shown and points along the road / path, not straight at the target
-  const far = dist >= FAR_GUIDE;
+  let far = dist >= FAR_GUIDE;
   let aim = t;
   if (far) {
     const route = guideRoute(pl, t);
     if (route) aim = pointAlong(route, ROUTE_LOOKAHEAD);
+  }
+  if (aim === t) {
+    // no road route, or close by: when the straight line runs into a wall / cliff / house, follow a real walking route
+    const w = walkAim(pl, t, ROUTE_LOOKAHEAD * 0.7, performance.now());
+    if (w) { aim = w.aim; far = true; }
   }
   const ty = Math.max(0, g.island.heightAt(aim.x, aim.z)) + 2.2;
   const view = g.gv.set(aim.x, ty, aim.z).applyMatrix4(g.camera.matrixWorldInverse);

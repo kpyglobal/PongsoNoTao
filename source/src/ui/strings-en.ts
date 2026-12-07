@@ -490,4 +490,12 @@ export const EN: Record<string, string> = {
   // --- player words (playfix r1)
   '{0}（要換{1}來做）': '{0} (switch to {1})',
   '這件事，請{0}來比較合適。': 'It would be better if {0} did this.',
+  // --- playfix r2: timing mini-game, interact, split party
+  '偏左了，離綠色還差 {0}%': 'Too far left — {0}% short of the green',
+  '偏右了，離綠色還差 {0}%': 'Too far right — {0}% short of the green',
+  '再試一次': 'Try again',
+  '先下車': 'Get off first',
+  '下了機車再和對方說話。': 'Getting off the scooter to talk.',
+  '你的事辦完了，到{0}等大家': "You're done here. Wait for the others at {0}.",
+  '你的事辦完了，等其他人辦完': "You're done here. Wait for the others to finish.",
 };

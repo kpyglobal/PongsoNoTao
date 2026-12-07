@@ -602,6 +602,8 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .timing-sweet { position: absolute; top: 0; bottom: 0; background: #7bc47a; }
 .timing-needle { position: absolute; top: -3px; bottom: -3px; width: 3px; background: var(--red); }
 .minigame .go { margin-top: 12px; }
+.minigame .mg-close { position: absolute; top: 6px; right: 6px; }
+.minigame .mg-msg { margin: 10px 0 0; font-weight: 700; color: var(--red); }
 
 @media (max-width: 640px) {
   .hud-top { left: calc(8px + var(--safe-l)); right: calc(8px + var(--safe-r)); top: calc(8px + var(--safe-t)); }
