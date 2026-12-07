@@ -60,23 +60,21 @@
       "narrator": "@host",
       "body": {
         "zh": [
-          "飛魚季的漁獲，按船組的人數分。誰多拿、誰少拿，大家都看得到。",
-          "小的放外圍，留給走不動、不能出海的長輩。他們會自己來拿，或請孩子來。",
-          "這幾條放這裡。長輩來的時候，一眼就看得到。",
-          "能出海的人，要想到不能出海的人。這就是分享。"
+          "好月到了，apiya vehan，是收穫祭。飛魚乾和田裡的收成，都要拿出來分。",
+          "分給沒有人奉養的長輩、寡婦，還有今年沒捕到飛魚的人。",
+          "收成多的人，要想到手上少的人。這就是分享。"
         ],
         "en": [
-          "The flying fish catch is shared by the number of people in the crew. Everyone can see who gets more or less.",
-          "The small ones go around the edge, for elders who can't walk far or go to sea. They come and take them, or send a child.",
-          "These go here. When the elders come, they'll see them right away.",
-          "Those who can go to sea should think of those who can't. That's sharing."
+          "The good month has come, apiya vehan, the harvest rite. Dried flying fish and the produce of the fields are brought out to be shared.",
+          "They are given to elders who have no one to support them, to widows, and to people who caught no flying fish this year.",
+          "Those who have plenty should think of those who have little. That's sharing."
         ]
       },
       "illustrations": [
         { "id": "equal-shares", "after": 0, "art": "assets/stories/sharing-the-catch/sharing-the-catch_01.webp" },
         { "id": "set-aside-for-elders", "after": 1, "art": "assets/stories/sharing-the-catch/sharing-the-catch_02.webp" }
       ],
-      "review": ["把較小的飛魚留給行動不便長輩的分享做法請族人確認；本篇只重排 M4 / A2 原有的中英文句子，沒有新增內容。插圖沒有說明文字（無現成的中文圖說）"]
+      "review": ["好月收穫祭把飛魚乾與田裡的收成分給沒有人奉養的長輩、寡婦、沒捕到飛魚的人（楊政賢 2025，《民俗曲藝》227），請族人確認；插圖沿用舊圖，沒有說明文字（無現成的中文圖說）"]
     }
   ]
 }
