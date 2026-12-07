@@ -1,11 +1,13 @@
 {
   "content": {
     "storyIds": [
-      "story:island-rules"
+      "story:island-rules",
+      "story:black-winged-flyingfish"
     ],
     "missingStories": [],
     "bodyMismatch": [],
     "badIllustrationSlot": [],
+    "rawIdCaption": [],
     "taoLineCount": 75,
     "taoHash": "64c2f35b54f9eae1856beebd9ace7680c1d0897c"
   },
