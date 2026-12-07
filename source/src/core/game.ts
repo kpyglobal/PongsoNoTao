@@ -695,7 +695,7 @@ export class Game {
     // travel map: the tracked quest's target, the same point the guide arrow uses
     this.ui.travelQuestVM = () => {
       const p = this.guidePoint();
-      return p ? { x: p.x, z: p.z, label: guideQuestName() } : null;
+      return p ? { x: p.x, z: p.z, label: guideQuestName(true) } : null;
     };
     (window as unknown as { __TAO_STORIES__: Stories }).__TAO_STORIES__ = this.stories;
     this.quests.collectionHost = this.collections.questHost();

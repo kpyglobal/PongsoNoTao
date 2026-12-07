@@ -48,6 +48,8 @@ await withGame('map-labels', 8910, async (page, ev) => {
       const ell = cs.textOverflow === 'ellipsis' && cs.overflowX !== 'visible';
       if ((bad && e.clientWidth > 0) || ell) clip.push(`${lab.closest('.travel-pin')?.dataset.id ?? 'quest'}:${e.className || e.tagName}:${bad ? `${e.scrollWidth}x${e.scrollHeight}>${e.clientWidth}x${e.clientHeight}` : ''}${ell ? ' ellipsis' : ''}`);
     }
+    // a label whose text was cut short in code (… / ...) counts as clipped, too
+    for (const lab of labs) if (/…|\.\.\.\s*$/.test(lab.textContent)) clip.push(`${lab.closest('.travel-pin')?.dataset.id ?? 'quest'}:text ends with an ellipsis: ${lab.textContent.trim().slice(0, 30)}`);
     return { clip, cover, n: rects.length, frame: [Math.round(f.width), Math.round(f.height)], bad, ov, sides: Object.fromEntries(rects.map((r) => [r.id, r.side])) };
   });
   let allOk = true, total = 0;

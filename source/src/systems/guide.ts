@@ -18,13 +18,18 @@ const ROUTE_LOOKAHEAD = 14;
  */
 let waiting: { quest: string; why: string } | null = null;
 /** the quest the guide arrow is following now (its short name is drawn next to the distance) */
-let guideFor: { id: string; name: string } | null = null;
-export function guideQuestName(): string {
-  return guideFor?.name ?? '';
+let guideFor: { id: string; name: string; full: string } | null = null;
+/** `full`: the whole task name (the travel map writes it out and wraps it; the arrow caption keeps the 9-character short one) */
+export function guideQuestName(full = false): string {
+  return (full ? guideFor?.full : guideFor?.name) ?? '';
 }
-/** short player-facing name: the part after 「：」 (the task), at most 9 characters */
+/** player-facing task name: the part after 「：」 */
+function taskName(zh: string): string {
+  return (zh.includes('：') ? zh.slice(zh.indexOf('：') + 1) : zh).trim();
+}
+/** short player-facing name: the task, at most 9 characters */
 function shortName(zh: string): string {
-  const t = (zh.includes('：') ? zh.slice(zh.indexOf('：') + 1) : zh).trim();
+  const t = taskName(zh);
   return t.length > 9 ? `${t.slice(0, 9)}…` : t;
 }
 export function guideWaiting(): { quest: string; why: string } | null {
@@ -40,7 +45,7 @@ export function guidePoint(g: Game): { x: number; z: number } | null {
   // the arrow follows what the player is working on: the picked / tracked side quest first, else the main quest
   const side = E.currentSide();
   const q = side && E.phase(side) === 'started' ? side : E.current();
-  if (q) guideFor = { id: q.id, name: shortName(q.name.zh) };
+  if (q) guideFor = { id: q.id, name: shortName(q.name.zh), full: taskName(q.name.zh) };
   // party split: the controlled member follows their own errand (their part of a `tasks` step, or the step they can
   // do); the regroup point is only for a member who has nothing left to do apart
   if (E.meet && g.places[E.meet]) {
