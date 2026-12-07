@@ -352,6 +352,15 @@
      0.8
     ]
    }
+  },
+  "iraraley_good_month": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "iraraley_good_month/layer_far.webp",
+    "mid": "iraraley_good_month/layer_mid.webp",
+    "near": "iraraley_good_month/layer_near.webp"
+   }
   }
  }
 }

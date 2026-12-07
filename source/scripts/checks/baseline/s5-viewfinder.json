@@ -161,8 +161,8 @@
     "canvasDrawn": "1"
   },
   "static": {
-    "spots": 35,
-    "files": 99,
+    "spots": 36,
+    "files": 102,
     "sizes": [
       "2048x860"
     ],
@@ -182,9 +182,7 @@
       "ps_p08/day",
       "ps_p19/day"
     ],
-    "photoSpotsWithoutArt": [
-      "iraraley_good_month"
-    ],
+    "photoSpotsWithoutArt": [],
     "edge": {
       "far": {
         "shiftPctX": 0,
