@@ -386,6 +386,7 @@ export class UI {
         <div class="travel-map" id="travel-map">
           <canvas id="travel-canvas" width="4" height="4" aria-hidden="true"></canvas>
           <div class="travel-you" id="travel-you" aria-hidden="true"></div>
+          <div class="travel-quest" id="travel-quest" style="display:none" role="img"><i class="tq-mark" aria-hidden="true"></i><span class="tq-label" id="travel-quest-label"></span></div>
         </div>
       </div>
       <div class="help-toast" id="help-toast" style="display:none">
@@ -2502,6 +2503,31 @@ export class UI {
       you.style.backgroundImage = `url("${assetUrl('assets/hud/hud_you_are_here.webp')}")`;
       you.classList.add('has-art');
     } else you.style.display = 'none';
+    this.refreshTravelQuest();
+  }
+
+  /** playfix r3 N19a: where the tracked quest's guide arrow points (Game sets it); the travel map shows it as its own pin */
+  travelQuestVM?: () => { x: number; z: number; label: string } | null;
+
+  /** put (or take away) the tracked-quest pin on the travel map; cheap, called on open and when the tracking changes */
+  refreshTravelQuest(): void {
+    const box = this.travelBox;
+    const pin = this.root.querySelector<HTMLElement>('#travel-quest');
+    if (!pin) return;
+    const q = box ? this.travelQuestVM?.() ?? null : null;
+    if (!box || !q || !Number.isFinite(q.x) || !Number.isFinite(q.z)) {
+      pin.style.display = 'none';
+      pin.dataset.quest = '';
+      return;
+    }
+    const clamp = (v: number): number => Math.max(0, Math.min(100, v));
+    pin.style.display = 'block';
+    pin.style.left = `${clamp(((q.x - box.xMin) / (box.xMax - box.xMin)) * 100).toFixed(2)}%`;
+    pin.style.top = `${clamp(((q.z - box.zMin) / (box.zMax - box.zMin)) * 100).toFixed(2)}%`;
+    pin.dataset.quest = q.label;
+    pin.setAttribute('aria-label', q.label);
+    pin.querySelector('.tq-label')!.textContent = q.label;
+    pin.querySelector<HTMLElement>('.tq-mark')!.style.backgroundImage = `url("${assetUrl('assets/hud/hud_target.webp')}")`;
   }
 
   /** the biggest map that fits the sheet on this screen (desktop, phone portrait or landscape) */

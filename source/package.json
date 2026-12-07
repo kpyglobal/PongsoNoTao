@@ -33,6 +33,7 @@
     "check:ending-card": "node scripts/checks/ending-card.mjs",
     "check:chip-achievements": "node scripts/checks/chip-achievements.mjs",
     "check:d2-geologist": "node scripts/checks/d2-geologist.mjs",
+    "check:map-quest-pin": "node scripts/checks/map-quest-pin.mjs",
     "check:joystick": "node scripts/checks/joystick-release.mjs",
     "check:panel-close": "node scripts/checks/panel-close.mjs",
     "check:main-gates": "node scripts/checks/main-gates.mjs",

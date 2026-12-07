@@ -80,7 +80,7 @@ import { snapEffects, takePhoto, scenicHere, scenicTick, diveSpotId } from '../s
 import type { VfHandle } from '../ui/viewfinder/overlay';
 import { debugViewfinderApi, viewfinderWanted, openViewfinderFor } from '../systems/viewfinder';
 import type { VfShot } from '../ui/viewfinder/data';
-import { guidePoint, guideWaiting, updateGuideArrow } from '../systems/guide';
+import { guidePoint, guideQuestName, guideWaiting, updateGuideArrow } from '../systems/guide';
 import { Footprints } from '../systems/footprints';
 import { getTrailMode, setTrailMode, TrailAuto, type TrailMode } from '../systems/trailMode';
 import { roadGraphInfo, roadRoute } from '../systems/roadRoute';
@@ -693,6 +693,11 @@ export class Game {
     this.stories = new Stories(() => this.collections);
     this.stories.resolveTeller = (who) => this.storyTeller(who);
     this.ui.onEndCardEpilogue = () => this.startEpilogue();
+    // travel map: the tracked quest's target, the same point the guide arrow uses
+    this.ui.travelQuestVM = () => {
+      const p = this.guidePoint();
+      return p ? { x: p.x, z: p.z, label: guideQuestName() } : null;
+    };
     (window as unknown as { __TAO_STORIES__: Stories }).__TAO_STORIES__ = this.stories;
     this.quests.collectionHost = this.collections.questHost();
     // a claimed group reward is a quest flag, so content reqs ({ flag }) and the UI can read it: reward:<reward id>
@@ -2497,7 +2502,10 @@ export class Game {
    * quest the player picked in the journal, never one that is merely available.
    */
   private refreshQuestUi(cards: boolean): void {
-    if (cards) this.syncStepNpcs();
+    if (cards) {
+      this.syncStepNpcs();
+      if (this.overlay === 'travel') this.ui.refreshTravelQuest();
+    }
     const E = this.quests;
     const mq = E.currentMain();
     const main = mq ? this.trackerVM(mq) : this.gateTracker();
