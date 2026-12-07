@@ -14,6 +14,15 @@ await withGame('npc-spawns', 8884, async (_page, ev) => {
       }
     }
     pairs.sort((p, q) => p.d - q.d);
-    return { npcs: all.length, pairsUnder1m: pairs.filter((p) => p.d < 1).length, closest: pairs.slice(0, 8) };
+    // every spawn and every period post must be somewhere an NPC body can stand (not water, not inside a building, not a cliff)
+    const notStandable = [];
+    for (const a of g.npcSys.actors) {
+      if (!g.canStandNpcAt(a.x, a.z)) notStandable.push(a.def.id + '@spawn');
+      for (const period of ['day', 'dusk', 'night', 'dawn']) {
+        g.setTime(period);
+        for (const w of a.waypoints || []) if (!g.canStandNpcAt(w.x, w.z)) notStandable.push(a.def.id + '@' + period);
+      }
+    }
+    return { npcs: all.length, pairsUnder1m: pairs.filter((p) => p.d < 1).length, closest: pairs.slice(0, 8), notStandable: [...new Set(notStandable)] };
   });
 });
