@@ -7,19 +7,19 @@
     "clear": true
   },
   "hill": {
-    "yaw": 1.96,
+    "yaw": 1.57,
     "active": true,
     "share": 1,
-    "pitchAdd": 0.07,
+    "pitchAdd": 0.42,
     "dist": 28,
     "clear": true,
-    "passes": 2
+    "passes": 7
   },
   "orbit": {
-    "worstShare": 0.4,
+    "worstShare": 0.95,
     "allClear": true,
-    "minDist": 10.4,
-    "maxPasses": 11
+    "minDist": 24.8,
+    "maxPasses": 12
   },
   "back": {
     "active": false,
