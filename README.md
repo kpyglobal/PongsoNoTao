@@ -10,7 +10,7 @@
 
 **Version 0.1.7**
 
-Pongso no Tao is a browser RPG set on Lanyu (Pongso no Tao). Players walk the island with a small party and learn about Tao language, culture, traditional food, ingredients and nutrition. The current build is an early prototype for review, not a finished or authorized cultural work.
+Pongso no Tao is a browser RPG set on Lanyu (Pongso no Tao). Players walk the island with a small party and learn about Tao language, culture, traditional food, ingredients and nutrition. The island has a millet field at Iraraley, painted sea and dusk water, and smoother terrain. Along the way you can collect the "Sharing" and "The black-winged flying fish" story cards, and look through a viewfinder at Iraraley's good-month plaza. The current build is an early prototype for review, not a finished or authorized cultural work.
 
 - Play: <https://kpyglobal.github.io/PongsoNoTao/>
 - 攻略 / Guide: <https://kpyglobal.github.io/PongsoNoTao/guide.html> (a separate page; the game itself does not link to it)
@@ -84,7 +84,7 @@ Then open the local address printed by Vite (usually `http://localhost:5173/`).
 
 ## 繁體中文
 
-這是一套以瀏覽器遊玩的實驗性原型 RPG，場景在蘭嶼（Pongso no Tao），核心是達悟族的語言、文化、傳統飲食、食材與營養。
+這是一套以瀏覽器遊玩的實驗性原型 RPG，場景在蘭嶼（Pongso no Tao），核心是達悟族的語言、文化、傳統飲食、食材與營養。島上有朗島的小米田、手繪的海面與黃昏水面，地形也比較平順。路上可以收到「分享」和「黑翅飛魚」故事卡，也能用取景器看朗島好月節的廣場。
 
 **警告：** 本專案為實驗性原型。其中的角色、關係、選項與故事並不反映任何真實人物、真實私人關係或真實選擇。文化內容、傳統食譜與飲食規矩、營養搭配、暫定族語詞彙與活動歌謠摘錄均因部落與家庭而異，尚未經族人社群與營養專業查證或審閱，未經相關部落或社群同意，不得另行使用（免責說明僅置於本頁與遊戲進入畫面，不再重複於遊戲內頁面）。本專案不表示任何個人、社群、組織或機構的背書或認可。
 
@@ -147,5 +147,42 @@ Then open the local address printed by Vite (usually `http://localhost:5173/`).
 - **新角色圖：** 隊伍成員換上新的畫像，地圖上的小人物也跟著重畫。
 - **小人物關節更自然：** 膝蓋和手肘看起來更順。
 - **水下景點：** 每個潛水點維持所有人看同一張圖；沒用到的草稿圖已從原始檔中移除。
+
+## References / 參考資料
+
+Sources the game uses or cites. Full third-party terms are in [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md). Language and song material listed here is provisional (暫定) and is not authorized for reuse without the relevant community's consent.
+
+### Map and terrain / 地圖與地形
+
+- **Elevation / 高程：** SRTM 1-arc-second (30 m) tiles `N22E121` and `N21E121`, a public-domain NASA/USGS product, fetched from AWS Terrain Tiles (skadi). Used to bake the map 1.5 terrain grid. See [`source/scripts/map-1.5/README.md`](./source/scripts/map-1.5/README.md).
+- **Coastline, villages and landmarks / 海岸線、部落與地標：** [OpenStreetMap](https://www.openstreetmap.org/copyright) data © OpenStreetMap contributors, available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The Lanyu island polygon is relation 10730513, looked up through Nominatim; the cross-island road follows way 106286207 (simplified). Some real positions are also noted in the code as coming from 臺灣地景保育網. See `source/src/world/outline.ts` and `source/src/world/layout.ts`.
+
+### Language and songs (provisional / 暫定)
+
+- **族語 E 樂園** (Indigenous Language E-Park / ePark), including「生活常用語」, lesson material (level 5, lesson 9; level 7, lesson 7), and the **歌謠篇** (Yami / Tao songs) produced by 財團法人原住民族語言研究發展基金會 (Indigenous Languages Research and Development Foundation). Song texts in the game data are licensed as **CC BY-NC-SA 4.0** (non-commercial use, attribution required; other uses may require a separate request to the Foundation) and are marked 暫定. Song texts: <https://web.klokah.tw/text/main.php?user=sing42>. Item-level attribution is in `source/content/glossary.json`, `source/content/phrases.json` and `source/content/songs.json`.
+- **何德華、董瑪女《達悟語：語料、參考語法、及詞彙》** — Rau & Dong, *Yami Texts with Reference Grammar and Dictionary* (暫定 / provisional). Noted as a source for some glossary items in `source/content/glossary.json`.
+
+### Music and sound / 音樂與音效
+
+Background music and UI sounds are original to this project and do not quote, sample or imitate Tao traditional songs. They were rendered with:
+
+- **GeneralUser GS 2.0.3** — © S. Christian Collins, <https://www.schristiancollins.com/generaluser>
+- **FluidR3_GM** — © 2000–2002, 2008 Frank Wen, 2008 Toby Smithe, MIT License (fallback for the generator only)
+- **FluidSynth 2.4.4** (LGPL-2.1+), used offline as a tool only; not shipped with the game
+
+Full credits and licence texts: [`source/docs/AUDIO_CREDITS.md`](./source/docs/AUDIO_CREDITS.md).
+
+### Fonts / 字型 (SIL Open Font License 1.1)
+
+- **LXGW WenKai TC（霞鶩文楷 TC）** — The LXGW WenKai Project Authors, <https://github.com/lxgw/LxgwWenkaiTC>
+- **Cormorant Garamond** — The Cormorant Project Authors, <https://github.com/CatharsisFonts/Cormorant>
+- **Iansui (芫荽)** — The Iansui Project Authors, <https://github.com/ButTaiwan/iansui> (guide page)
+- **Literata** — The Literata Project Authors (TypeTogether / <https://github.com/googlefonts/literata>) (guide page)
+
+OFL texts are in `source/fonts-src/` and `guide/fonts/`. See [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+
+### Game engine / 遊戲引擎
+
+- **three.js** 0.170.0, MIT License, <https://github.com/mrdoob/three.js>
 
 版本 0.1.7。權利由 Kristen Pin-Chun Yang, PhD 與 Larry Syu-Heng Lai, PhD 持有，詳見 LICENSE。
