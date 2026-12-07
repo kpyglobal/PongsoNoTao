@@ -707,12 +707,12 @@ export class UI {
     });
     this.setTextSize(readTextSize(), false);
     this.setTrailMode(readTrailMode(), false);
-    onLangPick((m) => this.hooks.onLang(m));
+    onLangPick((m) => { this.hooks.onLang(m); requestAnimationFrame(() => this.fitTravelMap()); });
     this.root.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest?.('.lang-toggle [data-lang]') as HTMLElement | null;
       if (!btn) return;
       const lang = btn.dataset.lang as LangMode | undefined;
-      if (lang) this.hooks.onLang(lang);
+      if (lang) { this.hooks.onLang(lang); requestAnimationFrame(() => this.fitTravelMap()); }
     });
     this.el('#btn-act').addEventListener('click', () => this.hooks.onInteract());
     this.el('#interact-prompt').addEventListener('click', () => this.hooks.onInteract());
@@ -973,6 +973,7 @@ export class UI {
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
     if (sheet) requestAnimationFrame(() => { sheet.scrollTop = keep; });
+    if (this.travelBox) requestAnimationFrame(() => this.fitTravelMap()); // r3b: map + its labels re-fit to the new text size
     if (save) {
       try { localStorage.setItem(TEXT_SIZE_KEY, ts); } catch { /* private mode: keep for this session only */ }
     }
@@ -2528,6 +2529,10 @@ export class UI {
     pin.setAttribute('aria-label', q.label);
     pin.querySelector('.tq-label')!.textContent = q.label;
     pin.querySelector<HTMLElement>('.tq-mark')!.style.backgroundImage = `url("${assetUrl('assets/hud/hud_target.webp')}")`;
+    pin.classList.remove('lab-l', 'lab-t', 'lab-b');
+    pin.classList.add('lab-r');
+    pin.dataset.pref = 'lab-r';
+    this.fitTravelLabels();
   }
 
   /** the biggest map that fits the sheet on this screen (desktop, phone portrait or landscape) */
@@ -2553,6 +2558,98 @@ export class UI {
     const w = Math.max(160, Math.min(maxW, maxH * ar));
     map.style.width = `${Math.floor(w)}px`;
     map.style.height = `${Math.floor(w / ar)}px`;
+    this.fitTravelLabels();
+  }
+
+  /**
+   * r3b: after layout, keep every pin label (and the tracked-quest label) fully inside the map frame.
+   * Per label: preferred side first, then the other sides; if none fits, shift it along the frame, then wrap / shrink it.
+   * Then a light pass flips one of two labels that still overlap, if it has a side that fits without a new overlap.
+   * Re-run on open, resize / orientation, text-scale change and when the quest pin moves.
+   */
+  fitTravelLabels(): void {
+    const sheet = this.root.querySelector<HTMLElement>('#travel-sheet');
+    const map = this.root.querySelector<HTMLElement>('#travel-map');
+    if (!sheet || !map || sheet.style.display === 'none') return;
+    const M = 2; // margin inside the frame
+    const SIDES = ['l', 'r', 't', 'b'] as const;
+    type Side = (typeof SIDES)[number];
+    const opp: Record<Side, Side> = { l: 'r', r: 'l', t: 'b', b: 't' };
+    const frame = map.getBoundingClientRect();
+    if (frame.width < 10) return;
+    const out = (r: DOMRect): number =>
+      Math.max(0, frame.left + M - r.left) + Math.max(0, r.right - (frame.right - M)) +
+      Math.max(0, frame.top + M - r.top) + Math.max(0, r.bottom - (frame.bottom - M));
+    type Item = { host: HTMLElement; lab: HTMLElement; pref: Side; side: Side; sides: Side[] };
+    const items: Item[] = [];
+    for (const host of Array.from(map.querySelectorAll<HTMLElement>('.travel-pin, .travel-quest'))) {
+      if (getComputedStyle(host).display === 'none') continue;
+      const lab = host.querySelector<HTMLElement>('.lab, .tq-label');
+      if (!lab) continue;
+      const isQ = host.classList.contains('travel-quest');
+      const m = /lab-([lrtb])/.exec(host.dataset.pref ?? host.className);
+      const pref: Side = (m?.[1] as Side) ?? 'r';
+      if (!host.dataset.pref) host.dataset.pref = `lab-${pref}`;
+      // reset any earlier fitting
+      lab.style.removeProperty('--lx'); lab.style.removeProperty('--ly'); lab.style.removeProperty('max-width');
+      lab.classList.remove('wrap');
+      const sides = [pref, opp[pref], ...SIDES.filter((s) => s !== pref && s !== opp[pref])];
+      const it: Item = { host, lab, pref, side: pref, sides: isQ ? sides : sides };
+      items.push(it);
+    }
+    const setSide = (it: Item, s: Side): void => {
+      it.host.classList.remove('lab-l', 'lab-r', 'lab-t', 'lab-b');
+      it.host.classList.add(`lab-${s}`);
+      it.side = s;
+    };
+    const place = (it: Item): void => {
+      let best: { s: Side; o: number } | null = null;
+      for (const s of it.sides) {
+        setSide(it, s);
+        const o = out(it.lab.getBoundingClientRect());
+        if (o <= 0.5) return;
+        if (!best || o < best.o - 0.01) best = { s, o };
+      }
+      // nothing fits: wrap / shrink the label to the frame first
+      setSide(it, it.pref);
+      const lw = it.lab.getBoundingClientRect().width;
+      const room = frame.width - 2 * M - 24;
+      if (lw > room) {
+        it.lab.classList.add('wrap');
+        it.lab.style.maxWidth = `${Math.max(40, Math.floor(room * 0.6))}px`;
+      }
+      for (const s of it.sides) {
+        setSide(it, s);
+        if (out(it.lab.getBoundingClientRect()) <= 0.5) return;
+      }
+      // then shift along the frame (keep the least-overflowing side)
+      setSide(it, best ? best.s : it.pref);
+      const r = it.lab.getBoundingClientRect();
+      const dx = Math.max(0, frame.left + M - r.left) - Math.max(0, r.right - (frame.right - M));
+      const dy = Math.max(0, frame.top + M - r.top) - Math.max(0, r.bottom - (frame.bottom - M));
+      it.lab.style.setProperty('--lx', `${Math.round(dx)}px`);
+      it.lab.style.setProperty('--ly', `${Math.round(dy)}px`);
+    };
+    for (const it of items) place(it);
+    // a light de-collision pass (not over-engineered): flip the later label of an overlapping pair when another side fits cleanly
+    const area = (a: DOMRect, b: DOMRect): number => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    const clash = (it: Item): number => items.reduce((n, o) => n + (o === it ? 0 : area(it.lab.getBoundingClientRect(), o.lab.getBoundingClientRect())), 0);
+    for (let pass = 0; pass < 3; pass++) {
+      for (const it of items) {
+        if (clash(it) <= 2 || it.lab.style.getPropertyValue('--lx') || it.lab.style.getPropertyValue('--ly')) continue;
+        const keep = it.side;
+        let pick: Side | null = null;
+        let least = pass < 2 ? 2.01 : clash(it) - 2; // first passes: only a clean side; last pass: any side that clashes clearly less
+        for (const s of it.sides) {
+          if (s === keep) continue;
+          setSide(it, s);
+          if (out(it.lab.getBoundingClientRect()) > 0.5) continue;
+          const c = clash(it);
+          if (c < least) { least = c; pick = s; if (pass < 2) break; }
+        }
+        setSide(it, pick ?? keep);
+      }
+    }
   }
 
   bakeMinimap(painter: (ctx: CanvasRenderingContext2D, w: number, h: number) => void): void {

@@ -1,0 +1,72 @@
+// playfix r3b: every label on the travel map (環島傳送) — the pin labels and the tracked-quest label — lies fully inside the map frame
+// on phones (portrait / landscape / small), tablet-ish and desktop screens, also at the largest text size.
+// Label-label overlaps are reported (not failed): they are avoided where a free side exists.
+import { withGame } from './_lib.mjs';
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const VIEWPORTS = [
+  [390, 844, 2], [844, 390, 2], [320, 568, 2], [360, 640, 2], [420, 900, 2], [1280, 800, 1], [1440, 900, 1],
+];
+await withGame('map-labels', 8910, async (page, ev) => {
+  const out = { rows: {}, overlaps: {} };
+  await ev(() => { const g = window.__TAO_RPG__; g.skipArrival?.(); g.closeAll(); g.pauseSim?.(true); });
+  // track a quest so the quest label is on the map as well
+  await ev(() => {
+    const g = window.__TAO_RPG__; const E = g.questEngine;
+    E.done = new Set(); E.active = new Map(); E.sideStarted = null; E.trackedSide = null;
+    E.active.set('Q07', 0); E.track('Q07');
+    g.refreshQuestUi();
+  });
+  const measure = () => ev(() => {
+    const map = document.getElementById('travel-map');
+    const f = map.getBoundingClientRect();
+    const labs = [...map.querySelectorAll('.travel-pin .lab, .travel-quest .tq-label')].filter((e) => e.getClientRects().length && getComputedStyle(e.closest('.travel-pin, .travel-quest')).display !== 'none');
+    const rects = labs.map((e) => {
+      const r = e.getBoundingClientRect();
+      return { id: e.closest('.travel-pin')?.dataset.id ?? 'quest', side: (/lab-([lrtb])/.exec(e.parentElement.className) ?? [])[1] ?? 'r', l: r.left, t: r.top, r: r.right, b: r.bottom, text: e.textContent.trim().slice(0, 12) };
+    });
+    const bad = rects.filter((r) => r.l < f.left - 1 || r.r > f.right + 1 || r.t < f.top - 1 || r.b > f.bottom + 1).map((r) => ({ id: r.id, text: r.text, side: r.side, dl: Math.round(f.left - r.l), dr: Math.round(r.r - f.right), dt: Math.round(f.top - r.t), db: Math.round(r.b - f.bottom) }));
+    const ov = [];
+    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+      const a = rects[i], b = rects[j];
+      const w = Math.min(a.r, b.r) - Math.max(a.l, b.l), h = Math.min(a.b, b.b) - Math.max(a.t, b.t);
+      if (w > 0 && h > 0 && w * h > 2) ov.push(`${a.id}~${b.id}:${Math.round(w * h)}`);
+    }
+    return { n: rects.length, frame: [Math.round(f.width), Math.round(f.height)], bad, ov, sides: Object.fromEntries(rects.map((r) => [r.id, r.side])) };
+  });
+  let allOk = true, total = 0;
+  for (const size of ['m', 'l']) {
+    await ev((s) => window.__TAO_UI__.setTextSize(s, false), size);
+    for (const [w, h, dpr] of VIEWPORTS) {
+      if (size === 'm' && ![390, 844, 1280].includes(w)) continue; // other screens only at the largest text; a few at the default
+      await page.setViewport({ width: w, height: h, deviceScaleFactor: dpr, hasTouch: false, isMobile: false });
+      await sleep(300);
+      await ev(() => { document.getElementById('btn-travel').click(); });
+      await sleep(900);
+      const m = await measure();
+      const key = `${w}x${h}-${size}`;
+      out.rows[key] = { n: m.n, bad: m.bad.length };
+      if (m.bad.length) out.rows[key].detail = m.bad;
+      if (m.ov.length) out.overlaps[key] = m.ov;
+      if (m.bad.length || m.n < 12) allOk = false;
+      total += m.n;
+      await ev(() => { document.getElementById('travel-close').click(); });
+      await sleep(250);
+    }
+  }
+  // the map is open while the screen changes (resize / orientation): labels re-fit by themselves
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, hasTouch: false, isMobile: false });
+  await ev(() => { document.getElementById('btn-travel').click(); });
+  await sleep(700);
+  await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, hasTouch: false, isMobile: false });
+  await sleep(700);
+  const live = await measure();
+  out.liveResize = { n: live.n, bad: live.bad.length };
+  if (live.bad.length || live.n < 12) allOk = false;
+  await ev(() => { document.getElementById('travel-close').click(); });
+  out.total = total;
+  out.pass = allOk;
+  console.log(out.pass ? 'PASS map-labels' : 'FAIL map-labels');
+  if (!out.pass) process.exitCode = 1;
+  return out;
+});
