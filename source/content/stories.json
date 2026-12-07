@@ -26,6 +26,32 @@
         { "id": "drying-rack", "after": 3, "art": "assets/stories/island-rules/island-rules_02.webp", "alt": { "zh": "曬魚架", "en": "A fish drying rack" } }
       ],
       "review": ["規矩內容（飛魚季、拍攝、曬魚架）請族人確認；本篇只重排 Q07 原有的中英文句子，沒有新增內容"]
+    },
+    {
+      "id": "story:black-winged-flyingfish",
+      "title": { "zh": "黑翅飛魚", "en": "The black-winged flying fish" },
+      "source": "quest",
+      "narrator": "@host",
+      "body": {
+        "zh": [
+          "很久以前，我們的祖先不懂飛魚，什麼魚都一起煮，結果生病了。",
+          "後來黑翅膀的飛魚來到夢裡，教祖先什麼時候捕、怎麼煮、哪些不能混在一起。",
+          "所以飛魚的規矩不是隨便定的，是飛魚教我們的。",
+          "這是流傳較廣的版本，各部落說法不同，還要請族人確認。"
+        ],
+        "en": [
+          "Long ago, our ancestors didn't understand flying fish. They cooked every fish together, and they got sick.",
+          "Then a black-winged flying fish came in a dream and taught them when to catch, how to cook, and what must never be mixed.",
+          "So the flying fish rules weren't made up. The flying fish taught them to us.",
+          "This is the most widely told version. Each village tells it differently; it still needs checking with the community."
+        ]
+      },
+      "illustrations": [
+        { "id": "mixed-pot", "after": 0, "art": "assets/stories/black-winged-flyingfish/black-winged-flyingfish_01.webp" },
+        { "id": "dream-fish", "after": 1, "art": "assets/stories/black-winged-flyingfish/black-winged-flyingfish_02.webp" },
+        { "id": "separate-pots", "after": 2, "art": "assets/stories/black-winged-flyingfish/black-winged-flyingfish_03.webp" }
+      ],
+      "review": ["黑翅飛魚傳說的公開版本與講述方式請族人確認；本篇只重排 NT1 原有的中英文句子，沒有新增內容。插圖沒有說明文字（無現成的中文圖說）"]
     }
   ]
 }

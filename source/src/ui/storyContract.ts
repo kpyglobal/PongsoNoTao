@@ -84,6 +84,15 @@ export function pickStoryText(v: string | StoryText | undefined): string {
   return v.zh || v.en || '';
 }
 
+/** A raw slot id ("dream-fish", "mixed_pot", or the slot's own id) must never be shown to players as a caption. */
+export function readableStoryText(text: string, slotId?: string): string {
+  const t = text.trim();
+  if (!t) return '';
+  if (slotId && t.toLowerCase() === slotId.trim().toLowerCase()) return '';
+  if (/^[a-z0-9]+(?:[_-][a-z0-9]+)+$/i.test(t)) return '';
+  return t;
+}
+
 function toStoryAssetUrl(raw: string): string {
   const s = raw.trim();
   if (/^(?:https?:|data:|blob:|\.\.?\/)/i.test(s)) return s;
@@ -177,8 +186,8 @@ export function buildStoryBlocks(story: StoryEntry): StoryBlock[] {
     block: {
       kind: 'illus' as const,
       src: resolveIllustrationSrc(ill, story.id) ?? undefined,
-      caption: pickStoryText(ill.caption),
-      alt: pickStoryText(ill.alt) || pickStoryText(ill.caption) || pickStoryText(story.title),
+      caption: readableStoryText(pickStoryText(ill.caption), ill.id) || undefined,
+      alt: readableStoryText(pickStoryText(ill.alt), ill.id) || readableStoryText(pickStoryText(ill.caption), ill.id) || pickStoryText(story.title),
     },
   }));
 

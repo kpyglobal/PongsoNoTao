@@ -25,6 +25,8 @@ const contentSide = {
   missingStories: stepStories.filter((s) => !storyIds.has(s)),
   bodyMismatch: storyDefs.filter((s) => s.body.zh.length !== s.body.en.length).map((s) => s.id),
   badIllustrationSlot: storyDefs.flatMap((s) => s.illustrations.filter((i) => i.after < 0 || i.after >= s.body.zh.length).map((i) => `${s.id}/${i.id}`)),
+  // players must never see a raw slot id as an illustration caption
+  rawIdCaption: storyDefs.flatMap((s) => s.illustrations.filter((i) => [i.alt, i.caption].some((t) => t && [t.zh, t.en].some((x) => x && (x.trim().toLowerCase() === i.id.toLowerCase() || /^[a-z0-9]+(?:[_-][a-z0-9]+)+$/i.test(x.trim()))))).map((i) => `${s.id}/${i.id}`)),
   taoLineCount: tao.length,
   taoHash: crypto.createHash('sha1').update(tao.join('\n')).digest('hex'),
 };
