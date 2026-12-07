@@ -2553,6 +2553,8 @@ export class Game {
         if (st.kind === 'talk') {
           const a = this.npcs.byId(this.npcFor(st.npc, q));
           if (a && a.visible) add(`npc:${a.def.id}`, { x: a.x, z: a.z, y: 0, npc: a }, idx === 0, roles);
+          // a person whose sprite is not loaded yet (far away) still gets a marker at their post
+          else if (a && Math.hypot(a.x - px, a.z - pz) < 120) add(`npcpos:${a.def.id}`, { x: a.x, z: a.z, y: Math.max(0, this.island.heightAt(a.x, a.z)) + 2.6 }, idx === 0, roles);
         } else if (st.kind === 'spot' || st.kind === 'photo') {
           const p = this.spotPos(st);
           if (p && Math.hypot(p.x - px, p.z - pz) < 70) add(`spot:${st.spot}`, { x: p.x, z: p.z, y: Math.max(0, this.island.heightAt(p.x, p.z)) + 2.6 }, idx === 0, roles);

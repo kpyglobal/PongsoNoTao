@@ -17,6 +17,16 @@ const ROUTE_LOOKAHEAD = 14;
  * windowOk. The HUD (UI agent) can read it with guideWaiting() to show the sun / moon / season icon.
  */
 let waiting: { quest: string; why: string } | null = null;
+/** the quest the guide arrow is following now (its short name is drawn next to the distance) */
+let guideFor: { id: string; name: string } | null = null;
+export function guideQuestName(): string {
+  return guideFor?.name ?? '';
+}
+/** short player-facing name: the part after 「：」 (the task), at most 9 characters */
+function shortName(zh: string): string {
+  const t = (zh.includes('：') ? zh.slice(zh.indexOf('：') + 1) : zh).trim();
+  return t.length > 9 ? `${t.slice(0, 9)}…` : t;
+}
 export function guideWaiting(): { quest: string; why: string } | null {
   return waiting;
 }
@@ -25,8 +35,12 @@ export function guideWaiting(): { quest: string; why: string } | null {
 export function guidePoint(g: Game): { x: number; z: number } | null {
   const E = g.quests;
   waiting = null;
+  guideFor = null;
   const me = g.party.controlled;
-  const q = E.current();
+  // the arrow follows what the player is working on: the picked / tracked side quest first, else the main quest
+  const side = E.currentSide();
+  const q = side && E.phase(side) === 'started' ? side : E.current();
+  if (q) guideFor = { id: q.id, name: shortName(q.name.zh) };
   // party split: the controlled member follows their own errand (their part of a `tasks` step, or the step they can
   // do); the regroup point is only for a member who has nothing left to do apart
   if (E.meet && g.places[E.meet]) {
@@ -213,7 +227,8 @@ export function updateGuideArrow(g: Game, w: number, h: number, dt = 0): void {
   const sy = (-v.y * 0.5 + 0.5) * h;
   const mx = 46, myTop = 96, myBot = 120;
   // 2.3: for a moment after coming near, the name pops next to the distance
-  const label = focus.name ? `${focus.name} · ${Math.round(dist)} m` : `${Math.round(dist)} m`;
+  const qn = guideQuestName();
+  const label = `${focus.name || qn ? `${focus.name || qn} · ` : ''}${Math.round(dist)} m`;
   if (!far && inFront && sx > mx && sx < w - mx && sy > myTop && sy < h - myBot) {
     // on screen: a small arrow just above the place, pointing down at it (bounces when near)
     g.ui.setGuideArrow({ ...guideClear(g, sx, sy - 34), deg: 180, dist: label, near: dist < NEAR_GUIDE });
