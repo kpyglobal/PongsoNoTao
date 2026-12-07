@@ -9,8 +9,20 @@ import {
   slideMove,
   NPC_RADIUS,
 } from '../world/collision';
+import { nearestRoadPoint, roadPolylines } from '../world/height';
 import type { Period, Season } from '../core/timeSeason';
 import { LANDMARKS } from '../world/layout';
+import { fixRoute, separateSpawn, type P } from '../world/standValidator';
+import { isKeyNpc, isPasserby, isPeriodMover, KEY_NPC_EXCLUSION, leashOf } from './npcRoles';
+
+const PERIOD_ORDER: Period[] = ['dawn', 'day', 'dusk', 'night'];
+
+/** 4.4: on screen, a new post closer than this (m) is walked to; farther is a fade out / fade in */
+export const NEAR_WALK = 16;
+const FADE_SECONDS = 0.5;
+
+/** 0.7: two NPCs never start (or take their first stop) closer than this */
+const SPAWN_SEP = 1.0;
 import { WALK_SPEED } from './player';
 
 import type { NpcDef } from '../content/types';
@@ -78,6 +90,22 @@ export class NpcActor {
   pace: NpcPace = 'ambient';
   homeX = 0;
   homeZ = 0;
+  /** 4.1 / 4.2: max distance from the work point (m); 0 = stays put, Infinity = free roaming */
+  leash = Infinity;
+  /**
+   * 4.4 fade state: opacity share (1 = fully shown) and the pending fade-out / fade-in.
+   * Without a sprite there is nothing to show, so alpha is 0 until a sprite exists (load() sets it: 1, or 0 + reveal).
+   */
+  alpha = 0;
+  /** alpha ramps 0 -> 1 after the sprite arrived on screen / after the NPC moved while it had no sprite (never a hard pop) */
+  private revealing = false;
+  /** the NPC was moved (period change) while it had no sprite: when the sprite arrives it must fade in, not pop */
+  private revealOnLoad = false;
+  /** 4.3: true while this NPC is the tracked quest target and a period mover: it does not walk */
+  held = false;
+  /** 4.5: key NPCs a passer-by keeps KEY_NPC_EXCLUSION away from (null for everyone else) */
+  keepOut: NpcActor[] | null = null;
+  private fade: { phase: 'out' | 'in'; to: { x: number; z: number } } | null = null;
   interactId: string;
   private synced = { x: NaN, z: NaN, yaw: NaN };
 
@@ -109,7 +137,7 @@ export class NpcActor {
   }
 
   /** stream in: hold the sheet, build sprite + shadow, add to the NPC group (no-op when already in / loading) */
-  load(assets: Assets, group: THREE.Group, zoomScale = 1): void {
+  load(assets: Assets, group: THREE.Group, zoomScale = 1, onScreen?: ((x: number, z: number) => boolean) | null): void {
     this.wanted = true;
     if (this.sprite || this.loading) return;
     this.loading = true;
@@ -126,6 +154,19 @@ export class NpcActor {
         this.shadow = new BlobShadow(0.4, 0.26);
         for (const p of this.groupParts) group.add(p);
         this.sync(true);
+        // a sprite that shows up in view (late load after a move, or streamed in on screen) fades in instead of popping
+        if (this.fade) {
+          // a fade in progress owns alpha
+        } else if (this.revealOnLoad || (onScreen ? onScreen(this.x, this.z) : false)) {
+          this.alpha = 0;
+          this.revealing = true;
+        } else {
+          this.alpha = 1;
+          this.revealing = false;
+        }
+        this.revealOnLoad = false;
+        this.shownAlpha = NaN;
+        this.applyAlpha(0);
       },
       () => {
         this.loading = false;
@@ -136,7 +177,7 @@ export class NpcActor {
           this.sheetName = fallbackSheetOf(this.def);
           this.ref = assets.npcSheet(this.def.id + '#fallback', this.sheetName);
           this.sheet = this.ref.rel;
-          if (this.wanted) this.load(assets, group, zoomScale);
+          if (this.wanted) this.load(assets, group, zoomScale, onScreen);
         }
       },
     );
@@ -150,6 +191,8 @@ export class NpcActor {
     this.shadow?.dispose();
     this.sprite = null;
     this.shadow = null;
+    this.alpha = 0;
+    this.revealing = false;
     assets.release(this.sheet);
   }
 
@@ -177,10 +220,26 @@ export class NpcActor {
   }
 
   /** Headless wander / escort step (sprites optional). `follow` is the player when escorting. */
-  tickMove(dt: number, follow?: { x: number; z: number } | null): void {
+  tickMove(dt: number, follow?: { x: number; z: number } | null, onScreen?: ((x: number, z: number) => boolean) | null): void {
     const spr = this.sprite;
     const rate = npcWalkRate(this.pace);
     if (spr) spr.walkRate = rate;
+    if (this.revealing && !this.fade) {
+      if (!spr) this.revealing = false;
+      else {
+        this.alpha = Math.min(1, this.alpha + dt / FADE_SECONDS);
+        if (this.alpha >= 1) this.revealing = false;
+      }
+    }
+    if (this.fade) {
+      this.tickFade(dt);
+      return;
+    }
+    // 4.3: a tracked geologist / cultural worker stands still so the player can find them
+    if (this.held && this.pace !== 'escort') {
+      if (spr) spr.walking = false;
+      return;
+    }
 
     if (!canStand(this.x, this.z, NPC_RADIUS) || hitsSolid(this.x, this.z, NPC_RADIUS * 0.85)) {
       const safe = findSafeStand(this.x, this.z, NPC_RADIUS);
@@ -208,6 +267,12 @@ export class NpcActor {
       const moved = Math.hypot(step.x - this.x, step.z - this.z);
       this.stuck = moved < want * 0.25 && dist > 2.5 ? this.stuck + dt : 0;
       if (this.stuck > 1.4) {
+        this.stuck = 0;
+        // 0.5: never pop in front of the player; wait and try again (the walk is retried next tick)
+        if (onScreen && (onScreen(this.x, this.z) || onScreen(follow.x - Math.sin(this.yaw) * gap, follow.z - Math.cos(this.yaw) * gap))) {
+          if (spr) spr.walking = false;
+          return;
+        }
         const safe = findSafeStand(follow.x - Math.sin(this.yaw) * gap, follow.z - Math.cos(this.yaw) * gap, NPC_RADIUS);
         this.x = safe.x;
         this.z = safe.z;
@@ -220,6 +285,44 @@ export class NpcActor {
       this.yaw = Math.atan2(dx, dz);
       if (spr) spr.walking = true;
       return;
+    }
+
+    // 4.5: a passer-by that finds itself within the exclusion radius of a key NPC (the key walked up) walks out of it
+    if (this.keepOut) {
+      const k = nearestKey(this.keepOut, this.x, this.z);
+      if (k && k.d < KEY_NPC_EXCLUSION) {
+        // off screen (and tests): snap to a clear stand immediately so they never loiter inside the radius
+        if (!(onScreen && onScreen(this.x, this.z))) {
+          const free = clearOfKeys({ x: this.x, z: this.z }, this.keepOut, this, true);
+          this.x = free.x;
+          this.z = free.z;
+          this.stuck = 0;
+          if (spr) spr.walking = false;
+          return;
+        }
+        const sp = npcWalkSpeed(this.pace);
+        const base = Math.atan2(this.x - k.a.x, this.z - k.a.z);
+        // straight away first; when a wall is in the way, 60 / 120 degrees to either side
+        for (const turn of [0, 1, -1, 2, -2]) {
+          const yaw = base + (turn * Math.PI) / 3;
+          const out = slideMove(this.x, this.z, Math.sin(yaw) * sp * dt, Math.cos(yaw) * sp * dt, NPC_RADIUS);
+          if (Math.hypot(out.x - this.x, out.z - this.z) < sp * dt * 0.5 && turn !== 2 && turn !== -2) continue;
+          this.x = out.x;
+          this.z = out.z;
+          this.yaw = yaw;
+          break;
+        }
+        // cornered for a while and nobody is looking: step out of the radius
+        this.stuck += dt;
+        if (this.stuck > 2) {
+          const free = clearOfKeys({ x: this.x, z: this.z }, this.keepOut, this, true);
+          this.x = free.x;
+          this.z = free.z;
+          this.stuck = 0;
+        }
+        if (spr) spr.walking = true;
+        return;
+      }
     }
 
     if (this.wait > 0) {
@@ -256,16 +359,31 @@ export class NpcActor {
     }
     const sp = npcWalkSpeed(this.pace);
     const step = slideMove(this.x, this.z, (dx / dist) * sp * dt, (dz / dist) * sp * dt, NPC_RADIUS);
+    // 4.5: a passer-by never steps into the exclusion radius of a key NPC; it gives up that stop and picks the next
+    if (this.keepOut) {
+      const here = nearestKey(this.keepOut, this.x, this.z);
+      const there = nearestKey(this.keepOut, step.x, step.z);
+      if (there && there.d < KEY_NPC_EXCLUSION && (!here || there.d < here.d)) {
+        this.wpIndex = (this.wpIndex + 1) % Math.max(1, this.waypoints.length);
+        this.wait = 1 + Math.random() * 2;
+        this.stuck = 0;
+        if (spr) spr.walking = false;
+        return;
+      }
+    }
     const moved = Math.hypot(step.x - this.x, step.z - this.z);
     this.stuck = moved < sp * dt * 0.25 ? this.stuck + dt : 0;
     if (this.stuck > 1.2) {
-      const roam = roamNear(this.homeX, this.homeZ, 5.5);
-      this.x = roam.x;
-      this.z = roam.z;
       this.stuck = 0;
       this.wpIndex = (this.wpIndex + 1) % Math.max(1, this.waypoints.length);
       this.wait = idlePause(this.def.kind);
       if (spr) spr.walking = false;
+      // 0.5: in view, only wait and pick another waypoint; the snap home is for off-screen NPCs
+      if (onScreen && (onScreen(this.x, this.z) || onScreen(this.homeX, this.homeZ))) return;
+      let roam = Number.isFinite(this.leash) ? roamWithin(this.homeX, this.homeZ, this.leash) : roamNear(this.homeX, this.homeZ, 5.5);
+      if (this.keepOut) roam = clearOfKeys(roam, this.keepOut, this);
+      this.x = roam.x;
+      this.z = roam.z;
       return;
     }
     this.x = step.x;
@@ -274,12 +392,86 @@ export class NpcActor {
     if (spr) spr.walking = true;
   }
 
-  update(dt: number, camera: THREE.Camera, follow?: { x: number; z: number } | null): void {
-    this.tickMove(dt, follow);
+  update(dt: number, camera: THREE.Camera, follow?: { x: number; z: number } | null, onScreen?: ((x: number, z: number) => boolean) | null): void {
+    this.tickMove(dt, follow, onScreen);
     const spr = this.sprite;
     if (!spr) return;
     this.sync();
     spr.updateBillboard(camera, dt, true);
+    this.applyAlpha(dt);
+  }
+
+  /** 4.4: fade out where it stands, then fade in at `to`. Nothing else moves it meanwhile. */
+  startFade(to: { x: number; z: number }): void {
+    this.revealing = false;
+    this.fade = { phase: this.sprite && this.alpha > 0 ? 'out' : 'in', to: { x: to.x, z: to.z } };
+    if (this.fade.phase === 'in') {
+      this.finishFadeOut();
+      if (!this.sprite) {
+        // nothing to show yet: stay hidden at the new post until the sprite arrives, then fade in
+        this.alpha = 0;
+        this.revealOnLoad = true;
+        this.fade = null;
+      }
+    }
+  }
+
+  get fading(): boolean {
+    return !!this.fade;
+  }
+
+  private finishFadeOut(): void {
+    const f = this.fade;
+    if (!f) return;
+    this.x = f.to.x;
+    this.z = f.to.z;
+    this.wait = 0;
+    this.stuck = 0;
+    this.wpIndex = 0;
+    this.fade = { phase: 'in', to: f.to };
+    this.sync();
+  }
+
+  private tickFade(dt: number): void {
+    const f = this.fade;
+    if (!f) return;
+    if (this.sprite) this.sprite.walking = false;
+    if (!this.sprite) {
+      // no sprite (streamed out or still loading): finish the move at once, stay hidden, and fade in when the sprite arrives
+      this.finishFadeOut();
+      this.alpha = 0;
+      this.revealOnLoad = true;
+      this.fade = null;
+      return;
+    }
+    if (f.phase === 'out') {
+      this.alpha = Math.max(0, this.alpha - dt / FADE_SECONDS);
+      if (this.alpha <= 0) this.finishFadeOut();
+    } else {
+      this.alpha = Math.min(1, this.alpha + dt / FADE_SECONDS);
+      if (this.alpha >= 1) this.fade = null;
+    }
+  }
+
+  /** 2.3: other NPCs near the tracked target dim to this share while it is the focus */
+  dimTarget = 1;
+  private dim = 1;
+  private shownAlpha = 1;
+
+  /** push fade alpha (4.4) x focus dim (2.3) onto the sprite; the sprite's own overlap fade is kept as the base */
+  private applyAlpha(dt: number): void {
+    const spr = this.sprite;
+    if (!spr || !this.shadow) return;
+    this.dim += (this.dimTarget - this.dim) * (1 - Math.exp(-dt * 8));
+    if (Math.abs(this.dim - this.dimTarget) < 0.01) this.dim = this.dimTarget;
+    const a = this.alpha * this.dim;
+    if (a === 1 && this.shownAlpha === 1) return;
+    this.shownAlpha = a;
+    const mat = spr.mesh.material as THREE.MeshBasicMaterial;
+    const base = spr.opacityValue;
+    mat.opacity = base * a;
+    mat.alphaTest = 0.55 * base * a;
+    (this.shadow.mesh.material as THREE.MeshBasicMaterial).opacity = 0.18 * a;
   }
 }
 
@@ -299,6 +491,84 @@ function roamNear(hx: number, hz: number, radius: number): { x: number; z: numbe
   return findSafeStand(hx, hz, NPC_RADIUS);
 }
 
+function nearestKey(keys: NpcActor[], x: number, z: number): { a: NpcActor; d: number } | null {
+  let best: { a: NpcActor; d: number } | null = null;
+  for (const k of keys) {
+    const d = Math.hypot(k.x - x, k.z - z);
+    if (!best || d < best.d) best = { a: k, d };
+  }
+  return best;
+}
+
+/** how close `q` is to a key NPC's current position and every scheduled stop (not the whole path: roads are shared) */
+function distToKeyExclusion(q: P, k: NpcActor, nowOnly = false): number {
+  let d = Math.hypot(q.x - k.x, q.z - k.z);
+  if (nowOnly) return d;
+  for (const w of k.waypoints) d = Math.min(d, Math.hypot(q.x - w.x, q.z - w.z));
+  return d;
+}
+
+/** 4.5: `p`, or a standable spot outside KEY_NPC_EXCLUSION of every key NPC. `nowOnly` = only their current position (runtime flee). */
+export function clearOfKeys(p: P, keys: NpcActor[], self: NpcActor, nowOnly = false): P {
+  const margin = KEY_NPC_EXCLUSION + 0.3;
+  const score = (q: P): number => {
+    let m = Infinity;
+    for (const k of keys) if (k !== self) m = Math.min(m, distToKeyExclusion(q, k, nowOnly));
+    return m;
+  };
+  if (score(p) >= margin && canStand(p.x, p.z, NPC_RADIUS)) return p;
+  let best: P | null = null;
+  let bestScore = -1;
+  const consider = (q: P) => {
+    if (!canStand(q.x, q.z, NPC_RADIUS) || hitsSolid(q.x, q.z, NPC_RADIUS + 0.25)) return;
+    const s = score(q);
+    if (s > bestScore) {
+      bestScore = s;
+      best = q;
+    }
+  };
+  for (let r = 1.5; r <= 28; r += 1.5) {
+    const n = r <= 12 ? 16 : 20;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      consider(findSafeStand(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r, NPC_RADIUS));
+    }
+    if (best && bestScore >= margin) return best;
+  }
+  // along the ring / cross roads: a 4 u gap along the road is always standable even when the shoulder is a cliff
+  const origin = nearestRoadPoint(p.x, p.z);
+  consider(origin);
+  for (const pl of roadPolylines()) {
+    for (let i = 0; i < pl.length - 1; i++) {
+      const ax = pl[i][0], az = pl[i][1], bx = pl[i + 1][0], bz = pl[i + 1][1];
+      const len = Math.hypot(bx - ax, bz - az);
+      const step = 2;
+      for (let t = 0; t <= len; t += step) {
+        const u = len < 1e-6 ? 0 : t / len;
+        const q = { x: ax + (bx - ax) * u, z: az + (bz - az) * u };
+        if (Math.hypot(q.x - p.x, q.z - p.z) > 40) continue;
+        consider(q);
+      }
+    }
+  }
+  if (best && bestScore >= margin) return best;
+  if (best && bestScore > score(p)) return best;
+  return best ?? p;
+}
+
+/** a standable spot within `radius` of the work point (radius 0 = the work point itself) */
+function roamWithin(hx: number, hz: number, radius: number): { x: number; z: number } {
+  if (radius > 0.3) {
+    for (let i = 0; i < 18; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = Math.random() * radius;
+      const p = findSafeStand(hx + Math.cos(a) * d, hz + Math.sin(a) * d, NPC_RADIUS);
+      if (Math.hypot(p.x - hx, p.z - hz) <= radius + 0.01 && canStand(p.x, p.z, NPC_RADIUS) && !hitsSolid(p.x, p.z, NPC_RADIUS + 0.25)) return p;
+    }
+  }
+  return findSafeStand(hx, hz, NPC_RADIUS);
+}
+
 export class NpcSystem {
   actors: NpcActor[] = [];
   group = new THREE.Group();
@@ -308,10 +578,21 @@ export class NpcSystem {
     defs: NpcDef[],
     private places: Record<string, { x: number; z: number }>,
   ) {
+    // 0.7: spawn and standing spot are separate; several NPCs share a village centre, so fan them out
+    const claimed: P[] = [];
     for (const d of defs) {
       const home = this.places[d.home] ?? { x: 0, z: 0 };
-      this.actors.push(new NpcActor(assets, d, home));
+      const a = new NpcActor(assets, d, home);
+      const s = separateSpawn({ x: a.x, z: a.z }, claimed, SPAWN_SEP, NPC_RADIUS);
+      a.x = a.homeX = s.x;
+      a.z = a.homeZ = s.z;
+      a.sync();
+      claimed.push(s);
+      this.actors.push(a);
     }
+    // 4.5: passers-by keep out of a 4 u radius around key NPCs (only them; nobody else steps aside for anybody)
+    const keys = this.actors.filter((a) => isKeyNpc(a.def));
+    for (const a of this.actors) if (isPasserby(a.def)) a.keepOut = keys;
   }
 
   /**
@@ -324,11 +605,12 @@ export class NpcSystem {
     const rOut = rIn + NPC_HYST;
     let loaded = 0;
     let inRange = 0;
+    this.streamCentre = { x, z, r: rIn, zoomScale };
     for (const a of this.actors) {
       const d = Math.hypot(a.x - x, a.z - z);
       if (d < rIn) {
         inRange++;
-        if (this.assets) a.load(this.assets, this.group, zoomScale);
+        if (this.assets) a.load(this.assets, this.group, zoomScale, this.isOnScreen);
       } else if (d > rOut && this.assets) a.unload(this.assets);
       if (a.loaded) loaded++;
     }
@@ -345,12 +627,32 @@ export class NpcSystem {
     return this.actors.filter((a) => a.loaded).map((a) => a.def.id);
   }
 
-  applySchedule(period: Period, season: Season): void {
+  /** last streaming centre / radius (for period-change preloading) */
+  private streamCentre: { x: number; z: number; r: number; zoomScale: number } | null = null;
+
+  /**
+   * Make sure the sprite of an NPC that is, or is about to be, in view is requested before it is moved at a period
+   * change (old or new spot inside the streaming radius or on screen). If it is still not ready when it moves, it stays
+   * hidden at the new spot and fades in once the sprite arrives (see NpcActor.load).
+   */
+  private preload(a: NpcActor, post: P): void {
+    if (a.sprite || !this.assets) return;
+    const c = this.streamCentre;
+    const near = (x: number, z: number) => !!this.isOnScreen && this.isOnScreen(x, z) || (!!c && Math.hypot(x - c.x, z - c.z) < c.r + NPC_HYST);
+    if (near(a.x, a.z) || near(post.x, post.z)) a.load(this.assets, this.group, c?.zoomScale ?? 1, this.isOnScreen);
+  }
+
+  /** `snap`: world set-up / load, everyone is placed at the post at once (no walking, no fade) */
+  applySchedule(period: Period, season: Season, snap = false): void {
+    const claimed: P[] = [];
     for (const a of this.actors) {
       const rule =
         a.def.schedule.find((s) => match(s.seasons, season) && match(s.times, period)) ??
         a.def.schedule[a.def.schedule.length - 1];
-      const pts = (rule?.waypoints ?? [a.def.home]).map((id) => {
+      let wps = rule?.waypoints ?? [a.def.home];
+      // 4.3: the geologist and the cultural worker hold one post per period (dawn, day, dusk, night = waypoint 0, 1, 2 ...)
+      if (isPeriodMover(a.def) && wps.length > 1) wps = [wps[PERIOD_ORDER.indexOf(period) % wps.length]];
+      const pts = wps.map((id) => {
         // defensive: a missing waypoint *and* home falls back to where the actor stands now
         // 0.1.4: a landmark id works as a waypoint too (the geologist's rocks)
         const p = this.places[id] ?? LANDMARKS.find((l) => l.id === id) ?? this.places[a.def.home] ?? { x: a.x, z: a.z };
@@ -377,27 +679,122 @@ export class NpcSystem {
       for (let i = 1; i < pts.length; i++) {
         if (p0 && Math.hypot(pts[i].x - p0.x, pts[i].z - p0.z) > span) pts[i] = roamNear(p0.x, p0.z, span * 0.45);
       }
+      // 0.6 / 0.7: first stops do not overlap; every other stop must be walkable from the first (auto-corrected)
+      if (pts[0]) {
+        pts[0] = separateSpawn(pts[0], claimed, SPAWN_SEP, NPC_RADIUS);
+      }
+      const fixed = fixRoute(pts, NPC_RADIUS);
+      pts.splice(0, pts.length, ...fixed);
+      // 4.5 last: no passer-by stop stays inside a key NPC's exclusion (after separate/fixRoute, so they cannot undo it)
+      if (a.keepOut) for (let i = 0; i < pts.length; i++) pts[i] = clearOfKeys(pts[i], a.keepOut, a);
+      if (pts[0]) claimed.push(pts[0]);
+      // 4.1 / 4.2: leashed NPCs keep to the work point (staff: only the post itself)
+      a.leash = leashOf(a.def);
+      if (a.leash === 0) pts.splice(1);
+      else if (Number.isFinite(a.leash) && pts[0]) {
+        for (let i = 1; i < pts.length; i++) {
+          if (Math.hypot(pts[i].x - pts[0].x, pts[i].z - pts[0].z) > a.leash) pts[i] = roamWithin(pts[0].x, pts[0].z, a.leash);
+        }
+      }
       a.setRoute(pts);
       if (pts[0]) { a.homeX = pts[0].x; a.homeZ = pts[0].z; }
       a.wait = idlePause(a.def.kind) * Math.random();
+      // 4.4: how the NPC gets to its new post depends on who can see it (also gates the old start-snap)
       const start = pts[0];
-      // 0.1.4: a schedule across the island (e.g. the geologist's day) moves him there between periods
-      // instead of walking cross-country
-      if (start && (!canStand(a.x, a.z, NPC_RADIUS) || Math.hypot(a.x - start.x, a.z - start.z) > span)) {
-        a.x = start.x;
-        a.z = start.z;
+      if (start && a.pace !== 'escort') this.moveToPost(a, start, snap || !this.scheduled);
+    }
+    // 4.5 second pass: key NPCs listed after a passer-by only have their new posts now
+    for (const a of this.actors) {
+      const keys = a.keepOut;
+      if (!keys) continue;
+      let changed = false;
+      const wps = a.waypoints.map((p) => {
+        const q = clearOfKeys(p, keys, a);
+        if (q !== p) changed = true;
+        return q;
+      });
+      if (changed && wps[0]) {
+        a.setRoute(wps);
+        a.homeX = wps[0].x;
+        a.homeZ = wps[0].z;
+      }
+      const k = nearestKey(keys, a.x, a.z);
+      if (k && k.d < KEY_NPC_EXCLUSION && !a.fading && !(this.isOnScreen && this.isOnScreen(a.x, a.z))) {
+        const free = clearOfKeys({ x: a.x, z: a.z }, keys, a);
+        a.x = free.x;
+        a.z = free.z;
         a.sync();
       }
+    }
+    this.scheduled = true;
+  }
+
+  /** false until the first applySchedule (world set-up: everybody is placed, nobody is watching) */
+  private scheduled = false;
+
+  /**
+   * 4.4 period change. Off screen (or at set-up): snap to the new post. On screen and near: walk there. On screen and
+   * far: fade out where it stands, fade in at the post. An NPC never pops or teleports in view.
+   */
+  private moveToPost(a: NpcActor, post: P, setup: boolean): void {
+    const dist = Math.hypot(a.x - post.x, a.z - post.z);
+    const blocked = !canStand(a.x, a.z, NPC_RADIUS);
+    if (dist < 0.6 && !blocked) return;
+    if (!setup) this.preload(a, post);
+    const seen = !setup && !!this.isOnScreen && (this.isOnScreen(a.x, a.z) || this.isOnScreen(post.x, post.z));
+    if (!seen) {
+      a.x = post.x;
+      a.z = post.z;
+      a.wait = 0;
+      a.sync();
+      return;
+    }
+    if (dist <= NEAR_WALK && !blocked) {
+      a.wait = 0;
+      return;
+    }
+    a.startFade(post);
+  }
+
+  /** 2.3: while the player is near the tracked person, the others within `radius` of them dim to `dim` (null = all normal) */
+  setFocus(focus: { x: number; z: number; id: string } | null, radius = 7, dim = 0.6): void {
+    for (const a of this.actors) {
+      a.dimTarget = focus && a.def.id !== focus.id && Math.hypot(a.x - focus.x, a.z - focus.z) < radius ? dim : 1;
+    }
+  }
+
+  /** 4.3: ids of the NPCs the player is tracking now; period movers among them stop walking until untracked */
+  setTracked(ids: Iterable<string>): void {
+    const set = new Set(ids);
+    for (const a of this.actors) a.held = isPeriodMover(a.def) && set.has(a.def.id);
+  }
+
+  /** set by Game: is this ground point inside the camera view? Stuck NPCs only snap when it says no (0.5) */
+  isOnScreen: ((x: number, z: number) => boolean) | null = null;
+
+  /** After everyone has moved, snap off-screen passers-by still inside a key NPC's radius (a key can walk up after the passer-by has already stepped). */
+  private enforcePasserbyKeepOut(): void {
+    for (const a of this.actors) {
+      if (!a.keepOut) continue;
+      if (this.isOnScreen && this.isOnScreen(a.x, a.z)) continue;
+      const k = nearestKey(a.keepOut, a.x, a.z);
+      if (!k || k.d >= KEY_NPC_EXCLUSION) continue;
+      const free = clearOfKeys({ x: a.x, z: a.z }, a.keepOut, a, true);
+      a.x = free.x;
+      a.z = free.z;
+      a.sync();
     }
   }
 
   update(dt: number, camera: THREE.Camera, follow?: { x: number; z: number } | null): void {
-    for (const a of this.actors) a.update(dt, camera, a.pace === 'escort' ? follow : null);
+    for (const a of this.actors) a.update(dt, camera, a.pace === 'escort' ? follow : null, this.isOnScreen);
+    this.enforcePasserbyKeepOut();
   }
 
   /** Advance movement only (tests / audit), no billboards required. */
   tickMoves(dt: number, follow?: { x: number; z: number } | null): void {
-    for (const a of this.actors) a.tickMove(dt, a.pace === 'escort' ? follow : null);
+    for (const a of this.actors) a.tickMove(dt, a.pace === 'escort' ? follow : null, this.isOnScreen);
+    this.enforcePasserbyKeepOut();
   }
 
   byId(id: string): NpcActor | undefined {
@@ -414,6 +811,11 @@ export class NpcSystem {
     a.yaw = yaw;
     a.setRoute([{ x: safe.x, z: safe.z }]);
     a.wait = 9999;
+  }
+
+  /** every interactable NPC within r (unsorted); the interact priority scorer picks among them */
+  within(x: number, z: number, r = 2.2): NpcActor[] {
+    return this.actors.filter((a) => a.interactId && Math.hypot(a.x - x, a.z - z) < r);
   }
 
   nearest(x: number, z: number, r = 2.2): NpcActor | null {

@@ -1,0 +1,760 @@
+{
+  "places": 75,
+  "tracked": {
+    "quest": "Q02",
+    "targetKind": "npc",
+    "picked": {
+      "kind": "npc",
+      "id": "rental_owner"
+    }
+  },
+  "picks": {
+    "airport": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "badai_view": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "big_lake_view": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "clinic": {
+      "at": {
+        "kind": "npc",
+        "id": "clinic_nurse"
+      },
+      "east3": null,
+      "north3": {
+        "kind": "decor",
+        "id": "taro"
+      }
+    },
+    "clinic_yard": {
+      "at": {
+        "kind": "npc",
+        "id": "clinic_doctor"
+      },
+      "east3": null,
+      "north3": null
+    },
+    "dive_shop": {
+      "at": {
+        "kind": "npc",
+        "id": "pb_family_dad"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "pb_family_dad"
+      },
+      "north3": null
+    },
+    "fishzone_east": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "fishzone_west": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "five_caves_view": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "harbor": {
+      "at": {
+        "kind": "npc",
+        "id": "villager_harbor"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "harbor_staff"
+      },
+      "north3": {
+        "kind": "decor",
+        "id": "fish"
+      }
+    },
+    "hen_rock_bay": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "host_fishrack": {
+      "at": {
+        "kind": "npc",
+        "id": "pb_family_dad"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "pb_family_dad"
+      },
+      "north3": null
+    },
+    "host_fishrack@imorod": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "host_fishrack@iranmeylek": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "host_fishrack@iraraley": {
+      "at": null,
+      "east3": {
+        "kind": "npc",
+        "id": "elder_f_iraraley"
+      },
+      "north3": null
+    },
+    "host_fishrack@iratay": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "host_fishrack@ivalino": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "host_fishrack@yayo": {
+      "at": {
+        "kind": "npc",
+        "id": "pb_family_dad"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "pb_family_dad"
+      },
+      "north3": null
+    },
+    "host_home": {
+      "at": {
+        "kind": "decor",
+        "id": "place"
+      },
+      "east3": null,
+      "north3": {
+        "kind": "npc",
+        "id": "elder_yayo"
+      }
+    },
+    "host_home@imorod": {
+      "at": {
+        "kind": "decor",
+        "id": "look"
+      },
+      "east3": null,
+      "north3": {
+        "kind": "npc",
+        "id": "weaver_elder"
+      }
+    },
+    "host_home@iranmeylek": {
+      "at": {
+        "kind": "decor",
+        "id": "place"
+      },
+      "east3": null,
+      "north3": {
+        "kind": "npc",
+        "id": "villager_iranmeylek"
+      }
+    },
+    "host_home@iraraley": {
+      "at": {
+        "kind": "decor",
+        "id": "place"
+      },
+      "east3": null,
+      "north3": {
+        "kind": "npc",
+        "id": "kid_local_ball"
+      }
+    },
+    "host_home@iratay": {
+      "at": {
+        "kind": "npc",
+        "id": "elder_f_iratay"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "kid_quest_local"
+      },
+      "north3": {
+        "kind": "npc",
+        "id": "villager_iratay"
+      }
+    },
+    "host_home@ivalino": {
+      "at": {
+        "kind": "decor",
+        "id": "place"
+      },
+      "east3": null,
+      "north3": {
+        "kind": "npc",
+        "id": "elder_ivalino"
+      }
+    },
+    "host_home@yayo": {
+      "at": {
+        "kind": "decor",
+        "id": "place"
+      },
+      "east3": null,
+      "north3": {
+        "kind": "npc",
+        "id": "elder_yayo"
+      }
+    },
+    "host_tagakal": {
+      "at": {
+        "kind": "npc",
+        "id": "elder_yayo"
+      },
+      "east3": {
+        "kind": "decor",
+        "id": "place"
+      },
+      "north3": {
+        "kind": "npc",
+        "id": "elder_yayo"
+      }
+    },
+    "host_tagakal@imorod": {
+      "at": {
+        "kind": "npc",
+        "id": "weaver_elder"
+      },
+      "east3": null,
+      "north3": {
+        "kind": "npc",
+        "id": "weaver_elder"
+      }
+    },
+    "host_tagakal@iranmeylek": {
+      "at": {
+        "kind": "npc",
+        "id": "elder_f_iranmeylek"
+      },
+      "east3": null,
+      "north3": null
+    },
+    "host_tagakal@iraraley": {
+      "at": {
+        "kind": "npc",
+        "id": "elder_f_iraraley"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "kid_local_ball"
+      },
+      "north3": null
+    },
+    "host_tagakal@iratay": {
+      "at": {
+        "kind": "npc",
+        "id": "villager_iratay"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "kid_quest_local"
+      },
+      "north3": null
+    },
+    "host_tagakal@ivalino": {
+      "at": {
+        "kind": "npc",
+        "id": "elder_ivalino"
+      },
+      "east3": null,
+      "north3": {
+        "kind": "decor",
+        "id": "place"
+      }
+    },
+    "host_tagakal@yayo": {
+      "at": {
+        "kind": "npc",
+        "id": "elder_yayo"
+      },
+      "east3": {
+        "kind": "decor",
+        "id": "place"
+      },
+      "north3": {
+        "kind": "npc",
+        "id": "elder_yayo"
+      }
+    },
+    "host_taro": {
+      "at": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "east3": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "north3": null
+    },
+    "host_taro@imorod": {
+      "at": {
+        "kind": "npc",
+        "id": "clinic_nurse"
+      },
+      "east3": null,
+      "north3": {
+        "kind": "decor",
+        "id": "taro"
+      }
+    },
+    "host_taro@iranmeylek": {
+      "at": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "east3": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "north3": {
+        "kind": "decor",
+        "id": "taro"
+      }
+    },
+    "host_taro@iraraley": {
+      "at": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "east3": null,
+      "north3": {
+        "kind": "decor",
+        "id": "taro"
+      }
+    },
+    "host_taro@iratay": {
+      "at": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "east3": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "north3": {
+        "kind": "decor",
+        "id": "taro"
+      }
+    },
+    "host_taro@ivalino": {
+      "at": {
+        "kind": "npc",
+        "id": "villager_taro"
+      },
+      "east3": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "north3": {
+        "kind": "decor",
+        "id": "taro"
+      }
+    },
+    "host_taro@yayo": {
+      "at": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "east3": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "north3": null
+    },
+    "host_weave": {
+      "at": {
+        "kind": "npc",
+        "id": "elder_yayo"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "elder_yayo"
+      },
+      "north3": {
+        "kind": "npc",
+        "id": "elder_f_yayo"
+      }
+    },
+    "host_weave@imorod": {
+      "at": {
+        "kind": "npc",
+        "id": "elder_imorod"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "weaver_elder"
+      },
+      "north3": {
+        "kind": "npc",
+        "id": "pb_retiree_f"
+      }
+    },
+    "host_weave@iranmeylek": {
+      "at": {
+        "kind": "npc",
+        "id": "kid_quest_tourist"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "villager_iranmeylek"
+      },
+      "north3": {
+        "kind": "npc",
+        "id": "villager_iranmeylek"
+      }
+    },
+    "host_weave@iraraley": {
+      "at": {
+        "kind": "npc",
+        "id": "elder_iraraley"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "elder_iraraley"
+      },
+      "north3": {
+        "kind": "npc",
+        "id": "elder_f_iraraley"
+      }
+    },
+    "host_weave@iratay": {
+      "at": {
+        "kind": "npc",
+        "id": "elder_iratay"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "elder_f_iratay"
+      },
+      "north3": {
+        "kind": "npc",
+        "id": "villager_iratay"
+      }
+    },
+    "host_weave@ivalino": {
+      "at": {
+        "kind": "npc",
+        "id": "elder_ivalino"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "elder_ivalino"
+      },
+      "north3": {
+        "kind": "decor",
+        "id": "place"
+      }
+    },
+    "host_weave@yayo": {
+      "at": {
+        "kind": "npc",
+        "id": "elder_yayo"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "elder_yayo"
+      },
+      "north3": {
+        "kind": "npc",
+        "id": "elder_f_yayo"
+      }
+    },
+    "hutou_slope": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "imorod": {
+      "at": {
+        "kind": "npc",
+        "id": "weaver_elder"
+      },
+      "east3": {
+        "kind": "decor",
+        "id": "place"
+      },
+      "north3": {
+        "kind": "npc",
+        "id": "weaver_elder"
+      }
+    },
+    "iranmeylek": {
+      "at": {
+        "kind": "npc",
+        "id": "villager_iranmeylek"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "villager_iranmeylek"
+      },
+      "north3": {
+        "kind": "npc",
+        "id": "elder_f_iranmeylek"
+      }
+    },
+    "iranmeylek_beach": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "iraraley": {
+      "at": {
+        "kind": "npc",
+        "id": "kid_local_ball"
+      },
+      "east3": {
+        "kind": "decor",
+        "id": "place"
+      },
+      "north3": null
+    },
+    "iraraley_plaza": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "iratay": {
+      "at": {
+        "kind": "npc",
+        "id": "villager_iratay"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "kid_quest_local"
+      },
+      "north3": {
+        "kind": "npc",
+        "id": "villager_iratay"
+      }
+    },
+    "iratay_school": {
+      "at": {
+        "kind": "npc",
+        "id": "kid_quest_local"
+      },
+      "east3": null,
+      "north3": {
+        "kind": "npc",
+        "id": "kid_quest_local"
+      }
+    },
+    "iratay_shore": {
+      "at": null,
+      "east3": null,
+      "north3": {
+        "kind": "npc",
+        "id": "elder_f_iratay"
+      }
+    },
+    "ivalino": {
+      "at": {
+        "kind": "npc",
+        "id": "elder_ivalino"
+      },
+      "east3": null,
+      "north3": {
+        "kind": "decor",
+        "id": "place"
+      }
+    },
+    "jimagaod": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "millet_iraraley": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "owl_road": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "peak": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "rental": {
+      "at": {
+        "kind": "npc",
+        "id": "rental_owner"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "elder_f_yayo"
+      },
+      "north3": {
+        "kind": "npc",
+        "id": "dive_coach"
+      }
+    },
+    "small_lake_view": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "taro_imorod": {
+      "at": {
+        "kind": "npc",
+        "id": "clinic_nurse"
+      },
+      "east3": null,
+      "north3": {
+        "kind": "decor",
+        "id": "taro"
+      }
+    },
+    "taro_iranmeylek": {
+      "at": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "east3": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "north3": {
+        "kind": "decor",
+        "id": "taro"
+      }
+    },
+    "taro_iraraley": {
+      "at": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "east3": null,
+      "north3": {
+        "kind": "decor",
+        "id": "taro"
+      }
+    },
+    "taro_iratay": {
+      "at": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "east3": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "north3": {
+        "kind": "decor",
+        "id": "taro"
+      }
+    },
+    "taro_ivalino": {
+      "at": {
+        "kind": "npc",
+        "id": "villager_taro"
+      },
+      "east3": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "north3": {
+        "kind": "decor",
+        "id": "taro"
+      }
+    },
+    "taro_yayo": {
+      "at": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "east3": {
+        "kind": "decor",
+        "id": "taro"
+      },
+      "north3": null
+    },
+    "thatch_field": {
+      "at": null,
+      "east3": null,
+      "north3": null
+    },
+    "tide_iranmeylek": {
+      "at": null,
+      "east3": {
+        "kind": "npc",
+        "id": "pb_couple_m"
+      },
+      "north3": {
+        "kind": "npc",
+        "id": "elder_iranmeylek"
+      }
+    },
+    "wakay_iratay": {
+      "at": null,
+      "east3": {
+        "kind": "npc",
+        "id": "elder_iratay"
+      },
+      "north3": null
+    },
+    "yayo": {
+      "at": {
+        "kind": "npc",
+        "id": "elder_yayo"
+      },
+      "east3": {
+        "kind": "npc",
+        "id": "elder_yayo"
+      },
+      "north3": {
+        "kind": "npc",
+        "id": "pb_family_dad"
+      }
+    },
+    "yayo_dive": {
+      "at": null,
+      "east3": null,
+      "north3": {
+        "kind": "npc",
+        "id": "teacher_yayo"
+      }
+    },
+    "yayo_school": {
+      "at": {
+        "kind": "npc",
+        "id": "teacher_yayo"
+      },
+      "east3": null,
+      "north3": null
+    },
+    "yayo_shop": {
+      "at": {
+        "kind": "npc",
+        "id": "shop_yayo"
+      },
+      "east3": null,
+      "north3": null
+    }
+  }
+}

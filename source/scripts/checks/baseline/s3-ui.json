@@ -1,0 +1,78 @@
+{
+  "fourTabNotebook": {
+    "tabCount": 4,
+    "tabIds": [
+      "main",
+      "side",
+      "album",
+      "codex"
+    ],
+    "hasGear": true,
+    "mainCellsOnPage": 9,
+    "mainInRange": true,
+    "mainSingleLine": true,
+    "detailFilled": true,
+    "selectedMainKey": "Q03",
+    "lockedCellCount": 9,
+    "lockedUseSilhouette": true,
+    "lockedNonePortrait": true,
+    "codex": {
+      "allCellsOnPage": 9,
+      "inRange": true,
+      "singleLine": true,
+      "foundDishCell": true,
+      "hasDishDetailImg": true,
+      "dishSrcMatch": true
+    },
+    "reopenRemembered": true
+  },
+  "albumSilhouettes": {
+    "cellsOnPage": 6,
+    "inRange": true,
+    "unshotCount": 6,
+    "readyCount": 6,
+    "allReady": true,
+    "usesAssetFiles": true,
+    "strength": "heavy",
+    "noDataUrlInStorage": true
+  },
+  "albumLockedNames": {
+    "cellCount": 6,
+    "allQuestionMarks": true,
+    "labels": [
+      "？？？"
+    ],
+    "detailTitle": "？？？",
+    "detailKickerNamesPlace": false,
+    "detailAltOk": true
+  },
+  "albumGroupsAndRewards": {
+    "groupCount": 2,
+    "completeFlag": true,
+    "unlocked": true,
+    "rewardKind": "story",
+    "detailHasStory": true
+  },
+  "sideQuestPicker": {
+    "shortListInRange": true,
+    "hasGiverPortraits": true,
+    "firstPickOk": true,
+    "switchKeepsSingleActive": true,
+    "clearOk": true
+  },
+  "pageFlip": {
+    "normalFlip": {
+      "hasNextBtn": true,
+      "mode": "flip",
+      "dir": "next",
+      "hasFlipClass": true
+    },
+    "reducedFlip": {
+      "hasPrevBtn": true,
+      "mode": "reduced",
+      "dir": "prev",
+      "hasReducedClass": true,
+      "no3dFlipClass": true
+    }
+  }
+}

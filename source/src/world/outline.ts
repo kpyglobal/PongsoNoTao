@@ -5,11 +5,11 @@
  * centred on the polygon's bounding box (lon 121.55001, lat 22.04384). 88 points, ≈ 5729 u².
  */
 /**
- * 0.1.5 map phase: the whole island is drawn MAP_SCALE × bigger than 0.1.4 (11.2 → 15.68 game units per km), so the
+ * 0.1.5 map phase: the whole island is drawn MAP_SCALE × bigger than 0.1.4 (11.2 → 15.68 game units per km); map 1.5× (2026-12): MAP_SCALE 2.1 = 23.52 u/km, matching scripts/map-1.5/outline-1.5.json and the baked terrain grid, so the
  * tribes sit farther apart. Every island-scale position (outline, real lon / lat via geo(), terrain shape, 小蘭嶼)
  * scales with it; buildings, roads and people keep their size.
  */
-export const MAP_SCALE = 1.4;
+export const MAP_SCALE = 2.1;
 /** 0.1.4's scale (old saves / the 0.1.4 outline numbers below) */
 export const OUTLINE_SCALE_014 = 11.2;
 export const OUTLINE_SCALE = OUTLINE_SCALE_014 * MAP_SCALE;

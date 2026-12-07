@@ -1,0 +1,366 @@
+{
+ "$comment": "S5 viewfinder spot data. Layer paths are relative to base. Swap art by replacing the webp files or editing paths; no code change needed. World positions of spots live in content/photoSpots, never here.",
+ "base": "assets/viewfinder",
+ "layer": {
+  "w": 2048,
+  "h": 860
+ },
+ "parallax": {
+  "far": 0,
+  "mid": 0.025,
+  "near": 0.05,
+  "single": 0.03
+ },
+ "yFactor": 0.5,
+ "scale": 1.1,
+ "frame": {
+  "cx": 0.5,
+  "cy": 0.5,
+  "w": 0.44,
+  "aspect": 1.3333
+ },
+ "tolerance": 0.07,
+ "tolerRelease": 0.1,
+ "spots": {
+  "ps_nt3": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_nt3/layer_far.webp",
+    "mid": "ps_nt3/layer_mid.webp",
+    "near": "ps_nt3/layer_near.webp"
+   }
+  },
+  "ps_p01": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p01/layer_far.webp",
+    "mid": "ps_p01/layer_mid.webp",
+    "near": "ps_p01/layer_near.webp"
+   }
+  },
+  "ps_p02": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p02/layer_far.webp",
+    "mid": "ps_p02/layer_mid.webp"
+   }
+  },
+  "ps_p03": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p03/layer_far.webp",
+    "mid": "ps_p03/layer_mid.webp",
+    "near": "ps_p03/layer_near.webp"
+   }
+  },
+  "ps_p04": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p04/layer_far.webp",
+    "mid": "ps_p04/layer_mid.webp",
+    "near": "ps_p04/layer_near.webp"
+   }
+  },
+  "ps_p05": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p05/layer_far.webp",
+    "mid": "ps_p05/layer_mid.webp",
+    "near": "ps_p05/layer_near.webp"
+   }
+  },
+  "ps_p06": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p06/layer_far.webp",
+    "mid": "ps_p06/layer_mid.webp",
+    "near": "ps_p06/layer_near.webp"
+   }
+  },
+  "ps_p07": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p07/layer_far.webp",
+    "mid": "ps_p07/layer_mid.webp",
+    "near": "ps_p07/layer_near.webp"
+   }
+  },
+  "ps_p08": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p08/layer_far.webp",
+    "mid": "ps_p08/layer_mid.webp"
+   }
+  },
+  "ps_p09": {
+   "kind": "parallax",
+   "defaultMode": "night",
+   "night": {
+    "far": "ps_p09/layer_far.webp",
+    "mid": "shuangshi/layer_mid.webp",
+    "near": "shuangshi/layer_near.webp",
+    "tint": [
+     0.45,
+     0.55,
+     0.8
+    ]
+   }
+  },
+  "ps_p10": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p10/layer_far.webp",
+    "mid": "ps_p10/layer_mid.webp",
+    "near": "ps_p10/layer_near.webp"
+   }
+  },
+  "ps_p11": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p11/layer_far.webp",
+    "mid": "ps_p11/layer_mid.webp",
+    "near": "ps_p11/layer_near.webp"
+   }
+  },
+  "ps_p12": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p12/layer_far.webp",
+    "mid": "ps_p12/layer_mid.webp",
+    "near": "ps_p12/layer_near.webp"
+   }
+  },
+  "ps_p13": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p13/layer_far.webp",
+    "mid": "ps_p13/layer_mid.webp",
+    "near": "ps_p13/layer_near.webp"
+   }
+  },
+  "ps_p14": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p14/layer_far.webp",
+    "mid": "ps_p14/layer_mid.webp",
+    "near": "ps_p14/layer_near.webp"
+   }
+  },
+  "ps_p15": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p15/layer_far.webp",
+    "mid": "ps_p15/layer_mid.webp",
+    "near": "ps_p15/layer_near.webp"
+   }
+  },
+  "ps_p16": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p16/layer_far.webp",
+    "mid": "ps_p16/layer_mid.webp",
+    "near": "ps_p16/layer_near.webp"
+   }
+  },
+  "ps_p17": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p17/layer_far.webp",
+    "mid": "ps_p17/layer_mid.webp",
+    "near": "ps_p17/layer_near.webp"
+   }
+  },
+  "ps_p18": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p18/layer_far.webp",
+    "mid": "ps_p18/layer_mid.webp",
+    "near": "ps_p18/layer_near.webp"
+   }
+  },
+  "ps_p19": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p19/layer_far.webp",
+    "mid": "ps_p19/layer_mid.webp"
+   }
+  },
+  "ps_p20": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p20/layer_far.webp",
+    "mid": "ps_p20/layer_mid.webp",
+    "near": "ps_p20/layer_near.webp"
+   }
+  },
+  "ps_p21": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p21/layer_far.webp",
+    "mid": "ps_p21/layer_mid.webp",
+    "near": "ps_p21/layer_near.webp"
+   }
+  },
+  "ps_p22": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p22/layer_far.webp",
+    "mid": "ps_p22/layer_mid.webp",
+    "near": "ps_p22/layer_near.webp"
+   }
+  },
+  "ps_p23": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p23/layer_far.webp",
+    "mid": "ps_p23/layer_mid.webp",
+    "near": "ps_p23/layer_near.webp"
+   }
+  },
+  "ps_p24": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p24/layer_far.webp",
+    "mid": "ps_p24/layer_mid.webp",
+    "near": "ps_p24/layer_near.webp"
+   }
+  },
+  "ps_p25": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p25/layer_far.webp",
+    "mid": "ps_p25/layer_mid.webp",
+    "near": "ps_p25/layer_near.webp"
+   }
+  },
+  "ps_p26": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p26/layer_far.webp",
+    "mid": "ps_p26/layer_mid.webp",
+    "near": "ps_p26/layer_near.webp"
+   }
+  },
+  "ps_p27": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p27/layer_far.webp",
+    "mid": "ps_p27/layer_mid.webp",
+    "near": "ps_p27/layer_near.webp"
+   }
+  },
+  "ps_p28": {
+   "kind": "parallax",
+   "defaultMode": "night",
+   "night": {
+    "far": "ps_p28/layer_far.webp",
+    "mid": "ps_p23/layer_mid.webp",
+    "near": "ps_p23/layer_near.webp",
+    "tint": [
+     0.45,
+     0.55,
+     0.8
+    ]
+   }
+  },
+  "ps_p29": {
+   "kind": "parallax",
+   "defaultMode": "night",
+   "night": {
+    "far": "ps_p29/layer_far.webp",
+    "mid": "ps_p13/layer_mid.webp",
+    "near": "ps_p13/layer_near.webp",
+    "tint": [
+     0.45,
+     0.55,
+     0.8
+    ]
+   }
+  },
+  "ps_p30": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "ps_p30/layer_far.webp",
+    "mid": "ps_p30/layer_mid.webp",
+    "near": "ps_p30/layer_near.webp"
+   }
+  },
+  "ps_u1": {
+   "kind": "single",
+   "defaultMode": "day",
+   "day": {
+    "single": "ps_u1/layer_single.webp"
+   }
+  },
+  "ps_u2": {
+   "kind": "single",
+   "defaultMode": "day",
+   "day": {
+    "single": "ps_u2/layer_single.webp"
+   }
+  },
+  "ps_u3": {
+   "kind": "single",
+   "defaultMode": "day",
+   "day": {
+    "single": "ps_u3/layer_single.webp"
+   }
+  },
+  "shuangshi": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "shuangshi/layer_far.webp",
+    "mid": "shuangshi/layer_mid.webp",
+    "near": "shuangshi/layer_near.webp"
+   },
+   "night": {
+    "far": "ps_p09/layer_far.webp",
+    "mid": "shuangshi/layer_mid.webp",
+    "near": "shuangshi/layer_near.webp",
+    "tint": [
+     0.45,
+     0.55,
+     0.8
+    ]
+   }
+  },
+  "iraraley_good_month": {
+   "kind": "parallax",
+   "defaultMode": "day",
+   "day": {
+    "far": "iraraley_good_month/layer_far.webp",
+    "mid": "iraraley_good_month/layer_mid.webp",
+    "near": "iraraley_good_month/layer_near.webp"
+   }
+  }
+ }
+}

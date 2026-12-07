@@ -13,6 +13,7 @@
  */
 import { assetUrl } from '../core/paths';
 import { english, isBi } from './i18n';
+import type { VfShot } from './viewfinder/data';
 import { fxOn, reducedMotion, zoomButton } from './fly';
 
 export const CARD_ART = {
@@ -24,6 +25,12 @@ export const CARD_ART = {
   sketch: (recipe: string) => assetUrl(`assets/cards/sketch/${recipe}.webp`),
   photo: (spot: string) => assetUrl(`assets/cards/photos/${spot}.webp`),
   thumb: (spot: string) => assetUrl(`assets/cards/thumbs/${spot}.webp`),
+  /** Pre-generated poster-soft album silhouette for uncollected photo spots */
+  silhouette: (spot: string) => assetUrl(`assets/cards/silhouettes/${spot}.webp`),
+  /** S3 3.7: glossary / village watercolor (detail + unlock cards) */
+  illus: (id: string) => assetUrl(`assets/items/illus_${id}.webp`),
+  /** S3 3.7 HUD icons (not the scenic-spot camera, which stays a drawn SVG) */
+  hud: (name: string) => assetUrl(`assets/hud/${name}.webp`),
 };
 
 /** icons that exist in cards-v1 (item ids + a few extras) */
@@ -31,6 +38,9 @@ export const CARD_ICONS = new Set([
   'acc_bag_strap', 'acc_woven_band', 'alibangbang', 'cloth_scrap', 'coconut', 'cotton_thread', 'goat', 'headlamp', 'hermit_crab',
   'land_crab', 'lifejacket', 'lunch_bundle', 'millet', 'ovi', 'ramie_thread', 'scooter', 'scops_owl', 'seaweed', 'shellfish', 'soli',
   'sunscreen', 'taro_seedling', 'tatala', 'wakay', 'water', 'woven_cloth',
+  'akokey', 'alibaong', 'cinedkeran', 'ciriciring', 'jimagaod', 'kalang', 'kois',
+  'manoyotoyon', 'meyvanwa', 'orthography', 'pongso-no-tao', 'rayon', 'tagakal', 'wawa',
+  'v_imorod', 'v_iranmeylek', 'v_iraraley', 'v_iratay', 'v_ivalino', 'v_yayo',
 ]);
 
 /** CSS custom properties resolve url() against the stylesheet, so card art goes in as an absolute URL */
@@ -189,6 +199,29 @@ export interface PhotoData {
   key: string;
   spot: string;
   caption: string;
+  /** S5: crop parameters of a viewfinder photo; the picture is then re-cropped from the painting (lazy chunk) */
+  shot?: VfShot;
+}
+
+/** S5: swap a polaroid picture for the crop of the painting it was taken from; the old picture stays if that fails */
+export function mountShot(win: HTMLElement, spot: string, shot: VfShot, alt: string, cls = 'tc-photo-img'): void {
+  void import('./viewfinder/render').then((m) => {
+    const cv = m.shotCanvas(spot, shot, 640);
+    cv.className = cls;
+    cv.setAttribute('role', 'img');
+    cv.setAttribute('aria-label', alt);
+    const done = (): void => {
+      if (cv.dataset.drawn !== '1') return;
+      win.querySelector('img')?.replaceWith(cv);
+    };
+    // swap once the layers are painted (the card art shows meanwhile)
+    const t = window.setInterval(() => {
+      if (cv.dataset.drawn === '0') return;
+      window.clearInterval(t);
+      done();
+    }, 60);
+    window.setTimeout(() => window.clearInterval(t), 15000);
+  }).catch(() => undefined);
 }
 
 export function photoEl(d: PhotoData): HTMLElement {
@@ -196,6 +229,7 @@ export function photoEl(d: PhotoData): HTMLElement {
   c.style.setProperty('--frame', cssUrl(CARD_ART.frame()));
   const win = el('div', 'tc-photo-win');
   win.append(img(CARD_ART.photo(d.spot), 'tc-photo-img', d.caption));
+  if (d.shot) mountShot(win, d.spot, d.shot, d.caption);
   c.append(win, el('div', 'tc-photo-frame'), el('div', 'tc-caption', d.caption));
   return c;
 }
@@ -208,7 +242,7 @@ export interface CardJob {
   key: string;
   /** show before the waiting cards (a photo just taken) */
   front?: boolean;
-  /** seconds before it flies away by itself */
+  /** ignored (0.9): cards stay until the player taps them */
   auto?: number;
   /** a tap while this returns true is used up (e.g. skipping the typing) */
   onTap?: () => boolean;
@@ -216,6 +250,13 @@ export interface CardJob {
   after?: () => void;
   /** the small line under the card */
   hint?: string;
+}
+
+/** 0.9: guard against card taps leaking through into dialogue 「繼續」 */
+let cardLayerOpen = false;
+let lastCardTapAt = -Infinity;
+export function cardTapGuard(ms = 350): boolean {
+  return cardLayerOpen || performance.now() - lastCardTapAt < ms;
 }
 
 export class CardQueue {
@@ -227,7 +268,6 @@ export class CardQueue {
   private q: CardJob[] = [];
   private cur: CardJob | null = null;
   private closing = false;
-  private timer = 0;
   /** keys shown this session (tests) */
   readonly shown: string[] = [];
 
@@ -245,19 +285,31 @@ export class CardQueue {
     this.allBtn.type = 'button';
     this.allBtn.id = 'btn-cards-all';
     this.allBtn.hidden = true;
-    this.allBtn.addEventListener('click', (e) => {
+    const stopOnly = (e: Event): void => {
       e.stopPropagation();
+    };
+    this.allBtn.addEventListener('pointerdown', stopOnly);
+    this.allBtn.addEventListener('pointerup', stopOnly);
+    this.allBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
       void this.collectAll();
     });
     this.layer.append(el('div', 'tc-scrim'), this.stage, this.hintEl, this.allBtn);
+    this.layer.addEventListener('pointerdown', stopOnly);
+    this.layer.addEventListener('pointerup', stopOnly);
     this.layer.addEventListener('click', (e) => {
+      e.preventDefault();
       e.stopPropagation();
+      e.stopImmediatePropagation();
       this.tap();
     });
     this.layer.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
+        e.stopImmediatePropagation();
         this.tap();
       }
     });
@@ -291,6 +343,7 @@ export class CardQueue {
 
   private show(job: CardJob): void {
     this.cur = job;
+    cardLayerOpen = true;
     this.shown.push(job.key);
     this.layer.dataset.kind = job.kind;
     this.layer.dataset.key = job.key;
@@ -309,7 +362,6 @@ export class CardQueue {
     }
     try { this.layer.focus({ preventScroll: true }); } catch { /* old browsers */ }
     job.onShow?.(job.el);
-    if (job.auto) this.timer = window.setTimeout(() => void this.close(), job.auto * 1000);
   }
 
   /** the 「全部收下」 button: shown while 2 or more cards are up / waiting */
@@ -324,7 +376,7 @@ export class CardQueue {
     const c = this.cur;
     if (!c || this.closing) return;
     this.closing = true;
-    window.clearTimeout(this.timer);
+    lastCardTapAt = performance.now();
     const rest = this.q;
     this.q = [];
     this.allBtn.hidden = true;
@@ -347,6 +399,8 @@ export class CardQueue {
     this.layer.hidden = true;
     this.cur = null;
     this.closing = false;
+    cardLayerOpen = false;
+    lastCardTapAt = performance.now();
     for (const j of rest) this.shown.push(j.key);
     for (const j of [c, ...rest]) j.after?.();
   }
@@ -355,6 +409,7 @@ export class CardQueue {
   tap(): void {
     const c = this.cur;
     if (!c || this.closing) return;
+    lastCardTapAt = performance.now();
     if (c.onTap?.()) return;
     void this.close();
   }
@@ -364,7 +419,7 @@ export class CardQueue {
     const c = this.cur;
     if (!c || this.closing) return;
     this.closing = true;
-    window.clearTimeout(this.timer);
+    lastCardTapAt = performance.now();
     this.layer.classList.add('leaving');
     await zoomButton(c.el, this.btn(), 'close', c.kind === 'page' ? 700 : 620);
     this.stage.replaceChildren();
@@ -372,16 +427,18 @@ export class CardQueue {
     this.layer.hidden = true;
     this.cur = null;
     this.closing = false;
+    cardLayerOpen = false;
+    lastCardTapAt = performance.now();
     c.after?.();
   }
 
   /** drop everything (new game, load, debug closeAll) */
   clear(): void {
-    window.clearTimeout(this.timer);
     this.q = [];
     const c = this.cur;
     this.cur = null;
     this.closing = false;
+    cardLayerOpen = false;
     this.stage.replaceChildren();
     this.layer.classList.remove('show', 'leaving');
     this.layer.hidden = true;

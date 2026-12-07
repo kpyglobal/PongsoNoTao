@@ -1,0 +1,17 @@
+{
+ "what": "u_mix (coast-aware smooth, VE 2x) at 23.52 u/km, land-masked; see scripts/map-1.5/README.md",
+ "encoding": "uint16 LE row-major [iz, ix]; 0 = not land; else height_u = (v - 1) / 2000",
+ "shape": [
+  496,
+  414
+ ],
+ "nx": 414,
+ "nz": 496,
+ "x0_u": -194.5,
+ "z0_u": -172.5,
+ "cell_u": 1.0,
+ "u_per_km": 23.52,
+ "map_scale_equiv": 2.1,
+ "land_cells": 25776,
+ "max_u": 23.138498306274414
+}

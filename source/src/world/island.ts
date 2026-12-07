@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { seasonLook } from '../render/look';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Flora } from './flora';
-import { tallFloraScatter } from './floraClear';
+import { tallFloraScatter, plantOnWater } from './floraClear';
+import { addMilletCrop, buildMilletPlot } from './milletPlot';
 import {
   grid,
   GRID_NX,
@@ -13,6 +14,7 @@ import {
   smoothstep,
   clamp01,
   distToRing,
+  roadDistFast,
   HARBOUR_QUAY,
 } from './height';
 import { terrainDetail, terrainFine, rng } from './textures';
@@ -20,6 +22,8 @@ import { FACILITIES, JIMAGAOD, LANDMARKS, MANTOU_ROCK, runwayLocal } from './lay
 import { ISLAND_BOX as IB } from './coast';
 
 /** 0.1.4: the scatter area grew with the island; trial counts scale with it so densities stay the same */
+/** map 1.5: the coast scatter also covers 小蘭嶼, which lies east of the 蘭嶼 bounding box */
+const SCATTER_XMAX = Math.max(IB.xMax, JIMAGAOD.x + 16);
 const AREA_K = ((IB.xMax - IB.xMin) * (IB.zMax - IB.zMin)) / (90 * 100);
 import type { Assets } from '../core/assets';
 import { yieldToUi } from '../core/frame';
@@ -115,7 +119,8 @@ function tileNoise(x: number, z: number): number {
   const b = NOISE_TILE[iz * S + i1];
   const c = NOISE_TILE[j1 * S + ix];
   const d = NOISE_TILE[j1 * S + i1];
-  return bilerp(a, b, c, d, tx, tz);
+  // smoothstep-eased weights: plain linear interpolation of a random lattice leaves visible square creases / cells
+  return bilerp(a, b, c, d, tx * tx * (3 - 2 * tx), tz * tz * (3 - 2 * tz));
 }
 
 async function paintTerrain(width: number, height: number, onProgress?: (p: number) => void): Promise<{ albedo: THREE.CanvasTexture; mask: THREE.DataTexture }> {
@@ -129,6 +134,8 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
   const { xMin, zMin, xMax, zMax } = TERRAIN_BOX;
   const cx = (xMax - xMin) / (GRID_NX - 1);
   const cz = (zMax - zMin) / (GRID_NZ - 1);
+  const pxStep = ((xMax - xMin) / (width - 1)) / 3;
+  const pzStep = ((zMax - zMin) / (height - 1)) / 3;
 
   const maskData = new Uint8Array(GRID_NX * GRID_NZ * 4);
   const t0 = performance.now();
@@ -154,10 +161,10 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
       const slope = at(g.slope, fx, fz);
       const curv = at(g.curv, fx, fz);
       const cliff = at(g.cliff, fx, fz);
-      const road = at(g.road, fx, fz);
       const terr = at(g.terrace, fx, fz);
       const vil = at(g.village, fx, fz);
       const pit = at(g.pit, fx, fz);
+      const wall = at(g.wall, fx, fz);
       const runway = at(g.runway, fx, fz);
       const forest = at(g.forest, fx, fz);
 
@@ -175,14 +182,21 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
       const dither = (((pxl * 73856093) ^ (py * 19349663)) & 255) / 255 - 0.5;
 
       let col: RGB;
-      if (land < 0.5 && h < 0.02) {
+      // seabed vs. land: a soft blend over land 0.35..0.65 / height 0..0.04 (was a hard `land < 0.5 && h < 0.02`
+      // switch, which printed the 0.5 u grid's staircase onto the shoreline colour)
+      const seaW = (1 - smoothstep(0.35, 0.65, land)) * (1 - smoothstep(0.0, 0.04, h));
+      let seabed: RGB | null = null;
+      if (seaW > 0.001) {
         // seabed under translucent water
-        const depth = -h;
-        col = mix(C.seabedSand, C.seabedDeep, smoothstep(0.3, 4.5, depth));
+        const depth = Math.max(0, -h);
+        let sb = mix(C.seabedSand, C.seabedDeep, smoothstep(0.3, 4.5, depth));
         const coral = smoothstep(0.55, 0.75, n3) * (1 - smoothstep(1.2, 3, depth));
-        col = mix(col, n1 > 0.5 ? C.coral : C.coralRed, coral * 0.75);
-        col = mix(col, C.basalt, cliff * (1 - smoothstep(0.0, 1.2, depth)) * 0.65);
-        col = mul(col, 0.92 + n1 * 0.16);
+        sb = mix(sb, n1 > 0.5 ? C.coral : C.coralRed, coral * 0.75);
+        sb = mix(sb, C.basalt, cliff * (1 - smoothstep(0.0, 1.2, depth)) * 0.65);
+        seabed = mul(sb, 0.92 + n1 * 0.16);
+      }
+      if (seaW > 0.999 && seabed) {
+        col = seabed;
       } else {
         // --- grass with gold-olive highlights on sunny convex ridges, deep green in gullies
         const sunny = smoothstep(0.55, 0.98, lambert);
@@ -197,7 +211,10 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
         col = mix(col, C.forestFloor, smoothstep(0.15, 0.6, forest));
 
         // --- basalt cliffs with strata
-        const rockW = clamp01(smoothstep(1.35, 2.2, slope) * (1 - smoothstep(0.3, 0.8, forest)) + cliff * smoothstep(0.55, 1.3, slope) * 0.7 * smoothstep(5.0, 1.0, h) + smoothstep(17, 21, h) * 0.3);
+        let rockW = clamp01(smoothstep(1.35, 2.2, slope) * (1 - smoothstep(0.3, 0.8, forest)) + cliff * smoothstep(0.55, 1.3, slope) * 0.7 * smoothstep(5.0, 1.0, h) + smoothstep(17, 21, h) * 0.3);
+        // an artificial retaining ramp between two house pads is masonry, not basalt strata (see linkPads)
+        const wallW = wall * smoothstep(0.55, 1.0, slope);
+        rockW *= 1 - wallW;
         if (rockW > 0.01) {
           const band = 0.5 + 0.5 * Math.sin(h * 5.5 + n2 * 6);
           let rock = mix(C.basalt, C.basaltLight, band * 0.55 + n1 * 0.25);
@@ -220,8 +237,9 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
           // 0.1.4: packed earth with soft, irregular paver patches (the old 0.45 m light/dark checker read as a grid, Larry)
           const patch = smoothstep(0.2, 0.85, n3 * 0.6 + n2 * 0.4);
           const ground = mul(mix(C.earth, C.paver, 0.25 + patch * 0.45), 0.97 + n2 * 0.06);
-          col = mix(col, ground, smoothstep(0.28, 0.9, vil) * 0.9 * (1 - smoothstep(0.45, 0.9, slope)));
+          col = mix(col, ground, smoothstep(0.28, 0.9, vil) * 0.9 * (1 - smoothstep(0.22, 0.5, slope)));
         }
+        if (wallW > 0.02) col = mix(col, mul(mix(C.paver, C.road, 0.45), 0.9 + n2 * 0.1), smoothstep(0.05, 0.5, wallW) * 0.92);
         if (pit > 0.02) col = mix(col, mul(C.pitFloor, 0.9 + 0.2 * n1), pit);
         // taro paddies (water surface drawn separately): dark mud
         if (terr > 0.02) col = mix(col, C.mud, terr);
@@ -235,10 +253,33 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
           const pc = mix(edge, mid, smoothstep(0.35, 0.8, path));
           col = mix(col, mul(pc, 0.96 + n2 * 0.07), smoothstep(0.03, 0.4, path) * 0.95);
         }
-        // ring road: concrete with darker kerb
-        if (road > 0.03) {
-          const kerb = smoothstep(0.12, 0.42, road) * (1 - smoothstep(0.72, 0.98, road));
-          col = mix(col, mix(C.road, C.roadEdge, kerb * 0.9), smoothstep(0.04, 0.38, road));
+        // ring road: concrete with darker kerb, evaluated from the analytic road polyline distance field
+        // with 3x3 sub-texel box-filter AA so diagonal kerbs have no 0.5 u grid scalloping or texel sawtooth
+        const rd = roadDistFast(x, z);
+        if (rd < 1.8) {
+          const roadGate = (1 - pit) * smoothstep(0.35, 0.65, land) * smoothstep(0.25, 0.45, h);
+          if (roadGate > 0.01) {
+            if (rd < 0.25) {
+              col = mix(col, C.road, smoothstep(0.04, 0.38, roadGate));
+            } else {
+              let roadA = 0, kerbA = 0;
+              for (let sy = -1; sy <= 1; sy++) {
+                const sz = z + sy * pzStep;
+                for (let sx = -1; sx <= 1; sx++) {
+                  const rSub = smoothstep(1.25, 0.55, roadDistFast(x + sx * pxStep, sz)) * roadGate;
+                  const cov = smoothstep(0.04, 0.38, rSub);
+                  const kSub = smoothstep(0.12, 0.42, rSub) * (1 - smoothstep(0.72, 0.98, rSub));
+                  roadA += cov;
+                  kerbA += cov * kSub;
+                }
+              }
+              roadA /= 9;
+              if (roadA > 0.005) {
+                const kerbMix = (kerbA / 9 / roadA) * 0.9;
+                col = mix(col, mix(C.road, C.roadEdge, kerbMix), roadA);
+              }
+            }
+          }
         }
         // 蘭嶼機場 runway
         if (runway > 0.05) {
@@ -272,6 +313,7 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
         // baked painterly light + ambient occlusion from curvature
         const ao = clamp01(1 - Math.max(0, curv) * 2.8);
         col = mul(col, (0.82 + lambert * 0.3) * (0.78 + 0.22 * ao) * (0.96 + n1 * 0.08));
+        if (seabed) col = mix(col, seabed, seaW);
       }
       // pixel dither keeps the HD-2D "crisp pixel" grain
       col = mul(col, 1 + dither * 0.05);
@@ -296,10 +338,11 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
     const slope = g.slope[k];
     const land = g.land[k];
     const h = g.h[k];
-    const rock = clamp01(smoothstep(1.35, 2.2, slope) * (1 - smoothstep(0.3, 0.8, g.forest[k])) + g.cliff[k] * smoothstep(0.55, 1.3, slope) * 0.7 * smoothstep(5.0, 1.0, h)) * (land > 0.5 ? 1 : 0);
-    const sand = land > 0.5 ? smoothstep(1.35, 0.4, h) * (1 - g.village[k] * 0.6) : 1;
-    const built = clamp01(Math.max(g.road[k], g.path[k], g.village[k] * 0.9, g.pit[k], g.runway[k], g.terrace[k]));
-    const grassW = land > 0.5 ? clamp01(1 - rock - sand - built) : 0;
+    const lw = smoothstep(0.35, 0.65, land); // soft land weight (was a hard land > 0.5 switch)
+    const rock = clamp01(smoothstep(1.35, 2.2, slope) * (1 - smoothstep(0.3, 0.8, g.forest[k])) + g.cliff[k] * smoothstep(0.55, 1.3, slope) * 0.7 * smoothstep(5.0, 1.0, h)) * lw;
+    const sand = lw * smoothstep(1.35, 0.4, h) * (1 - g.village[k] * 0.6) + (1 - lw);
+    const built = clamp01(Math.max(g.road[k], g.path[k], g.village[k] * 0.9 * (1 - smoothstep(0.22, 0.5, slope)), g.pit[k], g.runway[k], g.terrace[k]));
+    const grassW = lw * clamp01(1 - rock - sand - built);
     maskData[k * 4] = rock * 255;
     maskData[k * 4 + 1] = sand * 255;
     maskData[k * 4 + 2] = built * 255;
@@ -406,7 +449,7 @@ function terrainMaterial(albedo: THREE.Texture, mask: THREE.Texture): { mat: THR
            vec3 soft = texture2D(map, vMapUv, 2.0).rgb;
            float lS = dot(soft, vec3(0.299, 0.587, 0.114));
            float lA = dot(sampledDiffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-           diffuseColor.rgb *= clamp(1.0 + (lA - lS) / max(lS, 0.04) * 1.1 * nearK, 0.7, 1.4);
+           diffuseColor.rgb *= clamp(1.0 + (lA - lS) / max(lS, 0.04) * 1.1 * nearK * (1.0 - msk.b * 0.55), 0.7, 1.4);
            vec4 dF = texture2D(uFine, vWPos.xz * 3.1 + vec2(0.37, 0.11));
            #ifdef TAO_LITE
            float fRock = dF.g; // mobile tier: skip the two extra side projections
@@ -522,8 +565,10 @@ export class Island {
 
   /** call after every system has registered its plants (taro paddies add theirs too) */
   finishFlora(): void {
+    addMilletCrop(this.flora);
     this.flora.build();
     this.group.add(this.flora.group);
+    this.group.add(buildMilletPlot());
   }
 
   /** forest + palms (one scatter shared with the building view check, src/world/floraClear.ts) */
@@ -541,11 +586,12 @@ export class Island {
     let n = 0;
     for (let i = 0; i < Math.round(40000 * AREA_K); i++) {
       if (n >= 1050) break;
-      const x = IB.xMin + r() * (IB.xMax - IB.xMin);
+      const x = IB.xMin + r() * (SCATTER_XMAX - IB.xMin);
       const z = IB.zMin + r() * (JIMAGAOD.z + 8 - IB.zMin);
       const s = sample(x, z);
       if (s.mask < 0.6 || s.height < 0.25 || s.height > 2.2 || s.road > 0.1 || s.path > 0.05 || s.village > 0.4 || s.cliff > 0.5) continue;
       if (Math.abs(x - HARBOUR_QUAY.x) < HARBOUR_QUAY.hx * 0.62 && Math.abs(z - HARBOUR_QUAY.z) < HARBOUR_QUAY.hz * 0.62) continue; // paved quay
+      if (plantOnWater(x, z)) continue;
       if (s.beach > 0.35 && r() < 0.5) { this.flora.add('morning_glory', x, z, 0.32 + r() * 0.18); n++; }
       else if (s.beach > 0.1 && s.beach < 0.6 && r() < 0.18) { this.flora.add('lily', x, z, 0.55 + r() * 0.25); n++; }
     }
@@ -567,7 +613,7 @@ export class Island {
     };
     // shoreline boulders & reef ledges on cliffy coasts
     for (let i = 0; i < Math.round(26000 * AREA_K); i++) {
-      const x = IB.xMin - 2 + r() * (IB.xMax - IB.xMin + 4);
+      const x = IB.xMin - 2 + r() * (SCATTER_XMAX - IB.xMin + 4);
       const z = IB.zMin - 2 + r() * (JIMAGAOD.z + 8 - IB.zMin);
       const s = sample(x, z);
       if (s.height < -0.9 || s.height > 1.2) continue;
@@ -637,7 +683,14 @@ export class Island {
       const s = sample(x, z);
       if (s.mask < 0.9 || s.height < 0.6 || s.slope > 1.0 || s.road > 0.1 || s.path > 0.05 || s.village > 0.3 || s.terrace > 0.05 || s.forest > 0.5) continue;
       if (s.beach > 0.5) continue;
-      this.flora.add('grass', x, z, 0.32 + r() * 0.3, { tint: 0.85 + r() * 0.25 });
+      if (plantOnWater(x, z)) continue;
+      // map 1.5 zoom polish: on steep ground, grass tufts read oversized at close zoom
+      let th = 0.32 + r() * 0.3;
+      if (s.slope > 0.45) {
+        if (r() < 0.40) continue;
+        th *= 0.65;
+      }
+      this.flora.add('grass', x, z, th, { tint: 0.85 + r() * 0.25 });
       n++;
     }
   }

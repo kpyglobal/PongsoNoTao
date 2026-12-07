@@ -1,0 +1,98 @@
+{
+  "content": {
+    "storyIds": [
+      "story:island-rules",
+      "story:black-winged-flyingfish",
+      "story:sharing-the-catch"
+    ],
+    "missingStories": [],
+    "bodyMismatch": [],
+    "badIllustrationSlot": [],
+    "rawIdCaption": [],
+    "taoLineCount": 75,
+    "taoHash": "64c2f35b54f9eae1856beebd9ace7680c1d0897c"
+  },
+  "popup": {
+    "a2Open": {
+      "paper": true,
+      "song": false,
+      "toast": "unlock-toast",
+      "toastText": "部落關係漁獲在灘頭分好了。",
+      "pending": 3
+    },
+    "a2DoneNow": true,
+    "a2Closed": {
+      "paper": false,
+      "song": true,
+      "toast": "unlock-toast show",
+      "toastText": "「分享」故事卡小一點的飛魚留給了行動不便的長輩。",
+      "pending": 0
+    },
+    "reopen": {
+      "paper": true,
+      "song": false,
+      "pending": 0
+    },
+    "reopenClosed": {
+      "paper": false,
+      "song": false,
+      "pending": 0
+    }
+  },
+  "sameGlobal": true,
+  "contentIds": [],
+  "listBefore": [],
+  "getLocked": null,
+  "openNoUi": false,
+  "hasPaperNoUi": false,
+  "hasPaper": true,
+  "openUi": true,
+  "opened": [
+    "story:test",
+    "story:test",
+    "story:test",
+    "story:photos-villages"
+  ],
+  "first": [
+    "story:test"
+  ],
+  "listAfter": [
+    {
+      "id": "story:test",
+      "title": {
+        "zh": "測試故事",
+        "en": "Test story"
+      },
+      "narrator": "@host",
+      "source": "quest",
+      "placeholder": false,
+      "illustrations": 1
+    }
+  ],
+  "getSeen": 2,
+  "openUnknown": false,
+  "reopen": true,
+  "afterReset": 0,
+  "afterLoad": [
+    "story:test"
+  ],
+  "badLoad": 0,
+  "noField": 0,
+  "rewardId": "story:photos-villages",
+  "rewardBefore": [],
+  "rewardUnclaimed": [],
+  "rewardAfter": [
+    "story:photos-villages:collection:true"
+  ],
+  "rewardGet": {
+    "zh": "部落的長輩故事",
+    "paras": 0
+  },
+  "rewardReopen": true,
+  "q07Story": [
+    null,
+    null,
+    null,
+    "story:island-rules"
+  ]
+}

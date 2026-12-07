@@ -252,7 +252,10 @@ export class WorldDecor {
       else addFalls(b);
     }
 
-    // 0.1.4: crater lake water (小天池 / 大天池), a still disc between the sea's shallow and deep tones
+    // 0.1.4: crater lake water (小天池 / 大天池), a still disc between the sea's shallow and deep tones.
+    // map 1.5: a 1.5–2× visual area would need radius ~1.22–1.41×; the carved bowl in height.ts
+    // is flat only for d < lk.r and the rim rises out to lk.r+2.6, so a larger disc is hidden
+    // by the bank. Widening the bowl would change the water edge / walk — leave the radius.
     const lakeMat = new THREE.MeshStandardMaterial({ color: '#468fbe', roughness: 0.3, metalness: 0 });
     for (const lk of LAKES) {
       const m = new THREE.Mesh(new THREE.CircleGeometry(lk.r + 0.25, 28), lakeMat);

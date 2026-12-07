@@ -1,0 +1,203 @@
+import type { Game } from '../core/game';
+import type { QuestStep } from '../quests/types';
+import { Recipes } from './recipes';
+import { trackedNpcIds } from './interact';
+import { guideRoute, pointAlong } from './roadRoute';
+import { getTrailMode, TrailAuto } from './trailMode';
+
+/** beyond this distance (m) the edge arrow follows the road route and is always shown (2.1) */
+export const FAR_GUIDE = 24;
+/** how far along the route (m) the edge arrow aims */
+const ROUTE_LOOKAHEAD = 14;
+
+/**
+ * 5.6 waiting flag: set by guidePoint when the tracked quest is closed by its time / season / tide window, so the
+ * guide shows nothing instead of pointing at a target that cannot be done now. `why` is the zh-TW reason from
+ * windowOk. The HUD (UI agent) can read it with guideWaiting() to show the sun / moon / season icon.
+ */
+let waiting: { quest: string; why: string } | null = null;
+export function guideWaiting(): { quest: string; why: string } | null {
+  return waiting;
+}
+
+/** where the tracked quest goes next: its first open step the controlled member can do (NPC / spot / regroup point) */
+export function guidePoint(g: Game): { x: number; z: number } | null {
+  const E = g.quests;
+  if (E.meet && g.places[E.meet]) return { x: g.places[E.meet].x, z: g.places[E.meet].z };
+  const q = E.current();
+  waiting = null;
+  if (!q) return null;
+  // 5.6: a quest gated on time / season / tide (its own window, or its photo spot's) is not pointed at while it is closed
+  const win = g.questWindow(q);
+  if (!win.ok) {
+    waiting = { quest: q.id, why: win.why };
+    return null;
+  }
+  const me = g.party.controlled;
+  const steps = E.openSteps(q);
+  const pick = steps.find(({ st }) => (st.actor ?? q.roles).includes(me)) ?? steps[0];
+  if (!pick) return null;
+  const st = pick.st;
+  if (st.kind === 'talk') {
+    const a = g.npcs.byId(g.npcFor(st.npc, q));
+    return a ? { x: a.x, z: a.z } : null;
+  }
+  if (st.kind === 'spot' || st.kind === 'photo') return g.spotPos(st);
+  if (st.kind === 'auto') return gatherPoint(g, st.until);
+  return null;
+}
+
+/** auto step waiting on items (recipe ingredients): the nearest live gather / observe node that supplies one of them */
+function gatherPoint(g: Game, until: QuestStep['until']): { x: number; z: number } | null {
+  const want = new Set(Recipes.itemReqs(until).filter((r) => g.inv.count(r.item) < r.min).map((r) => r.item));
+  if (!want.size) return null;
+  const pl = g.player;
+  let best: { x: number; z: number; d: number } | null = null;
+  for (const n of g.gatherSpots()) {
+    if (!want.has(n.item)) continue;
+    const d = Math.hypot(n.x - pl.x, n.z - pl.z) + (n.blocked ? 1000 : 0);
+    if (!best || d < best.d) best = { x: n.x, z: n.z, d };
+  }
+  return best ? { x: best.x, z: best.z } : null;
+}
+
+/** keep the guide arrow (and its distance line) off the quest tracker card at the top left */
+export function guideClear(g: Game, x: number, y: number): { x: number; y: number } {
+  const now = performance.now();
+  if (now - g.guideAvoidAt > 500) {
+    g.guideAvoidAt = now;
+    const el = document.getElementById('quest-tracker');
+    g.guideAvoid = el && !el.hidden ? el.getBoundingClientRect() : null;
+  }
+  const r = g.guideAvoid;
+  const pad = 30;
+  if (r && r.width > 0 && x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad + 12) {
+    const h = g.renderer.domElement.clientHeight;
+    // below the card when there is room, otherwise just right of it
+    if (r.bottom + pad + 12 < h - 140) return { x, y: r.bottom + pad + 12 };
+    return { x: r.right + pad, y };
+  }
+  return { x, y };
+}
+
+/** mid guidance band (m): the footprint trail shows from NEAR_GUIDE (2.3 takes over inside it) up to FAR_GUIDE */
+export const NEAR_GUIDE = 8;
+/** how far ahead of the player the trail reaches (m); the pool caps it at FOOT_POOL prints anyway */
+const TRAIL_REACH = 12;
+let trailAt = 0;
+
+const trailAuto = new TrailAuto();
+let trailKey = '';
+
+/**
+ * 2.2 / 2.4: footprint trail toward the tracked target, from NEAR_GUIDE out (closer, the bouncing arrow does it; the
+ * distance label is on the arrow already). Setting: 'on' always, 'off' never, 'auto' (default) after the player stood
+ * still, took a wrong turn or is blocked. The edge arrow is separate and always on.
+ */
+function driveTrail(g: Game, t: { x: number; z: number } | null, dist: number, frameDt: number): void {
+  const now = performance.now();
+  const dt = frameDt > 0 ? Math.min(0.25, frameDt) : Math.min(0.1, Math.max(0, (now - trailAt) / 1000));
+  trailAt = now;
+  const mode = getTrailMode();
+  const pl = g.player;
+  const eligible = !!t && dist >= NEAR_GUIDE && mode !== 'off';
+  let show = false;
+  if (t && eligible) {
+    // the cached route may start a few metres behind the player: restart it at the player
+    const route = guideRoute(pl, t);
+    const path = [{ x: pl.x, z: pl.z }, ...(route ? route.slice(1) : [t])];
+    const key = `${Math.round(t.x / 2)},${Math.round(t.z / 2)}`;
+    if (key !== trailKey) { trailKey = key; trailAuto.reset(); }
+    const ahead = pointAlong(path, 6);
+    const why = trailAuto.update(dt, pl.x, pl.z, !!pl.active.walking, { x: ahead.x - pl.x, z: ahead.z - pl.z });
+    show = mode === 'on' || why !== '';
+    if (show) g.footprints.plan(path, TRAIL_REACH);
+  } else {
+    trailAuto.reset();
+  }
+  g.footprints.update(dt, show);
+}
+
+/** closer than this (m) the target is in talking range and the arrow goes away */
+const ARRIVED = 2.4;
+/** others within this many metres of the tracked person dim while the player is near (2.3) */
+const FOCUS_CROWD_R = 7;
+const FOCUS_DIM = 0.6;
+const NAME_POP_MS = 2500;
+let trackedIds: string[] = [];
+let focusId: string | null = null;
+let namePopUntil = 0;
+
+/**
+ * 2.3 near guidance (same target logic as 0.4: rank-0 tracked people): within NEAR_GUIDE of the tracked person the
+ * other NPCs around them fade to 60 % and the name pops briefly. Returns the name to show (or '').
+ */
+function driveFocus(g: Game, t: { x: number; z: number } | null, dist: number): { name: string } {
+  let id: string | null = null;
+  if (t && dist < NEAR_GUIDE) {
+    for (const tid of trackedIds) {
+      const a = g.npcs.byId(tid);
+      if (a && Math.hypot(a.x - t.x, a.z - t.z) < 1.5) { id = tid; break; }
+    }
+  }
+  if (id !== focusId) {
+    focusId = id;
+    if (id) namePopUntil = performance.now() + NAME_POP_MS;
+    const a = id ? g.npcs.byId(id) : null;
+    g.npcs.setFocus(a ? { x: a.x, z: a.z, id: a.def.id } : null, FOCUS_CROWD_R, FOCUS_DIM);
+  } else if (id) {
+    // the tracked person may walk: keep the crowd around them current
+    const a = g.npcs.byId(id);
+    if (a) g.npcs.setFocus({ x: a.x, z: a.z, id }, FOCUS_CROWD_R, FOCUS_DIM);
+  }
+  const a = id ? g.npcs.byId(id) : null;
+  return { name: a && performance.now() < namePopUntil ? a.def.name.zh : '' };
+}
+
+/** per frame: pick the tracked target (refreshed twice a second) and place the on-screen / edge guide arrow */
+export function updateGuideArrow(g: Game, w: number, h: number, dt = 0): void {
+  const pl = g.player;
+  if (g.questTick === 0.5) {
+    trackedIds = trackedNpcIds(g);
+    g.npcs.setTracked(trackedIds); // 4.3
+  }
+  if (g.questTick === 0.5 || !g.guideTarget) g.guideTarget = g.guideOn ? guidePoint(g) : null;
+  const t = g.guideOn && !g.isModalOpen() && g.mode === 'explore' ? g.guideTarget : null;
+  if (!t) { g.ui.setGuideArrow(null); driveTrail(g, null, 0, dt); driveFocus(g, null, 0); return; }
+  const dist = Math.hypot(t.x - pl.x, t.z - pl.z);
+  driveTrail(g, t, dist, dt);
+  const focus = driveFocus(g, t, dist);
+  if (dist < ARRIVED) { g.ui.setGuideArrow(null); return; }
+  // 2.1: far away the edge arrow is always shown and points along the road / path, not straight at the target
+  const far = dist >= FAR_GUIDE;
+  let aim = t;
+  if (far) {
+    const route = guideRoute(pl, t);
+    if (route) aim = pointAlong(route, ROUTE_LOOKAHEAD);
+  }
+  const ty = Math.max(0, g.island.heightAt(aim.x, aim.z)) + 2.2;
+  const view = g.gv.set(aim.x, ty, aim.z).applyMatrix4(g.camera.matrixWorldInverse);
+  const inFront = view.z < -0.5;
+  const v = g.gv.set(aim.x, ty, aim.z).project(g.camera);
+  const sx = (v.x * 0.5 + 0.5) * w;
+  const sy = (-v.y * 0.5 + 0.5) * h;
+  const mx = 46, myTop = 96, myBot = 120;
+  // 2.3: for a moment after coming near, the name pops next to the distance
+  const label = focus.name ? `${focus.name} · ${Math.round(dist)} m` : `${Math.round(dist)} m`;
+  if (!far && inFront && sx > mx && sx < w - mx && sy > myTop && sy < h - myBot) {
+    // on screen: a small arrow just above the place, pointing down at it (bounces when near)
+    g.ui.setGuideArrow({ ...guideClear(g, sx, sy - 34), deg: 180, dist: label, near: dist < NEAR_GUIDE });
+    return;
+  }
+  // off screen: on an ellipse around the middle of the screen, pointing the way.
+  // Direction is taken in screen space (sx - cx, sy - cy). A target behind the camera projects
+  // mirrored, so flip it first; then "up" on screen really is the way to walk.
+  const cx = w / 2, cy = h / 2 + 10;
+  const rx = w / 2 - mx, ry = h / 2 - (myTop + myBot) / 2;
+  let dx = sx - cx, dy = sy - cy;
+  if (!inFront) { dx = -dx; dy = -dy; }
+  if (Math.hypot(dx, dy) < 1) { dx = 0; dy = inFront ? -1 : 1; } // dead centre: any edge point will do
+  const k = 1 / Math.max(1e-6, Math.hypot(dx / rx, dy / ry));
+  const deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+  g.ui.setGuideArrow({ ...guideClear(g, cx + dx * k, cy + dy * k), deg, dist: label, near: false });
+}

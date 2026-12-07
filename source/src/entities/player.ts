@@ -13,6 +13,7 @@ import {
   PLAYER_RADIUS,
   onRoadOrPath,
   onNarrowGround,
+  slopeSpeedFactor,
 } from '../world/collision';
 import { BlobShadow, CHAR_WORLD_H, makeCharacter, SpriteBillboard } from './billboard';
 
@@ -238,10 +239,12 @@ export class Player {
 
   currentSpeed(): number {
     if (this.mode === 'canoe') return PADDLE_SPEED;
-    if (this.mode === 'walk') return WALK_SPEED;
-    if (onNarrowGround(this.x, this.z)) return SCOOTER_NARROW_SPEED;
-    if (onRoadOrPath(this.x, this.z) || distToRing(this.x, this.z) < 2.1) return SCOOTER_ROAD_SPEED;
-    return SCOOTER_OPEN_SPEED;
+    // map 1.5: slope slows walking and riding (slopeSpeedFactor: 1.0 flat -> 0.35 at 45 degrees; roads and trails only mildly)
+    const k = slopeSpeedFactor(this.x, this.z);
+    if (this.mode === 'walk') return WALK_SPEED * k;
+    if (onNarrowGround(this.x, this.z)) return SCOOTER_NARROW_SPEED * k;
+    if (onRoadOrPath(this.x, this.z) || distToRing(this.x, this.z) < 2.1) return SCOOTER_ROAD_SPEED * k;
+    return SCOOTER_OPEN_SPEED * k;
   }
 
   update(dt: number, input: Input, camera: THREE.Camera, blocked: boolean): void {

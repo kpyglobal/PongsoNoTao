@@ -5,3 +5,10 @@ source/dist
 
 # CodeGraph local index (per-device, do not sync)
 .codegraph/
+
+# map 1.5 offline prototype: raw DEM and python caches
+*.hgt
+*.hgt.gz
+source/scripts/map-1.5/__pycache__/
+source/scripts/map-1.5/.build/
+.redesign/dem/

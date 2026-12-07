@@ -1,0 +1,103 @@
+{
+  "groups": [
+    "photos-north:0/8",
+    "photos-east:0/6",
+    "photos-south:0/5",
+    "photos-west:0/3",
+    "photos-lakes:0/3",
+    "photos-villages:0/2",
+    "photos-night:0/4",
+    "ingredients:0/6",
+    "recipes:0/7",
+    "words-places:0/9",
+    "words-nature:0/5",
+    "words-life:0/10",
+    "marine:0/5"
+  ],
+  "totals": {
+    "photos": {
+      "found": 0,
+      "total": 31
+    },
+    "ingredients": {
+      "found": 0,
+      "total": 6
+    },
+    "recipes": {
+      "found": 0,
+      "total": 7
+    },
+    "words": {
+      "found": 0,
+      "total": 24
+    },
+    "marine": {
+      "found": 0,
+      "total": 5
+    }
+  },
+  "rewardKinds": [
+    "card",
+    "elder-story",
+    "lookout"
+  ],
+  "badPhotoItems": [],
+  "badRecipeItems": [],
+  "badWordItems": [],
+  "p01Events": [],
+  "p01InDone": false,
+  "p01Found": true,
+  "p01Status": "done",
+  "p01NotCurrent": true,
+  "p01NotTracked": true,
+  "photoCounter": 1,
+  "reqReadsCollection": true,
+  "legacy": [
+    "P02",
+    "P03"
+  ],
+  "legacyOutOfDone": true,
+  "legacyFound": [
+    true,
+    true,
+    false
+  ],
+  "legacyNotReopened": true,
+  "oldSaveQuiet": 0,
+  "noFieldOk": true,
+  "pollEmpty": 0,
+  "pollMid": 0,
+  "midReward": {
+    "unlocked": false,
+    "claimed": false,
+    "found": 1
+  },
+  "claimEarly": null,
+  "pollDone": [
+    "photos-villages"
+  ],
+  "pollAgain": 0,
+  "fired": [
+    "photos-villages"
+  ],
+  "doneReward": {
+    "complete": true,
+    "unlocked": true,
+    "claimed": false,
+    "kind": "elder-story"
+  },
+  "pending": [
+    "photos-villages"
+  ],
+  "claim1": "story:photos-villages",
+  "claim2": null,
+  "claimFlag": true,
+  "pendingAfter": [],
+  "announcedKept": true,
+  "roundTrip": {
+    "found": true,
+    "claimed": true
+  },
+  "wordReadThrough": true,
+  "marineReadThrough": true
+}

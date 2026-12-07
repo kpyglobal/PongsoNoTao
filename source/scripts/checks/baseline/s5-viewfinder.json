@@ -1,0 +1,210 @@
+{
+  "wanted": {
+    "artSpot": true,
+    "noArtSpot": false,
+    "defaultMode": "viewfinder",
+    "quickSetting": false,
+    "quickMode": "quick"
+  },
+  "day": {
+    "opened": true,
+    "layers": [
+      "far",
+      "mid",
+      "near"
+    ],
+    "missing": [],
+    "kind": "parallax",
+    "mode": "day",
+    "startMisaligned": true,
+    "cornersBeforeWhiteShort": true,
+    "alignedAtTarget": true,
+    "cornersGold": true,
+    "secondCueShape": true,
+    "modalListed": true,
+    "frameWithinWindow": true,
+    "threeDPaused": true,
+    "threeDResumedFramesBefore": true
+  },
+  "escape": {
+    "closed": true,
+    "renderResumed": true
+  },
+  "keys": {
+    "arrowLeftMoved": true
+  },
+  "nights": {
+    "shuangshi:night": {
+      "ok": true,
+      "mode": "night",
+      "layers": [
+        "far",
+        "mid",
+        "near"
+      ],
+      "missing": []
+    },
+    "ps_p09": {
+      "ok": true,
+      "mode": "night",
+      "layers": [
+        "far",
+        "mid",
+        "near"
+      ],
+      "missing": []
+    },
+    "ps_p28": {
+      "ok": true,
+      "mode": "night",
+      "layers": [
+        "far",
+        "mid",
+        "near"
+      ],
+      "missing": []
+    },
+    "ps_p29": {
+      "ok": true,
+      "mode": "night",
+      "layers": [
+        "far",
+        "mid",
+        "near"
+      ],
+      "missing": []
+    },
+    "ps_p08:day": {
+      "ok": true,
+      "mode": "day",
+      "layers": [
+        "far",
+        "mid"
+      ],
+      "missing": []
+    }
+  },
+  "underwater": {
+    "kind": "single",
+    "layers": [
+      "single"
+    ],
+    "bubbles": 30,
+    "aligned": true,
+    "cornerShapeStill": true
+  },
+  "snap": {
+    "shotShuangshi": {
+      "o": [
+        0.25,
+        -0.1
+      ],
+      "m": "night"
+    },
+    "closedAfterShutter": true,
+    "saveHasShots": true,
+    "saveHasDataUrl": false,
+    "saveSmall": true
+  },
+  "flow": {
+    "spotUsed": true,
+    "opened": true,
+    "albumBefore": false,
+    "albumAfter": true,
+    "shot": {
+      "o": [
+        0,
+        0
+      ],
+      "m": "day"
+    },
+    "closed": true,
+    "mode": "day"
+  },
+  "quick": {
+    "spot": "ps_p02",
+    "used": true,
+    "open": false,
+    "album": true,
+    "shot": null
+  },
+  "dive": {
+    "went": true,
+    "used": true,
+    "opened": true,
+    "kind": "single",
+    "layers": [
+      "single"
+    ],
+    "noOldPopup": true,
+    "albumBefore": false,
+    "albumAfter": true,
+    "shot": {
+      "o": [
+        0,
+        0
+      ],
+      "m": "day"
+    },
+    "closed": true,
+    "collectedUwA": true,
+    "saveHasDataUrl": false
+  },
+  "album": {
+    "vfCell": true,
+    "canvasDrawn": "1",
+    "quickCellHasCanvas": false,
+    "detailCanvas": "1"
+  },
+  "diveAlbum": {
+    "vfCell": true,
+    "canvasDrawn": "1"
+  },
+  "static": {
+    "spots": 36,
+    "files": 102,
+    "sizes": [
+      "2048x860"
+    ],
+    "singleLayerSpots": [
+      "ps_u1",
+      "ps_u2",
+      "ps_u3"
+    ],
+    "nightPlans": [
+      "ps_p09/night",
+      "ps_p28/night",
+      "ps_p29/night",
+      "shuangshi/night"
+    ],
+    "noNear": [
+      "ps_p02/day",
+      "ps_p08/day",
+      "ps_p19/day"
+    ],
+    "photoSpotsWithoutArt": [],
+    "edge": {
+      "far": {
+        "shiftPctX": 0,
+        "okX": true,
+        "okY": true
+      },
+      "mid": {
+        "shiftPctX": 2.5,
+        "okX": true,
+        "okY": true
+      },
+      "near": {
+        "shiftPctX": 5,
+        "okX": true,
+        "okY": true
+      },
+      "single": {
+        "shiftPctX": 3,
+        "okX": true,
+        "okY": true
+      }
+    },
+    "failures": 0
+  }
+}

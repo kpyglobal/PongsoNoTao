@@ -1,0 +1,35 @@
+{
+  "tracked": "rental_owner",
+  "at6": {
+    "arrowHidden": false,
+    "near": true,
+    "label": "6 m",
+    "dimmedBystanders": [],
+    "trackedDimmed": false,
+    "farBystanderDimmed": false
+  },
+  "at3": {
+    "arrowHidden": false,
+    "near": true,
+    "label": "3 m",
+    "dimmedBystanders": [],
+    "trackedDimmed": false,
+    "farBystanderDimmed": false
+  },
+  "at12": {
+    "arrowHidden": false,
+    "near": false,
+    "label": "14 m",
+    "dimmedBystanders": [],
+    "trackedDimmed": false,
+    "farBystanderDimmed": false
+  },
+  "at1": {
+    "arrowHidden": true,
+    "near": false,
+    "label": "14 m",
+    "dimmedBystanders": [],
+    "trackedDimmed": false,
+    "farBystanderDimmed": false
+  }
+}

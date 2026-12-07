@@ -1,0 +1,98 @@
+{
+  "default": "auto",
+  "rows": [
+    {
+      "label": "off @15 after 3.2 s",
+      "dist": 15,
+      "actual": 15,
+      "shown": false,
+      "prints": 0,
+      "poolOk": true
+    },
+    {
+      "label": "on",
+      "dist": 4,
+      "actual": 4,
+      "shown": false,
+      "prints": 0,
+      "poolOk": true
+    },
+    {
+      "label": "on",
+      "dist": 10,
+      "actual": 10,
+      "shown": true,
+      "prints": 10,
+      "poolOk": true
+    },
+    {
+      "label": "on",
+      "dist": 16,
+      "actual": 17,
+      "shown": true,
+      "prints": 5,
+      "poolOk": true
+    },
+    {
+      "label": "on",
+      "dist": 22,
+      "actual": 22,
+      "shown": true,
+      "prints": 2,
+      "poolOk": true
+    },
+    {
+      "label": "on",
+      "dist": 40,
+      "actual": 40,
+      "shown": true,
+      "prints": 10,
+      "poolOk": true
+    },
+    {
+      "label": "auto @15 just arrived",
+      "dist": 15,
+      "actual": 15,
+      "shown": false,
+      "prints": 10,
+      "poolOk": true
+    },
+    {
+      "label": "auto @15 after standing 3.4 s",
+      "dist": 15,
+      "actual": 15,
+      "shown": true,
+      "prints": 7,
+      "poolOk": true
+    },
+    {
+      "label": "auto @4 (near)",
+      "dist": 4,
+      "actual": 4,
+      "shown": false,
+      "prints": 7,
+      "poolOk": true
+    }
+  ],
+  "storedKey": "on",
+  "triggers": {
+    "stillFor2s": "",
+    "stillFor3s": "still",
+    "walkingRight": "",
+    "walkingAway1s": "",
+    "walkingAway3s": "wrong",
+    "pushingAgainstWall1s": "",
+    "pushingAgainstWall2s": "blocked",
+    "releasedAfterTurningBack": true
+  },
+  "ok": {
+    "triggersOk": true,
+    "defaultAuto": true,
+    "offNever": true,
+    "onMidAndFar": true,
+    "onNotNear": true,
+    "autoWaitsThenShows": true,
+    "autoNotNear": true,
+    "poolCapped": true
+  }
+}

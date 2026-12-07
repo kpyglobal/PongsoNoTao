@@ -3,8 +3,8 @@
  * and the entrance path, so each building stays visible from the default camera.
  */
 import { ALL_STRUCTURES, TERRAIN_BOX, distToRing, distToPath, getHeight, sample } from './height';
-import { CLINIC_FOOT, FACILITIES, JIMAGAOD, LANDMARKS, TERMINAL_FOOT } from './layout';
-import { ISLAND_BOX as IB } from './coast';
+import { CLINIC_FOOT, FACILITIES, JIMAGAOD, LAKES, LANDMARKS, TERMINAL_FOOT } from './layout';
+import { ISLAND_BOX as IB, coastSdf } from './coast';
 import { rng } from './textures';
 import { CAM_DEFAULT } from '../core/camera';
 
@@ -93,6 +93,37 @@ export function plantHitsBuilding(kind: string, x: number, z: number): FloraHit 
   return null;
 }
 
+/** map 1.5: plants keep this far (u) beyond a crater lake's radius */
+const LAKE_PLANT_MARGIN = 0.6;
+
+/**
+ * True when (x, z) is open water for planting purposes: inside any lake's radius plus a small margin,
+ * or off the land (sea / lagoon surface). Shared keep-out for every plant scatter.
+ */
+export function plantOnWater(x: number, z: number): boolean {
+  for (const lk of LAKES) if (Math.hypot(x - lk.x, z - lk.z) <= lk.r + LAKE_PLANT_MARGIN) return true;
+  return sample(x, z).mask < 0.5;
+}
+
+/** map 1.5: pandanus (林投) only grows on the coast: within this many u inland of the shoreline, and low */
+const PANDANUS_COAST_MAX = 15;
+const PANDANUS_H_MAX = 3;
+export function pandanusOk(x: number, z: number, h: number): boolean {
+  return h <= PANDANUS_H_MAX && coastSdf(x, z) <= PANDANUS_COAST_MAX;
+}
+
+const PANDANUS_STANDS = 12;
+const PANDANUS_STAND_GAP = 14;
+/** a coastal stand member: low, near the shore, dry, off roads / paths / buildings */
+function pandanusSpotOk(x: number, z: number): boolean {
+  const s = sample(x, z);
+  if (s.mask < 0.8 || s.slope > 0.5 || s.road > 0.1 || s.cliff > 0.4 || s.village > 0.5) return false;
+  if (!pandanusOk(x, z, s.height) || s.height < 0.4) return false;
+  if (distToRing(x, z) < ROAD_PLANT_CLEAR || distToPath(x, z) < PATH_PLANT_CLEAR) return false;
+  if (plantOnWater(x, z) || plantHitsBuilding('pandanus', x, z)) return false;
+  return true;
+}
+
 export interface TallPlant { kind: 'bush' | 'tree_a' | 'tree_b' | 'palm' | 'pandanus'; x: number; z: number; h: number; tint?: number; tree?: boolean }
 
 /**
@@ -120,9 +151,31 @@ export function tallFloraScatter(): TallPlant[] {
       if (distToRing(jx, jz) < ROAD_PLANT_CLEAR) continue;
       // 0.1.5: and off the footpaths
       if (distToPath(jx, jz) < PATH_PLANT_CLEAR) continue;
+      // map 1.5 zoom polish: thin highland forest (Da Tianchi, Helmet Rock (east), other high ground)
+      // and leave grass clearings; mix scale/tint and existing shrub/tree kinds. Density/variation
+      // only — instancing and materials stay in flora.ts.
+      const highland = h >= 8;
+      if (highland) {
+        const clearing = Math.sin(jx * 0.13 + 1.7) * Math.cos(jz * 0.11 + 0.4) + 0.45 * Math.sin(jx * 0.05 - jz * 0.07);
+        if (clearing > 0.55) continue;
+        if (r() < 0.22) continue;
+      }
       const pick = r();
-      const sc = 0.75 + dens * 0.55 + r() * 0.35;
-      if (pick < 0.16) out.push({ kind: 'bush', x: jx, z: jz, h: 0.9 * sc, tint: 0.8 + r() * 0.25, tree: true });
+      let sc = 0.75 + dens * 0.55 + r() * 0.35;
+      if (highland) sc *= 0.72 + r() * 0.7;
+      const tintW = highland ? 0.45 : 0.3;
+      const tint0 = highland ? 0.7 : 0.8;
+      if (highland) {
+        if (pick < 0.26) out.push({ kind: 'bush', x: jx, z: jz, h: 0.9 * sc, tint: 0.7 + r() * 0.45, tree: true });
+        else if (pick < 0.38) {
+          // highland is never coastal: the same plant slot becomes a bush (same position, same random draws)
+          const t = 0.72 + r() * 0.4;
+          if (pandanusOk(jx, jz, h)) out.push({ kind: 'pandanus', x: jx, z: jz, h: 1.7 * sc, tint: t, tree: true });
+          else out.push({ kind: 'bush', x: jx, z: jz, h: 0.9 * sc, tint: t, tree: true });
+        }
+        else if (pick < 0.64) out.push({ kind: 'tree_b', x: jx, z: jz, h: 3.0 * sc, tint: tint0 + r() * tintW, tree: true });
+        else out.push({ kind: 'tree_a', x: jx, z: jz, h: 2.6 * sc, tint: tint0 + r() * tintW, tree: true });
+      } else if (pick < 0.16) out.push({ kind: 'bush', x: jx, z: jz, h: 0.9 * sc, tint: 0.8 + r() * 0.25, tree: true });
       else if (pick < 0.42) out.push({ kind: 'tree_b', x: jx, z: jz, h: 3.0 * sc, tint: 0.78 + r() * 0.3, tree: true });
       else out.push({ kind: 'tree_a', x: jx, z: jz, h: 2.6 * sc, tint: 0.8 + r() * 0.3, tree: true });
       // understory bush on forest margins
@@ -144,7 +197,12 @@ export function tallFloraScatter(): TallPlant[] {
     if (distToPath(x, z) < PATH_PLANT_CLEAR) continue;
     if (rp() > 0.008 + s.village * 0.03) continue;
     if (rp() < 0.6) out.push({ kind: 'palm', x, z, h: 3.4 + rp() * 1.3 });
-    else out.push({ kind: 'pandanus', x, z, h: 1.7 + rp() * 0.7 });
+    else {
+      const ph = 1.7 + rp() * 0.7;
+      // inland the same slot becomes a bush (same position and random draws)
+      if (pandanusOk(x, z, s.height)) out.push({ kind: 'pandanus', x, z, h: ph });
+      else out.push({ kind: 'bush', x, z, h: ph * 0.5 });
+    }
   }
   // Jimagaod grove
   for (let i = 0; i < 6; i++) {
@@ -152,9 +210,36 @@ export function tallFloraScatter(): TallPlant[] {
     const z = JIMAGAOD.z + (rp() - 0.5) * 7;
     const h = getHeight(x, z);
     if (h < 0.4 || h > 5) continue;
-    out.push({ kind: i % 2 ? 'palm' : 'pandanus', x, z, h: i % 2 ? 3.8 : 1.9 });
+    out.push({ kind: i % 2 || !pandanusOk(x, z, h) ? 'palm' : 'pandanus', x, z, h: i % 2 || !pandanusOk(x, z, h) ? 3.8 : 1.9 });
   }
-  return out;
+  // map 1.5: visible coastal pandanus stands. Own random stream, drawn after every other plant, so no other
+  // plant moves. Stands of 2-6 on low coast ground, off roads / paths / buildings / water.
+  const rs = rng(4242);
+  const stands: { x: number; z: number }[] = [];
+  let standTries = 0;
+  while (stands.length < PANDANUS_STANDS && standTries++ < 60000) {
+    const sx = IB.xMin + rs() * (IB.xMax - IB.xMin);
+    const sz = IB.zMin + rs() * (IB.zMax - IB.zMin);
+    const n = 2 + Math.floor(rs() * 5); // 2..6
+    if (!pandanusSpotOk(sx, sz)) continue;
+    if (stands.some((q) => Math.hypot(q.x - sx, q.z - sz) < PANDANUS_STAND_GAP)) continue;
+    const mine: TallPlant[] = [];
+    for (let k = 0, t = 0; k < n && t < 40; t++) {
+      const a = rs() * Math.PI * 2;
+      const d = k === 0 ? 0 : 0.9 + rs() * 2.4;
+      const x = sx + Math.cos(a) * d;
+      const z = sz + Math.sin(a) * d;
+      if (!pandanusSpotOk(x, z)) continue;
+      if (mine.some((q) => Math.hypot(q.x - x, q.z - z) < 1.1)) continue;
+      mine.push({ kind: 'pandanus', x, z, h: 1.7 + rs() * 0.7 });
+      k++;
+    }
+    if (mine.length < 2) continue;
+    stands.push({ x: sx, z: sz });
+    out.push(...mine);
+  }
+  // filter last so the random sequence above is unchanged for every other plant
+  return out.filter((p) => !plantOnWater(p.x, p.z));
 }
 
 // ---- 0.1.5 view check: from the default camera, a plant must not stand between the camera and a building ----

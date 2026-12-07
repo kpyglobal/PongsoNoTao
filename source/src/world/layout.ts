@@ -8,6 +8,7 @@
 import { geo, MAP_SCALE as K, MAP_SCALE } from './outline';
 import { ARC_CW, COAST_LEN, coastParam, coastPoint, coastSdf, cwDist, insetPoint, smoothNormal } from './coast';
 import { oldLocal } from './legacy';
+import { terrainHeight } from './terrainData';
 import { setWorldLang, WORLD_EN, type WorldLang } from './names';
 
 export interface Vec2 { x: number; z: number }
@@ -43,7 +44,8 @@ export interface VillageDef {
  * 0.1.4: the island follows the real 蘭嶼 outline (outline.ts, coast.ts). Inland point near 紅頭山
  * (last-resort unstuck walk, title camera).
  */
-export const ISLAND_CENTRE = { x: -10 * K, z: -10 * K };
+/** map 1.5: the middle of the 中橫公路 (always walkable ground); set after CROSS_ROAD is built */
+export const ISLAND_CENTRE = { x: 0, z: 0 };
 
 /** Village grid (local u/w units): house spacing along the row, first row offset inland, row step. */
 /** 0.1.5: wider than 0.1.4 (4.1 / 3.7) so each 地下屋 has its own terrace with ~1.7 m of ground between pits */
@@ -96,14 +98,14 @@ function mkCoast(c: CoastVillage): VillageDef {
 /** clockwise from 椰油 (the ring road order); lon / lat are the real settlements (OpenStreetMap) */
 export const VILLAGE_DEFS: VillageDef[] = [
   // 椰油: on the west-facing shore just south of 開元港 (the harbour sits at its north end)
-  mkCoast({ id: 'yayo', lon: 121.5125, lat: 22.048, shift: 18.6, rows: [3, 2], extras: ['church', 'shop', 'modern', 'modern'], face: Math.PI }),
+  mkCoast({ id: 'yayo', lon: 121.5125, lat: 22.048, shift: 0, rows: [3, 2], extras: ['church', 'shop', 'modern', 'modern'], face: Math.PI }),
   mkCoast({ id: 'iraraley', lon: 121.52622, lat: 22.0778, shift: 0, rows: [3, 2], extras: ['church', 'modern'] }),
-  mkCoast({ id: 'iranmeylek', lon: 121.56458, lat: 22.05782, shift: -29, rows: [3, 2], extras: ['shop', 'modern'] }),
-  mkCoast({ id: 'ivalino', lon: 121.56639, lat: 22.03827, shift: -14, rows: [4, 3], extras: [] }),
+  mkCoast({ id: 'iranmeylek', lon: 121.56458, lat: 22.05782, shift: 0, rows: [3, 2], extras: ['shop', 'modern'] }),
+  mkCoast({ id: 'ivalino', lon: 121.56639, lat: 22.03827, shift: 0, rows: [4, 3], extras: [] }),
   // 0.1.5: 紅頭 at the real 紅頭村 (OSM), where the 中橫公路 starts; 漁人 and 紅頭 nudged apart so both fit
   // 0.1.6: a little further apart again (紅頭 −4 → −6, 漁人 19 → 21; old saves: legacy.ts WORLD_REV 4)
-  mkCoast({ id: 'imorod', lon: 121.55367, lat: 22.02549, shift: -6, rows: [3, 2], extras: ['church', 'modern'], plazaH: 1.25 }),
-  mkCoast({ id: 'iratay', lon: 121.54292, lat: 22.02742, shift: 21, rows: [3, 2], extras: ['church', 'modern'] }),
+  mkCoast({ id: 'imorod', lon: 121.55367, lat: 22.02549, shift: 0, rows: [3, 2], extras: ['church', 'modern'], plazaH: 1.25 }),
+  mkCoast({ id: 'iratay', lon: 121.54292, lat: 22.02742, shift: 0, rows: [3, 2], extras: ['church', 'modern'] }),
 ];
 
 /** local (u = along coast / right, v = toward sea) -> world */
@@ -370,16 +372,22 @@ export const CROSS_ROAD: [number, number][] = (() => {
   const a = VILLAGE_DEFS.find((v) => v.id === 'imorod')!, b = VILLAGE_DEFS.find((v) => v.id === 'ivalino')!;
   const ea = villageExtent(a), eb = villageExtent(b);
   const L = (v: VillageDef, u: number, w: number): [number, number] => { const p = vlocal(v, u, w); return [p.x, p.z]; };
-  // between the two villages' back corners (they nearly meet at the island's narrow neck)
-  const ca = vlocal(a, -ea.hu, ea.w0), cb = vlocal(b, eb.hu, eb.w0);
-  const slot: [number, number] = [(ca.x + cb.x) / 2, (ca.z + cb.z) / 2];
+  // map 1.5: the middle follows the real road over the pass (OSM vertices 3 and 4 of CROSS_REAL, by the 氣象站); the road
+  // runs up behind 紅頭's east end and comes down at the north-west end of 野銀 (it never crosses either village)
+  const pass = (i: number): [number, number] => { const g = geo(CROSS_REAL[i * 2], CROSS_REAL[i * 2 + 1]); return [g.x, g.z]; };
   const pts: [number, number][] = [
-    L(a, -ea.hu - 4.6, ROAD_W), L(a, -ea.hu - 5.0, -6), L(a, -ea.hu - 4.4, ea.w0 + 1.0), slot,
-    L(b, eb.hu - 2, eb.w0 - 4.5), L(b, 0, -27), L(b, -eb.hu + 2, -25), L(b, -eb.hu - 4.5, eb.w0 - 5),
-    L(b, -eb.hu - 3.4, -6), L(b, -eb.hu - 2.6, ROAD_W),
+    L(a, -ea.hu - 4.6, ROAD_W), L(a, -ea.hu - 5.0, -6), L(a, -ea.hu - 4.4, ea.w0 + 1.0),
+    pass(3), pass(4),
+    L(b, -eb.hu - 4.5, eb.w0 - 5), L(b, -eb.hu - 3.4, -6), L(b, -eb.hu - 2.6, ROAD_W),
   ];
   return resample(chaikin(pts, 3), 1.6);
 })();
+ISLAND_CENTRE.x = CROSS_ROAD[Math.floor(CROSS_ROAD.length / 2)][0];
+ISLAND_CENTRE.z = CROSS_ROAD[Math.floor(CROSS_ROAD.length / 2)][1];
+/** the most relief (u) a 水芋田 may span on the baked terrain (map 1.5) */
+const FLAT_MAX = 2.2;
+/** ... and stay low (the fields sit by the village, not up the hill) */
+const FLAT_TOP = 6;
 export const TARO_FIELDS: TaroField[] = VILLAGE_DEFS.map((v) => {
   const cfg = FIELD_CFG[v.id];
   const probe = tf('probe', 0, 0, cfg.tiers, cfg.cols);
@@ -409,11 +417,27 @@ export const TARO_FIELDS: TaroField[] = VILLAGE_DEFS.map((v) => {
       return Math.abs(uu) > e.hu + R || ww < e.w0 - R || ww > e.w1 + R;
     });
     const cands: [number, number][] = [];
-    for (let du = -20; du <= 20; du += 1) for (let dw = -16; dw <= 2; dw += 1) cands.push([du, dw]);
+    for (let du = -30; du <= 30; du += 1) for (let dw = -22; dw <= 2; dw += 1) cands.push([du, dw]);
     cands.sort((m, n) => Math.abs(m[0]) + Math.abs(m[1]) * 1.3 - Math.abs(n[0]) - Math.abs(n[1]) * 1.3);
-    for (const [du, dw] of cands) {
-      const q = vlocal(v, cfg.u + du, w + dw);
-      if (clearOf(q) && (du === 0 && dw === 0 ? true : offVillages(q) && coastSdf(q.x, q.z) > VILLAGE_DEPTH + 2.7 + Math.hypot(U, V) / 2)) { p.x = q.x; p.z = q.z; break; }
+    // map 1.5: the terraces want gentle real ground: the baked relief under the field must span at most FLAT_MAX u
+    const flat = (q: Vec2): boolean => {
+      const f = tf('probe', q.x, q.z, cfg.tiers, cfg.cols, v.fx, v.fz);
+      let lo = Infinity, hi = -Infinity;
+      for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) {
+        const s = fieldWorld(f, (a * U) / 2, (b * V) / 2);
+        const h = terrainHeight(s.x, s.z);
+        if (h < 0) return false;
+        lo = Math.min(lo, h); hi = Math.max(hi, h);
+      }
+      return hi - lo <= FLAT_MAX && hi <= FLAT_TOP;
+    };
+    for (const strict of [true, false]) {
+      let found = false;
+      for (const [du, dw] of cands) {
+        const q = vlocal(v, cfg.u + du, w + dw);
+        if (clearOf(q) && (du === 0 && dw === 0 ? true : offVillages(q) && coastSdf(q.x, q.z) > VILLAGE_DEPTH + 2.7 + Math.hypot(U, V) / 2) && (!strict || flat(q))) { p.x = q.x; p.z = q.z; found = true; break; }
+      }
+      if (found) break;
     }
   }
   return tf(`taro_${v.id}`, p.x, p.z, cfg.tiers, cfg.cols, v.fx, v.fz);
@@ -566,24 +590,6 @@ export const HARBOUR_SPUR: [number, number][] = (() => {
   return [[q.x, q.z], [j.x, j.z]];
 })();
 
-/** the 中橫公路 point farthest from both its villages (the pass), pushed `off` m away from the road's inner side */
-function crossSummit(off: number): { x: number; z: number } {
-  const a = vdef('imorod'), b = vdef('ivalino');
-  let bi = 1, bd = -1;
-  for (let i = 1; i < CROSS_ROAD.length - 1; i++) {
-    const [x, z] = CROSS_ROAD[i];
-    const d = Math.min(Math.hypot(x - a.cx, z - a.cz), Math.hypot(x - b.cx, z - b.cz));
-    if (d > bd) { bd = d; bi = i; }
-  }
-  const [x, z] = CROSS_ROAD[bi];
-  const [px, pz] = CROSS_ROAD[bi - 1], [nx, nz] = CROSS_ROAD[bi + 1];
-  const tx = nx - px, tz = nz - pz, tl = Math.hypot(tx, tz) || 1;
-  // the side away from the middle of the two villages
-  let ox = -tz / tl, oz = tx / tl;
-  const mx = (a.cx + b.cx) / 2, mz = (a.cz + b.cz) / 2;
-  if ((x + ox - mx) ** 2 + (z + oz - mz) ** 2 < (x - mx) ** 2 + (z - mz) ** 2) { ox = -ox; oz = -oz; }
-  return { x: round1(x + ox * off), z: round1(z + oz * off) };
-}
 /** the real road (OSM, simplified) for reference / the release notes: 3.9 km from 紅頭 to 野銀 */
 export const CROSS_ROAD_REAL = CROSS_REAL;
 
@@ -634,8 +640,8 @@ const clinicP = (() => {
 const YAYO = VILLAGE_DEFS.find((v) => v.id === 'yayo')!;
 const harbourP = vlocal(YAYO, HARBOUR_U, 9.4);
 
-/** 小蘭嶼 Jimagaod: the real bearing from 蘭嶼 (south-east), brought in closer so it stays in view */
-export const JIMAGAOD = { x: 64, z: 95 }; // 0.1.5: the same gap off the south-east cape on the bigger island
+/** 小蘭嶼 Jimagaod: map 1.5 puts it at its real spot (the centroid of the baked island, layout-table.json) */
+export const JIMAGAOD = { x: 146.4, z: 245.2 }; // 0.1.5: the same gap off the south-east cape on the bigger island
 
 export const FACILITIES = {
   harbor: { x: harbourP.x, z: harbourP.z },
@@ -837,8 +843,52 @@ export const LANDMARKS: Landmark[] = [
   shoreLm('old_man_rock', '老人岩', T(121.57232, 22.00352), { d: 1.2, len: 1.8, h: 3.4 }),
   shoreLm('carp_rock', '鯉魚岩', cwBetween(T_DRAGON, T_IMOROD, 0.86), { d: 1.6, len: 3.4, h: 2.0 }), // by 紅頭 (鯉魚山); not certain
   // 0.1.5: at the top of the 中橫公路 (the real station stands on the pass), on the outer side of the road
-  besideBuild({ ...lm('weather_station', '蘭嶼氣象站', 121.55834, 22.03699, 4.2), ...crossSummit(5.2) }, 'station', 3.2, true),
+  besideBuild(lm('weather_station', '蘭嶼氣象站', 121.55834, 22.03699, 4.2), 'station', 3.2, true),
 ];
+
+/**
+ * map 1.5 (plan 8.5): where a shore rock or a built landmark overlaps the road (disc radius + road half width
+ * ROAD_CLEARANCE), both give way half of the overlap: the landmark moves half away from the road, the road vertices
+ * near it move the other half the opposite way (tapering to nothing over GIVE_WAY_SPAN m). Runs once at load.
+ */
+const GIVE_WAY_SPAN = 9;
+export const GIVE_WAY_LOG: { id: string; overlap: number }[] = [];
+(function giveWay(): void {
+  for (const l of LANDMARKS) {
+    const discs: { x: number; z: number; r: number }[] = [];
+    if (l.rock) {
+      const k = l.rock;
+      if (k.arch) {
+        const c = Math.cos(k.yaw), sn = Math.sin(k.yaw);
+        for (const s of [-1, 1]) discs.push({ x: k.x + c * s * k.len * 0.36, z: k.z + sn * s * k.len * 0.36, r: k.len * 0.2 + 0.4 });
+      } else discs.push({ x: k.x, z: k.z, r: Math.min(1.6, k.len * 0.32 + 0.4) });
+    }
+    if (l.at) discs.push({ x: l.at.x, z: l.at.z, r: l.build === 'station' ? 1.9 : 1.3 });
+    let worst = 0, wdx = 0, wdz = 0, wpx = 0, wpz = 0;
+    for (const d of discs) {
+      const q = nearestRoad(d.x, d.z);
+      const dist = Math.hypot(d.x - q.x, d.z - q.z);
+      const ov = d.r + ROAD_CLEARANCE - dist;
+      if (ov > worst) { worst = ov; wpx = q.x; wpz = q.z; wdx = dist > 0.02 ? (d.x - q.x) / dist : 1; wdz = dist > 0.02 ? (d.z - q.z) / dist : 0; }
+    }
+    if (worst <= 0) continue;
+    const half = worst / 2;
+    // the landmark: rock, built landmark and the player's spot all move together
+    if (l.rock) { l.rock.x = round1(l.rock.x + wdx * half); l.rock.z = round1(l.rock.z + wdz * half); }
+    if (l.at) { l.at.x = round1(l.at.x + wdx * half); l.at.z = round1(l.at.z + wdz * half); }
+    l.x = round1(l.x + wdx * half);
+    l.z = round1(l.z + wdz * half);
+    // the road: vertices within the span of the contact point move the other way (cosine taper)
+    for (const pl of ROADS) for (const p of pl) {
+      const dd = Math.hypot(p[0] - wpx, p[1] - wpz);
+      if (dd >= GIVE_WAY_SPAN) continue;
+      const w = 0.5 * (1 + Math.cos((Math.PI * dd) / GIVE_WAY_SPAN));
+      p[0] -= wdx * half * w;
+      p[1] -= wdz * half * w;
+    }
+    GIVE_WAY_LOG.push({ id: l.id, overlap: Math.round(worst * 100) / 100 });
+  }
+})();
 
 /**
  * 0.1.4: the two crater lakes, seen from a lookout only (a collider keeps you off the water; height.ts

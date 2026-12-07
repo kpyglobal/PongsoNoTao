@@ -2,12 +2,14 @@
  * Phase 1 batch 1b UI pieces kept out of dom.ts: the underwater moment overlay, the activity-song card,
  * and the 手札 pages「相簿與水下」and「存檔」(export / import).
  */
-import { photoEl } from './cards';
+import { CARD_ART, photoEl } from './cards';
 import { diveImageIds, diveUrl, loadImage, type DiveKind } from './dive';
 import { songBlock } from './dom';
 import { soundControls } from '../systems/audio/panel';
 import { langToggleHtml } from './lang';
 import { uiLangToggleHtml } from './i18n';
+import { trailModeToggleHtml } from './trailPref';
+import { snapModeToggle } from './viewfinder/pref';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -122,7 +124,14 @@ export interface AlbumVM {
   songs: (SongVM & { have: boolean })[];
 }
 
+let capturedAlbumVM: AlbumVM | null = null;
+export function getCapturedAlbumVM(): AlbumVM | null {
+  return capturedAlbumVM;
+}
+
 export function renderAlbum(pages: HTMLElement, vm: AlbumVM): void {
+  capturedAlbumVM = vm;
+  if (pages.dataset.captureOnly === '1') return;
   const root = el('div', 'album');
   // underwater: illustration thumbnails, tap for the full image
   const thumb = (id: string, label: string, have: boolean, title: string): HTMLElement => {
@@ -190,7 +199,7 @@ export function renderAlbum(pages: HTMLElement, vm: AlbumVM): void {
   // songs
   const so = el('section', 'album-sec');
   so.append(el('h3', '', `活動歌謠（${vm.songs.filter((s) => s.have).length}/${vm.songs.length}）`));
-  so.append(el('p', 'muted', '每個活動只放第一句文字，音檔之後再加。點 ⓘ 看來源。'));
+  so.append(el('p', 'muted', '點 ⓘ 看來源。'));
   for (const s of vm.songs) {
     if (s.have) so.append(songBlock(s));
     else so.append(el('div', 'song-block locked', `♪ ？？？（${s.activity}）`));
@@ -228,7 +237,22 @@ export function renderSaveTab(pages: HTMLElement, h: SaveTabHooks): void {
   gb.type = 'button';
   gb.dataset.guideToggle = '';
   guideRow.append(el('span', 'nb-set-label', '導引'), gb);
-  box.append(uiRow, langRow, guideRow, soundControls('nb-ap'), el('p', 'muted nb-ver', `版本 ${__APP_VERSION__}`));
+  // S2 2.4: three-way ground-trail mode (auto / always on / off); never turns off edge guide arrow
+  const trailRow = el('div', 'nb-set-row nb-set-trail');
+  const trailLab = el('span', 'nb-set-label has-ico');
+  const trailIco = document.createElement('img');
+  trailIco.className = 'hud-inline-ico';
+  trailIco.src = CARD_ART.hud('hud_footprints');
+  trailIco.alt = '';
+  trailIco.decoding = 'async';
+  trailIco.draggable = false;
+  trailIco.onerror = () => trailIco.remove();
+  trailLab.append(trailIco, el('span', '', '地面'));
+  trailRow.append(trailLab, ...htmlToNodes(trailModeToggleHtml()));
+  // S5 6.1: photo mode (viewfinder by default, or the one-tap quick snap)
+  const snapRow = el('div', 'nb-set-row nb-set-snap');
+  snapRow.append(el('span', 'nb-set-label', '拍照'), snapModeToggle());
+  box.append(uiRow, langRow, guideRow, trailRow, snapRow, soundControls('nb-ap'), el('p', 'muted nb-ver', `版本 ${__APP_VERSION__}`));
   st.append(box);
   root.append(st);
 
