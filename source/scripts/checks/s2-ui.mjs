@@ -158,7 +158,7 @@ await withGame('s2-ui', 4191, async (page, ev) => {
     const wLab = document.getElementById('qt-wait-label')?.textContent ?? '';
     const night = { visible: !wEl.hidden, tag: wTag, label: wLab, kind: wEl.dataset.waitKind };
 
-    ui.setTrackerWaiting('summer', 'main');
+    ui.setTrackerWaiting('spring', 'main');
     const season = { visible: !wEl.hidden, label: document.getElementById('qt-wait-label')?.textContent ?? '', kind: wEl.dataset.waitKind };
 
     ui.setTrackerWaiting(null, 'main');
