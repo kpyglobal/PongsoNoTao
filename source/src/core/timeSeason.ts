@@ -102,7 +102,7 @@ export const PRESETS: Record<Period, LightPreset> = {
     horizon: c('#ffb27e'),
     glow: c('#ff7a45'),
     waterDeep: c('#14264a'),
-    waterShallow: c('#5b7b92'),
+    waterShallow: c('#42677f'),
     ambientExtra: 0.14,
     exposure: 1.02,
     bloom: 0.55,

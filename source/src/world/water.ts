@@ -147,7 +147,7 @@ const frag = /* glsl */ `
     vec2 dist = N.xz * (0.07 + 0.05*min(depth/5.0,1.0));
     vec3 refl = texture2D(tDiffuse, clamp(ruv+dist,0.001,0.999)).rgb;
     // planar terrain/sky/lantern reflection, strongest at grazing angles; a soft sky tint (period colour) on top
-    float reflW = clamp(0.08+fres*0.7 + uNight*0.18,0.0,0.8) * mix(1.0, 0.42, uPaint) * (1.0 - 0.45*uDusk);
+    float reflW = clamp(0.08+fres*0.7 + uNight*0.18,0.0,0.8) * mix(1.0, 0.42, uPaint) * (1.0 - 0.6*uDusk);
     vec3 col = mix(sea,refl,reflW);
     col = mix(col, uFogColor * (1.0 - 0.25*uNight), fres * mix(0.22, 0.10, uPaint) * (1.0 - 0.7*uDusk));
     // sun: a broad sheen path plus sharp glints that slide with the swell; dim moonlit glints at night
