@@ -319,8 +319,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "葉子長得夠大了，可以採了。挑大的，小的留著。",
-              "en": "The leaves are big enough. Time to pick. Take the big ones and leave the small ones."
+              "zh": "葉子長得夠大了，可以採了。兩顆裡面，拿小的那一顆。大的留著，祭典、客人和送禮的時候用。",
+              "en": "The leaves are big enough. Time to pick. Of two, take the smaller one. Keep the big ones for festivals, guests and gifts."
             }
           ],
           "actor": [
@@ -336,8 +336,8 @@
           "lines": [
             {
               "who": "@f",
-              "zh": "腳踩穩，手順著莖往下摸，整顆拔起來。",
-              "en": "Plant your feet, run your hand down the stem and pull the whole thing up."
+              "zh": "腳踩穩，手順著莖往下摸，把芋頭拔起來。再把莖切下來，馬上種回田裡。",
+              "en": "Plant your feet, run your hand down the stem and pull the corm up. Then cut off the stalk and plant it straight back in the field."
             }
           ],
           "actor": [
@@ -490,8 +490,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "水芋洗乾淨，整顆下鍋煮。不加什麼，就很好吃。",
-              "en": "Wash the taro and put it in the pot whole. Nothing added — it's delicious."
+              "zh": "水芋洗乾淨，整顆下鍋，不要先削皮或切開，用芋頭葉蓋住鍋。吃的時候才削皮。不加什麼，就很好吃。",
+              "en": "Wash the taro and put it in the pot whole. Don't peel or cut it first. Cover the pot with taro leaves. Peel it only when you eat it. Nothing added — it's delicious."
             }
           ],
           "need": [
@@ -564,8 +564,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "今天的水芋，整顆水煮就好。",
-              "en": "Today's taro — just boil it whole."
+              "zh": "今天的水芋，整顆水煮就好，用芋頭葉蓋鍋。",
+              "en": "Today's taro — just boil it whole and cover the pot with taro leaves."
             }
           ],
           "actor": [
@@ -576,13 +576,13 @@
           "kind": "spot",
           "spot": "host_home",
           "r": 7,
-          "text": "族女把水芋洗淨，整顆下鍋煮",
-          "textEn": "The Tao woman washes the taro and puts it in the pot whole",
+          "text": "族女把水芋洗淨，整顆下鍋，蓋上芋頭葉煮",
+          "textEn": "The Tao woman washes the taro and puts it in the pot whole, covered with taro leaves",
           "lines": [
             {
               "who": "@f",
-              "zh": "煮到筷子插得進去，就好了。",
-              "en": "When a chopstick goes in easily, it's done."
+              "zh": "煮到熟透，就好了。",
+              "en": "When it's cooked all the way through, it's done."
             }
           ],
           "actor": [
@@ -602,8 +602,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "鬆鬆的，很香。妳會煮了。",
-              "en": "Soft and fragrant. You know how to cook it now."
+              "zh": "煮得剛好，很香。妳會煮了。",
+              "en": "Cooked just right, and fragrant. You know how to cook it now."
             }
           ],
           "actor": [
@@ -672,8 +672,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "家裡要五顆芋頭，挑大的。",
-              "en": "We need five taro at home. Pick big ones."
+              "zh": "家裡吃的芋頭要五顆，挑小一點的。大的要留給祭典、客人和送禮。",
+              "en": "We need five taro for eating at home. Pick the smaller ones. The big ones are kept for festivals, guests and gifts."
             }
           ],
           "actor": [
@@ -715,8 +715,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "五顆都很大。收進糧倉吧。",
-              "en": "All five are big. Put them in the food store."
+              "zh": "五顆都剛好，夠家裡吃。收進糧倉吧。",
+              "en": "All five are just right for the family. Put them in the food store."
             }
           ],
           "actor": [

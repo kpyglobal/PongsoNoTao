@@ -46,8 +46,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "冬天浪大，船出不去。夏天曬好的飛魚乾、田裡的地瓜，要省著吃到下一季。",
-              "en": "The waves are big in winter and the boats can't go out. The dried flying fish from summer and the sweet potatoes from the field must last until next season."
+              "zh": "冬天浪大，船出不去。冬天的存糧，是田裡的地瓜、芋頭和山藥，要省著吃到下一季。",
+              "en": "The waves are big in winter and the boats can't go out. The winter stores are sweet potato, taro and yam from the fields, and they must last until next season."
             },
             {
               "who": "@npc",
@@ -77,8 +77,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "好，放這裡。地瓜放乾燥的地方可以放比較久，飛魚乾要常拿出來看看。",
-              "en": "Good, put them here. Sweet potatoes keep longer somewhere dry. The dried flying fish should be checked often."
+              "zh": "好，放這裡。地瓜放乾燥的地方可以放比較久，要常拿出來看看有沒有壞。",
+              "en": "Good, put them here. Sweet potatoes keep longer somewhere dry. Check them often for spoiling."
             },
             {
               "who": "@npc",

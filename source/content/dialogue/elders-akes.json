@@ -85,8 +85,8 @@
         ],
         "teach": [
           {
-            "zh": "這就是飛魚乾。曬好收起來，冬天也有魚吃。",
-            "en": "This is dried flying fish. Dry it, store it, and you'll have fish all winter."
+            "zh": "這就是飛魚乾。魚剖開、抹鹽，掛在林投根做的繩子上曬太陽，下雨要收。曬好收起來，要在飛魚終食祭之前吃完。終食祭之後還剩的，就不留了。",
+            "en": "This is dried flying fish. Open the fish the family's way, salt it, and hang it to dry in the sun on cords made from screw-pine root. Keep it out of the rain. Dry it, put it away, and eat it all before the end-of-eating rite for flying fish. Whatever is left after the rite is not kept."
           },
           {
             "zh": "每一家做法不太一樣，細節還要請族人確認。",
@@ -112,8 +112,8 @@
       ],
       "duty": [
         {
-          "zh": "朗島的田地，山藥、小米，我在照顧。",
-          "en": "The fields of Iraraley — the yams and millet — I look after them."
+          "zh": "朗島的田地，小米那一塊，我在照顧。山藥是男人種、男人挖，我們女人幫忙除草。",
+          "en": "In the fields of Iraraley I look after the millet. The yam is planted and dug by the men, and we women help weed."
         }
       ],
       "idle": [
@@ -181,8 +181,8 @@
         ],
         "teach": [
           {
-            "zh": "山藥去皮，水煮，就這麼簡單。滑滑的，好消化。",
-            "en": "Peel the yam and boil it. That's all. Soft and easy on the stomach."
+            "zh": "山藥是男人種、男人挖，妻子幫忙除草。去皮，水煮，就這麼簡單，滑滑的，好消化。拿山藥祭祖先的時候，要剖開，不能從中間切成兩半。",
+            "en": "Men plant and dig the yam, and their wives help weed. Peel it and boil it. That's all. Soft and easy on the stomach. When yam is offered to the ancestors, it is split open, never cut in half."
           },
           {
             "zh": "每一家做法不太一樣，細節還要請族人確認。",
@@ -265,8 +265,8 @@
       "keeper": {
         "invite": [
           {
-            "zh": "想學水煮貝類與海菜？退潮時去撿兩個貝類、採兩把海菜。",
-            "en": "Want to learn boiled shellfish and seaweed? At low tide, pick two shellfish and two handfuls of seaweed."
+            "zh": "想學貝類與海菜？退潮時去撿兩個貝類、採兩把海菜。",
+            "en": "Want to learn shellfish and seaweed? At low tide, pick two shellfish and two handfuls of seaweed."
           }
         ],
         "missing": [
@@ -277,8 +277,8 @@
         ],
         "teach": [
           {
-            "zh": "洗乾淨，水煮，配芋頭或地瓜。這就是海的味道。",
-            "en": "Wash them and boil them. Eat with taro or sweet potato. That's the taste of the sea."
+            "zh": "貝類另外用自己的灶水煮，不跟主食、肉或螃蟹一起煮。海菜生吃，或曬軟，晚餐配著吃。不是每種都能吃，只吃爸媽或長輩給你看過的。",
+            "en": "Boil the shellfish on their own separate hearth, never with the staples, meat or crab. Eat seaweed raw or softened in the sun, as a side dish with dinner. Not every seaweed is edible. Only eat what a parent or elder has shown you."
           },
           {
             "zh": "每一家做法不太一樣，細節還要請族人確認。",
@@ -374,8 +374,8 @@
         ],
         "teach": [
           {
-            "zh": "洗乾淨，水煮。最簡單，也最常吃。",
-            "en": "Wash and boil. The simplest dish, and the one we eat most."
+            "zh": "整顆洗乾淨，不削皮、不切，用芋頭葉蓋著水煮。吃的時候才削皮。最簡單，也最常吃。",
+            "en": "Wash it and boil it whole, without peeling or cutting, with the pot covered by taro leaves. Peel it when you eat it. The simplest dish, and the one we eat most."
           },
           {
             "zh": "每一家做法不太一樣，細節還要請族人確認。",
@@ -470,8 +470,8 @@
         ],
         "teach": [
           {
-            "zh": "飛魚水煮，調味簡單。有些東西不能跟飛魚一起煮，這是規矩。",
-            "en": "Boil the flying fish with simple seasoning. Some foods must never be cooked with flying fish. That's the rule."
+            "zh": "飛魚整條用海水煮，不切，尾巴和魚鰭都留著。用牠自己的鍋、自己的盤子，從尾巴吃到頭，吃完要洗手。飛魚不跟別的魚、貝類、螃蟹一起煮，盤子裡也不放肉。這是規矩。",
+            "en": "Boil the flying fish whole in seawater. Don't chop it. Keep the tail and fins. Use its own pot and its own plate, eat from tail to head, and wash your hands afterwards. Flying fish are never cooked with other fish, shellfish or crab, and the plate never holds meat. That's the rule."
           },
           {
             "zh": "每一家做法不太一樣，細節還要請族人確認。",
@@ -549,8 +549,8 @@
           },
           "lines": [
             {
-              "zh": "冬天的地瓜特別甜。",
-              "en": "Winter sweet potatoes are extra sweet."
+              "zh": "地瓜煮熟可以連皮吃。皮和削下來的頭尾，給豬吃。",
+              "en": "Boiled sweet potato can be eaten with the skin. The skin and the cut ends go to the pigs."
             }
           ]
         }
@@ -570,8 +570,8 @@
         ],
         "teach": [
           {
-            "zh": "兩個分開水煮，一起當飯吃。簡單，但是很飽。",
-            "en": "Boil them separately and eat them together as a meal. Simple, but filling."
+            "zh": "放同一個鍋，用芋頭葉蓋著蒸，一起當飯吃。早上煮一次，晚上和隔天早上都夠吃。簡單，但是很飽。",
+            "en": "Put them in one pot, cover it with taro leaves and steam them, and eat them together as a meal. Cook once in the morning, and there is enough for dinner and the next morning. Simple, but filling."
           },
           {
             "zh": "每一家做法不太一樣，細節還要請族人確認。",

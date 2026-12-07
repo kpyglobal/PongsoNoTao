@@ -244,7 +244,7 @@
       "review": [
         "好月／好月節的公開名稱，以及朗島慣用的族語名稱（對話先只用中文「好月」，族語欄位待填）",
         "小米族語名（沿用 IR-F1 未決項；來源有 kadayi，仍待確認）",
-        "年初由長老決定是否舉辦全村收成聚會，並通知多種小米，這段說法是否可公開寫進遊戲",
+        "收成聚會要前一年長輩們都同意才會辦，這段說法是否可公開寫進遊戲（請族人確認）",
         "玩家只搬長輩已經割下、並指給玩家的小米，不可進入別家的田",
         "「小米不是天天吃的主食；收下來後用於聚會、分享與感謝」是否合適（請勿寫成完整祭儀說明）",
         "預告好月當日可在廣場旁邊看、幫忙送分享，但不可走進一起跳、搗小米的圈子",
@@ -283,8 +283,8 @@
             },
             {
               "who": "@npc",
-              "zh": "長輩年初就說了，要辦收成的聚會。你來田裡幫我搬已經割下來的小米。只搬我指給你的，不要去別家的田。",
-              "en": "The elders said early this year that we would hold a harvest gathering. Come to the field and help me carry the millet I have already cut. Take only what I point to. Do not go into other families' fields."
+              "zh": "長輩去年就商量好了，今年要辦收成的聚會。你來田裡幫我搬已經割下來的小米。只搬我指給你的，不要去別家的田。",
+              "en": "The elders agreed last year that we would hold a harvest gathering this year. Come to the field and help me carry the millet I have already cut. Take only what I point to. Do not go into other families' fields."
             }
           ]
         },
@@ -321,8 +321,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "謝謝你。好月那一天，我們會把小米、芋頭、南瓜和飛魚乾分給親人。",
-              "en": "Thank you. On the day of the good month, we share millet, taro, pumpkin, and dried flying fish with relatives."
+              "zh": "謝謝你。好月那一天，我們會把小米、芋頭、南瓜和飛魚乾，分給沒有依靠的長輩、寡婦，和沒捕到飛魚的人。",
+              "en": "Thank you. On the day of the good month, we share millet, taro, pumpkin, and dried flying fish with elders who have no one to support them, widows, and people who caught no flying fish."
             },
             {
               "who": "@npc",
@@ -373,7 +373,7 @@
         "訪客（含外村族人與旅人）可在旁邊看、不可走進一起跳、搗小米的圈子：採用 Liao Banjia 的說法；與部分資料所說「may join the dancing」有出入，請裁定",
         "任何角色都不進入男子搗小米圈；不描寫搗米動作、歌與 prayers",
         "拍照規矩：不近拍臉、家屋、掛出的帽子或項鏈；先問再拍",
-        "分享包內容（小米、芋頭、南瓜、飛魚乾）可否這樣寫；不要寫固定數量或特定親屬順序",
+        "分享包內容（小米、芋頭、南瓜、飛魚乾）與收件人（沒有依靠的長輩、寡婦、沒捕到飛魚的人）可否這樣寫，請族人確認；不要寫固定數量或特定親屬順序",
         "送禮對白只用中文／英文感謝；族語送禮詞 tao: TODO，不可套用文獻句子",
         "收件人用路人 villager_iraraley_a，不指向可辨識住戶",
         "閉幕只口頭提到大船推回船屋、飛魚季到此停下，不把玩家帶進灘頭",
@@ -451,8 +451,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "這一包是要送出去的：小米、芋頭、南瓜，還有飛魚乾。請你送到那邊那位族人手上。",
-              "en": "This bundle is to be given away: millet, taro, pumpkin, and dried flying fish. Please take it to that villager over there."
+              "zh": "這一包是要送出去的：小米、芋頭、南瓜，還有飛魚乾。請你送到那邊那位族人手上。這是給沒有依靠的長輩、寡婦，和沒捕到飛魚的人的。",
+              "en": "This bundle is to be given away: millet, taro, pumpkin, and dried flying fish. Please take it to that villager over there. It is for elders with no one to support them, widows, and people who caught no flying fish."
             },
             {
               "who": "@npc",

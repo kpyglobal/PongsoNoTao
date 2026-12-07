@@ -1710,8 +1710,8 @@
       "duties": [
         "field"
       ],
-      "dutyText": "田地：山藥與小米",
-      "dutyTextEn": "Fields: yams and millet",
+      "dutyText": "田地：小米",
+      "dutyTextEn": "Fields: millet",
       "recipeKeeper": "rc-boiled-yam",
       "outsider": false,
       "talkable": true,

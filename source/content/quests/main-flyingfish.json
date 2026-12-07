@@ -598,13 +598,13 @@
           "lines": [
             {
               "who": "@f",
-              "zh": "剖開、洗乾淨、抹鹽，一條一條掛好。",
-              "en": "Split, wash, salt, and hang them up one by one."
+              "zh": "用自家的方法剖開、抹鹽，一條一條掛在林投根做的繩子上。各村掛法不太一樣。",
+              "en": "Open each fish the family's way, salt it, and hang them one by one on cords made of screw-pine root. Each village hangs them a little differently."
             },
             {
               "who": "旁白",
-              "zh": "曬魚架上的魚，是一家人一整年的糧食。外人不要隨便碰。",
-              "en": "The fish on the drying rack are a family's food for the whole year. Outsiders shouldn't touch them."
+              "zh": "曬魚架上的魚，是一家人一整年的糧食。外人不要隨便碰。魚要跟著太陽翻面，也要避開雨。",
+              "en": "The fish on the drying rack are a family's food for the whole year. Outsiders shouldn't touch them. Turn the fish to follow the sun, and keep them out of the rain."
             }
           ],
           "actor": [
@@ -619,8 +619,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "曬好了就收進糧倉。今年的飛魚乾，就從這裡開始。",
-              "en": "Once dry, put them in the food store. This year's dried flying fish starts here."
+              "zh": "曬好了就收起來。今年的飛魚乾，就從這裡開始，要在終食祭之前吃完。",
+              "en": "Once dry, put them away. This year's dried flying fish starts here, and it must be eaten before the end-of-eating rite."
             }
           ],
           "actor": [
@@ -690,8 +690,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "今天煮飛魚。用清水煮就好，不要加別的東西。",
-              "en": "Flying fish today. Just boil it in plain water. Don't add anything else."
+              "zh": "今天煮飛魚。整條放，用海水煮，用牠自己的鍋。鍋蓋要等魚下鍋以後才蓋。",
+              "en": "Flying fish today. Cook them whole, in seawater, in their own pot. Don't cover the pot until the fish are in."
             }
           ],
           "actor": [
@@ -707,13 +707,13 @@
           "lines": [
             {
               "who": "@f",
-              "zh": "水滾了，魚放下去，再煮一下就好。",
-              "en": "When the water boils, put the fish in and cook a little longer."
+              "zh": "海水滾了，整條魚放下去，不要切，尾巴和魚鰭都留著。魚下鍋以後，再蓋上鍋蓋。",
+              "en": "When the seawater boils, put the whole fish in. Don't chop it. Keep the tail and fins. Cover the pot only after the fish are in."
             },
             {
               "who": "旁白",
-              "zh": "飛魚季的餐點，鍋子和做法都有規矩；各家的做法不同，還要請族人確認。",
-              "en": "Meals in flying fish season have rules about pots and methods. Each family is different; this still needs checking with the community."
+              "zh": "飛魚有自己的鍋、自己的盤子，從尾巴吃到頭，吃完要洗手。紅頭用姑婆芋的葉子蓋鍋，各村用的葉子不同。各家做法不同，還要請族人確認。",
+              "en": "Flying fish get their own pot and their own plate. They are eaten from tail to head, and you wash your hands afterwards. In Imorod the pot is covered with giant taro leaves; other villages use other leaves. Each family is different; this still needs checking with the community."
             }
           ],
           "actor": [
@@ -1187,7 +1187,9 @@
         "en": "Tell women's fish, men's fish and elders' fish apart"
       },
       "time": "day",
-      "seasons": [],
+      "seasons": [
+        "winter"
+      ],
       "roles": [
         "m",
         "f"
@@ -1202,8 +1204,8 @@
         "whoEn": "Tao man catches, Tao woman prepares",
         "coop": "雙人：族男＋族女",
         "coopEn": "Pair: Tao man + Tao woman",
-        "season": "非飛魚季為主",
-        "seasonEn": "Mostly outside flying fish season",
+        "season": "非飛魚季",
+        "seasonEn": "Outside flying fish season",
         "pre": "Q05",
         "unlock": "魚類圖鑑、水煮女人魚料理卡、F2",
         "unlockEn": "Fish field guide, boiled women's fish recipe card, F2",
@@ -1294,8 +1296,8 @@
         "tier": "direct",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "男性長輩要教族男和族女分辨魚的種類。",
-        "en": "The man elder wants to teach the Tao man and Tao woman how to tell kinds of fish apart."
+        "zh": "男性長輩要教族男和族女分辨魚的種類。礁魚要在飛魚季以外才能抓。",
+        "en": "The man elder wants to teach the Tao man and Tao woman how to tell kinds of fish apart. Reef fish are caught outside the flying fish season."
       },
       "playable": true,
       "song": "s10",
