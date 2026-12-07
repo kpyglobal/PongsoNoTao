@@ -92,8 +92,15 @@ export class NpcActor {
   homeZ = 0;
   /** 4.1 / 4.2: max distance from the work point (m); 0 = stays put, Infinity = free roaming */
   leash = Infinity;
-  /** 4.4 fade state: opacity share (1 = fully shown) and the pending fade-out / fade-in */
-  alpha = 1;
+  /**
+   * 4.4 fade state: opacity share (1 = fully shown) and the pending fade-out / fade-in.
+   * Without a sprite there is nothing to show, so alpha is 0 until a sprite exists (load() sets it: 1, or 0 + reveal).
+   */
+  alpha = 0;
+  /** alpha ramps 0 -> 1 after the sprite arrived on screen / after the NPC moved while it had no sprite (never a hard pop) */
+  private revealing = false;
+  /** the NPC was moved (period change) while it had no sprite: when the sprite arrives it must fade in, not pop */
+  private revealOnLoad = false;
   /** 4.3: true while this NPC is the tracked quest target and a period mover: it does not walk */
   held = false;
   /** 4.5: key NPCs a passer-by keeps KEY_NPC_EXCLUSION away from (null for everyone else) */
@@ -130,7 +137,7 @@ export class NpcActor {
   }
 
   /** stream in: hold the sheet, build sprite + shadow, add to the NPC group (no-op when already in / loading) */
-  load(assets: Assets, group: THREE.Group, zoomScale = 1): void {
+  load(assets: Assets, group: THREE.Group, zoomScale = 1, onScreen?: ((x: number, z: number) => boolean) | null): void {
     this.wanted = true;
     if (this.sprite || this.loading) return;
     this.loading = true;
@@ -147,6 +154,19 @@ export class NpcActor {
         this.shadow = new BlobShadow(0.4, 0.26);
         for (const p of this.groupParts) group.add(p);
         this.sync(true);
+        // a sprite that shows up in view (late load after a move, or streamed in on screen) fades in instead of popping
+        if (this.fade) {
+          // a fade in progress owns alpha
+        } else if (this.revealOnLoad || (onScreen ? onScreen(this.x, this.z) : false)) {
+          this.alpha = 0;
+          this.revealing = true;
+        } else {
+          this.alpha = 1;
+          this.revealing = false;
+        }
+        this.revealOnLoad = false;
+        this.shownAlpha = NaN;
+        this.applyAlpha(0);
       },
       () => {
         this.loading = false;
@@ -157,7 +177,7 @@ export class NpcActor {
           this.sheetName = fallbackSheetOf(this.def);
           this.ref = assets.npcSheet(this.def.id + '#fallback', this.sheetName);
           this.sheet = this.ref.rel;
-          if (this.wanted) this.load(assets, group, zoomScale);
+          if (this.wanted) this.load(assets, group, zoomScale, onScreen);
         }
       },
     );
@@ -171,6 +191,8 @@ export class NpcActor {
     this.shadow?.dispose();
     this.sprite = null;
     this.shadow = null;
+    this.alpha = 0;
+    this.revealing = false;
     assets.release(this.sheet);
   }
 
@@ -202,6 +224,13 @@ export class NpcActor {
     const spr = this.sprite;
     const rate = npcWalkRate(this.pace);
     if (spr) spr.walkRate = rate;
+    if (this.revealing && !this.fade) {
+      if (!spr) this.revealing = false;
+      else {
+        this.alpha = Math.min(1, this.alpha + dt / FADE_SECONDS);
+        if (this.alpha >= 1) this.revealing = false;
+      }
+    }
     if (this.fade) {
       this.tickFade(dt);
       return;
@@ -374,8 +403,17 @@ export class NpcActor {
 
   /** 4.4: fade out where it stands, then fade in at `to`. Nothing else moves it meanwhile. */
   startFade(to: { x: number; z: number }): void {
+    this.revealing = false;
     this.fade = { phase: this.sprite && this.alpha > 0 ? 'out' : 'in', to: { x: to.x, z: to.z } };
-    if (this.fade.phase === 'in') this.finishFadeOut();
+    if (this.fade.phase === 'in') {
+      this.finishFadeOut();
+      if (!this.sprite) {
+        // nothing to show yet: stay hidden at the new post until the sprite arrives, then fade in
+        this.alpha = 0;
+        this.revealOnLoad = true;
+        this.fade = null;
+      }
+    }
   }
 
   get fading(): boolean {
@@ -399,9 +437,10 @@ export class NpcActor {
     if (!f) return;
     if (this.sprite) this.sprite.walking = false;
     if (!this.sprite) {
-      // streamed out: nobody sees it, finish at once
+      // no sprite (streamed out or still loading): finish the move at once, stay hidden, and fade in when the sprite arrives
       this.finishFadeOut();
-      this.alpha = 1;
+      this.alpha = 0;
+      this.revealOnLoad = true;
       this.fade = null;
       return;
     }
@@ -566,11 +605,12 @@ export class NpcSystem {
     const rOut = rIn + NPC_HYST;
     let loaded = 0;
     let inRange = 0;
+    this.streamCentre = { x, z, r: rIn, zoomScale };
     for (const a of this.actors) {
       const d = Math.hypot(a.x - x, a.z - z);
       if (d < rIn) {
         inRange++;
-        if (this.assets) a.load(this.assets, this.group, zoomScale);
+        if (this.assets) a.load(this.assets, this.group, zoomScale, this.isOnScreen);
       } else if (d > rOut && this.assets) a.unload(this.assets);
       if (a.loaded) loaded++;
     }
@@ -585,6 +625,21 @@ export class NpcSystem {
   /** debug / perf: which NPCs have a sprite right now */
   loadedIds(): string[] {
     return this.actors.filter((a) => a.loaded).map((a) => a.def.id);
+  }
+
+  /** last streaming centre / radius (for period-change preloading) */
+  private streamCentre: { x: number; z: number; r: number; zoomScale: number } | null = null;
+
+  /**
+   * Make sure the sprite of an NPC that is, or is about to be, in view is requested before it is moved at a period
+   * change (old or new spot inside the streaming radius or on screen). If it is still not ready when it moves, it stays
+   * hidden at the new spot and fades in once the sprite arrives (see NpcActor.load).
+   */
+  private preload(a: NpcActor, post: P): void {
+    if (a.sprite || !this.assets) return;
+    const c = this.streamCentre;
+    const near = (x: number, z: number) => !!this.isOnScreen && this.isOnScreen(x, z) || (!!c && Math.hypot(x - c.x, z - c.z) < c.r + NPC_HYST);
+    if (near(a.x, a.z) || near(post.x, post.z)) a.load(this.assets, this.group, c?.zoomScale ?? 1, this.isOnScreen);
   }
 
   /** `snap`: world set-up / load, everyone is placed at the post at once (no walking, no fade) */
@@ -685,6 +740,7 @@ export class NpcSystem {
     const dist = Math.hypot(a.x - post.x, a.z - post.z);
     const blocked = !canStand(a.x, a.z, NPC_RADIUS);
     if (dist < 0.6 && !blocked) return;
+    if (!setup) this.preload(a, post);
     const seen = !setup && !!this.isOnScreen && (this.isOnScreen(a.x, a.z) || this.isOnScreen(post.x, post.z));
     if (!seen) {
       a.x = post.x;
