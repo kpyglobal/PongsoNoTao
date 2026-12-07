@@ -1972,7 +1972,10 @@ export class Game {
       const need = (this.quests.step(why.q)?.actor ?? why.q.roles).map((r) => ROLE_ZH[r]).join('或');
       const wrongMember = why.msg.startsWith('這件事要請');
       this.openQueue([{ ...this.speaker('@npc', npc), zh: wrongMember ? `這件事，請${need}來比較合適。` : why.msg, tao: '' }]);
-      if (wrongMember) this.ui.toast('需要換人', `點頭像換成${need}`);
+      if (wrongMember) {
+        this.ui.toast('需要換人', `點頭像換成${need}`);
+        this.offerSwitchFor(why.q, this.quests.step(why.q)?.actor ?? why.q.roles);
+      }
       return;
     }
     const nudge = this.sideNudge(npc);
@@ -2019,6 +2022,7 @@ export class Game {
     const why = this.stepBlock(q, st);
     if (why) {
       this.ui.toast(q.name.zh, why);
+      if (why.startsWith('這件事要請')) this.offerSwitchFor(q, st.actor ?? q.roles);
       return;
     }
     if (st.dive) {
@@ -2359,6 +2363,12 @@ export class Game {
       this.runStep(q, st, null);
       return;
     }
+  }
+
+  /** wrong member: a one-tap 換成X button for the first member who may do it and can be switched to */
+  private offerSwitchFor(_q: QuestDef, roles: Role[]): void {
+    const r = roles.find((x) => x !== this.party.controlled && !this.quests.memberBlock(x));
+    if (r) this.ui.offerSwitch(r, ROLE_ZH[r]);
   }
 
   /** the person or place the step is about, in player words ('' when none) */
@@ -2827,6 +2837,14 @@ export class Game {
     this.ui.syncLang(this.state.lang);
   }
 
+  /** English role names read as a common noun inside a sentence ("Talk to scooter rental owner"); place / people names keep their capital */
+  private promptName(name: string): string {
+    if (uiLang() !== 'en') return name;
+    const m = /^([A-Z][a-z]+) ([a-z])/.exec(name);
+    const PROPER = ['Yayo', 'Iraraley', 'Iranmeylek', 'Ivalino', 'Imorod', 'Iratay', 'Kaiyuan', 'Lanyu', 'Tao', 'Dongqing', 'Langdao', 'Hongtou', 'Yeyin'];
+    return m && !PROPER.includes(m[1]) ? name[0].toLowerCase() + name.slice(1) : name;
+  }
+
   /** the prompt text; `wait` = pressing E would do nothing for this member (someone else has to do it): no E key shown */
   private nearestPrompt(): { text: string; wait: boolean } | null {
     if (!this.state.started || this.isModalOpen()) {
@@ -2836,7 +2854,7 @@ export class Game {
     const near = this.nearestTarget();
     this.shown = near ? { target: near, frame: this.frameNo, x: this.player.x, z: this.player.z } : null;
     if (!near) return null;
-    if ('npc' in near) return { text: fmt(this.content.text.talkPrompt, { name: near.npc.def.name.zh }), wait: false };
+    if ('npc' in near) return { text: fmt(this.content.text.talkPrompt, { name: this.promptName(near.npc.def.name.zh) }), wait: false };
     if ('spot' in near) {
       const { q, st } = near.spot;
       if (st.kind === 'photo') return { text: this.travellerHere() ? `拍照：${this.spotName(st)}` : '拍照（旅人要在隊伍裡）', wait: false };

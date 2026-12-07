@@ -99,23 +99,48 @@ function gatherPoint(g: Game, until: QuestStep['until']): { x: number; z: number
   return best ? { x: best.x, z: best.z } : null;
 }
 
-/** keep the guide arrow (and its distance line) off the quest tracker card at the top left */
+/** HUD blocks the guide arrow / pin must not sit under: tracker, chip bar + party, minimap, 選單 / 互動, stick, journal buttons */
+const AVOID_SEL = ['#quest-tracker', '.chipbar', '.party-bar', '#minimap', '#cam-btns', '#vpad', '.hud-right'];
+let avoidRects: DOMRect[] = [];
+
+/** keep the guide arrow (and its distance line) clear of every HUD block: pushed out through the nearest free edge */
 export function guideClear(g: Game, x: number, y: number): { x: number; y: number } {
   const now = performance.now();
   if (now - g.guideAvoidAt > 500) {
     g.guideAvoidAt = now;
-    const el = document.getElementById('quest-tracker');
-    g.guideAvoid = el && !el.hidden ? el.getBoundingClientRect() : null;
+    avoidRects = [];
+    for (const sel of AVOID_SEL) {
+      const el = document.querySelector<HTMLElement>(sel);
+      if (!el || el.hidden || getComputedStyle(el).display === 'none') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) avoidRects.push(r);
+    }
   }
-  const r = g.guideAvoid;
+  const w = g.renderer.domElement.clientWidth;
+  const h = g.renderer.domElement.clientHeight;
   const pad = 30;
-  if (r && r.width > 0 && x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad + 12) {
-    const h = g.renderer.domElement.clientHeight;
-    // below the card when there is room, otherwise just right of it
-    if (r.bottom + pad + 12 < h - 140) return { x, y: r.bottom + pad + 12 };
-    return { x: r.right + pad, y };
+  let px = x, py = y;
+  // a few passes: moving out of one block can land in the next
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = false;
+    for (const r of avoidRects) {
+      if (px > r.left - pad && px < r.right + pad && py > r.top - pad && py < r.bottom + pad + 12) {
+        const opts = [
+          { x: px, y: r.bottom + pad + 12, d: Math.abs(py - (r.bottom + pad + 12)) },
+          { x: px, y: r.top - pad, d: Math.abs(py - (r.top - pad)) },
+          { x: r.right + pad, y: py, d: Math.abs(px - (r.right + pad)) },
+          { x: r.left - pad, y: py, d: Math.abs(px - (r.left - pad)) },
+        ].filter((o) => o.x > 20 && o.x < w - 20 && o.y > 20 && o.y < h - 20);
+        if (opts.length) {
+          opts.sort((a, b) => a.d - b.d);
+          px = opts[0].x; py = opts[0].y;
+          moved = true;
+        }
+      }
+    }
+    if (!moved) break;
   }
-  return { x, y };
+  return { x: px, y: py };
 }
 
 /** mid guidance band (m): the footprint trail shows from NEAR_GUIDE (2.3 takes over inside it) up to FAR_GUIDE */

@@ -148,7 +148,6 @@ export const EN: Record<string, string> = {
   '在{0}等': 'Waiting at {0}',
   '離隊': 'Away',
   '離隊：{0}': 'Away: {0}',
-  '換成{0}': 'Switch to {0}',
   '放棄出海': 'Give up',
   '「{0}」已回到上一步': '"{0}" went back a step',
   '已在岸邊會合': 'Met up on the shore',
@@ -517,4 +516,5 @@ export const EN: Record<string, string> = {
   '導引箭頭：關': 'Guide arrow: off',
   '存檔已下載': 'Save downloaded',
   '檔名：{0}（在瀏覽器的「下載」資料夾）': 'File name: {0} (in your browser\'s Downloads folder)',
+  '換成{0}': 'Switch to {0}',
 };

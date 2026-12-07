@@ -392,7 +392,7 @@ export class UI {
         <div class="help-sheet" role="dialog" aria-modal="true" aria-labelledby="help-title">
           <header>
             <h3 id="help-title">操作說明</h3>
-            ${closeButton('help-close')}
+            <div class="help-head-btns"><button type="button" class="help-settings" id="help-settings">設定</button>${closeButton('help-close')}</div>
           </header>
           <div class="help-rows" id="help-rows"></div>
           <div class="text-size" id="text-size" role="radiogroup" aria-label="文字大小">
@@ -635,6 +635,7 @@ export class UI {
       this.dismissHelpToast();
     });
     this.el('#help-close').addEventListener('click', () => this.hooks.onOverlay('help', false));
+    this.el('#help-settings').addEventListener('click', () => { this.hooks.onOverlay('help', false); this.openJournalTab('save'); });
     onBackdropTap(this.el('#help-sheet'), (t) => t === this.el('#help-sheet'), () => this.hooks.onOverlay('help', false));
     let lastDlgPointerAt = -Infinity;
     const advanceDialogueUi = (): void => {
@@ -948,6 +949,8 @@ export class UI {
 
   /** 文字大小 小／中／大 → CSS variable --ts on <html>; saved in localStorage */
   setTextSize(ts: TextSize, save: boolean): void {
+    const sheet = document.querySelector<HTMLElement>('.help-sheet');
+    const keep = sheet?.scrollTop ?? 0; // resizing the text must not throw the reader to another row
     document.documentElement.style.setProperty('--ts', String(TEXT_SCALE[ts]));
     document.documentElement.style.setProperty('--ts-root', String(TEXT_SCALE[ts])); // en.css scales English boxes from it
     document.documentElement.dataset.textSize = ts;
@@ -956,6 +959,7 @@ export class UI {
       b.classList.toggle('on', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
+    if (sheet) requestAnimationFrame(() => { sheet.scrollTop = keep; });
     if (save) {
       try { localStorage.setItem(TEXT_SIZE_KEY, ts); } catch { /* private mode: keep for this session only */ }
     }
@@ -2222,6 +2226,27 @@ export class UI {
       tb.addEventListener('click', () => this.onTrack?.(q.id));
       box.append(tb);
     }
+  }
+
+  /** the wrong-member notice names who should do it: one tap switches to them (the offer folds after 9 s or once they are in control) */
+  private switchOfferTimer = 0;
+  offerSwitch(role: string, label: string): void {
+    let b = document.getElementById('switch-offer') as HTMLButtonElement | null;
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'switch-offer';
+      b.type = 'button';
+      b.className = 'switch-offer';
+      this.el('#party-bar').after(b);
+    }
+    b.hidden = false;
+    b.textContent = `換成${label}`;
+    b.onclick = () => {
+      this.hooks.onSwitch(role as never);
+      if (b) b.hidden = true;
+    };
+    window.clearTimeout(this.switchOfferTimer);
+    this.switchOfferTimer = window.setTimeout(() => { if (b) b.hidden = true; }, 9000);
   }
 
   /** HUD party bar (三個頭像) */
