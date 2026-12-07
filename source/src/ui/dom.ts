@@ -1232,6 +1232,11 @@ export class UI {
   /** First-entry hint strip (auto = true); auto = false is the 「?」 button: toggle the help sheet. */
   showHelp(auto = false): void {
     if (auto) {
+      // the controls strip is a first-run hint: once per device (a resume, an import or a language switch must not replay it)
+      try {
+        if (localStorage.getItem('tao-help-seen') === '1') return;
+        localStorage.setItem('tao-help-seen', '1');
+      } catch { /* private mode: show it */ }
       this.hooks.onOverlay('help', false);
       const chips = this.isCompactUi() ? this.content?.help.toastTouch : this.content?.help.toastDesktop;
       this.el('#help-toast-msg').replaceChildren(...(chips ?? []).map((t) => span('k', t)));

@@ -737,7 +737,11 @@ export class Game {
       if (g.items?.length) sfxSting('item'); // 0.1.4 sound: item collection
       if (g.glossary?.length) {
         const fresh = this.state.unlock(this.state.glossary, g.glossary);
-        if (fresh.length && !this.cardsAuto) this.ui.toast('族語詞卡', `學會 ${fresh.length} 詞`);
+        if (fresh.length && !this.cardsAuto) {
+          // name the new words (zh meaning) so the toast is never a mystery count; the English plural follows the count
+          const names = fresh.map((id) => this.db.glossary.find((e) => e.id === id)?.zh).filter((x): x is string => !!x);
+          this.ui.toast('族語詞卡', names.length ? `學會新詞：${names.slice(0, 3).join('、')}${names.length > 3 ? `等 ${names.length} 詞` : ''}` : fresh.length === 1 ? '學會 1 個詞' : `學會 ${fresh.length} 詞`);
+        }
       }
       if (g.recipe) this.state.unlock(this.state.recipes, [g.recipe]);
       const ing = (g.items ?? []).filter((i) => this.db.items.get(i)?.category === 'ingredient');
@@ -2385,7 +2389,7 @@ export class Game {
       line: q.line === 'main' ? '主線' : q.line === 'side' ? '支線' : '相簿',
       lineKind: q.line,
       name: plainQuestText(q.name.zh),
-      objective: plainQuestText(st.text) + (prog ? `（${prog.have}/${prog.need}）` : ''),
+      objective: plainQuestText(st.text) + (st.spot && /主人家/.test(st.text) && this.spotName(st) ? `（${this.spotName(st)}）` : '') + (prog ? `（${prog.have}/${prog.need}）` : ''),
       warn: plainQuestText(warn),
       portrait: q.line === 'main' ? this.npcPortrait((q.giver ? this.npcs.byId(this.giverId(q))?.def : (st.npc ? this.npcs.byId(this.npcFor(st.npc, q))?.def : undefined)) ?? this.npcs.byId(this.giverId(q))?.def) : undefined,
     };
@@ -2838,7 +2842,10 @@ export class Game {
       this.clock.getDelta();
       return;
     }
-    const dt = Math.min(this.clock.getDelta(), 0.05);
+    const rawDt = Math.min(this.clock.getDelta(), 0.25);
+    const dt = Math.min(rawDt, 0.05);
+    // slow devices: the player and party walk the whole elapsed time in 50 ms steps (no wading at 2 fps); the rest of the world keeps the clamp
+    const walkSteps = Math.max(1, Math.min(5, Math.round(rawDt / 0.05)));
     const t = this.clock.elapsedTime;
     this.input.beginFrame();
     // S1.P: time between two fully rendered explore frames feeds the slow-machine auto-demote
@@ -2880,8 +2887,10 @@ export class Game {
     if (this.state.started && !this.arrival && this.isModalOpen() && !this.mg && !this.diveOpen && this.modalSkip++ % 4 !== 0) return;
     if (!this.isModalOpen()) this.modalSkip = 0;
     const blocked = !this.state.started || this.isModalOpen();
-    this.player.update(dt, this.input, this.camera, blocked);
-    if (this.state.started) this.party.update(dt, this.camera, this.player);
+    for (let n = 0; n < walkSteps; n++) {
+      this.player.update(dt, this.input, this.camera, blocked);
+      if (this.state.started) this.party.update(dt, this.camera, this.player);
+    }
     updatePartyOutline(dt, this.armOn, this.player, this.party); // faint see-through ghost where the party is hidden
     if (this.streamTick <= 0 || performance.now() - this.streamAt > 400) this.streamNpcs();
     this.npcs.update(dt, this.camera, this.player);
@@ -3191,7 +3200,8 @@ export class Game {
   private resetView(): void {
     this.camYaw = CAM_DEFAULT.yaw;
     this.camPitch = CAM_DEFAULT.pitch;
-    this.camDist = CAM_DEFAULT.dist;
+    // the same distance the village / open-country camera would choose here (a village starts at 19, open ground at 26)
+    this.camDist = this.villageIn ? Game.VILLAGE_CAM : Game.OPEN_CAM;
     this.focus = null;
     this.snapCam = true;
     this.syncCamera();

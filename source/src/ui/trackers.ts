@@ -140,8 +140,8 @@ export function trackersHtml(): string {
         <button type="button" class="qt-hide" id="qt-hide-side" data-hide-slot="side" aria-label="隱藏支線追蹤" title="隱藏">−</button>
       </div>
       <div class="qt-restore-bar" id="qt-restore-bar" hidden>
-        <button type="button" class="qt-restore is-main" id="qt-restore-main" data-show-slot="main" aria-label="顯示主線追蹤" hidden>主線 +</button>
-        <button type="button" class="qt-restore is-side" id="qt-restore-side" data-show-slot="side" aria-label="顯示支線追蹤" hidden>支線 +</button>
+        <button type="button" class="qt-restore is-main" id="qt-restore-main" data-show-slot="main" aria-label="顯示主線追蹤" hidden>顯示主線</button>
+        <button type="button" class="qt-restore is-side" id="qt-restore-side" data-show-slot="side" aria-label="顯示支線追蹤" hidden>顯示支線</button>
       </div>
     </div>
   `;

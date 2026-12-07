@@ -343,6 +343,6 @@ export function buildSideQuestPage(inp: SidePickerInput): NbGridPage {
     tools,
     perPage: 6,
     preferKey: activeId ?? shown[0]?.id,
-    empty: '目前沒有可接的支線。',
+    empty: '目前沒有可接的支線。完成主線任務、拜訪各部落的長輩後，會有新的支線開放。',
   };
 }

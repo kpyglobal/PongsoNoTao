@@ -462,6 +462,8 @@ export class NpcActor {
   private applyAlpha(dt: number): void {
     const spr = this.sprite;
     if (!spr || !this.shadow) return;
+    // self-heal: with no fade or reveal running a sprite must end fully shown (a stalled fade left ghosts standing about)
+    if (!this.fade && !this.revealing && this.alpha < 1) this.alpha = Math.min(1, this.alpha + dt / FADE_SECONDS);
     this.dim += (this.dimTarget - this.dim) * (1 - Math.exp(-dt * 8));
     if (Math.abs(this.dim - this.dimTarget) < 0.01) this.dim = this.dimTarget;
     const a = this.alpha * this.dim;

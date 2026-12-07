@@ -315,8 +315,15 @@ export function renderSaveTab(pages: HTMLElement, h: SaveTabHooks): void {
     if (f) run(await f.text());
     file.value = '';
   });
-  const fl = el('label', 'save-file-label', '從檔案匯入：');
-  fl.append(file);
+  // a styled button instead of the browser's own 「Choose File」 (the real input stays, hidden, for the picker)
+  file.className = 'save-file-input';
+  file.tabIndex = -1;
+  const pick = el('button', 'btn-ghost', '選擇檔案');
+  pick.type = 'button';
+  pick.id = 'save-pick';
+  pick.addEventListener('click', () => file.click());
+  const fl = el('div', 'save-file-label');
+  fl.append(el('span', '', '從檔案匯入：'), pick, file);
   im.append(fl, inBox, go, msg);
   root.append(im);
   pages.replaceChildren(root);
