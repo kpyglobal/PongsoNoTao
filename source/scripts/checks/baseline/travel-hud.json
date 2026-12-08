@@ -1,0 +1,36 @@
+{
+  "rows": {
+    "390x844": {
+      "trackerBefore": true,
+      "overlapping": []
+    },
+    "360x640": {
+      "trackerBefore": true,
+      "overlapping": []
+    },
+    "320x568": {
+      "trackerBefore": true,
+      "overlapping": []
+    },
+    "844x390": {
+      "trackerBefore": true,
+      "overlapping": []
+    }
+  },
+  "closes": {
+    "esc": {
+      "sheet": "none",
+      "tracker": true
+    },
+    "backdrop": {
+      "sheet": "none",
+      "tracker": true
+    },
+    "travel": {
+      "sheet": "none",
+      "tracker": true,
+      "hidden": false
+    }
+  },
+  "pass": true
+}

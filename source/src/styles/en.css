@@ -59,3 +59,7 @@ html[data-ui="zhen"] .cam-btns .act[data-en]::after { font-size: 0.62em; }
 html[data-ui="zhen"] .notebook p[data-en]::after, html[data-ui="zhen"] .notebook li[data-en]::after { font-size: 0.78em; margin-top: 2px; opacity: 0.72; }
 /* the tracked quest's wavy line stays under the Chinese only (an inline-block line does not inherit it) */
 html[data-ui="zhen"] .nb-item .nb-t[data-en]::after { display: inline-block; width: 100%; text-decoration: none; }
+
+/* r3d: the tracked-quest label on the travel map keeps its own (small) size in 中文＋English; the general 0.95em rule above made it ~15px and it covered pins */
+html[data-ui="zhen"] .travel-quest .tq-label[data-en] { font-size: calc(11px * var(--ts, 1)); }
+html[data-ui="zhen"] .travel-quest .tq-label.tiny[data-en] { font-size: calc(10px * var(--ts, 1)); }

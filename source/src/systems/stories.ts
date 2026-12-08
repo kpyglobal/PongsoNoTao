@@ -13,7 +13,7 @@
  * Readable = seen (opened once, saved) for quest stories, or claimed for collection story rewards. list() is the story
  * collection (7.4); get(id) returns null for a story the player cannot read yet.
  */
-import RAW from '../../content/stories.json';
+import { contentFile } from '../content/loader';
 import type { Collections, RewardDef } from './collections';
 
 export interface StoryIllustration {
@@ -75,7 +75,7 @@ export class Stories {
 
   constructor(
     private collections?: () => Collections | undefined,
-    raw: { stories: StoryDef[] } = RAW as unknown as { stories: StoryDef[] },
+    raw: { stories: StoryDef[] } = contentFile<{ stories: StoryDef[] }>('stories'),
   ) {
     for (const s of raw.stories) this.defs.set(s.id, s);
   }

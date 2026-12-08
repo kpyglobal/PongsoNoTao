@@ -157,5 +157,20 @@ let cached: ContentDB | null = null;
 /** the bundled content, built + validated once (in the interface language: ./localize.ts) */
 export function content(): ContentDB {
   if (!cached && uiLang() === 'zhen') setContentEn(contentEnDict(bundled()));
-  return (cached ??= buildContent(localizeContent(bundled(), uiLang())));
+  return (cached ??= buildContent(localizedRaw()));
+}
+let localized: RawContent | null = null;
+function localizedRaw(): RawContent {
+  return (localized ??= localizeContent(bundled(), uiLang()));
+}
+/**
+ * r3d: one content file (e.g. 'collections', 'stories', 'ceremonial', 'audio/bgm') picked in the interface language, for the systems that
+ * read their own file instead of the ContentDB. The plain `import x from '…/content/x.json'` only carries the Chinese
+ * (vite.config.ts strips every `en` field out of the content chunk), so those systems showed Chinese in English mode.
+ * Call it after boot (main.ts awaits loadContentLang first), not at module load.
+ */
+export function contentFile<T>(name: string): T {
+  const v = localizedRaw()[`/content/${name}.json`];
+  if (v === undefined) throw new Error(`content/${name}.json is missing`);
+  return v as T;
 }
