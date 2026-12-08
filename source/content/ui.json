@@ -350,6 +350,93 @@
         "body": "魚跑掉了，再等下一條。",
         "bodyEn": "The fish slipped away. Wait for the next bite."
       }
+    },
+    "clear": {
+      "title": "開墾、整地、引水",
+      "titleEn": "Clear, level and water the field",
+      "desc": "先把田裡的雜石搬開，再把水道清乾淨，讓山上的水流進田裡。看準綠色區間按下「把握時機」。",
+      "descEn": "First move the loose stones out of the field, then clear the channel so the mountain water flows in. Tap \"Now!\" when the marker is in the green zone.",
+      "unlocks": {
+        "ingredients": [],
+        "glossary": []
+      },
+      "milestone": {
+        "id": "work-clear",
+        "title": "開墾、整地、引水",
+        "titleEn": "Clear, level and water the field",
+        "body": "開墾、整地、引水",
+        "bodyEn": "Clear, level and water the field"
+      },
+      "success": {
+        "title": "做好了",
+        "titleEn": "Done",
+        "body": "開墾、整地、引水",
+        "bodyEn": "Clear, level and water the field"
+      },
+      "fail": {
+        "title": "再試一次",
+        "titleEn": "Try again",
+        "body": "差一點！再試一次。",
+        "bodyEn": "So close! Try again."
+      }
+    },
+    "plant": {
+      "title": "種植水芋",
+      "titleEn": "Plant taro",
+      "desc": "水引進來了，可以種了。看準綠色區間按下「把握時機」。",
+      "descEn": "The water's in, so we can plant. Tap \"Now!\" when the marker is in the green zone.",
+      "unlocks": {
+        "ingredients": [],
+        "glossary": []
+      },
+      "milestone": {
+        "id": "work-plant",
+        "title": "種植水芋",
+        "titleEn": "Plant taro",
+        "body": "種植水芋",
+        "bodyEn": "Plant taro"
+      },
+      "success": {
+        "title": "做好了",
+        "titleEn": "Done",
+        "body": "種植水芋",
+        "bodyEn": "Plant taro"
+      },
+      "fail": {
+        "title": "再試一次",
+        "titleEn": "Try again",
+        "body": "差一點！再試一次。",
+        "bodyEn": "So close! Try again."
+      }
+    },
+    "mend": {
+      "title": "補網",
+      "titleEn": "Mend the net",
+      "desc": "先把破掉的線頭修齊，再一格一格補回去。看準綠色區間按下「把握時機」。",
+      "descEn": "First trim the broken ends, then mend it back one square at a time. Tap \"Now!\" when the marker is in the green zone.",
+      "unlocks": {
+        "ingredients": [],
+        "glossary": []
+      },
+      "milestone": {
+        "id": "work-mend",
+        "title": "補網",
+        "titleEn": "Mend the net",
+        "body": "補網",
+        "bodyEn": "Mend the net"
+      },
+      "success": {
+        "title": "做好了",
+        "titleEn": "Done",
+        "body": "補網",
+        "bodyEn": "Mend the net"
+      },
+      "fail": {
+        "title": "再試一次",
+        "titleEn": "Try again",
+        "body": "差一點！再試一次。",
+        "bodyEn": "So close! Try again."
+      }
     }
   },
   "text": {

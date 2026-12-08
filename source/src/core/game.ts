@@ -82,6 +82,8 @@ import { debugViewfinderApi, viewfinderWanted, openViewfinderFor } from '../syst
 import type { VfShot } from '../ui/viewfinder/data';
 import { guidePoint, guideQuestName, guideWaiting, updateGuideArrow } from '../systems/guide';
 import { Footprints } from '../systems/footprints';
+import { MG_S0, MG_S1, MG_SPEED, type MgKind } from '../systems/minigameTiming';
+import { readTimingWindow } from '../ui/timingPref';
 import { getTrailMode, setTrailMode, TrailAuto, type TrailMode } from '../systems/trailMode';
 import { roadGraphInfo, roadRoute } from '../systems/roadRoute';
 
@@ -213,7 +215,7 @@ export class Game {
   private dlgQueue: DlgLine[] = [];
   /** 0.1.4 audio: the quest whose scene is open (cleared on return to exploration by the probe's mode check) */
   private audioSceneQuest: string | null = null;
-  private mg: { kind: 'taro' | 'fish' | 'reef'; t: number; s0: number; s1: number; t0: number; armedAt: number | null; frozen: boolean } | null = null;
+  private mg: { kind: MgKind; t: number; s0: number; s1: number; t0: number; armedAt: number | null; frozen: boolean } | null = null;
   /** quest mini-game (sea trip): called with the result instead of the free-play rewards */
   private mgDone: ((ok: boolean) => void) | null = null;
   /** test hook: the next mini-game hits by itself */
@@ -1422,8 +1424,13 @@ export class Game {
     this.openLines(node.speaker?.zh || fisher, node.lines, node.unlocks, 'villager_harbor');
   }
 
-  startMinigame(kind: 'taro' | 'fish' | 'reef', done?: (ok: boolean) => void): void {
-    this.mg = { kind, t: 0.08, s0: 0.62, s1: 0.78, t0: performance.now(), armedAt: null, frozen: false };
+  startMinigame(kind: MgKind, done?: (ok: boolean) => void): void {
+    // playfix r4 A3: 採集時機綠區 OFF → the mini-game succeeds on its own, same result and rewards, no panel
+    if (!readTimingWindow()) {
+      this.mgSucceed(kind, done ?? null);
+      return;
+    }
+    this.mg = { kind, t: 0.08, s0: MG_S0, s1: MG_S1, t0: performance.now(), armedAt: null, frozen: false };
     this.mgDone = done ?? null;
     const m = this.content.minigames[kind];
     this.activity = 'minigame';
@@ -1440,7 +1447,7 @@ export class Game {
   private mgPos(at: number): number {
     const mg = this.mg;
     if (!mg) return 0;
-    const u = 0.08 + (Math.max(0, at - mg.t0) / 1000) * 0.85;
+    const u = 0.08 + (Math.max(0, at - mg.t0) / 1000) * MG_SPEED;
     const m = u % 2;
     return m <= 1 ? m : 2 - m;
   }
@@ -1471,7 +1478,6 @@ export class Game {
     }
     const here = pos ?? this.mgPos(at);
     const ok = here >= mg.s0 && here <= mg.s1;
-    const m = this.content.minigames[mg.kind];
     const kind = mg.kind;
     if (!ok) {
       mg.frozen = true;
@@ -1484,6 +1490,12 @@ export class Game {
     const done = this.mgDone;
     this.mgDone = null;
     this.cancelMinigame();
+    this.mgSucceed(kind, done);
+  }
+
+  /** the win of a mini-game (played or, with the timing window off, skipped): a quest step finishes, else the recipe reward */
+  private mgSucceed(kind: MgKind, done: ((ok: boolean) => void) | null): void {
+    const m = this.content.minigames[kind];
     if (done) {
       done(true);
       return;
@@ -3988,9 +4000,11 @@ export class Game {
       /** check use: where the guide arrow aims now */
       guidePointNow: () => this.guidePoint(),
       /** check use: open a mini-game, read its timing state, press at a given moment (performance.now ms) */
-      minigameStart: (kind: 'taro' | 'fish' | 'reef') => this.startMinigame(kind),
-      minigameInfo: () => (this.mg ? { open: true, t0: this.mg.t0, armed: this.mg.armedAt !== null, frozen: this.mg.frozen, s0: this.mg.s0, s1: this.mg.s1, msg: this.ui.el('#mg-msg').hidden ? '' : this.ui.el('#mg-msg').textContent, label: this.ui.el('#mg-hit').textContent } : { open: false }),
+      minigameStart: (kind: MgKind) => this.startMinigame(kind),
+      minigameInfo: () => (this.mg ? { open: true, t0: this.mg.t0, armed: this.mg.armedAt !== null, frozen: this.mg.frozen, s0: this.mg.s0, s1: this.mg.s1, speed: MG_SPEED, msg: this.ui.el('#mg-msg').hidden ? '' : this.ui.el('#mg-msg').textContent, label: this.ui.el('#mg-hit').textContent } : { open: false }),
       minigameHit: (at?: number) => this.hitMinigame(at),
+      /** check use: how many of an item are in the bag */
+      itemCount: (id: string) => this.inv.count(id),
       autoMinigame: (on = true) => {
         this.mgAuto = on;
       },

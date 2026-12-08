@@ -257,7 +257,7 @@ for (const q of quests.values()) {
       if (!splitOpen && !soloOpen) warn(`${S}: regroup without an open split / solo`);
       splitOpen = null; soloOpen = false;
     }
-    if (s.minigame && !['fish', 'taro', 'reef'].includes(s.minigame)) err(`${S}: bad minigame`);
+    if (s.minigame && !['fish', 'taro', 'reef', 'clear', 'plant', 'mend'].includes(s.minigame)) err(`${S}: bad minigame`);
     // the flying-fish timing game belongs to flying-fish season (spring tag); reef fishing is the off-season game
     if (s.minigame === 'fish' && !(q.seasons ?? []).includes('spring')) err(`${S}: the flying-fish minigame needs a quest in the flying-fish (spring) season`);
     if (s.minigame === 'reef' && (q.seasons ?? []).includes('spring')) err(`${S}: reef fishing is for the off-season, not flying-fish season`);

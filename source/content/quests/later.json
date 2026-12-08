@@ -394,7 +394,8 @@
           "need": [
             "t",
             "m"
-          ]
+          ],
+          "minigame": "mend"
         },
         {
           "kind": "talk",

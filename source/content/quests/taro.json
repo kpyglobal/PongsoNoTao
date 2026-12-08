@@ -75,6 +75,7 @@
               "en": "According to written records, men usually clear taro fields, while women usually plant, weed and harvest. Each family is different."
             }
           ],
+          "minigame": "clear",
           "gives": {
             "flags": [
               "taro_field_ready"
@@ -167,7 +168,8 @@
               "zh": "水引進來了，可以種了。種法和時間我再問問家裡的長輩。",
               "en": "The water's in, so we can plant. I'll ask the elders at home about how and when."
             }
-          ]
+          ],
+          "minigame": "plant"
         },
         {
           "kind": "talk",

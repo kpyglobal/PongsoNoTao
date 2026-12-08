@@ -567,4 +567,6 @@ export const EN: Record<string, string> = {
   '暫停目前支線': 'Put the current side quest down',
   '看全部支線（{0}）': 'All side quests ({0})',
   '已收錄 {0} / {1} 篇': 'Collected {0} / {1} stories',
+  // --- playfix r4
+  '採集時機綠區': 'Gathering timing window',
 };

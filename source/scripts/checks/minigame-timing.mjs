@@ -28,8 +28,11 @@ await withMobileGame(Number(process.env.PORT || 8923), DESKTOP, async ({ page, e
   await armed();
   await ev(() => window.__TAO_RPG__.pauseSim(true));
   const t1 = (await info()).t0;
-  // u = 0.08 + 0.85 * s: the middle of the green (0.70) is at s = 0.729 s; judged at that time, not at frame time
-  await ev((at) => window.__TAO_RPG__.minigameHit(at), t1 + 729);
+  // u = 0.08 + speed * s: the middle of the green is at s = (mid - 0.08) / speed; judged at that time, not at frame time
+  // (playfix r4 A2: window 0.55-0.85, speed 0.60 => middle 0.70 at 1.033 s; it was 0.62-0.78 at 0.85 => 0.729 s)
+  const mi = await info();
+  const mid = (mi.s0 + mi.s1) / 2;
+  await ev((at) => window.__TAO_RPG__.minigameHit(at), t1 + Math.round(((mid - 0.08) / mi.speed) * 1000));
   const hit = await info();
   t.ok('a press at the moment the needle is in the green wins', !hit.open, JSON.stringify(hit));
   await sleep(100);
