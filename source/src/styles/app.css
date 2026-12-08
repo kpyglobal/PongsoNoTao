@@ -1608,6 +1608,11 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 }
 .nb-cell.st-active .nb-cell-mark { color: var(--red, #b33a32); }
 .nb-cell.st-done .nb-cell-mark { background: var(--teal-deep); color: #fffaf0; }
+/* r6-p0 C4: not doable right now (the pill says when to come back) */
+.nb-cell.is-wait .nb-cell-art { filter: grayscale(0.9); opacity: 0.6; }
+.nb-cell.is-wait .nb-cell-badge { background: rgba(110, 96, 80, 0.9); font-family: var(--font); }
+.qc-when { display: inline-block; padding: 1px 8px; border-radius: 999px; background: rgba(47, 36, 27, 0.08); font-size: 12px; }
+.qc-when.is-wait { background: rgba(110, 96, 80, 0.18); color: #6b5c4a; }
 .nb-cell-badge {
   position: absolute; left: 4px; bottom: 3px; padding: 0 5px; border-radius: 999px;
   background: rgba(47, 36, 27, 0.82); color: #fffaf0; font: 700 10.5px/16px var(--latin);

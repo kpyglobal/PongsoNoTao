@@ -59,7 +59,8 @@ import { Party, ROLES } from '../entities/party';
 import { QuestEngine, tideAt, type QuestEvent, type QuestGate } from '../quests/engine';
 import type { QuestDef, QuestStep, Role, StepLine } from '../quests/types';
 import { plainQuestText } from '../quests/plain';
-import type { PhotoSpotDef } from '../content/types';
+import type { PhotoSpotDef, Windowed } from '../content/types';
+import { whenLabel, waitBadge } from '../quests/whenLabels';
 import { readSave, writeSave, clearSave, validateSave, type SaveJSON } from './save';
 import { CHAR_WORLD_H, WALK_ANIM_RATE } from '../entities/billboard';
 import type { QuestCardVM } from '../ui/dom';
@@ -2615,7 +2616,14 @@ export class Game {
         } else hint = { tier: h.tier, from: h.from, text: plainQuestText(h.zh) };
       }
       const prog = status === 'active' ? this.quests.reqProgress(q) : null;
+      // r6-p0 C4: season / time badges come from the quest's own seasons / time (photo quests: their spot's window)
+      const spotWin = status === 'active' && q.playable ? this.photos.window(q.id) : null;
+      const winOk = (w: Windowed): boolean => this.quests.windowOk(w).ok;
+      const when = status === 'active' && q.playable ? whenLabel(q) || (spotWin ? whenLabel(spotWin) : '') : '';
+      const wait = status === 'active' && q.playable ? waitBadge(q, winOk) || (spotWin ? waitBadge(spotWin, winOk) : '') : '';
       out.push({
+        when,
+        wait,
         id: q.id,
         line: q.line,
         status: status === 'done' ? 'done' : status === 'active' ? 'active' : 'locked',

@@ -570,4 +570,16 @@ export const EN: Record<string, string> = {
   // --- r6-p0 content
   '還需要{0}（{1}）。': 'Still need {0} ({1}).',
   '需要道具：{0}（{1}）': 'Needs an item: {0} ({1})',
+  '夜晚再來': 'Come back at night',
+  '白天再來': 'Come back in the daytime',
+  '清晨再來': 'Come back at dawn',
+  '黃昏再來': 'Come back at dusk',
+  '退潮再來': 'Come back at low tide',
+  '漲潮再來': 'Come back at high tide',
+  '飛魚季再來': 'Come back in flying fish season',
+  '夏季再來': 'Come back in summer',
+  '冬季再來': 'Come back in winter',
+  '換季再來': 'Come back in another season',
+  '時間再來': 'Come back later',
+  '{0}再來': 'Come back: {0}',
 };

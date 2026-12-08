@@ -156,6 +156,10 @@ export interface QuestCardVM {
   isCollectionItem?: boolean;
   /** locked main quest that waits only on a side quest / flag: what is missing, in player words (no quest codes) */
   needs?: string[];
+  /** r6-p0 C4: season / time label generated from the quest's seasons / time ('' = all year, any time) */
+  when?: string;
+  /** r6-p0 C4: badge when the quest cannot run right now ("夜晚再來", "冬季再來"); '' = doable now */
+  wait?: string;
   /** side quest that the next main chapter waits for (the picker marks it) */
   gatesMain?: boolean;
 }
@@ -2235,6 +2239,7 @@ export class UI {
     const chips = h('div', 'nd-chips');
     for (const r of q.roles) chips.append(h('span', 'qc-role', r));
     if (q.coop) chips.append(h('span', 'qc-coop', q.coop));
+    if (q.status === 'active' && q.when) chips.append(h('span', `qc-when${q.wait ? ' is-wait' : ''}`, q.wait ? `${q.when}｜${q.wait}` : q.when));
     if (q.ground) chips.append(h('span', `qc-ground g-${q.ground.startsWith('漁場') ? 'fish' : 'dive'}`, q.ground));
     if (q.giver) chips.append(h('span', `qc-giver g-${/^女|woman/i.test(q.giver) ? 'f' : 'm'}`, q.giver));
     box.append(chips);

@@ -24,6 +24,8 @@ export interface NbCell {
   crestText?: string;
   /** optional tiny corner pill (count / chapter tag; non-text or 1-3 chars) */
   badge?: string;
+  /** greyed: cannot be done right now (the badge says when to come back) */
+  dim?: boolean;
   /** extra data-* attributes on the cell button (e.g. data-qid, data-spot) */
   data?: Record<string, string>;
   tracked?: boolean;
@@ -282,7 +284,7 @@ export class NotebookV2 {
     for (const c of slice) {
       const b = h(
         'button',
-        `nb-cell nb-item st-${c.mark}${c.key === key ? ' on' : ''}${c.tracked ? ' tracked' : ''}`,
+        `nb-cell nb-item st-${c.mark}${c.key === key ? ' on' : ''}${c.tracked ? ' tracked' : ''}${c.dim ? ' is-wait' : ''}`,
       ) as HTMLButtonElement;
       b.type = 'button';
       b.dataset.key = c.key;
