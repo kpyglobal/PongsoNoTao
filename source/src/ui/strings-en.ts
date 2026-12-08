@@ -124,9 +124,6 @@ export const EN: Record<string, string> = {
   '介面語言': 'Interface language',
   '♪ 音樂：{0}': '♪ Music: {0}',
   '音效：{0}': 'Sound effects: {0}',
-  '雙語': 'Tao + English',
-  '僅繁中': 'English only',
-  '僅族語': 'Tao only',
   // --- party / quests (game)
   '族語詞卡': 'Tao word cards',
   '學會 {0} 詞': 'Learned {0} words',
@@ -569,4 +566,8 @@ export const EN: Record<string, string> = {
   '已收錄 {0} / {1} 篇': 'Collected {0} / {1} stories',
   // --- playfix r4
   '採集時機綠區': 'Gathering timing window',
+  // --- r6-p0 ux
+  '族語＋譯文': 'Tao + translation',
+  '只看譯文': 'Translation only',
+  '只看族語': 'Tao only',
 };
