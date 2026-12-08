@@ -513,8 +513,8 @@
         {
           "kind": "talk",
           "npc": "villager_harbor",
-          "text": "族男在灘頭問船組，小的 kalalaw 怎麼處理",
-          "textEn": "On the beach, the Tao man asks the crew what to do with the small kalalaw",
+          "text": "族男在港邊問船組，小的 kalalaw 怎麼處理",
+          "textEn": "At the harbour, the Tao man asks the crew what to do with the small kalalaw",
           "lines": [
             {
               "who": "@npc",
