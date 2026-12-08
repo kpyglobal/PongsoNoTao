@@ -181,7 +181,9 @@ await withGame('en-render', 8914, async (page, ev) => {
       await ev(() => { const g = window.__TAO_RPG__; g.cardsAuto?.(false); g.closeAll(); });
     });
     await tryStep(`${V} minigames`, async () => {
-      for (const k of ['taro', 'fish', 'reef']) {
+      // r4: an earlier step taps every settings button (incl. 採集時機綠區 關); the panels need the window ON
+      await ev(() => localStorage.removeItem('tao-timing-window'));
+      for (const k of ['taro', 'fish', 'reef', 'clear', 'plant', 'mend']) {
         await ev((k) => { const g = window.__TAO_RPG__; g.closeAll(); g.minigameStart(k); }, k); await sleep(500);
         await scan(page, `${V} minigame ${k}`, ev);
         await ev(() => { const g = window.__TAO_RPG__; g.minigameHit?.(); }); await sleep(400);

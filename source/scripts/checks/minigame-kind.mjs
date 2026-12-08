@@ -37,7 +37,7 @@ await withGame('minigame-kind', 8897, async (_page, ev) => {
     return rows;
   });
   const bad = [];
-  const want = { fish: '飛魚', reef: '礁岩釣魚' };
+  const want = { fish: '飛魚', reef: '礁岩釣魚', clear: '開墾', plant: '種植', mend: '補網' };
   for (const r of snap) {
     if (r.error) continue;
     if (!r.open) { bad.push(`${r.quest}: no game opened`); continue; }

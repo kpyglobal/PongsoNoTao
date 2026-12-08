@@ -257,8 +257,8 @@
       "arc": "member",
       "village": null,
       "name": {
-        "zh": "在家屋附近餵豬、餵雞",
-        "en": "Feed the pigs and chickens near the house"
+        "zh": "在家附近餵豬、餵雞",
+        "en": "Feed the pigs and chickens near home"
       },
       "time": "day",
       "seasons": [],
@@ -286,8 +286,8 @@
           "actor": [
             "f"
           ],
-          "text": "向女性長輩接下工作：在家屋附近餵豬、餵雞",
-          "textEn": "Take a job from the woman elder: feed the pigs and chickens near the house",
+          "text": "向女性長輩接下工作：在家附近餵豬、餵雞",
+          "textEn": "Take a job from the woman elder: feed the pigs and chickens near home",
           "lines": [
             {
               "who": "@npc",
@@ -303,8 +303,8 @@
           "actor": [
             "f"
           ],
-          "text": "族女在主人家附近餵豬、餵雞",
-          "textEn": "The Tao woman feeds the pigs and chickens near the host family's house",
+          "text": "族女在家附近餵豬、餵雞",
+          "textEn": "The Tao woman feeds the pigs and chickens near home",
           "lines": [
             {
               "who": "@f",
@@ -333,8 +333,8 @@
           "actor": [
             "f"
           ],
-          "text": "向女性長輩回報：在家屋附近餵豬、餵雞",
-          "textEn": "Report to the woman elder: fed the pigs and chickens near the house",
+          "text": "向女性長輩回報：在家附近餵豬、餵雞",
+          "textEn": "Report to the woman elder: fed the pigs and chickens near home",
           "lines": [
             {
               "who": "@npc",
@@ -348,8 +348,8 @@
         "tier": "direct",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "家屋旁邊的豬和雞要有人餵，族女會去。",
-        "en": "The pigs and chickens by the house need feeding. The Tao woman will go."
+        "zh": "家旁邊的豬和雞要有人餵，族女會去。",
+        "en": "The pigs and chickens near home need feeding. The Tao woman will go."
       },
       "playable": true,
       "song": "s02",
@@ -361,8 +361,8 @@
       "arc": "member",
       "village": null,
       "name": {
-        "zh": "隱藏：茅草地的午後（幫主人家割茅草）",
-        "en": "Hidden: an afternoon in the thatch field (cut thatch for the host family)"
+        "zh": "隱藏：茅草地的午後（幫家裡割茅草）",
+        "en": "Hidden: an afternoon in the thatch field (cut thatch for the family)"
       },
       "time": "day",
       "seasons": [
@@ -377,8 +377,8 @@
         "whoEn": "Tao woman",
         "coop": "單人（NPC 婦女長輩）",
         "coopEn": "Solo (NPC woman elder)",
-        "season": "飛魚季後的夏秋",
-        "seasonEn": "Summer and autumn after flying fish season",
+        "season": "非飛魚季（冬季）",
+        "seasonEn": "Outside flying fish season (winter)",
         "pre": "第一次走進茅草地遇到婦女長輩",
         "preEn": "First time in the thatch field meeting a woman elder",
         "unlock": "茅草圖鑑、主人家的一句讚美",
@@ -468,8 +468,8 @@
         "tier": "vague",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "冬天的下午，主人家的女性長輩好像要上山坡做什麼。",
-        "en": "On a winter afternoon, the host family's woman elder seems to be heading up the hillside for something."
+        "zh": "冬天的下午，家裡的女性長輩好像要上山坡做什麼。",
+        "en": "On a winter afternoon, the woman elder at home seems to be heading up the hillside for something."
       },
       "playable": true,
       "hidden": true,
@@ -624,8 +624,8 @@
         "whoEn": "Tao man",
         "coop": "單人",
         "coopEn": "Solo",
-        "season": "飛魚季後（約 7 月）",
-        "seasonEn": "After flying fish season (about July)",
+        "season": "非飛魚季（冬季）",
+        "seasonEn": "Outside flying fish season (winter)",
         "pre": "R1",
         "unlock": "生態值、水芋田照顧卡",
         "unlockEn": "Nature points, taro field care card",

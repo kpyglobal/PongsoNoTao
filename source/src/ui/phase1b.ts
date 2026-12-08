@@ -10,6 +10,7 @@ import { langToggleHtml } from './lang';
 import { uiLangToggleHtml } from './i18n';
 import { trailModeToggleHtml } from './trailPref';
 import { snapModeToggle } from './viewfinder/pref';
+import { timingWindowToggle } from './timingPref';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -256,6 +257,9 @@ export function renderSaveTab(pages: HTMLElement, h: SaveTabHooks): void {
   // S5 6.1: photo mode (viewfinder by default, or the one-tap quick snap)
   const snapRow = el('div', 'nb-set-row nb-set-snap');
   snapRow.append(el('span', 'nb-set-label', '拍照'), snapModeToggle());
+  // playfix r4 A3: gathering timing window on / off
+  const timingRow = el('div', 'nb-set-row nb-set-timing');
+  timingRow.append(el('span', 'nb-set-label', '採集時機綠區'), timingWindowToggle());
   const yeRows: HTMLElement[] = [];
   if (h.yearEnd?.available()) {
     const yeRow = el('div', 'nb-set-row nb-set-yearend');
@@ -266,7 +270,7 @@ export function renderSaveTab(pages: HTMLElement, h: SaveTabHooks): void {
     yeRow.append(el('span', 'nb-set-label', '回顧'), yb);
     yeRows.push(yeRow);
   }
-  box.append(uiRow, langRow, guideRow, trailRow, snapRow, ...yeRows, soundControls('nb-ap'), el('p', 'muted nb-ver', `版本 ${__APP_VERSION__}`));
+  box.append(uiRow, langRow, guideRow, trailRow, snapRow, timingRow, ...yeRows, soundControls('nb-ap'), el('p', 'muted nb-ver', `版本 ${__APP_VERSION__}`));
   st.append(box);
   root.append(st);
 

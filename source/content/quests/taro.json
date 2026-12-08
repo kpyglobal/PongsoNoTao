@@ -61,8 +61,8 @@
           "actor": [
             "m"
           ],
-          "text": "族男到主人家的水芋田，幫忙開墾、整地、引水",
-          "textEn": "The Tao man goes to the host family's taro field to help clear, level and water it",
+          "text": "族男到家裡的水芋田，幫忙開墾、整地、引水",
+          "textEn": "The Tao man goes to the family's taro field to help clear, level and water it",
           "lines": [
             {
               "who": "@m",
@@ -75,6 +75,7 @@
               "en": "According to written records, men usually clear taro fields, while women usually plant, weed and harvest. Each family is different."
             }
           ],
+          "minigame": "clear",
           "gives": {
             "flags": [
               "taro_field_ready"
@@ -102,8 +103,8 @@
         "tier": "direct",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "主人家的水芋田要先整地、引水，請族男去幫忙。",
-        "en": "The host family's taro field needs levelling and watering first. Ask the Tao man to help."
+        "zh": "家裡的水芋田要先整地、引水，請族男去幫忙。",
+        "en": "The family's taro field needs levelling and watering first. Ask the Tao man to help."
       },
       "playable": true,
       "giver": "f"
@@ -167,7 +168,8 @@
               "zh": "水引進來了，可以種了。種法和時間我再問問家裡的長輩。",
               "en": "The water's in, so we can plant. I'll ask the elders at home about how and when."
             }
-          ]
+          ],
+          "minigame": "plant"
         },
         {
           "kind": "talk",
@@ -648,8 +650,8 @@
       "arc": "taro",
       "village": null,
       "name": {
-        "zh": "採收 5 顆芋頭給主人家",
-        "en": "Harvest 5 taro for the host family"
+        "zh": "採收 5 顆芋頭給家裡",
+        "en": "Harvest 5 taro for the family"
       },
       "time": "day",
       "seasons": [],
@@ -675,8 +677,8 @@
         {
           "kind": "talk",
           "npc": "@giver",
-          "text": "女性長輩要族女採五顆芋頭給主人家",
-          "textEn": "The woman elder wants the Tao woman to pick five taro for the host family",
+          "text": "女性長輩要族女採五顆芋頭給家裡",
+          "textEn": "The woman elder wants the Tao woman to pick five taro for the family",
           "lines": [
             {
               "who": "@npc",
@@ -752,8 +754,8 @@
         "tier": "direct",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "主人家需要五顆芋頭，族女去田裡採。",
-        "en": "The host family needs five taro. The Tao woman goes to pick them."
+        "zh": "家裡需要五顆芋頭，族女去田裡採。",
+        "en": "The family needs five taro. The Tao woman goes to pick them."
       },
       "playable": true,
       "giver": "f"

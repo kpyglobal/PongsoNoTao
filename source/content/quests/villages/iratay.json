@@ -316,8 +316,8 @@
         {
           "kind": "talk",
           "npc": "villager_iratay",
-          "text": "漁人的族人要去機場接媽媽",
-          "textEn": "An Iratay villager is going to pick up his mum at the airport",
+          "text": "漁人的族人要去機場接阿嬤",
+          "textEn": "An Iratay villager is going to pick up his grandma at the airport",
           "lines": [
             {
               "who": "@npc",
@@ -392,8 +392,8 @@
         "tier": "direct",
         "from": "漁人",
         "fromEn": "Iratay",
-        "zh": "漁人的族人要去機場接剛看完病回來的媽媽。",
-        "en": "An Iratay villager is going to the airport to pick up his mum, back from seeing a doctor."
+        "zh": "漁人的族人要去機場接剛看完病回來的阿嬤。",
+        "en": "An Iratay villager is going to the airport to pick up his grandma, back from seeing a doctor."
       }
     },
     {

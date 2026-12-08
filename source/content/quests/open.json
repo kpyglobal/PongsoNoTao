@@ -303,8 +303,8 @@
         "tier": "direct",
         "from": "族人",
         "fromEn": "Tao villagers",
-        "zh": "由族男或族女回家鄉部落，找主人家的長輩。",
-        "en": "The Tao man or Tao woman goes back to their home village to find the host family's elder."
+        "zh": "由族男或族女回家鄉部落，找家裡的長輩。",
+        "en": "The Tao man or Tao woman goes back to their home village to find the elder at home."
       },
       "playable": true,
       "twoHomes": {
@@ -742,13 +742,13 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "大家都到了。晚上我來說說島上的規矩，先請你們分頭去辦幾件事。",
-              "en": "Everyone's here. Tonight I'll tell you about the island's rules. First, I need each of you to take care of a few things."
+              "zh": "大家都到了。等你們辦完事回來，我再說說島上的規矩。先請你們分頭去辦幾件事。",
+              "en": "Everyone's here. Once you are back, I'll tell you about the island's rules. First, I need each of you to take care of a few things."
             },
             {
               "who": "@npc",
-              "zh": "族男去開元港，問問拼板舟漁人最近海上的情形；族女去簷廊，幫婦女長輩收東西；旅人去椰油的雜貨店，買晚上要用的東西。",
-              "en": "Tao man, go to Kaiyuan Harbour and ask the plank boat fisher about the sea lately. Tao woman, go to the porch and help the women elders bring things in. Traveller, go to the Yayo grocery store and buy what we need tonight."
+              "zh": "族男去開元港，問問拼板舟漁人最近海上的情形；族女去簷廊，幫婦女長輩收東西；旅人去椰油的雜貨店，買要用的東西。",
+              "en": "Tao man, go to Kaiyuan Harbour and ask the plank boat fisher about the sea lately. Tao woman, go to the porch and help the women elders bring things in. Traveller, go to the Yayo grocery store and buy what we need."
             },
             {
               "who": "@npc",
@@ -976,6 +976,11 @@
             },
             {
               "who": "@npc",
+              "zh": "山上的事我比較熟：羊、樹、山路。",
+              "en": "I know the mountain best: goats, trees, mountain paths."
+            },
+            {
+              "who": "@npc",
               "zh": "衛生所也在紅頭這一帶，受傷了就去那裡。",
               "en": "The health station is around Imorod too. Go there if you get hurt."
             },
@@ -1046,6 +1051,11 @@
               "who": "@npc",
               "zh": "你們來啦，歡迎到漁人。",
               "en": "You've come. Welcome to Iratay."
+            },
+            {
+              "who": "@npc",
+              "zh": "我在漁人做小生意，也照顧家裡的長輩。",
+              "en": "I run a small business in Iratay and look after the elders at home."
             },
             {
               "who": "@npc",
@@ -1122,6 +1132,11 @@
             },
             {
               "who": "@npc",
+              "zh": "網是一家人的飯碗，破了就要補。",
+              "en": "The net feeds a whole family. When it tears, you mend it."
+            },
+            {
+              "who": "@npc",
               "zh": "開元港的船都在這裡靠岸。",
               "en": "All the boats to Kaiyuan Harbour dock here."
             },
@@ -1192,6 +1207,11 @@
               "who": "@npc",
               "zh": "你們來啦，歡迎到朗島。",
               "en": "You've come. Welcome to Iraraley."
+            },
+            {
+              "who": "@npc",
+              "zh": "一條船要好多人一起做，不是一個人的。",
+              "en": "A boat takes many people to build. It never belongs to just one."
             },
             {
               "who": "@npc",
@@ -1268,6 +1288,11 @@
             },
             {
               "who": "@npc",
+              "zh": "帶導覽的時候，我都先講規矩，再講風景。",
+              "en": "On my tours, I always explain the rules first, then the scenery."
+            },
+            {
+              "who": "@npc",
               "zh": "東清灣是島上最早看到日出的地方之一。",
               "en": "Dongqing Bay is one of the first places on the island to see the sunrise."
             },
@@ -1338,6 +1363,11 @@
               "who": "@npc",
               "zh": "你們來啦，歡迎到野銀。",
               "en": "You've come. Welcome to Ivalino."
+            },
+            {
+              "who": "@npc",
+              "zh": "飛魚季的規矩、魚怎麼分，野銀的男人一起商量，我年紀最大，大家會來問我。",
+              "en": "The flying fish rules and how to share the catch — the men of Ivalino decide together. I'm the oldest, so everyone asks me."
             },
             {
               "who": "@npc",

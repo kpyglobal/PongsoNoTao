@@ -99,7 +99,7 @@ export interface QuestStep {
   /** kind 'tasks': parallel member parts */
   tasks?: MemberTask[];
   /** spot step that plays a mini-game; success completes the step */
-  minigame?: 'fish' | 'taro' | 'reef';
+  minigame?: 'fish' | 'taro' | 'reef' | 'clear' | 'plant' | 'mend';
   /** board the tatala for the mini-game (sea trip) */
   canoe?: boolean;
   /**

@@ -54,8 +54,8 @@
           "actor": [
             "m"
           ],
-          "text": "主人家長輩提起族男的阿公",
-          "textEn": "The host elder mentions the Tao man's grandpa",
+          "text": "家裡的長輩提起族男的阿公",
+          "textEn": "The elder at home mentions the Tao man's grandpa",
           "lines": [
             {
               "who": "@npc",
@@ -156,8 +156,8 @@
           "actor": [
             "m"
           ],
-          "text": "主人家的女性長輩把織好的衣服交給族男",
-          "textEn": "The host family's woman elder gives the Tao man clothes woven at home",
+          "text": "家裡的女性長輩把織好的衣服交給族男",
+          "textEn": "The woman elder at home gives the Tao man clothes woven at home",
           "lines": [
             {
               "who": "@npc",
@@ -194,8 +194,8 @@
         "tier": "vague",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "族男跟船組整理過船之後，主人家長輩好像想跟他說說阿公的事。",
-        "en": "After the Tao man sorts the boat with the crew, the host elder seems to want to tell him about his grandpa."
+        "zh": "族男跟船組整理過船之後，家裡的長輩好像想跟他說說阿公的事。",
+        "en": "After the Tao man sorts the boat with the crew, the elder at home seems to want to tell him about his grandpa."
       }
     },
     {
@@ -358,8 +358,8 @@
           "actor": [
             "f"
           ],
-          "text": "主人家的女性長輩把織好的衣服交給族女",
-          "textEn": "The host family's woman elder gives the Tao woman clothes woven at home",
+          "text": "家裡的女性長輩把織好的衣服交給族女",
+          "textEn": "The woman elder at home gives the Tao woman clothes woven at home",
           "lines": [
             {
               "who": "@npc",
