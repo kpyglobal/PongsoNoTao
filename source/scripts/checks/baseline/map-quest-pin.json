@@ -1,0 +1,49 @@
+{
+  "q07": {
+    "shown": true,
+    "label": "聽主人家長輩說明島上的規矩",
+    "text": "聽主人家長輩說明島上的規矩",
+    "left": 16.82,
+    "top": 42.81,
+    "exp": {
+      "left": 16.817127122561658,
+      "top": 42.81357596796632
+    },
+    "guide": [
+      -86,
+      -17
+    ],
+    "youShown": false,
+    "distinct": true
+  },
+  "second": "K1",
+  "q05": {
+    "shown": true,
+    "label": "拜訪紅頭的關鍵人物",
+    "text": "拜訪紅頭的關鍵人物",
+    "left": 53.54,
+    "top": 69.75,
+    "exp": {
+      "left": 53.53846153846153,
+      "top": 69.74789915966386
+    },
+    "guide": [
+      9,
+      47
+    ],
+    "youShown": false,
+    "distinct": true
+  },
+  "none": {
+    "shown": false,
+    "label": "",
+    "text": "拜訪紅頭的關鍵人物",
+    "left": null,
+    "top": null,
+    "exp": null,
+    "guide": null,
+    "youShown": false,
+    "distinct": true
+  },
+  "pass": true
+}

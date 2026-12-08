@@ -59,7 +59,7 @@ export interface WaitBadge {
 }
 
 const WARN_WAIT_RE =
-  /要等白天|要等晚上|要等飛魚季|要等東北季風|時段要在|要等退潮|要等漲潮|Wait for daytime|Wait for night|Wait for flying fish|Wait for the winter|Time of day must be|Wait for low tide|Wait for high tide/i;
+  /要等白天|要等晚上|要等飛魚季|要等夏天|要等換個季節|要等東北季風|時段要在|要等退潮|要等漲潮|Wait for daytime|Wait for night|Wait for flying fish|Wait for summer|Wait for the winter|Time of day must be|Wait for low tide|Wait for high tide/i;
 
 export function parseWaitingReason(raw: string | null | undefined): WaitBadge | null {
   if (!raw) return null;
@@ -84,11 +84,15 @@ export function parseWaitingReason(raw: string | null | undefined): WaitBadge | 
     const p = enPeriodMatch[1].trim();
     return { kind: /night/i.test(p) ? 'night' : 'day', label: p };
   }
-  if (low === 'summer' || low === 'rayon' || low === 'meyvanwa' || low === 'manoyotoyon' || /飛魚季|夏天|flying fish/i.test(s)) {
+  if (/飛魚季或夏天/.test(s)) return { kind: 'season', label: '飛魚季・夏季' };
+  if (low === 'spring' || low === 'rayon' || low === 'meyvanwa' || /飛魚季|春天|flying fish|spring/i.test(s)) {
     return { kind: 'season', label: '飛魚季' };
   }
-  if (low === 'winter' || low === 'off' || /東北季風|冬天|休漁期|winter|off-season/i.test(s)) {
-    return { kind: 'season', label: '休漁期' };
+  if (low === 'summer' || low === 'teyteyka' || low === 'manoyotoyon' || /夏天|夏季|summer/i.test(s)) {
+    return { kind: 'season', label: '夏季' };
+  }
+  if (low === 'winter' || low === 'off' || low === 'amian' || /東北季風|冬天|冬季|休漁期|winter|off-season/i.test(s)) {
+    return { kind: 'season', label: '冬季' };
   }
   if (low === 'season' || /歲時|season/i.test(s)) {
     return { kind: 'season', label: '歲時' };
@@ -136,8 +140,8 @@ export function trackersHtml(): string {
         <button type="button" class="qt-hide" id="qt-hide-side" data-hide-slot="side" aria-label="隱藏支線追蹤" title="隱藏">−</button>
       </div>
       <div class="qt-restore-bar" id="qt-restore-bar" hidden>
-        <button type="button" class="qt-restore is-main" id="qt-restore-main" data-show-slot="main" aria-label="顯示主線追蹤" hidden>主線 +</button>
-        <button type="button" class="qt-restore is-side" id="qt-restore-side" data-show-slot="side" aria-label="顯示支線追蹤" hidden>支線 +</button>
+        <button type="button" class="qt-restore is-main" id="qt-restore-main" data-show-slot="main" aria-label="顯示主線追蹤" hidden>顯示主線</button>
+        <button type="button" class="qt-restore is-side" id="qt-restore-side" data-show-slot="side" aria-label="顯示支線追蹤" hidden>顯示支線</button>
       </div>
     </div>
   `;
@@ -224,6 +228,9 @@ export class QuestTrackers {
   setBoth(vms: { main: TrackerVM | null; side: TrackerVM | null }): void {
     this.setSlot('main', vms.main);
     this.setSlot('side', vms.side);
+    // the guide distance label sits on the main card, or on the side card when that is all there is
+    this.lastLegacySlot = vms.main ? 'main' : vms.side ? 'side' : this.lastLegacySlot;
+    this.renderDistance();
   }
 
   /** Backward-compatible single-tracker entry: routes to main or side without clobbering the other slot. */

@@ -24,8 +24,8 @@
         "whoEn": "Whole party",
         "coop": "不需同時到場",
         "coopEn": "No need to be there together",
-        "season": "飛魚季尾聲",
-        "seasonEn": "End of flying fish season",
+        "season": "飛魚終食祭前（kaliman 月）",
+        "seasonEn": "Before the end-of-eating rite (kaliman month)",
         "pre": "G1 且 G2",
         "preEn": "G1 and G2",
         "unlock": "里程碑「剛好」",
@@ -124,8 +124,8 @@
         {
           "kind": "talk",
           "npc": "@hostf",
-          "text": "主人家的女性長輩交代：把芋頭分給三戶親族",
-          "textEn": "The host family's woman elder asks: share taro with three related families",
+          "text": "家裡的女性長輩交代：把芋頭分給三戶親族",
+          "textEn": "The woman elder at home asks: share taro with three related families",
           "lines": [
             {
               "who": "@npc",
@@ -277,8 +277,8 @@
         {
           "kind": "talk",
           "npc": "@hostf",
-          "text": "回主人家回報",
-          "textEn": "Report back to the host family",
+          "text": "回家回報",
+          "textEn": "Report back home",
           "lines": [
             {
               "who": "@npc",
@@ -306,8 +306,8 @@
         "tier": "direct",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "收成之後，主人家的女性長輩會請族人把芋頭分給親族。",
-        "en": "After the harvest, the host family's woman elder will ask you to share taro with relatives."
+        "zh": "收成之後，家裡的女性長輩會請族人把芋頭分給親族。",
+        "en": "After the harvest, the woman elder at home will ask you to share taro with relatives."
       },
       "playable": true,
       "giver": "f",
@@ -394,7 +394,8 @@
           "need": [
             "t",
             "m"
-          ]
+          ],
+          "minigame": "mend"
         },
         {
           "kind": "talk",
@@ -628,8 +629,8 @@
         "tier": "vague",
         "from": "村民",
         "fromEn": "Villager",
-        "zh": "陸蟹季的晚上，西岸路邊常有陸蟹經過，數一數就好。",
-        "en": "On land crab season nights, crabs often cross the west coast road. Just count them."
+        "zh": "晚上，西岸路邊有時會有陸蟹經過，數一數就好。",
+        "en": "At night, crabs sometimes cross the west coast road. Just count them."
       },
       "playable": true
     },
@@ -1052,12 +1053,22 @@
     },
     {
       "id": "B2",
+      "reviewNote": {
+        "zh": [
+          "文化工作者講海岸地名的故事（內容待確認）",
+          "故事卡（待族人提供）",
+          "相簿照片加上「族語地名」欄，等族人提供。"
+        ],
+        "en": [
+          "The culture worker tells stories of coastal place names (content to be confirmed)"
+        ]
+      },
       "line": "side",
       "arc": "later",
       "village": null,
       "name": {
-        "zh": "文化工作者講海岸地名的故事（內容待確認）",
-        "en": "The culture worker tells stories of coastal place names (content to be confirmed)"
+        "zh": "文化工作者講海岸地名的故事",
+        "en": "The culture worker tells stories of coastal place names"
       },
       "time": "day",
       "seasons": [],
@@ -1133,8 +1144,8 @@
               "place_names_card"
             ],
             "toast": [
-              "故事卡（待族人提供）",
-              "相簿照片加上「族語地名」欄，等族人提供。"
+              "故事卡",
+              "相簿照片加上「族語地名」欄。"
             ],
             "toastEn": [
               "Story card (from the community)",
@@ -1283,6 +1294,7 @@
         {
           "kind": "spot",
           "spot": "tank_rock",
+          "npcAt": "geologist",
           "r": 10,
           "text": "跟地質學家看火山岩海岸",
           "textEn": "See the volcanic coast with the geologist",
@@ -1449,8 +1461,8 @@
         "whoEn": "Traveller",
         "coop": "單人",
         "coopEn": "Solo",
-        "season": "同 U1",
-        "seasonEn": "Same as U1",
+        "season": "當地非飛魚季；夏季海況穩定的白天",
+        "seasonEn": "Local off-season; summer days with calm seas",
         "pre": "由旅人完成 U1",
         "preEn": "The traveller finishes U1",
         "unlock": "旅人視角水下照片組（3 張，只是收藏）",

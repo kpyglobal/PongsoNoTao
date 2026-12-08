@@ -306,6 +306,9 @@
         {
           "kind": "talk",
           "npc": "pb_couple_f",
+          "actor": [
+            "t"
+          ],
           "text": "旅人提醒想坐上拼板舟拍照的情侶遊客",
           "textEn": "The traveller has a word with a couple who want to sit in a plank boat for a photo",
           "lines": [
@@ -354,6 +357,14 @@
     },
     {
       "id": "E4",
+      "reviewNote": {
+        "zh": [
+          "這一段的觀點，還要請族人提供。"
+        ],
+        "en": [
+          "The view in this part still needs to come from the community."
+        ]
+      },
       "line": "side",
       "arc": "modern",
       "village": null,
@@ -411,11 +422,6 @@
               "who": "@npc",
               "zh": "以前島上吃的，都是島上長的。現在不一樣了，有方便，也有擔心。",
               "en": "We used to eat only what grew on the island. Now it's different — it's handy, but there are worries too."
-            },
-            {
-              "who": "旁白",
-              "zh": "這一段的觀點，還要請族人提供。",
-              "en": "The view in this part still needs to come from the community."
             }
           ],
           "gives": {

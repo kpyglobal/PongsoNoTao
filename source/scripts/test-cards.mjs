@@ -71,7 +71,7 @@ async function session(name, { ui, viewport, full }) {
     await settle();
 
     // ---- first unlock of an item: postcard; gather shows only +1 icon
-    await ev(() => { const g = window.__TAO_RPG__; g.setSeason('summer'); g.setTime('dawn'); g.startQuest('FD5', 1); g.goto('iranmeylek_beach'); });
+    await ev(() => { const g = window.__TAO_RPG__; g.setSeason('spring'); g.setTime('dawn'); g.startQuest('FD5', 1); g.goto('iranmeylek_beach'); });
     await settle();
     await ev(() => window.__TAO_RPG__.gather('gn_shellfish_im'));
     const loot = await ev(() => [...document.querySelectorAll('.loot-pop')].map((e) => ({ ico: !!e.querySelector('img.loot-ico'), t: e.textContent })));

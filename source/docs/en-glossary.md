@@ -75,12 +75,13 @@ prompts), src/world/names.ts. Add a new place in all the places that apply.
 |---|---|
 | 飛魚季 | flying fish season (rayon) |
 | 招魚祭 | fish-calling festival (meyvanwa) |
+| 夏季 | summer (teyteyka) |
 | 終食祭 | end-of-eating festival (manoyotoyon) |
-| 休漁期 | off-season (teyteyka / amian) |
+| 冬季 | winter (amian) |
 | 清晨 / 白天 / 黃昏 / 夜晚 | dawn / day / dusk / night |
 | 退潮 / 漲潮 | low tide / high tide |
 
-On phones the season buttons use short forms: Fish-calling · Flying fish · End of eating · Off-season.
+On phones the season buttons use short forms: Fish-calling · Flying fish · Summer · End of eating · Winter.
 
 ## Game words
 

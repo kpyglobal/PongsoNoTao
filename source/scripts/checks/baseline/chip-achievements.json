@@ -1,0 +1,76 @@
+{
+  "start": {
+    "milestones": [
+      "arrive"
+    ],
+    "total": 6
+  },
+  "chipCount": [
+    4,
+    5
+  ],
+  "afterChips": {
+    "milestones": [
+      "arrive"
+    ],
+    "total": 6
+  },
+  "clockMoved": {
+    "season": "off",
+    "seasonTag": "winter",
+    "period": "night",
+    "time": "night"
+  },
+  "chipsAddNothing": true,
+  "afterClock": {
+    "milestones": [
+      "arrive"
+    ],
+    "total": 6
+  },
+  "clockAddsNothing": true,
+  "oldSave": {
+    "ok": true,
+    "milestones": [
+      "arrive"
+    ],
+    "total": 6,
+    "dropped": true,
+    "within": true,
+    "pageErrors": 0,
+    "toastShown": false
+  },
+  "label": {
+    "text": "⇄ 切換時段／季節",
+    "title": "切換時段／季節",
+    "aria": "切換時段／季節",
+    "visible": true
+  },
+  "sizes": {
+    "desk": {
+      "inside": true,
+      "overlaps": [],
+      "w": 645,
+      "h": 33
+    },
+    "mob": {
+      "inside": true,
+      "overlaps": [],
+      "w": 279,
+      "h": 74
+    },
+    "land": {
+      "inside": true,
+      "overlaps": [],
+      "w": 636,
+      "h": 59
+    },
+    "w420": {
+      "inside": true,
+      "overlaps": [],
+      "w": 279,
+      "h": 74
+    }
+  },
+  "pass": true
+}

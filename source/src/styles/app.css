@@ -30,7 +30,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--night); color: var(--ink); font-family: var(--font); overflow: hidden; user-select: none; }
+html, body { margin: 0; height: 100%; background: var(--night); color: var(--ink); font-family: var(--font); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 #app, #game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
 #game-canvas { touch-action: none; }
 #css2d-root { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
@@ -45,6 +45,15 @@ html, body { margin: 0; height: 100%; background: var(--night); color: var(--ink
   -webkit-tap-highlight-color: rgba(31, 111, 112, 0.2);
 }
 #ui-root .vpad { touch-action: none; }
+/* iPhone: a long press must not start text selection / callout / loupe (it used to steal the stick's touch) */
+#ui-root, #ui-root *, #game-canvas, #css2d-root, #css2d-root * {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#ui-root input, #ui-root textarea, #ui-root .selectable, #ui-root input *, #ui-root textarea * {
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+}
+#ui-root .vpad, #ui-root .vpad-knob, #ui-root .cam-btns, #ui-root .cam-btns * { -webkit-tap-highlight-color: transparent; }
+#ui-root .vpad-knob { pointer-events: none; touch-action: none; }
 
 .world-label {
   font-family: var(--serif);
@@ -207,7 +216,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   }
 }
 .chipbar { border-radius: 14px; padding: 4px 5px; display: flex; align-items: center; gap: 4px; max-width: 100%; }
-.chip-cue { font-size: calc(11.5px * var(--ts, 1)); color: var(--teal-deep); font-weight: 700; padding: 0 2px 0 4px; user-select: none; }
+.chip-cue { font-size: calc(11px * var(--ts, 1)); color: var(--teal-deep); font-weight: 700; padding: 0 2px 0 4px; user-select: none; white-space: nowrap; }
 .chip-row { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
 .chip-sep { width: 1px; height: 18px; background: rgba(44,33,24,0.28); margin: 0 2px; flex: none; }
 .chip {
@@ -292,6 +301,8 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   text-align: center;
 }
 .interact-prompt .prompt-go { display: none; margin-left: 6px; color: var(--teal-deep); font-weight: 700; }
+/* someone else has to do this: no E key, no arrow */
+.interact-prompt.wait kbd, .interact-prompt.wait .prompt-go { display: none !important; }
 @media (pointer: coarse), (max-width: 640px) {
   .interact-prompt kbd { display: none; }
   .interact-prompt .prompt-go { display: inline-block; }
@@ -394,6 +405,8 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .travel-sheet header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; align-self: stretch; }
 .travel-sheet h3 { margin: 0; font-family: var(--serif); font-size: calc(18px * var(--ts, 1)); }
 .travel-lead { margin: 0 0 8px; font-size: calc(12.5px * var(--ts, 1)); color: var(--ink-soft); line-height: 1.5; align-self: stretch; width: 0; min-width: 100%; }
+/* r3d: with the travel map open, nothing of the HUD (chips, party, quest trackers, pop-up toast) lies over / peeks out of the sheet; back on close */
+#ui-root.travel-open #hud, #ui-root.travel-open .unlock-toast { visibility: hidden; }
 /* 0.1.5: the big island map; JS sizes it to the screen (fitTravelMap) */
 .travel-map {
   position: relative; flex: none; width: 320px; height: 320px;
@@ -410,6 +423,22 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   width: 0; height: 0; background: none;
   border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 15px solid #b33a32;
 }
+.travel-quest { position: absolute; width: 0; height: 0; z-index: 3; pointer-events: none; }
+.travel-quest .tq-mark {
+  position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%;
+  background: #f0b429 center / 72% no-repeat; border: 2.5px solid #7a2a1d;
+  box-shadow: 0 0 0 2px #fffaf0, 0 2px 6px rgba(0,0,0,0.45);
+}
+.travel-quest .tq-label {
+  position: absolute; left: 17px; top: -10px; padding: 1px 7px; border-radius: 999px;
+  transform: translate(var(--lx, 0px), var(--ly, 0px));
+  background: #7a2a1d; color: #fffaf0; font: 700 calc(11px * var(--ts, 1))/1.5 var(--font);
+  white-space: normal; width: max-content; max-width: 11em; line-height: 1.35; border-radius: 12px; overflow: visible; text-overflow: clip; box-shadow: 0 1px 4px rgba(0,0,0,0.4); /* r3d: never clipped, never an ellipsis: fitTravelLabels wraps it instead */
+}
+.travel-quest .tq-leader { display: none; position: absolute; left: 0; top: -1px; height: 2px; transform-origin: 0 50%; background: #7a2a1d; opacity: 0.85; pointer-events: none; }
+.travel-quest.lab-l .tq-label { left: auto; right: 17px; }
+.travel-quest.lab-t .tq-label { left: 0; top: auto; bottom: 17px; transform: translate(calc(-50% + var(--lx, 0px)), var(--ly, 0px)); }
+.travel-quest.lab-b .tq-label { left: 0; top: 17px; transform: translate(calc(-50% + var(--lx, 0px)), var(--ly, 0px)); }
 .travel-pin {
   position: absolute; width: 0; height: 0; padding: 0; border: 0; background: none;
   appearance: none; cursor: pointer; z-index: 2;
@@ -430,16 +459,22 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   filter: drop-shadow(0 0 1.5px rgba(255, 250, 240, 0.92)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.42));
 }
 .travel-pin .lab {
-  position: absolute; white-space: nowrap; display: flex; flex-direction: column; align-items: center;
+  position: absolute; white-space: nowrap; overflow: visible; text-overflow: clip; display: flex; flex-direction: column; align-items: center;
   padding: 3px 9px; min-height: 30px; justify-content: center; border-radius: 999px;
   background: rgba(255,252,244,0.95); border: 1px solid rgba(44,33,24,0.28); box-shadow: 0 2px 6px rgba(0,0,0,0.22);
   font: 700 calc(13.5px * var(--ts, 1)) var(--font); color: var(--ink); line-height: 1.12;
 }
 .travel-pin .lab .tao { font-weight: 500; font-size: calc(10px * var(--ts, 1)); color: var(--teal-deep); letter-spacing: 0.03em; }
-.travel-pin.lab-r .lab { left: 11px; top: 0; transform: translateY(-50%); }
-.travel-pin.lab-l .lab { right: 11px; top: 0; transform: translateY(-50%); }
-.travel-pin.lab-t .lab { bottom: 11px; left: 0; transform: translateX(-50%); }
-.travel-pin.lab-b .lab { top: 11px; left: 0; transform: translateX(-50%); }
+.travel-pin.lab-r .lab { left: 11px; top: 0; transform: translate(var(--lx, 0px), calc(-50% + var(--ly, 0px))); }
+.travel-pin.lab-l .lab { right: 11px; top: 0; transform: translate(var(--lx, 0px), calc(-50% + var(--ly, 0px))); }
+.travel-pin.lab-t .lab { bottom: 11px; left: 0; transform: translate(calc(-50% + var(--lx, 0px)), var(--ly, 0px)); }
+.travel-pin.lab-b .lab { top: 11px; left: 0; transform: translate(calc(-50% + var(--lx, 0px)), var(--ly, 0px)); }
+/* r3b: a label that cannot fit the map frame on any side wraps instead of running out of it */
+.travel-pin .lab.wrap, .travel-quest .tq-label.wrap { white-space: normal; text-align: center; overflow-wrap: normal; border-radius: 12px; }
+/* r3c: last resort when a crowded label cannot find a free spot: a slightly smaller font */
+.travel-pin .lab.tiny { font-size: calc(11.5px * var(--ts, 1)); min-height: 24px; padding: 1px 6px; }
+.travel-pin .lab.tiny .tao { font-size: calc(9px * var(--ts, 1)); }
+.travel-quest .tq-label.tiny { font-size: calc(10px * var(--ts, 1)); }
 .travel-pin:hover .lab, .travel-pin:focus-visible .lab { background: var(--teal-deep); color: var(--foam); }
 .travel-pin:hover .lab .tao, .travel-pin:focus-visible .lab .tao { color: var(--foam); }
 .travel-pin:focus-visible { outline: none; }
@@ -494,6 +529,8 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .dlg-body { position: relative; }
 .dialogue .line-tao { font-feature-settings: "kern" 1; }
 .dialogue .who { font-family: var(--serif); font-weight: 700; font-size: calc(14px * var(--ts, 1)); color: var(--teal-deep); margin-bottom: 6px; }
+/* a name written lower-case in the English content (a role used in a sentence, e.g. "scooter rental owner") still starts the name plate with a capital */
+.dialogue .who::first-letter { text-transform: uppercase; }
 .dialogue .line-zh { font-size: calc(15px * var(--ts, 1)); line-height: 1.75; }
 .dialogue .line-tao { font-size: calc(15px * var(--ts, 1)); line-height: 1.7; font-style: normal; color: var(--ink); margin-top: 0; letter-spacing: 0.02em; }
 .dialogue .line-zh.hidden, .dialogue .line-en.hidden, .dialogue .line-tao.hidden { display: none; }
@@ -549,9 +586,27 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .journal-backdrop {
   position: absolute; inset: 0; background: rgba(10,16,22,0.45);
   display: none; pointer-events: auto;
+  z-index: 20; /* above the HUD corner buttons (圖鑑手札 / ♪ / ?), which used to sit on top of the close button on iPhone */
 }
 .journal-backdrop.open { display: block; }
 
+/* shared close button (src/ui/panelClose.ts): ✕ + 回到遊戲, paper / ink, ≥ 44 px touch target */
+.panel-close {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 44px; min-height: 44px; padding: 0 14px; margin: 0;
+  border: 1.5px solid rgba(44,33,24,0.55); border-radius: 999px;
+  background: linear-gradient(180deg, #fffaf0, var(--paper-2));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.7), 0 2px 6px rgba(44,33,24,0.22);
+  color: var(--ink); font: 600 calc(14px * var(--ts, 1)) var(--serif); line-height: 1; white-space: nowrap;
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.panel-close .pc-x { color: var(--red); font-size: 1.2em; line-height: 1; }
+.panel-close:hover { background: #fffaf0; border-color: var(--red); }
+.panel-close:active { transform: translateY(1px); }
+.panel-close:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.panel-close--icon { padding: 0; width: 44px; }
+.panel-close--icon .pc-txt { display: none; }
+.song-card .close-x { min-width: 44px; min-height: 44px; }
 .close-x {
   appearance: none; border: 0; background: transparent; font-size: calc(20px * var(--ts, 1)); cursor: pointer; color: var(--ink-soft);
 }
@@ -573,6 +628,8 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .timing-sweet { position: absolute; top: 0; bottom: 0; background: #7bc47a; }
 .timing-needle { position: absolute; top: -3px; bottom: -3px; width: 3px; background: var(--red); }
 .minigame .go { margin-top: 12px; }
+.minigame .mg-close { position: absolute; top: 6px; right: 6px; }
+.minigame .mg-msg { margin: 10px 0 0; font-weight: 700; color: var(--red); }
 
 @media (max-width: 640px) {
   .hud-top { left: calc(8px + var(--safe-l)); right: calc(8px + var(--safe-r)); top: calc(8px + var(--safe-t)); }
@@ -582,7 +639,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   .hud-brand b { font-size: calc(13px * var(--ts, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hud-brand span { display: none; }
   .chipbar { flex-direction: column; align-items: stretch; border-radius: 12px; padding: 4px; gap: 3px; max-width: 100%; }
-  .chip-cue { display: none; }
+  .chip-cue { display: block; font-size: calc(10.5px * var(--ts, 1)); padding: 0 4px 1px; line-height: 1.1; }
   .chip-sep { width: auto; height: 1px; margin: 1px 4px; }
   .chip { font-size: calc(11px * var(--ts, 1)); padding: 3px 7px; }
   .journal-btn { padding: 5px 9px; font-size: calc(12px * var(--ts, 1)); }
@@ -772,12 +829,13 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   color: var(--ink-soft); font: 700 13px/1 var(--font); padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
 }
+.quest-tracker .qt-hide::after { content: ''; position: absolute; inset: -9px; } /* 40 px touch target, same look */
 .quest-tracker .qt-hide:hover { background: var(--paper-2); color: var(--ink); }
 .qt-restore-bar { display: flex; flex-wrap: wrap; gap: 5px; }
 .qt-restore-bar[hidden] { display: none; }
 .qt-restore {
-  appearance: none; cursor: pointer; border-radius: 999px; padding: 3px 9px;
-  font: 700 calc(11px * var(--ts, 1)) var(--font); color: var(--foam);
+  appearance: none; cursor: pointer; border-radius: 999px; padding: 6px 12px; min-height: 32px;
+  font: 700 calc(12px * var(--ts, 1)) var(--font); color: var(--foam);
   background: var(--red); border: 1px solid rgba(44, 33, 24, 0.28);
   box-shadow: 0 2px 8px rgba(20, 30, 36, 0.16);
 }
@@ -900,7 +958,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .save-warn strong { color: var(--red); }
 .save-sec { background: rgba(255,255,255,0.55); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .save-code { width: 100%; font-family: ui-monospace, Menlo, monospace; font-size: 12px; border-radius: 8px; border: 1px solid rgba(44,33,24,0.25); padding: 8px; background: #fff; resize: vertical; }
-.save-tab .btn-ghost {
+.save-tab .btn-ghost, .save-sec .btn-ghost {
   border: 1px solid rgba(31,111,112,0.45); background: #fff; color: var(--teal-deep); border-radius: 999px; padding: 6px 14px;
   font: inherit; font-size: calc(13px * var(--ts, 1)); cursor: pointer;
 }
@@ -1004,6 +1062,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .nb-detail { flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-right: 4px; }
 .nb-back { display: none; }
 .nb-close { position: absolute; z-index: 3; right: 12px; top: 10px; }
+.nb-close.panel-close { right: calc(12px + var(--safe-r, 0px)); }
 .nd-kicker { font-size: calc(13px * var(--ts, 1)); color: var(--teal); letter-spacing: 0.06em; }
 .nd-title { margin: 4px 0 2px; font: 400 calc(28px * var(--ts, 1))/1.3 var(--hand); }
 .nd-tao { font: 600 calc(19px * var(--ts, 1)) var(--latin); color: var(--teal-deep); margin: 2px 0 4px; }
@@ -1066,14 +1125,14 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   .nb-top { margin-bottom: 10px; }
   .nb-top h2 { font-size: calc(22px * var(--ts, 1)); }
   .nd-title { font-size: calc(24px * var(--ts, 1)); }
-  .nb-ribbons { right: auto; left: 10px; top: 0; flex-direction: row; gap: 4px; z-index: 2; max-width: calc(100% - 56px); overflow-x: auto; scrollbar-width: none; }
+  .nb-ribbons { right: auto; left: 10px; top: 0; flex-direction: row; gap: 4px; z-index: 2; max-width: calc(100% - 128px); overflow-x: auto; scrollbar-width: none; }
   .nb-ribbons button {
     writing-mode: horizontal-tb; width: auto; padding: 6px 7px 13px; font-size: calc(12.5px * var(--ts, 1)); letter-spacing: 0.02em; white-space: nowrap;
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); transform: translateY(-3px); box-shadow: none;
   }
   .nb-ribbons button.on { transform: translateY(2px); }
   .nb-ribbons button:hover, .nb-ribbons button.on:hover { transform: none; }
-  .nb-close { right: 8px; top: 6px; }
+  .nb-close, .nb-close.panel-close { right: 6px; top: 4px; }
   .notebook .album-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -1998,4 +2057,102 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 
 @media (max-width: 720px) {
   .nb-stories-btn { padding: 2px 8px; font-size: calc(11.5px * var(--ts, 1)); }
+}
+
+.dlg-note { margin-top: 6px; font-size: calc(12px * var(--ts, 1)); color: var(--ink-soft); font-style: italic; }
+.dlg-note[hidden] { display: none; }
+
+/* playfix r2 F25: a mouse + keyboard desktop gets no touch stick and a normal-size 互動 button */
+@media (hover: hover) and (pointer: fine) and (min-width: 641px) {
+  #ui-root .vpad { display: none !important; }
+  .cam-btns .act { width: auto; min-width: 64px; height: 36px; padding: 0 14px; border-radius: 999px; font-size: calc(13px * var(--ts, 1)); }
+}
+
+.save-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+
+/* playfix r2 F14: short landscape phones: the minimap moves to the right edge under the notebook buttons, so it no longer
+   covers the party bar and the quest cards stacked down the left side */
+@media (max-height: 460px) and (orientation: landscape) {
+  .minimap { left: auto; right: calc(12px + var(--safe-r)); bottom: auto; top: calc(58px + var(--safe-t, 0px)); width: 84px; height: 108px; }
+}
+
+/* playfix r2b F22: 選單 shows a pressed state, and stays dark while its panel is open */
+.cam-btns .qm-btn:active { transform: translateY(1px) scale(0.95); box-shadow: inset 0 2px 6px rgba(0,0,0,0.25); background: var(--paper-2); }
+.cam-btns .qm-btn.on:active { background: var(--teal); }
+
+/* playfix r2b F38: category / giver chips wrap on wide screens (no clipping at 1440); on phones they scroll with the fade cue */
+@media (min-width: 641px) and (min-height: 561px) {
+  .nb-chips, .nb-giver-strip { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
+  .nb-chip-row::before, .nb-chip-row::after { display: none; }
+}
+
+/* playfix r2b F21: phones: smaller storyteller portrait, footer hint clear of it, and room under the last paragraph */
+@media (max-width: 780px) {
+  .story-teller { width: 72px; left: 8px; }
+  .st-frame { width: 58px; }
+  .sp-foot { padding-left: 84px; }
+  .sp-paper-hint { font-size: calc(12px * var(--ts, 1)); line-height: 1.35; }
+  .sp-paper-viewport { padding-bottom: 72px; }
+}
+
+/* playfix r2b F16: the card grid scrolls inside its own area, so cards never paint over the legend / 篩選 / footer row (short landscape) */
+.nb-grid { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+
+/* playfix r2b F14: notices never cover the time / season chips: phones show them above the prompt, landscape beside the minimap */
+@media (max-width: 640px) {
+  .unlock-toast { top: auto; right: 50%; bottom: calc(214px + var(--safe-b)); transform: translateX(50%); max-width: min(300px, calc(100vw - 24px - var(--safe-l) - var(--safe-r))); }
+  .unlock-toast.show.has-portrait { max-width: min(300px, calc(100vw - 24px - var(--safe-l) - var(--safe-r))); }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .unlock-toast { top: calc(58px + var(--safe-t)); right: calc(108px + var(--safe-r)); bottom: auto; transform: none; }
+}
+
+.switch-offer { appearance: none; cursor: pointer; border: 1.5px solid var(--teal); background: var(--teal-deep); color: var(--foam); border-radius: 999px; padding: 6px 14px; min-height: 34px; font: 700 calc(13px * var(--ts, 1)) var(--font); box-shadow: var(--shadow); align-self: flex-start; }
+.switch-offer[hidden] { display: none; }
+
+/* playfix r2b F12: help sheet: close + settings stay on screen while the rows scroll; text-size controls don't jump */
+.help-sheet header { position: sticky; top: -14px; z-index: 3; margin: -14px -16px 8px; padding: 12px 16px 8px; background: linear-gradient(180deg, rgba(250,243,226,1) 80%, rgba(250,243,226,0)); }
+.help-sheet header .help-head-btns { display: flex; align-items: center; gap: 8px; }
+.help-settings { appearance: none; cursor: pointer; border: 1px solid rgba(31,111,112,0.45); background: #fff; color: var(--teal-deep); border-radius: 999px; padding: 6px 12px; min-height: 36px; font: 600 calc(13px * var(--ts, 1)) var(--font); }
+.help-sheet { overflow-anchor: none; }
+
+/* playfix r2b F16: English: the long 'Encyclopedia' tab and 'Back to game' no longer fight for the corner (close shows only the ✕ with its label for screen readers) */
+html[data-ui="en"] .journal .panel-close .pc-txt { display: none; }
+html[data-ui="en"] #journal-tabs button { font-size: calc(12px * var(--ts, 1)); letter-spacing: 0; }
+
+/* playfix r2b F16: codex item art never pokes out of the detail page */
+#nb-detail { min-width: 0; overflow-x: hidden; }
+.nd-dish { max-width: 100%; }
+
+/* ===== playfix r3 N7: end card after the main finale (paper look of the story paper) ===== */
+.end-card-backdrop { z-index: 64; }
+.ec-stage { position: relative; width: min(560px, 100%); max-height: 100%; display: flex; }
+.story-paper.end-card { height: auto; max-height: calc(100dvh - 36px - var(--safe-t) - var(--safe-b)); }
+.ec-body { position: relative; z-index: 1; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 28px 12px; }
+.ec-thanks { margin: 0 0 14px; font-size: calc(17px * var(--ts, 1)); line-height: 1.8; color: #2b2016; letter-spacing: 0.03em; }
+.ec-stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ec-stat { display: flex; align-items: baseline; gap: 10px; padding: 9px 12px; border-radius: 8px; background: rgba(255, 250, 238, 0.6); border: 1px solid rgba(84, 62, 42, 0.22); }
+.ec-num { font: 600 calc(26px * var(--ts, 1))/1 var(--hand, var(--serif)); color: var(--red, #b33a32); min-width: 1.6em; text-align: right; }
+.ec-label { font-size: calc(14px * var(--ts, 1)); color: #3c2f22; letter-spacing: 0.04em; }
+.ec-foot { justify-content: flex-end; }
+.ec-btn { min-height: 44px; padding: 8px 22px; font-family: var(--hand, var(--serif)); font-size: calc(16px * var(--ts, 1)); }
+@media (max-width: 640px) {
+  .ec-body { padding: 14px 18px 8px; }
+  .ec-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ec-num { font-size: calc(22px * var(--ts, 1)); }
+}
+@media (max-height: 480px) {
+  .end-card-backdrop { padding: calc(8px + var(--safe-t)) calc(12px + var(--safe-r)) calc(8px + var(--safe-b)) calc(12px + var(--safe-l)); }
+  .ec-stage { width: min(720px, 100%); }
+  .story-paper.end-card { max-height: calc(100dvh - 16px - var(--safe-t) - var(--safe-b)); }
+  .end-card .sp-head { padding: 10px 18px 6px; }
+  .end-card .sp-title { font-size: calc(20px * var(--ts, 1)); }
+  .ec-body { padding: 8px 18px 6px; }
+  .ec-thanks { margin-bottom: 8px; font-size: calc(14.5px * var(--ts, 1)); line-height: 1.5; }
+  .ec-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .ec-stat { padding: 5px 9px; }
+  .ec-num { font-size: calc(20px * var(--ts, 1)); }
+  .ec-label { font-size: calc(12.5px * var(--ts, 1)); }
+  .end-card .sp-foot { padding: 6px 16px 8px; }
+  .ec-btn { min-height: 40px; padding: 4px 18px; }
 }

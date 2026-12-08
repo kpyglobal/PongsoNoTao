@@ -9,7 +9,7 @@ import {
   slideMove,
   NPC_RADIUS,
 } from '../world/collision';
-import { nearestRoadPoint, roadPolylines } from '../world/height';
+import { nearestRoadPoint, roadPolylines, ALL_STRUCTURES } from '../world/height';
 import type { Period, Season } from '../core/timeSeason';
 import { LANDMARKS } from '../world/layout';
 import { fixRoute, separateSpawn, type P } from '../world/standValidator';
@@ -462,6 +462,8 @@ export class NpcActor {
   private applyAlpha(dt: number): void {
     const spr = this.sprite;
     if (!spr || !this.shadow) return;
+    // self-heal: with no fade or reveal running a sprite must end fully shown (a stalled fade left ghosts standing about)
+    if (!this.fade && !this.revealing && this.alpha < 1) this.alpha = Math.min(1, this.alpha + dt / FADE_SECONDS);
     this.dim += (this.dimTarget - this.dim) * (1 - Math.exp(-dt * 8));
     if (Math.abs(this.dim - this.dimTarget) < 0.01) this.dim = this.dimTarget;
     const a = this.alpha * this.dim;
@@ -506,6 +508,29 @@ function distToKeyExclusion(q: P, k: NpcActor, nowOnly = false): number {
   if (nowOnly) return d;
   for (const w of k.waypoints) d = Math.min(d, Math.hypot(q.x - w.x, q.z - w.z));
   return d;
+}
+
+/** playfix r2b F4: the village 涼亭 (tagakal) and its approach stay free: nobody but the elder who tells the night story stands within this many metres */
+export const GAZEBO_FREE_R = 3.4;
+const gazebos = (): { x: number; z: number }[] => ALL_STRUCTURES.filter((st) => st.kind === 'tagakal'); // read late: the structure list is built with the height grid
+
+/** `p` moved out of every gazebo's free zone (a standable spot just outside it), or `p` itself */
+export function clearOfGazebo(p: P, apart: P[] = []): P {
+  const gz = gazebos();
+  const free = (q: P): boolean => gz.every((g) => Math.hypot(q.x - g.x, q.z - g.z) >= GAZEBO_FREE_R) && apart.every((o) => Math.hypot(q.x - o.x, q.z - o.z) >= SPAWN_SEP);
+  if (gz.every((g) => Math.hypot(p.x - g.x, p.z - g.z) >= GAZEBO_FREE_R)) return p;
+  let best: P | null = null;
+  let bestD = Infinity;
+  for (let r = 1; r <= 12; r += 0.75) {
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2;
+      const q = { x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r };
+      if (!free(q) || !canStand(q.x, q.z, NPC_RADIUS) || hitsSolid(q.x, q.z, NPC_RADIUS + 0.25)) continue;
+      if (r < bestD) { bestD = r; best = q; }
+    }
+    if (best) return best; // the nearest free standable spot
+  }
+  return p;
 }
 
 /** 4.5: `p`, or a standable spot outside KEY_NPC_EXCLUSION of every key NPC. `nowOnly` = only their current position (runtime flee). */
@@ -642,10 +667,46 @@ export class NpcSystem {
     if (near(a.x, a.z) || near(post.x, post.z)) a.load(this.assets, this.group, c?.zoomScale ?? 1, this.isOnScreen);
   }
 
-  /** `snap`: world set-up / load, everyone is placed at the post at once (no walking, no fade) */
-  applySchedule(period: Period, season: Season, snap = false): void {
-    const claimed: P[] = [];
+  /** playfix r3 N14a: NPCs a quest step has called to a spot (id → standing point); the day schedule leaves them there */
+  private pins = new Map<string, P>();
+
+  get pinned(): ReadonlyMap<string, P> {
+    return this.pins;
+  }
+
+  /** call an NPC to a spot for a quest step: a standable point as near `at` as possible; seen → fades over, unseen → just there */
+  pin(id: string, at: P): P | null {
+    const a = this.actors.find((x) => x.def.id === id);
+    if (!a) return null;
+    // a standable spot beside it (within 2 m), else the nearest safe one
+    let spot: P | null = null;
+    for (const [dx, dz] of [[1.4, 0.8], [-1.4, 0.8], [0, 1.8], [0, -1.8], [1.8, 0], [-1.8, 0]]) {
+      const x = at.x + dx;
+      const z = at.z + dz;
+      if (canStand(x, z, NPC_RADIUS) && !hitsSolid(x, z, NPC_RADIUS + 0.25)) { spot = { x, z }; break; }
+    }
+    spot ??= findSafeStand(at.x, at.z, NPC_RADIUS);
+    this.pins.set(id, spot);
+    a.setRoute([spot]);
+    a.homeX = spot.x;
+    a.homeZ = spot.z;
+    a.wait = 0;
+    this.moveToPost(a, spot, false);
+    return spot;
+  }
+
+  /** the step is over: the NPC goes back to its normal post */
+  unpin(id: string, period: Period, season: Season): void {
+    if (!this.pins.delete(id)) return;
+    this.applySchedule(period, season, false, id);
+  }
+
+  /** `snap`: world set-up / load, everyone is placed at the post at once (no walking, no fade); `only`: just that NPC */
+  applySchedule(period: Period, season: Season, snap = false, only?: string): void {
+    const claimed: P[] = only ? this.actors.filter((a) => a.def.id !== only).map((a) => ({ x: a.homeX, z: a.homeZ })) : [];
     for (const a of this.actors) {
+      if (only && a.def.id !== only) continue;
+      if (this.pins.has(a.def.id)) continue;
       const rule =
         a.def.schedule.find((s) => match(s.seasons, season) && match(s.times, period)) ??
         a.def.schedule[a.def.schedule.length - 1];
@@ -687,6 +748,8 @@ export class NpcSystem {
       pts.splice(0, pts.length, ...fixed);
       // 4.5 last: no passer-by stop stays inside a key NPC's exclusion (after separate/fixRoute, so they cannot undo it)
       if (a.keepOut) for (let i = 0; i < pts.length; i++) pts[i] = clearOfKeys(pts[i], a.keepOut, a);
+      // the gazebos stay free (the host elder's night-story seat is the one exception)
+      if (!/^(elder|weaver_elder)/.test(a.def.kind ?? '')) for (let i = 0; i < pts.length; i++) pts[i] = clearOfGazebo(pts[i], i === 0 ? claimed : []);
       if (pts[0]) claimed.push(pts[0]);
       // 4.1 / 4.2: leashed NPCs keep to the work point (staff: only the post itself)
       a.leash = leashOf(a.def);

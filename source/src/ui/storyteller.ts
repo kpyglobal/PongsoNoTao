@@ -82,6 +82,11 @@ export function elderPortraitUrl(portraitKeyOrUrl: string): string {
 
 /** Pick one of the 12 existing elder portraits by narrator/elder/portrait/village id. */
 export function resolveStoryteller(story: StoryEntry): ResolvedStoryteller {
+  // playfix r3 N4: the NPC who really tells it in game (same portrait and name as the dialogue box)
+  if (story.teller) {
+    const t = story.teller;
+    return { id: t.id, portraitKey: t.portrait, portraitUrl: elderPortraitUrl(t.portrait), name: isEn() ? t.en || t.zh : t.zh };
+  }
   const customName = pickStoryText(story.narratorName);
   const match =
     lookupElder(story.narrator) ??

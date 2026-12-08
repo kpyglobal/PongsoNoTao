@@ -16,6 +16,14 @@
       "time": "night",
       "village": null,
       "id": "NT1",
+      "reviewNote": {
+        "zh": [
+          "這是流傳較廣的版本，各部落說法不同，還要請族人確認。"
+        ],
+        "en": [
+          "This is the most widely told version. Each village tells it differently; it still needs checking with the community."
+        ]
+      },
       "arc": "night",
       "name": {
         "zh": "涼亭下的夜晚故事",
@@ -84,8 +92,8 @@
             },
             {
               "who": "旁白",
-              "zh": "這是流傳較廣的版本，各部落說法不同，還要請族人確認。",
-              "en": "This is the most widely told version. Each village tells it differently; it still needs checking with the community."
+              "zh": "這是流傳較廣的版本，各部落說法不同。",
+              "en": "This is the most widely told version. Each village tells it differently."
             }
           ],
           "gives": {
@@ -449,7 +457,7 @@
             "t"
           ],
           "text": "冬天晚上，聽主人家長輩說東北季風的季節",
-          "textEn": "On a winter night, hear the host family elder talk about the northeast monsoon season",
+          "textEn": "On a winter night, hear the host elder talk about the northeast monsoon season",
           "lines": [
             {
               "who": "@npc",
@@ -487,7 +495,7 @@
         "from": "主人家",
         "fromEn": "Host family",
         "zh": "冬天晚上，主人家長輩會說說季風季節的生活。",
-        "en": "On winter nights, the host family elder will talk about life in the monsoon season."
+        "en": "On winter nights, the host elder will talk about life in the monsoon season."
       }
     },
     {

@@ -45,6 +45,8 @@ import { CARD_ART, cardTapGuard } from './cards';
 import { QuestTrackers, trackersHtml, type TrackerSlot, type TrackerVM } from './trackers';
 import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
 import { StoryPaper } from './storyPaper';
+import { EndCard, type EndCardData } from './endCard';
+import { BackGuard, closeButton, onBackdropTap } from './panelClose';
 import type { StoriesApi, StoryEntry } from './storyContract';
 import { buildStoriesPage } from './storyCollection';
 export type { TrackerSlot, TrackerVM, TrailMode };
@@ -80,7 +82,8 @@ export interface UiHooks {
   onJournalTab: () => void;
   onInteract: () => void;
   onDialogueNext: () => void;
-  onMinigameHit: () => void;
+  onMinigameHit: (at?: number) => void;
+  onMinigameClose: () => void;
   onPad: (x: number, z: number, active: boolean) => void;
   onCamBtn: (dir: -1 | 1 | 0) => void;
   onCamReset: () => void;
@@ -126,6 +129,8 @@ export interface QuestCardVM {
   id: string;
   line: 'main' | 'side' | 'photo';
   status: 'active' | 'done' | 'locked';
+  /** engine phase: `available` = unlocked but not started (a side quest to accept in the journal), `started` = in progress */
+  phase?: 'done' | 'started' | 'available' | 'locked';
   name: string;
   roles: string[];
   coop: string;
@@ -135,6 +140,8 @@ export interface QuestCardVM {
   hint: { tier: 'direct' | 'vague' | 'tao'; from: string; text: string; tao?: string; state?: 'unheard' | 'heard' | 'translated' } | null;
   placeholder: boolean;
   tracked: boolean;
+  /** where the current step happens (person or place name), for 更多提示 */
+  where?: string;
   /** batch 1b: 漁場（族男）／潛點（誰都能去） chip */
   ground?: string;
   /** 分工: 女耆老／男耆老 交辦、驗收 chip */
@@ -147,6 +154,10 @@ export interface QuestCardVM {
   arc?: string;
   /** S3 5.4 / S4 item 0: collection-item quests (P-quests) stay in album, hidden from quest log */
   isCollectionItem?: boolean;
+  /** locked main quest that waits only on a side quest / flag: what is missing, in player words (no quest codes) */
+  needs?: string[];
+  /** side quest that the next main chapter waits for (the picker marks it) */
+  gatesMain?: boolean;
 }
 
 
@@ -224,6 +235,11 @@ export class UI {
   private mmLast = { x: NaN, z: NaN, yaw: NaN };
   private elCache = new Map<string, HTMLElement>();
   private storyPaper!: StoryPaper;
+  private endCard!: EndCard;
+  /** 尾聲 on the end card (the Game starts the epilogue quest) */
+  onEndCardEpilogue?: () => void;
+  /** iOS / browser back gesture closes the topmost overlay instead of leaving the game page (src/ui/panelClose.ts) */
+  private backGuard = new BackGuard(() => this.closeTopLayer());
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -335,8 +351,8 @@ export class UI {
       <div class="hud-top" id="hud" style="display:none">
         <div class="hud-left">
           <div class="hud-brand" aria-hidden="true"><b>Pongso no Tao</b><span>蘭嶼文化島</span></div>
-          <div class="chipbar" role="group" aria-label="切換時段與歲時">
-            <span class="chip-cue" aria-hidden="true">⇄</span>
+          <div class="chipbar" role="group" aria-label="切換時段／季節" title="切換時段／季節">
+            <span class="chip-cue" id="chip-label"><span aria-hidden="true">⇄ </span>切換時段／季節</span>
             <div class="chip-row" id="time-chips" role="group" aria-label="切換時段"></div>
             <div class="chip-sep"></div>
             <div class="chip-row" id="season-chips" role="group" aria-label="切換歲時"></div>
@@ -364,12 +380,13 @@ export class UI {
       <div class="travel-sheet" id="travel-sheet" style="display:none" role="dialog" aria-modal="true" aria-labelledby="travel-title">
         <header>
           <h3 id="travel-title">環島傳送</h3>
-          <button type="button" class="close-x" id="travel-close" aria-label="關閉">×</button>
+          ${closeButton('travel-close')}
         </header>
         <p class="travel-lead">點地圖上的地點就能前往：六大部落、開元港、機場、衛生所與青青草原。</p>
         <div class="travel-map" id="travel-map">
           <canvas id="travel-canvas" width="4" height="4" aria-hidden="true"></canvas>
           <div class="travel-you" id="travel-you" aria-hidden="true"></div>
+          <div class="travel-quest" id="travel-quest" style="display:none" role="img"><i class="tq-mark" aria-hidden="true"></i><span class="tq-label" id="travel-quest-label"></span></div>
         </div>
       </div>
       <div class="help-toast" id="help-toast" style="display:none">
@@ -380,7 +397,7 @@ export class UI {
         <div class="help-sheet" role="dialog" aria-modal="true" aria-labelledby="help-title">
           <header>
             <h3 id="help-title">操作說明</h3>
-            <button type="button" class="close-x" id="help-close" aria-label="關閉">×</button>
+            <div class="help-head-btns"><button type="button" class="help-settings" id="help-settings">設定</button>${closeButton('help-close')}</div>
           </header>
           <div class="help-rows" id="help-rows"></div>
           <div class="text-size" id="text-size" role="radiogroup" aria-label="文字大小">
@@ -434,8 +451,9 @@ export class UI {
         <div class="line-zh" id="dlg-zh"></div>
         <div class="line-en hidden" id="dlg-en" lang="en"></div>
         <div class="line-tao" id="dlg-tao" lang="tao"></div>
+        <div class="dlg-note" id="dlg-note" role="status" hidden></div>
         <div class="dialogue-bar">
-          <div class="dlg-lang-toggle" id="dlg-lang-toggle" role="radiogroup" aria-label="對話語言" data-keep-lang>
+          <div class="dlg-lang-toggle" id="dlg-lang-toggle" role="radiogroup" aria-label="${isEn() ? 'Dialogue language' : '對話語言'}" data-keep-lang>
             <button type="button" data-dlg-lang="tao" role="radio" aria-checked="false" lang="tao">${isEn() ? 'Tao' : '族語'}</button>
             <button type="button" data-dlg-lang="zh" role="radio" aria-checked="true" lang="zh-Hant">繁中</button>
             <button type="button" data-dlg-lang="en" role="radio" aria-checked="false" lang="en">EN</button>
@@ -473,17 +491,19 @@ export class UI {
               <div class="nb-detail" id="nb-detail" aria-live="polite"></div>
             </section>
           </div>
-          <button type="button" class="close-x nb-close" id="journal-close" aria-label="關閉">×</button>
+          ${closeButton('journal-close', { cls: 'nb-close' })}
           <div class="pages" id="journal-pages" hidden></div>
         </div>
       </div>
       <div class="minigame" id="minigame" role="dialog" aria-modal="true" aria-labelledby="mg-title" aria-describedby="mg-desc">
+        ${closeButton('mg-close', { cls: 'mg-close', label: '關閉', iconOnly: true })}
         <h3 id="mg-title"></h3>
         <p id="mg-desc"></p>
         <div class="timing-track" id="mg-track">
           <div class="timing-sweet" id="mg-sweet"></div>
           <div class="timing-needle" id="mg-needle"></div>
         </div>
+        <p class="mg-msg" id="mg-msg" role="status" aria-live="polite" hidden></p>
         <button type="button" class="btn-primary go" id="mg-hit">把握時機</button>
       </div>
       <div class="confirm-backdrop" id="confirm-backdrop" hidden>
@@ -503,12 +523,24 @@ export class UI {
       rememberFocus: () => this.rememberFocus(),
       restoreFocus: () => this.restoreFocus(),
       onVisibilityChange: (open) => {
+        if (open) this.backGuard.opened();
         if (!open && this.overlay === 'journal' && this.journalTab === 'stories' && this.lastJournalState && this.lastJournalData) {
           this.renderJournal(this.lastJournalState, this.lastJournalData);
         }
       },
     });
-    this.storyPaper.onClosed = () => { if (this.popupQ) this.flushPopups(); };
+    this.endCard = new EndCard({
+      root: this.root,
+      onVisibilityChange: (open) => {
+        if (open) this.backGuard.opened();
+        else if (!this.overlay && !this.storyPaper.isOpen) this.backGuard.closed();
+      },
+      onEpilogue: () => this.onEndCardEpilogue?.(),
+    });
+    this.storyPaper.onClosed = () => {
+      if (!this.overlay) this.backGuard.closed();
+      if (this.popupQ) this.flushPopups();
+    };
     this.bindStatic();
     this.setOverlayOpen(true);
     if (new URLSearchParams(location.search).has('debug')) (window as { __TAO_UI__?: UI }).__TAO_UI__ = this;
@@ -591,9 +623,7 @@ export class UI {
     }
     this.el('#btn-journal').addEventListener('click', () => this.hooks.onOverlay('journal', true));
     this.el('#journal-close').addEventListener('click', () => this.hooks.onOverlay('journal', false));
-    this.el('#journal-backdrop').addEventListener('click', (e) => {
-      if (e.target === this.el('#journal-backdrop')) this.hooks.onOverlay('journal', false);
-    });
+    onBackdropTap(this.el('#journal-backdrop'), (t) => t === this.el('#journal-backdrop'), () => this.hooks.onOverlay('journal', false));
     this.el('#journal-tabs').addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest?.('button[data-tab]') as HTMLElement | null;
       const t = btn?.dataset.tab;
@@ -618,9 +648,8 @@ export class UI {
       this.dismissHelpToast();
     });
     this.el('#help-close').addEventListener('click', () => this.hooks.onOverlay('help', false));
-    this.el('#help-sheet').addEventListener('click', (e) => {
-      if (e.target === this.el('#help-sheet')) this.hooks.onOverlay('help', false);
-    });
+    this.el('#help-settings').addEventListener('click', () => { this.hooks.onOverlay('help', false); this.openJournalTab('save'); });
+    onBackdropTap(this.el('#help-sheet'), (t) => t === this.el('#help-sheet'), () => this.hooks.onOverlay('help', false));
     let lastDlgPointerAt = -Infinity;
     const advanceDialogueUi = (): void => {
       if (cardTapGuard()) return; // 0.9: card tap must not fire 繼續
@@ -668,6 +697,9 @@ export class UI {
       if (!b || b.disabled) return;
       const v = b.dataset.dlgLang as DlgViewLang | undefined;
       if (v === 'tao' || v === 'zh' || v === 'en') this.dlg.setViewLang(v);
+      // the chip must not keep the keyboard: Space / Enter go back to advancing the dialogue
+      b.blur();
+      (this.el('#dlg-next') as HTMLElement).focus({ preventScroll: true });
     });
     this.el('#text-size').addEventListener('click', (e) => {
       const ts = (e.target as HTMLElement).dataset.ts;
@@ -675,12 +707,12 @@ export class UI {
     });
     this.setTextSize(readTextSize(), false);
     this.setTrailMode(readTrailMode(), false);
-    onLangPick((m) => this.hooks.onLang(m));
+    onLangPick((m) => { this.hooks.onLang(m); requestAnimationFrame(() => this.fitTravelMap()); });
     this.root.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest?.('.lang-toggle [data-lang]') as HTMLElement | null;
       if (!btn) return;
       const lang = btn.dataset.lang as LangMode | undefined;
-      if (lang) this.hooks.onLang(lang);
+      if (lang) { this.hooks.onLang(lang); requestAnimationFrame(() => this.fitTravelMap()); }
     });
     this.el('#btn-act').addEventListener('click', () => this.hooks.onInteract());
     this.el('#interact-prompt').addEventListener('click', () => this.hooks.onInteract());
@@ -716,7 +748,10 @@ export class UI {
       if (t && isTrailMode(t.dataset.trailMode)) this.setTrailMode(t.dataset.trailMode, true);
     });
     // a tap on the island folds the menu again
-    document.getElementById('game-canvas')?.addEventListener('pointerdown', () => { if (this.camDrawerOpen) this.setCamDrawer(false); });
+    // the 選單 panel folds on any tap outside it (canvas, HUD, other buttons), on a second tap of 選單, and on Esc
+    document.addEventListener('pointerdown', (e) => {
+      if (this.camDrawerOpen && !(e.target as HTMLElement | null)?.closest?.('#cam-btns')) this.setCamDrawer(false);
+    }, true);
     this.el('#btn-solo-abort').addEventListener('click', () => this.hooks.onSoloAbort?.());
     this.el('#btn-travel').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -724,16 +759,34 @@ export class UI {
     });
     this.el('#minimap').addEventListener('click', () => this.hooks.onOverlay('travel', true));
     this.el('#travel-close').addEventListener('click', () => this.hooks.onOverlay('travel', false));
+    // the travel sheet has no dim layer of its own: a tap anywhere outside it (and outside the buttons that open it) closes it
+    onBackdropTap(document, (t) => this.overlay === 'travel' && !(t as HTMLElement | null)?.closest?.('#travel-sheet, #btn-travel, #minimap, #confirm-backdrop'), () => this.hooks.onOverlay('travel', false));
     window.addEventListener('resize', () => this.fitTravelMap());
     window.visualViewport?.addEventListener('resize', () => this.fitTravelMap());
-    this.el('#mg-hit').addEventListener('click', () => this.hooks.onMinigameHit());
+    this.el('#mg-hit').addEventListener('click', (e) => this.hooks.onMinigameHit(e.timeStamp));
+    this.el('#mg-close').addEventListener('click', () => this.hooks.onMinigameClose());
     this.setupPad();
+  }
+
+  /** true while a finger / mouse really holds the virtual stick (Input polls this each frame as a safety net) */
+  padHeld(): boolean {
+    return this.padHeldFn();
+  }
+  private padHeldFn: () => boolean = () => false;
+  private padReleaseFn: () => void = () => undefined;
+  /** drop the stick right now (knob back to centre, movement 0) */
+  releasePad(): void {
+    this.padReleaseFn();
   }
 
   private setupPad(): void {
     const pad = this.el('#vpad');
     const knob = this.el('#vpad-knob');
     let pid: number | null = null;
+    let kind = '';
+    let downAt = 0;
+    // fingers currently on the screen (any element): iOS can drop the pad's own pointerup, but window touchend still arrives
+    let liveTouches = 0;
     // the pad never moves while a finger is on it: measure once per touch, not per pointermove
     let c = { x: 0, y: 0, s: 1 };
     const measure = () => {
@@ -752,17 +805,53 @@ export class UI {
       knob.style.top = `${36 + dy * 32}px`;
       this.hooks.onPad(dx, dy, true);
     };
-    const end = () => {
+    // window-level fallbacks while a finger is down: pointer capture can fail on iOS, then pointerup lands elsewhere
+    const wMove = (e: PointerEvent) => {
+      if (pid === e.pointerId && !pad.hasPointerCapture?.(e.pointerId)) apply(e.clientX, e.clientY);
+    };
+    const wUp = (e: PointerEvent) => {
+      if (pid === e.pointerId) end();
+    };
+    let bound = false;
+    const bindWindow = () => {
+      if (bound) return;
+      bound = true;
+      window.addEventListener('pointermove', wMove, { passive: true });
+      window.addEventListener('pointerup', wUp, { passive: true });
+      window.addEventListener('pointercancel', wUp, { passive: true });
+    };
+    const unbindWindow = () => {
+      if (!bound) return;
+      bound = false;
+      window.removeEventListener('pointermove', wMove);
+      window.removeEventListener('pointerup', wUp);
+      window.removeEventListener('pointercancel', wUp);
+    };
+    const end = (): void => {
       pid = null;
+      kind = '';
       knob.style.left = '36px';
       knob.style.top = '36px';
+      unbindWindow();
       this.hooks.onPad(0, 0, false);
+    };
+    const wTouch = (e: TouchEvent) => {
+      liveTouches = e.touches.length;
+      if (liveTouches === 0 && pid !== null) end();
+    };
+    const wGone = () => end();
+    const wHidden = () => {
+      if (document.visibilityState !== 'visible') end();
     };
     const down = (e: PointerEvent) => {
       e.preventDefault();
       e.stopPropagation();
+      // a new press on the pad while an old id is still "held" means the old finger is gone: take over
       pid = e.pointerId;
-      try { pad.setPointerCapture?.(e.pointerId); } catch { /* synthetic / iOS capture miss */ }
+      kind = e.pointerType;
+      downAt = performance.now();
+      try { pad.setPointerCapture?.(e.pointerId); } catch { /* synthetic / iOS capture miss: window listeners cover it */ }
+      bindWindow();
       measure();
       apply(e.clientX, e.clientY);
     };
@@ -772,14 +861,34 @@ export class UI {
       apply(e.clientX, e.clientY);
     };
     const up = (e: PointerEvent) => {
-      if (pid !== null && e.pointerId !== pid) return;
+      if (pid === null || e.pointerId !== pid) return;
       end();
     };
     pad.addEventListener('pointerdown', down);
     pad.addEventListener('pointermove', move);
     pad.addEventListener('pointerup', up);
     pad.addEventListener('pointercancel', up);
-    pad.addEventListener('lostpointercapture', () => end());
+    pad.addEventListener('lostpointercapture', (e) => {
+      if (pid !== null && e.pointerId === pid) end();
+    });
+    window.addEventListener('touchstart', (e) => { liveTouches = e.touches.length; }, { passive: true, capture: true });
+    window.addEventListener('touchend', wTouch, { passive: true, capture: true });
+    window.addEventListener('touchcancel', wTouch, { passive: true, capture: true });
+    window.addEventListener('blur', wGone);
+    window.addEventListener('pagehide', wGone);
+    document.addEventListener('visibilitychange', wHidden);
+    // a long press on the pad must never open the callout / selection / context menu
+    const stop = (e: Event) => e.preventDefault();
+    pad.addEventListener('contextmenu', stop);
+    pad.addEventListener('selectstart', stop);
+    pad.addEventListener('dragstart', stop);
+    this.padReleaseFn = end;
+    this.padHeldFn = () => {
+      if (pid === null) return false;
+      // a touch pointer with no finger left on the screen is a ghost (its touchend was lost)
+      if (kind === 'touch' && liveTouches === 0 && performance.now() - downAt > 400) return false;
+      return true;
+    };
   }
 
   /** click plus pointerup — iOS Safari sometimes drops click inside a scrollable overlay. */
@@ -853,6 +962,8 @@ export class UI {
 
   /** 文字大小 小／中／大 → CSS variable --ts on <html>; saved in localStorage */
   setTextSize(ts: TextSize, save: boolean): void {
+    const sheet = document.querySelector<HTMLElement>('.help-sheet');
+    const keep = sheet?.scrollTop ?? 0; // resizing the text must not throw the reader to another row
     document.documentElement.style.setProperty('--ts', String(TEXT_SCALE[ts]));
     document.documentElement.style.setProperty('--ts-root', String(TEXT_SCALE[ts])); // en.css scales English boxes from it
     document.documentElement.dataset.textSize = ts;
@@ -861,6 +972,8 @@ export class UI {
       b.classList.toggle('on', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
+    if (sheet) requestAnimationFrame(() => { sheet.scrollTop = keep; });
+    if (this.travelBox) requestAnimationFrame(() => this.fitTravelMap()); // r3b: map + its labels re-fit to the new text size
     if (save) {
       try { localStorage.setItem(TEXT_SIZE_KEY, ts); } catch { /* private mode: keep for this session only */ }
     }
@@ -1006,6 +1119,7 @@ export class UI {
     for (const b of this.root.querySelectorAll<HTMLElement>('#btn-guide, [data-guide-toggle]')) {
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (b.matches('[data-guide-toggle]')) b.textContent = `導引箭頭：${on ? '開' : '關'}`;
     }
   }
 
@@ -1110,6 +1224,10 @@ export class UI {
     el.hidden = true;
   }
 
+  isCamDrawerOpen(): boolean {
+    return this.camDrawerOpen;
+  }
+
   setCamDrawer(open: boolean): void {
     this.camDrawerOpen = open;
     this.el('#cam-drawer').classList.toggle('is-open', open);
@@ -1142,6 +1260,11 @@ export class UI {
   /** First-entry hint strip (auto = true); auto = false is the 「?」 button: toggle the help sheet. */
   showHelp(auto = false): void {
     if (auto) {
+      // the controls strip is a first-run hint: once per device (a resume, an import or a language switch must not replay it)
+      try {
+        if (localStorage.getItem('tao-help-seen') === '1') return;
+        localStorage.setItem('tao-help-seen', '1');
+      } catch { /* private mode: show it */ }
       this.hooks.onOverlay('help', false);
       const chips = this.isCompactUi() ? this.content?.help.toastTouch : this.content?.help.toastDesktop;
       this.el('#help-toast-msg').replaceChildren(...(chips ?? []).map((t) => span('k', t)));
@@ -1186,6 +1309,7 @@ export class UI {
       bd.classList.remove('closing');
       jr.getAnimations?.().forEach((a) => a.cancel());
       bd.classList.add('open');
+      this.nbInst?.resetFlip(); // reopen on the list, not on the card that was last read (the tab is kept)
       void zoomButton(jr, nbBtn, 'open', 900);
     } else if (prev === 'journal') {
       const tok = ++this.nbAnim;
@@ -1198,9 +1322,13 @@ export class UI {
       });
     }
     this.el('#travel-sheet').style.display = next === 'travel' ? 'flex' : 'none';
+    // r3d: while the travel map is open the HUD cards (chips, party, quest trackers) and the pop-up toast step aside
+    this.root.classList.toggle('travel-open', next === 'travel');
     if (next === 'travel') this.showTravelMap();
     if (next === 'help') this.fillHelpRows();
     this.el('#help-sheet').style.display = next === 'help' ? 'flex' : 'none';
+    if (next) this.backGuard.opened();
+    else if (!this.storyPaper?.isOpen) this.backGuard.closed();
     if (next) {
       if (!prev) this.rememberFocus();
       const first = next === 'journal' ? '#journal-close' : next === 'travel' ? '#travel-close' : '#help-close';
@@ -1208,6 +1336,24 @@ export class UI {
     } else {
       this.restoreFocus();
     }
+  }
+
+  /** back gesture: close the topmost layer (confirm box → story paper → overlay); true = a layer below is still open */
+  private closeTopLayer(): boolean {
+    if (this.confirmResolve) {
+      (this.el('#confirm-cancel') as HTMLButtonElement).click();
+      return !!this.overlay || this.storyPaper.isOpen;
+    }
+    if (this.endCard.isOpen) {
+      this.endCard.close();
+      return !!this.overlay || this.storyPaper.isOpen;
+    }
+    if (this.storyPaper.isOpen) {
+      this.storyPaper.close();
+      return !!this.overlay;
+    }
+    if (this.overlay) this.hooks.onOverlay(this.overlay, false);
+    return false;
   }
 
   /** Called on any key press: the first-entry hint goes away like any other key hint. */
@@ -1354,10 +1500,12 @@ export class UI {
     this.dlg.onHostLang(lang);
   }
 
-  setPrompt(text: string | null): void {
-    if (text === this.promptText) return;
-    this.promptText = text;
+  setPrompt(text: string | null, wait = false): void {
+    const key = text === null ? null : `${wait ? '~' : ''}${text}`;
+    if (key === this.promptText) return;
+    this.promptText = key;
     const el = this.el('#interact-prompt');
+    el.classList.toggle('wait', !!text && wait);
     const act = this.el('#btn-act') as HTMLButtonElement;
     if (text) {
       this.el('#interact-label').textContent = text;
@@ -1496,7 +1644,15 @@ export class UI {
 
   private enqueueToast(item: ToastItem): void {
     if (this.toastTimer !== null) {
-      if (this.toastQ.length < 4) this.toastQ.push(item);
+      // a finished quest is never dropped for lack of room: it jumps the queue and pushes out an older plain notice
+      if (item.title === '任務完成') {
+        if (this.toastQ.length >= 4) {
+          const drop = this.toastQ.findIndex((t) => t.title !== '任務完成');
+          if (drop >= 0) this.toastQ.splice(drop, 1);
+        }
+        const first = this.toastQ.findIndex((t) => t.title !== '任務完成');
+        this.toastQ.splice(first < 0 ? this.toastQ.length : first, 0, item);
+      } else if (this.toastQ.length < 4) this.toastQ.push(item);
       return;
     }
     this.showToast(item);
@@ -1851,6 +2007,23 @@ export class UI {
     this.storyPaper.close();
   }
 
+  /** playfix r3 N7: the year-end card */
+  openEndCard(data: EndCardData): void {
+    this.endCard.open(data);
+  }
+
+  closeEndCard(): void {
+    this.endCard.close();
+  }
+
+  get endCardShown(): EndCardData | null {
+    return this.endCard.shown;
+  }
+
+  isEndCardOpen(): boolean {
+    return this.endCard.isOpen;
+  }
+
   /** S4 7.3: reveal all story text and illustrations at once */
   revealStoryAll(): boolean {
     return this.storyPaper.revealAll(true);
@@ -1972,7 +2145,8 @@ export class UI {
       return {
         key: q.id,
         title: q.name,
-        mark: q.status,
+        mark: q.phase === 'available' ? 'none' : q.status,
+        badge: q.phase === 'available' ? '可接' : undefined,
         art: resolvePortrait(portraitKey),
         artStyle: q.status === 'locked' ? 'silhouette' : 'portrait',
         tracked: q.tracked,
@@ -2037,7 +2211,7 @@ export class UI {
       clearBtn.addEventListener('click', () => this.clearActiveSideQuest());
       actions.append(clearBtn);
     } else {
-      const pickBtn = h('button', 'btn-primary sp-pick-btn', hasOtherActive ? '改做這個支線' : '接取這個支線') as HTMLButtonElement;
+      const pickBtn = h('button', 'btn-primary sp-pick-btn', hasOtherActive ? '先換別的支線，改做這個' : '接取這個支線') as HTMLButtonElement;
       pickBtn.type = 'button';
       pickBtn.dataset.sidePick = q.id;
       pickBtn.addEventListener('click', () => this.pickSideQuest(q.id));
@@ -2051,9 +2225,13 @@ export class UI {
     if (q.status === 'locked') {
       nbTitle(box, lineZh, '？？？');
       box.append(h('p', 'nd-body muted', '條件還沒達成。繼續在島上走走、和族人聊聊吧。'));
+      if (q.needs?.length) {
+        box.append(h('div', 'nd-label', '還缺'));
+        for (const n of q.needs) box.append(h('p', 'nd-body nd-need', n));
+      }
       return;
     }
-    nbTitle(box, `${lineZh}｜${q.id}${q.status === 'done' ? '｜✓ 完成' : ''}`, q.name);
+    nbTitle(box, `${lineZh}${q.status === 'done' ? '｜✓ 完成' : ''}`, q.name);
     const chips = h('div', 'nd-chips');
     for (const r of q.roles) chips.append(h('span', 'qc-role', r));
     if (q.coop) chips.append(h('span', 'qc-coop', q.coop));
@@ -2067,6 +2245,7 @@ export class UI {
         box.append(h('div', 'nd-label', '提示'), h('p', 'nd-body nd-hint', q.hint.text));
         const more: HTMLElement[] = [];
         const tierZh = q.hint.tier === 'direct' ? '直接提示' : q.hint.tier === 'vague' ? '模糊提示' : '族語提示';
+        if (q.where) more.push(h('p', 'nd-body', `這一步：${q.where}`));
         more.push(h('p', 'nd-body muted', `${tierZh}｜${q.hint.from}`));
         if (q.hint.tao) {
           const t = h('p', 'nd-tao', q.hint.tao);
@@ -2076,7 +2255,7 @@ export class UI {
         box.append(nbMore('更多提示', more));
       }
     } else {
-      box.append(h('p', 'nd-body muted', `已完成：${q.objective}`));
+      if (q.objective) box.append(h('p', 'nd-body muted', `已完成：${q.objective}`));
     }
     if (q.song) box.append(songBlock(q.song));
     if (!hideTrackBtn && q.status === 'active' && !q.placeholder) {
@@ -2085,6 +2264,27 @@ export class UI {
       tb.addEventListener('click', () => this.onTrack?.(q.id));
       box.append(tb);
     }
+  }
+
+  /** the wrong-member notice names who should do it: one tap switches to them (the offer folds after 9 s or once they are in control) */
+  private switchOfferTimer = 0;
+  offerSwitch(role: string, label: string): void {
+    let b = document.getElementById('switch-offer') as HTMLButtonElement | null;
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'switch-offer';
+      b.type = 'button';
+      b.className = 'switch-offer';
+      this.el('#party-bar').after(b);
+    }
+    b.hidden = false;
+    b.textContent = `換成${label}`;
+    b.onclick = () => {
+      this.hooks.onSwitch(role as never);
+      if (b) b.hidden = true;
+    };
+    window.clearTimeout(this.switchOfferTimer);
+    this.switchOfferTimer = window.setTimeout(() => { if (b) b.hidden = true; }, 9000);
   }
 
   /** HUD party bar (三個頭像) */
@@ -2205,6 +2405,13 @@ export class UI {
     box.classList.remove('open');
     if (box.contains(document.activeElement)) this.restoreFocus();
   }
+  /** the line under the track (null hides it) and the label of the main button (把握時機 / 再試一次) */
+  setMinigameState(msg: string | null, label: string): void {
+    const m = this.el('#mg-msg');
+    m.hidden = !msg;
+    m.textContent = msg ?? '';
+    this.el('#mg-hit').textContent = label;
+  }
   setNeedle(t: number, sweet0: number, sweet1: number): void {
     this.el('#mg-needle').style.left = `${t * 100}%`;
     const s = this.el('#mg-sweet');
@@ -2299,6 +2506,38 @@ export class UI {
       you.style.backgroundImage = `url("${assetUrl('assets/hud/hud_you_are_here.webp')}")`;
       you.classList.add('has-art');
     } else you.style.display = 'none';
+    this.refreshTravelQuest();
+  }
+
+  /** playfix r3 N19a: where the tracked quest's guide arrow points (Game sets it); the travel map shows it as its own pin */
+  travelQuestVM?: () => { x: number; z: number; label: string } | null;
+
+  /** put (or take away) the tracked-quest pin on the travel map; cheap, called on open and when the tracking changes */
+  refreshTravelQuest(): void {
+    const box = this.travelBox;
+    const pin = this.root.querySelector<HTMLElement>('#travel-quest');
+    if (!pin) return;
+    const q = box ? this.travelQuestVM?.() ?? null : null;
+    if (!box || !q || !Number.isFinite(q.x) || !Number.isFinite(q.z)) {
+      pin.style.display = 'none';
+      pin.dataset.quest = '';
+      return;
+    }
+    const clamp = (v: number): number => Math.max(0, Math.min(100, v));
+    pin.style.display = 'block';
+    pin.style.left = `${clamp(((q.x - box.xMin) / (box.xMax - box.xMin)) * 100).toFixed(2)}%`;
+    pin.style.top = `${clamp(((q.z - box.zMin) / (box.zMax - box.zMin)) * 100).toFixed(2)}%`;
+    pin.dataset.quest = q.label;
+    pin.setAttribute('aria-label', q.label);
+    const qlab = pin.querySelector<HTMLElement>('.tq-label')!;
+    qlab.textContent = q.label;
+    // 中文＋English: the small English line is added by a later animation frame; set it now so the label is measured at its real size
+    if (isBi()) { const en = english(q.label); if (en && en !== q.label) qlab.dataset.en = en; else delete qlab.dataset.en; }
+    pin.querySelector<HTMLElement>('.tq-mark')!.style.backgroundImage = `url("${assetUrl('assets/hud/hud_target.webp')}")`;
+    pin.classList.remove('lab-l', 'lab-t', 'lab-b');
+    pin.classList.add('lab-r');
+    pin.dataset.pref = 'lab-r';
+    this.fitTravelLabels();
   }
 
   /** the biggest map that fits the sheet on this screen (desktop, phone portrait or landscape) */
@@ -2324,6 +2563,233 @@ export class UI {
     const w = Math.max(160, Math.min(maxW, maxH * ar));
     map.style.width = `${Math.floor(w)}px`;
     map.style.height = `${Math.floor(w / ar)}px`;
+    this.fitTravelLabels();
+  }
+
+  /**
+   * r3b/r3c: after layout, place every pin label (and the tracked-quest label) so that it stays fully inside the map frame,
+   * never overlaps another label and never covers a pin dot (or the quest / you-are-here mark).
+   * Each label tries its four sides (preferred first), slid along the side and pushed outward in small steps; the candidate
+   * with the lowest cost wins (overlap area ≫ displacement). A few rounds let neighbours give way to each other.
+   * Last resort per label, only if it still clashes: wrap to two lines, then a slightly smaller font.
+   * Re-run on open, resize / orientation, text-scale change, language change and when the quest pin moves.
+   */
+  fitTravelLabels(): void {
+    const sheet = this.root.querySelector<HTMLElement>('#travel-sheet');
+    const map = this.root.querySelector<HTMLElement>('#travel-map');
+    if (!sheet || !map || sheet.style.display === 'none') return;
+    const M = 2; // margin inside the frame
+    const SIDES = ['l', 'r', 't', 'b'] as const;
+    type Side = (typeof SIDES)[number];
+    const opp: Record<Side, Side> = { l: 'r', r: 'l', t: 'b', b: 't' };
+    const frame = map.getBoundingClientRect();
+    if (frame.width < 10) return;
+    type Box = { l: number; t: number; r: number; b: number };
+    const box = (r: DOMRect): Box => ({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+    const inter = (a: Box, b: Box): number => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
+    const outside = (a: Box): number =>
+      Math.max(0, frame.left + M - a.l) + Math.max(0, a.r - (frame.right - M)) + Math.max(0, frame.top + M - a.t) + Math.max(0, a.b - (frame.bottom - M));
+    type Cand = { side: Side; dx: number; dy: number; box: Box; pen: number; mw?: number; leader?: boolean };
+    type Item = { host: HTMLElement; lab: HTMLElement; pref: Side; cands: Cand[]; cur: Cand };
+    const items: Item[] = [];
+    for (const host of Array.from(map.querySelectorAll<HTMLElement>('.travel-pin, .travel-quest'))) {
+      if (getComputedStyle(host).display === 'none') continue;
+      const lab = host.querySelector<HTMLElement>('.lab, .tq-label');
+      if (!lab) continue;
+      const m = /lab-([lrtb])/.exec(host.dataset.pref ?? host.className);
+      const pref: Side = (m?.[1] as Side) ?? 'r';
+      if (!host.dataset.pref) host.dataset.pref = `lab-${pref}`;
+      lab.style.removeProperty('--lx'); lab.style.removeProperty('--ly'); lab.style.removeProperty('max-width');
+      lab.classList.remove('wrap', 'tiny');
+      items.push({ host, lab, pref, cands: [], cur: { side: pref, dx: 0, dy: 0, box: { l: 0, t: 0, r: 0, b: 0 }, pen: 0 } });
+    }
+    // the marks a label must not cover: pin dots, the quest mark, the you-are-here mark
+    const marks: Box[] = [];
+    for (const e of Array.from(map.querySelectorAll<HTMLElement>('.travel-pin .dot, .travel-quest .tq-mark, #travel-you'))) {
+      if (!e.getClientRects().length || getComputedStyle(e).display === 'none') continue;
+      const r = e.getBoundingClientRect();
+      const bx = { l: r.left - 1, t: r.top - 1, r: r.right + 1, b: r.bottom + 1 };
+      marks.push(bx);
+    }
+    const setSide = (it: Item, s: Side): void => {
+      it.host.classList.remove('lab-l', 'lab-r', 'lab-t', 'lab-b');
+      it.host.classList.add(`lab-${s}`);
+    };
+    /** measure the label on every side (no shift) and spread the candidates: slid along the side, pushed outward */
+    const build = (it: Item): void => {
+      it.lab.style.removeProperty('--lx'); it.lab.style.removeProperty('--ly');
+      const isQuest = it.host.classList.contains('travel-quest');
+      // r3e: the tracked-quest label is long (whole task name, + an English line in 中文＋English): try it at several widths
+      // (never narrower than its longest word), and as a last resort at a free spot on the frame edge with a leader line
+      let variants: (number | null)[] = [null];
+      let minW = 0;
+      if (isQuest) {
+        it.lab.style.removeProperty('max-width');
+        const wN = it.lab.getBoundingClientRect().width;
+        it.lab.style.width = 'min-content';
+        minW = Math.ceil(it.lab.getBoundingClientRect().width);
+        it.lab.style.width = '';
+        const vs = [wN * 1.5, wN, wN * 0.78, wN * 0.6, wN * 0.46, minW].map((w) => Math.max(minW, Math.ceil(w)));
+        variants = vs.filter((w, i) => vs.indexOf(w) === i);
+      }
+      const order: Side[] = [it.pref, opp[it.pref], ...SIDES.filter((s) => s !== it.pref && s !== opp[it.pref])];
+      const cands: Cand[] = [];
+      variants.forEach((mw, vrank) => {
+        if (mw !== null) it.lab.style.maxWidth = `${mw}px`;
+        const vpen = vrank * 1.5;
+        let first: Box | null = null;
+        order.forEach((s, rank) => {
+          setSide(it, s);
+          const bb = box(it.lab.getBoundingClientRect());
+          if (!first) first = bb;
+          const w = bb.r - bb.l, h = bb.b - bb.t;
+          const horiz = s === 'l' || s === 'r'; // label sits beside the pin: slide vertically
+          const alongStep = (horiz ? h : w) / 2;
+          const sidePen = rank === 0 ? 0 : rank === 1 ? 3 : 6;
+          const out = s === 'l' || s === 't' ? -1 : 1;
+          for (let k = -6; k <= 6; k++) {
+            for (const push of [0, 8, 18, 32, 52]) {
+              const dx = horiz ? push * out : k * alongStep;
+              const dy = horiz ? k * alongStep : push * out;
+              // also a variant clamped into the frame
+              const t = { l: bb.l + dx, t: bb.t + dy, r: bb.r + dx, b: bb.b + dy };
+              const fixX = Math.max(0, frame.left + M - t.l) - Math.max(0, t.r - (frame.right - M));
+              const fixY = Math.max(0, frame.top + M - t.t) - Math.max(0, t.b - (frame.bottom - M));
+              for (const [cx, cy] of [[0, 0], [fixX, fixY]] as const) {
+                const last = cands[cands.length - 1];
+                if (cx === 0 && cy === 0 && last && last.dx === dx && last.dy === dy && last.side === s && last.mw === (mw ?? undefined)) continue;
+                const ddx = Math.round(dx + cx), ddy = Math.round(dy + cy);
+                cands.push({ side: s, dx: ddx, dy: ddy, mw: mw ?? undefined, box: { l: bb.l + ddx, t: bb.t + ddy, r: bb.r + ddx, b: bb.b + ddy }, pen: vpen + sidePen + (Math.abs(ddx) + Math.abs(ddy)) * 0.18 + (cx || cy ? 0.5 : 0) });
+              }
+            }
+          }
+        });
+        if (isQuest && first) {
+          // free spots along the frame edge, joined to the quest mark by a leader line (base = the first side measured)
+          const base = first as Box;
+          const w = base.r - base.l, h = base.b - base.t;
+          const px = it.host.getBoundingClientRect(), mx = px.left, my = px.top;
+          const spots: [number, number][] = [];
+          for (let x = frame.left + M; x + w <= frame.right - M + 0.5; x += Math.max(16, w / 3)) { spots.push([x, frame.top + M]); spots.push([x, frame.bottom - M - h]); }
+          for (let y = frame.top + M; y + h <= frame.bottom - M + 0.5; y += Math.max(16, h / 3)) { spots.push([frame.left + M, y]); spots.push([frame.right - M - w, y]); }
+          setSide(it, order[0]);
+          for (const [l, t] of spots) {
+            const dx = Math.round(l - base.l), dy = Math.round(t - base.t);
+            const nx = Math.max(l, Math.min(mx, l + w)), ny = Math.max(t, Math.min(my, t + h));
+            const len = Math.hypot(nx - mx, ny - my);
+            cands.push({ side: order[0], dx, dy, mw: mw ?? undefined, leader: true, box: { l: base.l + dx, t: base.t + dy, r: base.l + dx + w, b: base.t + dy + h }, pen: vpen + 25 + len * 0.06 });
+          }
+        }
+      });
+      it.cands = cands;
+      it.cur = cands.find((c) => c.side === it.pref && c.dx === 0 && c.dy === 0) ?? cands[0];
+    };
+    const cost = (it: Item, c: Cand): number => {
+      let v = c.pen + outside(c.box) * 500;
+      for (const o of items) if (o !== it) v += inter(c.box, o.cur.box) * 6;
+      for (const m of marks) v += inter(c.box, m) * 8;
+      if (c.leader) {
+        // the leader line (marker → nearest point of the box) must not run through other labels or marks
+        const hp = it.host.getBoundingClientRect();
+        const nx = Math.max(c.box.l, Math.min(hp.left, c.box.r)), ny = Math.max(c.box.t, Math.min(hp.top, c.box.b));
+        for (let i = 1; i < 14; i++) {
+          const x = hp.left + ((nx - hp.left) * i) / 14, y = hp.top + ((ny - hp.top) * i) / 14;
+          const pt = { l: x - 1, t: y - 1, r: x + 1, b: y + 1 };
+          for (const o of items) if (o !== it && inter(pt, o.cur.box) > 0) v += 40;
+          for (const m of marks) if (i > 2 && inter(pt, m) > 0) v += 15;
+        }
+      }
+      return v;
+    };
+    const solve = (): void => {
+      for (let round = 0; round < 8; round++) {
+        let moved = false;
+        // most crowded first
+        const ordered = items.slice().sort((a, b) => cost(b, b.cur) - cost(a, a.cur));
+        for (const it of ordered) {
+          let best = it.cur, bv = cost(it, it.cur);
+          for (const c of it.cands) {
+            const v = cost(it, c);
+            if (v < bv - 0.001) { best = c; bv = v; }
+          }
+          if (best !== it.cur) { it.cur = best; moved = true; }
+        }
+        if (!moved) break;
+      }
+    };
+    /** r3e: greedy moves can leave two crowded labels stuck against each other: search their best candidates jointly */
+    const refine = (): void => {
+      for (let round = 0; round < 4; round++) {
+        let changed = false;
+        for (const a of items) {
+          if (clashOf(a) <= 2) continue;
+          for (const b of items) {
+            if (b === a || inter(a.cur.box, b.cur.box) <= 0) continue;
+            const top = (it: Item): Cand[] => it.cands.map((c) => ({ c, v: cost(it, c) })).sort((x, y) => x.v - y.v).slice(0, 70).map((x) => x.c);
+            const ta = top(a), tb = top(b);
+            const ra = a.cur, rb = b.cur;
+            let best: [Cand, Cand] = [ra, rb], bv = cost(a, ra) + cost(b, rb);
+            for (const ca of ta) {
+              a.cur = ca;
+              for (const cb of tb) {
+                b.cur = cb;
+                const v = cost(a, ca) + cost(b, cb);
+                if (v < bv - 0.001) { bv = v; best = [ca, cb]; }
+              }
+            }
+            a.cur = best[0]; b.cur = best[1];
+            if (best[0] !== ra || best[1] !== rb) changed = true;
+          }
+        }
+        if (!changed) break;
+      }
+    };
+    const clashOf = (it: Item): number => {
+      let v = outside(it.cur.box) * 500;
+      for (const o of items) if (o !== it) v += inter(it.cur.box, o.cur.box);
+      for (const m of marks) v += inter(it.cur.box, m);
+      return v;
+    };
+    for (const it of items) build(it);
+    solve();
+    refine();
+    // last resort per label: wrap to two lines, then a slightly smaller font; re-measure and solve again
+    for (const stage of ['wrap', 'tiny'] as const) {
+      const bad = items.filter((it) => clashOf(it) > 2);
+      if (!bad.length) break;
+      for (const it of bad) {
+        // r3d: the label never gets narrower than its longest word, so no text is cut (the text itself is never clipped)
+        const full = it.lab.getBoundingClientRect().width;
+        it.lab.classList.add(stage);
+        if (stage === 'wrap') {
+          it.lab.style.width = 'min-content';
+          const minW = Math.ceil(it.lab.getBoundingClientRect().width);
+          it.lab.style.width = '';
+          it.lab.style.maxWidth = `${Math.max(minW, Math.floor(full * 0.62))}px`;
+        }
+        build(it);
+      }
+      solve();
+      refine();
+    }
+    for (const it of items) {
+      setSide(it, it.cur.side);
+      it.lab.style.setProperty('--lx', `${Math.round(it.cur.dx)}px`);
+      it.lab.style.setProperty('--ly', `${Math.round(it.cur.dy)}px`);
+      if (it.cur.mw !== undefined) { it.lab.style.maxWidth = `${it.cur.mw}px`; it.lab.classList.add('wrap'); }
+      // r3e: a label that had to move to the frame edge is joined to its marker by a thin leader line
+      let lead = it.host.querySelector<HTMLElement>(':scope > .tq-leader');
+      if (it.cur.leader) {
+        const hp = it.host.getBoundingClientRect();
+        const lb = it.lab.getBoundingClientRect();
+        const nx = Math.max(lb.left, Math.min(hp.left, lb.right)), ny = Math.max(lb.top, Math.min(hp.top, lb.bottom));
+        const len = Math.hypot(nx - hp.left, ny - hp.top);
+        if (!lead) { lead = document.createElement('i'); lead.className = 'tq-leader'; lead.setAttribute('aria-hidden', 'true'); it.host.prepend(lead); }
+        lead.style.width = `${len.toFixed(1)}px`;
+        lead.style.transform = `rotate(${Math.atan2(ny - hp.top, nx - hp.left)}rad)`;
+        lead.style.display = 'block';
+      } else if (lead) lead.style.display = 'none';
+    }
   }
 
   bakeMinimap(painter: (ctx: CanvasRenderingContext2D, w: number, h: number) => void): void {
@@ -2372,7 +2838,7 @@ export class UI {
 
 /** which side of its pin each travel label sits on (l / r / t / b), so neighbouring labels don't overlap */
 const TRAVEL_LABEL_SIDE: Record<string, 'l' | 'r' | 't' | 'b'> = {
-  yayo: 'r', harbor: 't', iraraley: 'b', iranmeylek: 'l', ivalino: 'r', imorod: 'b', iratay: 'b', clinic: 't', airport: 'l', qingqing: 'r',
+  yayo: 'r', harbor: 't', yayo_shop: 'l', iraraley: 'b', iranmeylek: 'l', ivalino: 'r', imorod: 'b', iratay: 'b', clinic: 't', airport: 'l', qingqing: 'r',
 };
 
 function span(cls: string, text: string): HTMLSpanElement {
@@ -2385,7 +2851,8 @@ function span(cls: string, text: string): HTMLSpanElement {
 
 /** Tao orthography: the glottal-stop letter is ’ (U+2019), never a straight ASCII apostrophe. */
 export function taoText(s: string): string {
-  return s.replace(/[\u0027\u02BC]/g, '\u2019');
+  // a "(教學草稿)" marker that rides on some Tao lines is production talk, not part of the line (the Tao words are never touched)
+  return s.replace(/\s*[（(]教學草稿[）)]/g, '').replace(/[\u0027\u02BC]/g, '\u2019');
 }
 
 /** 活動歌謠: first line as text + ⓘ source toggle (no audio yet) */

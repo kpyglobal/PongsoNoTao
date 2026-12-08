@@ -8,7 +8,7 @@
  *   and only a few decoded loops are kept (phone memory).
  * - Volume / on-off live in the shared engine (./engine.ts); the ♪ button opens the settings panel (./panel.ts).
  */
-import manifest from '../../../content/audio/bgm.json';
+import { contentFile } from '../../content/loader';
 import { FACILITIES, VILLAGE_DEFS } from '../../world/layout';
 import { audio } from './engine';
 import { mountAudioPanel } from './panel';
@@ -59,7 +59,8 @@ interface Manifest {
   villages: Record<string, string>;
   tracks: Record<string, TrackDef>;
 }
-const M = manifest as unknown as Manifest;
+/** the manifest in the interface language (track names: zh / en); read on first use, after boot (see contentFile) */
+const M = new Proxy({} as Manifest, { get: (_t, k) => (contentFile<Manifest>('audio/bgm') as unknown as Record<string | symbol, unknown>)[k] });
 
 const MAX_DECODED = 3;
 const BASE = `${import.meta.env.BASE_URL}assets/audio/bgm/`;

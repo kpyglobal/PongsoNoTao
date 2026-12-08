@@ -1,0 +1,65 @@
+{
+  "cases": {
+    "story:island-rules": {
+      "opened": {
+        "open": true,
+        "elder": "elder_yayo",
+        "name": "椰油的長輩",
+        "img": "./assets/portraits/elder_yayo.webp"
+      },
+      "want": "elder_yayo",
+      "wantName": "椰油的長輩",
+      "reopened": {
+        "open": true,
+        "elder": "elder_yayo",
+        "name": "椰油的長輩",
+        "img": "./assets/portraits/elder_yayo.webp"
+      },
+      "pass": true
+    },
+    "story:black-winged-flyingfish": {
+      "opened": {
+        "open": true,
+        "elder": "elder_yayo",
+        "name": "椰油的長輩",
+        "img": "./assets/portraits/elder_yayo.webp"
+      },
+      "want": "elder_yayo",
+      "wantName": "椰油的長輩",
+      "reopened": {
+        "open": true,
+        "elder": "elder_yayo",
+        "name": "椰油的長輩",
+        "img": "./assets/portraits/elder_yayo.webp"
+      },
+      "pass": true
+    },
+    "story:sharing-the-catch": {
+      "opened": {
+        "open": true,
+        "elder": "elder_f_iraraley",
+        "name": "朗島的女性長輩",
+        "img": "./assets/portraits/elder_f_iraraley.webp"
+      },
+      "want": "elder_f_iraraley",
+      "wantName": "朗島的女性長輩",
+      "reopened": {
+        "open": true,
+        "elder": "elder_f_iraraley",
+        "name": "朗島的女性長輩",
+        "img": "./assets/portraits/elder_f_iraraley.webp"
+      },
+      "pass": true
+    }
+  },
+  "save": {
+    "hasTellers": 3,
+    "before": "elder_f_iraraley",
+    "after": "elder_f_iraraley",
+    "oldSave": "elder_f_iraraley",
+    "oldSaveHost": "elder_yayo",
+    "host": "elder_yayo",
+    "pass": true
+  },
+  "pass": true
+}

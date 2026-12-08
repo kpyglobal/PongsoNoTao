@@ -13,15 +13,15 @@
       "n": 3,
       "playable": true,
       "seasons": [
-        "summer"
+        "spring"
       ],
       "time": "day",
       "village": null,
       "id": "MS1",
       "arc": "split",
       "name": {
-        "zh": "飛魚季前，三人分頭準備",
-        "en": "Before flying fish season, three errands"
+        "zh": "準備飛魚季，三人分頭去",
+        "en": "Getting ready for flying fish season, three errands"
       },
       "need": [
         "m",
@@ -61,12 +61,12 @@
             "t"
           ],
           "text": "主人家長輩請三個人分頭去準備飛魚季",
-          "textEn": "The host family elder sends the three off to prepare for flying fish season",
+          "textEn": "The host elder sends the three off to prepare for flying fish season",
           "lines": [
             {
               "who": "@npc",
-              "zh": "飛魚季快到了，家裡要準備的事很多。你們三個分頭去，比較快。",
-              "en": "Flying fish season is almost here, and there's a lot to prepare at home. It's quicker if you three split up."
+              "zh": "飛魚季要用的東西，家裡要準備的事很多。你們三個分頭去，比較快。",
+              "en": "There is a lot to prepare at home for flying fish season. It is quicker if you three split up."
             },
             {
               "who": "@npc",
@@ -234,7 +234,7 @@
             "t"
           ],
           "text": "向主人家長輩回報，準備迎接飛魚季",
-          "textEn": "Report to the host family elder and get ready for flying fish season",
+          "textEn": "Report to the host elder and get ready for flying fish season",
           "lines": [
             {
               "who": "@npc",
@@ -243,8 +243,8 @@
             },
             {
               "who": "@npc",
-              "zh": "等紅頭那邊宣告飛魚季開始，族男跟船組出海會更順利。",
-              "en": "Once Imorod announces the start of flying fish season, the Tao man's trip to sea with the crew will go more smoothly."
+              "zh": "紅頭那邊宣告飛魚季開始之後，族男跟船組出海會更順利。",
+              "en": "After Imorod announces the start of flying fish season, the Tao man's trip to sea with the crew will go more smoothly."
             }
           ],
           "gives": {
@@ -266,8 +266,8 @@
         "tier": "direct",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "飛魚季前，主人家長輩會請三個人分頭準備；三個人都辦完、回家集合，故事才會往下走。",
-        "en": "Before flying fish season, the host family elder will send the three off to prepare. The story moves on once all three are done and back home."
+        "zh": "主人家長輩會請三個人分頭準備飛魚季；三個人都辦完、回家集合，故事才會往下走。",
+        "en": "The host elder will send the three off to prepare for flying fish season. The story moves on once all three are done and back home."
       }
     },
     {

@@ -85,15 +85,23 @@
     "night"
   ],
   "seasons": {
-    "summer": {
-      "zh": "夏季・飛魚季",
-      "en": "Summer · Flying fish season",
+    "spring": {
+      "zh": "春季・飛魚季",
+      "en": "Spring · Flying fish season",
       "gameSeasons": [
         "meyvanwa",
-        "rayon",
-        "manoyotoyon"
+        "rayon"
       ],
       "note": "晴朗、海色鮮亮"
+    },
+    "summer": {
+      "zh": "夏季・飛魚季後",
+      "en": "Summer · After the flying fish season",
+      "gameSeasons": [
+        "teyteyka",
+        "manoyotoyon"
+      ],
+      "note": "晴朗、海色鮮亮；飛魚季已過"
     },
     "winter": {
       "zh": "冬季・東北季風",

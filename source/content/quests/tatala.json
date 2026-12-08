@@ -361,8 +361,8 @@
             },
             {
               "who": "旁白",
-              "zh": "船身的紋樣屬於每一個家族，遊戲只呈現簡單的顏色。",
-              "en": "Hull patterns belong to each family. The game only shows simple colours."
+              "zh": "船身的紋樣屬於每一個家族。",
+              "en": "Hull patterns belong to each family."
             }
           ],
           "actor": [
@@ -417,12 +417,20 @@
     },
     {
       "id": "T5",
+      "reviewNote": {
+        "zh": [
+          "新船下水的芋頭（選用，整段待確認）"
+        ],
+        "en": [
+          "Taro for the new boat's launch (optional, whole part to be confirmed)"
+        ]
+      },
       "line": "side",
       "arc": "tatala",
       "village": null,
       "name": {
-        "zh": "新船下水的芋頭（選用，整段待確認）",
-        "en": "Taro for the new boat's launch (optional, whole part to be confirmed)"
+        "zh": "新船下水的芋頭（選用）",
+        "en": "Taro for the new boat's launch (optional)"
       },
       "time": "day",
       "seasons": [],
@@ -481,7 +489,7 @@
           "kind": "talk",
           "npc": "@host",
           "text": "主人家長輩邀請旅人一起去",
-          "textEn": "The host family elder invites the traveller along",
+          "textEn": "The host elder invites the traveller along",
           "lines": [
             {
               "who": "@npc",
@@ -509,8 +517,8 @@
           "lines": [
             {
               "who": "旁白",
-              "zh": "新船下水的儀式由家族和船組進行，遊戲不呈現儀式本身。",
-              "en": "The new boat's launch ceremony is done by the family and the crew. The game doesn't show the ceremony itself."
+              "zh": "新船下水的儀式由家族和船組進行。",
+              "en": "The new boat's launch ceremony is done by the family and the crew."
             },
             {
               "who": "@t",
@@ -564,7 +572,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "m"
@@ -737,7 +745,7 @@
       },
       "time": "night",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "periods": [
         "night"
@@ -912,11 +920,16 @@
     },
     {
       "id": "T8",
+      "reviewNote": {
+        "zh": [
+          "小蘭嶼（整段待族人同意）"
+        ]
+      },
       "line": "side",
       "arc": "tatala",
       "village": null,
       "name": {
-        "zh": "小蘭嶼（整段待族人同意）",
+        "zh": "小蘭嶼",
         "en": "Little Orchid Island (whole part awaits community approval)"
       },
       "time": "day",

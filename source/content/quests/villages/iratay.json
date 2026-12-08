@@ -109,7 +109,7 @@
       "n": 1,
       "playable": true,
       "seasons": [
-        "summer"
+        "spring"
       ],
       "time": "day",
       "village": "iratay",
@@ -130,8 +130,8 @@
         "whoEn": "Tao man",
         "coop": "族男單獨（其他人在岸邊等）",
         "coopEn": "Tao man alone (the others wait on shore)",
-        "season": "夏季（飛魚季）",
-        "seasonEn": "Summer (flying fish season)",
+        "season": "春季（飛魚季）",
+        "seasonEn": "Spring (flying fish season)",
         "pre": "M3、K2",
         "unlock": "漁人長輩的信任、飛魚",
         "unlockEn": "Trust of the Iratay elder, flying fish",
@@ -316,8 +316,8 @@
         {
           "kind": "talk",
           "npc": "villager_iratay",
-          "text": "漁人的族人要去機場接媽媽",
-          "textEn": "An Iratay villager is going to pick up his mum at the airport",
+          "text": "漁人的族人要去機場接阿嬤",
+          "textEn": "An Iratay villager is going to pick up his grandma at the airport",
           "lines": [
             {
               "who": "@npc",
@@ -392,8 +392,8 @@
         "tier": "direct",
         "from": "漁人",
         "fromEn": "Iratay",
-        "zh": "漁人的族人要去機場接剛看完病回來的媽媽。",
-        "en": "An Iratay villager is going to the airport to pick up his mum, back from seeing a doctor."
+        "zh": "漁人的族人要去機場接剛看完病回來的阿嬤。",
+        "en": "An Iratay villager is going to the airport to pick up his grandma, back from seeing a doctor."
       }
     },
     {
@@ -452,11 +452,11 @@
             ],
             "toast": [
               "晚會邀請",
-              "晚上到漁人的學校操場參加晚會（NT4）。"
+              "晚上到漁人的學校操場參加晚會。"
             ],
             "toastEn": [
               "Party invitation",
-              "Go to the evening party at the Iratay school field at night (NT4)."
+              "Go to the evening party at the Iratay school field at night."
             ]
           }
         }

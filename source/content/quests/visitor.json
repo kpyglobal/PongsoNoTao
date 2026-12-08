@@ -248,8 +248,8 @@
             },
             {
               "who": "@host",
-              "zh": "以前飛魚季的時候，煮飛魚的鍋子，跟煮別的魚的鍋子是分開的。",
-              "en": "In flying fish season, the pot for flying fish used to be kept apart from the pot for other fish."
+              "zh": "飛魚季的時候，煮飛魚的鍋子，跟煮別的魚的鍋子是分開的。飛魚有自己的鍋，也有自己的盤子。",
+              "en": "In flying fish season, the pot for flying fish is kept apart from the pot for other fish. Flying fish have their own pot and their own plate."
             },
             {
               "who": "@host",
@@ -346,7 +346,7 @@
           "kind": "talk",
           "npc": "@host",
           "text": "旅人和族男一起，請主人家長輩同意下海",
-          "textEn": "The traveller and the Tao man ask the host family elder's permission to go out on the water",
+          "textEn": "The traveller and the Tao man ask the host elder's permission to go out on the water",
           "lines": [
             {
               "who": "@npc",
@@ -761,11 +761,11 @@
             ],
             "toast": [
               "取得：救生衣",
-              "母雞岩浮潛（U1）與非飛魚季拼板舟體驗（V4）需要它。"
+              "母雞岩浮潛與非飛魚季拼板舟體驗需要它。"
             ],
             "toastEn": [
               "Got: Life jacket",
-              "Needed for snorkelling at Hen Rock (U1) and the off-season plank boat experience (V4)."
+              "Needed for snorkelling at Hen Rock and the off-season plank boat experience."
             ]
           }
         }
@@ -773,7 +773,7 @@
       "hint": {
         "tier": "direct",
         "from": "租車行老闆",
-        "fromEn": "Scooter rental owner",
+        "fromEn": "scooter rental owner",
         "zh": "救生衣可以跟租車行借。",
         "en": "You can borrow a life jacket from the scooter rental."
       },
@@ -885,8 +885,8 @@
       "arc": "visitor",
       "village": null,
       "name": {
-        "zh": "飛魚季前聽海岸限制說明",
-        "en": "Hear about coastal limits before flying fish season"
+        "zh": "聽海岸限制說明（飛魚季）",
+        "en": "Hear about the coastal limits in flying fish season"
       },
       "time": "day",
       "seasons": [],
@@ -916,8 +916,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "飛魚季快到了。那段時間，部落的灘頭是出海的人的地方。",
-              "en": "Flying fish season is almost here. During that time, the village beaches belong to the people going to sea."
+              "zh": "飛魚季的時候，部落的灘頭是出海的人的地方。",
+              "en": "During flying fish season, the village beaches belong to the people going to sea."
             },
             {
               "who": "@npc",
@@ -955,8 +955,8 @@
         "tier": "direct",
         "from": "朗島",
         "fromEn": "Iraraley",
-        "zh": "飛魚季開始前，再去聽部落文化工作者說說海岸的規矩。",
-        "en": "Before flying fish season begins, go hear the village culture worker talk about the coastal rules again."
+        "zh": "想知道飛魚季的海岸規矩，再去聽部落文化工作者說說。",
+        "en": "To learn the coastal rules for flying fish season, go hear the village culture worker again."
       },
       "playable": true,
       "review": [

@@ -42,6 +42,11 @@ export class Input {
   private lastX = 0;
   private lastY = 0;
   private interactHeld = false;
+  /** key-down edges of the interact keys not yet consumed: a quick tap at low fps is released before the next frame polls */
+  private interactQueued = 0;
+  private interactAt = 0;
+  /** when (performance.now) the interact press that was last consumed happened: a mini-game judges the needle at that moment */
+  lastInteractAt = 0;
   private onKeyDown: (e: KeyboardEvent) => void;
   private onKeyUp: (e: KeyboardEvent) => void;
   private onPointerDown: (e: PointerEvent) => void;
@@ -49,8 +54,13 @@ export class Input {
   private onPointerUp: (e: PointerEvent) => void;
   private onWheel: (e: WheelEvent) => void;
   private onContext: (e: Event) => void;
+  private onSelect: (e: Event) => void;
   private onBlur: () => void;
   private onVisibility: () => void;
+  /** safety net: asked each frame while the pad claims to be held; false = nobody is touching it (lost touchend) */
+  padHeld: (() => boolean) | null = null;
+  /** called when the guard had to force the pad off (UI resets the knob) */
+  onPadLost: (() => void) | null = null;
   /** extra reset hooks (e.g. Game camera buttons) run when the window loses focus */
   onReset: (() => void) | null = null;
   /** one-shot actions (Escape / J / M) */
@@ -72,6 +82,7 @@ export class Input {
       }
       // a focused button already fires its own click on Enter/Space; don't also treat it as "interact"
       if ((e.code === 'Enter' || e.code === 'Space') && target?.closest?.('button, a, [role="button"], select')) return;
+      if (!e.repeat && (e.code === 'KeyF' || e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE')) { this.interactQueued = Math.min(this.interactQueued + 1, 2); this.interactAt = performance.now(); }
       this.keys.add(e.code);
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
         e.preventDefault();
@@ -149,6 +160,11 @@ export class Input {
     this.onContext = (e: Event): void => {
       e.preventDefault();
     };
+    this.onSelect = (e: Event): void => {
+      // no text selection / loupe from a long press or drag on the game; real text fields keep theirs
+      const t = e.target as HTMLElement | null;
+      if (!t?.closest?.('input, textarea, [contenteditable="true"], .selectable')) e.preventDefault();
+    };
     this.onBlur = (): void => this.resetHeld();
     this.onVisibility = (): void => {
       if (document.visibilityState !== 'visible') this.resetHeld();
@@ -163,6 +179,8 @@ export class Input {
     window.addEventListener('pointercancel', this.onPointerUp);
     canvas.addEventListener('wheel', this.onWheel, { passive: false });
     canvas.addEventListener('contextmenu', this.onContext);
+    document.addEventListener('selectstart', this.onSelect);
+    document.addEventListener('contextmenu', this.onSelect);
   }
 
   dispose(): void {
@@ -176,6 +194,8 @@ export class Input {
     window.removeEventListener('pointercancel', this.onPointerUp);
     this.canvas.removeEventListener('wheel', this.onWheel);
     this.canvas.removeEventListener('contextmenu', this.onContext);
+    document.removeEventListener('selectstart', this.onSelect);
+    document.removeEventListener('contextmenu', this.onSelect);
   }
 
   /** Virtual stick (#vpad) state: x right, z down, both in [-1, 1]. */
@@ -189,6 +209,7 @@ export class Input {
   resetHeld(): void {
     this.keys.clear();
     this.interactHeld = false;
+    this.interactQueued = 0;
     this.padActive = false;
     this.moveX = 0;
     this.moveZ = 0;
@@ -223,6 +244,12 @@ export class Input {
     const d = this.keys.has('KeyS') || this.keys.has('ArrowDown');
     const x = (r ? 1 : 0) - (l ? 1 : 0);
     const z = (d ? 1 : 0) - (u ? 1 : 0);
+    if (this.padActive && this.padHeld && !this.padHeld()) {
+      this.padActive = false;
+      this.moveX = 0;
+      this.moveZ = 0;
+      this.onPadLost?.();
+    }
     if (!this.padActive) {
       this.moveX = x;
       this.moveZ = z;
@@ -233,6 +260,13 @@ export class Input {
 
   /** One-frame interact edge (E / F / Space / Enter). */
   consumeInteract(): boolean {
+    // edge on keydown: a press that began and ended between two frames still counts once
+    if (this.interactQueued > 0) {
+      this.interactQueued--;
+      this.lastInteractAt = this.interactAt;
+      this.interactHeld = this.keys.has('KeyF') || this.keys.has('Space') || this.keys.has('Enter') || this.keys.has('KeyE');
+      return true;
+    }
     const pressed =
       this.keys.has('KeyF') ||
       this.keys.has('Space') ||
@@ -240,6 +274,7 @@ export class Input {
       this.keys.has('KeyE');
     if (pressed && !this.interactHeld) {
       this.interactHeld = true;
+      this.lastInteractAt = performance.now();
       return true;
     }
     if (!pressed) this.interactHeld = false;

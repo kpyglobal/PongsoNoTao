@@ -4,6 +4,14 @@
   "quests": [
     {
       "id": "M1",
+      "reviewNote": {
+        "zh": [
+          "船組怎麼分工、哪些事只有船組的人能做，還要請族人確認。"
+        ],
+        "en": [
+          "How the crew splits the work, and which tasks only crew members can do, still needs checking with the community."
+        ]
+      },
       "line": "main",
       "arc": "main",
       "village": null,
@@ -41,13 +49,13 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "飛魚季快到了，船和漁具要先整理好。跟著船組的人去港邊看看。",
-              "en": "Flying fish season is coming. The boat and gear need sorting first. Go with the boat crew to the harbour."
+              "zh": "飛魚季的船和漁具，要先整理好。跟著船組的人去港邊看看。",
+              "en": "The boat and gear for flying fish season need sorting first. Go with the boat crew to the harbour."
             },
             {
               "who": "旁白",
-              "zh": "船組怎麼分工、哪些事只有船組的人能做，還要請族人確認。",
-              "en": "How the crew splits the work, and which tasks only crew members can do, still needs checking with the community."
+              "zh": "船組怎麼分工、哪些事只有船組的人能做。",
+              "en": "How the crew splits the work, and which tasks only crew members can do."
             }
           ]
         },
@@ -79,8 +87,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "整理好了就好，等飛魚季開始。",
-              "en": "Good, all sorted. Now we wait for flying fish season."
+              "zh": "整理好了就好。船和漁具準備好，船組隨時可以出海。",
+              "en": "Good, all sorted. With the boat and gear ready, the crew can go out any time."
             }
           ]
         }
@@ -106,7 +114,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "m",
@@ -147,6 +155,14 @@
     },
     {
       "id": "M3",
+      "reviewNote": {
+        "zh": [
+          "依傳統，飛魚季出海捕魚由男子負責。遊戲裡只做時機練習；真正的漁團與規矩還要請族人確認。"
+        ],
+        "en": [
+          "By tradition, men go to sea for flying fish. The game only has a timing practice; the real crews and rules still need checking with the community."
+        ]
+      },
       "line": "main",
       "arc": "main",
       "village": null,
@@ -156,7 +172,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "m"
@@ -209,8 +225,8 @@
             },
             {
               "who": "旁白",
-              "zh": "依傳統，飛魚季出海捕魚由男子負責。遊戲裡只做時機練習；真正的漁團與規矩還要請族人確認。",
-              "en": "By tradition, men go to sea for flying fish. The game only has a timing practice; the real crews and rules still need checking with the community."
+              "zh": "依傳統，飛魚季出海捕魚由男子負責。",
+              "en": "By tradition, men go to sea for flying fish."
             },
             {
               "who": "旁白",
@@ -316,12 +332,12 @@
       "arc": "main",
       "village": null,
       "name": {
-        "zh": "回灘頭處理與分配漁獲",
-        "en": "Back to the beach to clean and share the catch"
+        "zh": "回港邊處理與分配漁獲",
+        "en": "Back to the harbour to clean and share the catch"
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "m"
@@ -345,13 +361,13 @@
         {
           "kind": "talk",
           "npc": "@giver",
-          "text": "族男向男性長輩報到，回灘頭處理漁獲",
-          "textEn": "The Tao man reports to the man elder and goes back to the beach to clean the catch",
+          "text": "族男向男性長輩報到，回港邊處理漁獲",
+          "textEn": "The Tao man reports to the man elder and goes back to the harbour to clean the catch",
           "lines": [
             {
               "who": "@npc",
-              "zh": "魚帶回來了，要先在灘頭處理好，再一起分。",
-              "en": "The fish are back. Clean them on the beach first, then we share."
+              "zh": "魚帶回來了，要先在港邊處理好，再一起分。",
+              "en": "The fish are back. Clean them at the harbour first, then we share."
             }
           ],
           "actor": [
@@ -362,8 +378,8 @@
           "kind": "spot",
           "spot": "harbor",
           "r": 8,
-          "text": "族男跟船組在灘頭把漁獲平均分好",
-          "textEn": "The Tao man and the boat crew share the catch evenly on the beach",
+          "text": "族男跟船組在港邊把漁獲平均分好",
+          "textEn": "The Tao man and the boat crew share the catch evenly at the harbour",
           "lines": [
             {
               "who": "@m",
@@ -408,11 +424,11 @@
             "relation": 1,
             "toast": [
               "部落關係",
-              "漁獲在灘頭分好了。"
+              "漁獲在港邊分好了。"
             ],
             "toastEn": [
               "Village ties",
-              "The catch was shared on the beach."
+              "The catch was shared at the harbour."
             ]
           }
         }
@@ -421,8 +437,8 @@
         "tier": "direct",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "族男出海回來後，要回灘頭跟船組處理、分配漁獲。",
-        "en": "After the Tao man comes back from sea, he goes back to the beach to clean and share the catch with the crew."
+        "zh": "族男出海回來後，要回港邊跟船組處理、分配漁獲。",
+        "en": "After the Tao man comes back from sea, he goes back to the harbour to clean and share the catch with the crew."
       },
       "playable": true,
       "song": "s01",
@@ -431,7 +447,7 @@
         "m": "outfit_m_tao"
       },
       "review": [
-        "漁獲在灘頭依船組人數平均分配的做法請族人確認"
+        "漁獲在港邊依船組人數平均分配的做法請族人確認"
       ]
     },
     {
@@ -445,7 +461,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "m",
@@ -553,7 +569,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "f"
@@ -581,8 +597,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "天氣好，把魚剖開、抹鹽，掛到曬魚架上。",
-              "en": "Good weather. Split the fish, rub in salt and hang them on the drying rack."
+              "zh": "天氣好，把魚剖開、抹鹽，掛到曬魚架 zazawan 上。",
+              "en": "Good weather. Split the fish, rub in salt and hang them on the drying rack, the zazawan."
             }
           ],
           "actor": [
@@ -598,13 +614,13 @@
           "lines": [
             {
               "who": "@f",
-              "zh": "剖開、洗乾淨、抹鹽，一條一條掛好。",
-              "en": "Split, wash, salt, and hang them up one by one."
+              "zh": "用自家的方法剖開、抹鹽，一條一條掛在林投根做的繩子上。各村掛法不太一樣。",
+              "en": "Open each fish the family's way, salt it, and hang them one by one on cords made of screw-pine root. Each village hangs them a little differently."
             },
             {
               "who": "旁白",
-              "zh": "曬魚架上的魚，是一家人一整年的糧食。外人不要隨便碰。",
-              "en": "The fish on the drying rack are a family's food for the whole year. Outsiders shouldn't touch them."
+              "zh": "曬魚架上的魚，是一家人的，要在飛魚終食祭之前吃完。外人不要隨便碰。魚要跟著太陽翻面，也要避開雨。",
+              "en": "The fish on the drying rack belong to a family, to be eaten before the end-of-eating rite. Outsiders shouldn't touch them. Turn the fish to follow the sun, and keep them out of the rain."
             }
           ],
           "actor": [
@@ -619,14 +635,17 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "曬好了就收進糧倉。今年的飛魚乾，就從這裡開始。",
-              "en": "Once dry, put them in the food store. This year's dried flying fish starts here."
+              "zh": "曬好了就收起來。今年的飛魚乾，就從這裡開始，要在終食祭之前吃完。",
+              "en": "Once dry, put them away. This year's dried flying fish starts here, and it must be eaten before the end-of-eating rite."
             }
           ],
           "actor": [
             "f"
           ],
           "gives": {
+            "glossary": [
+              "zazawan"
+            ],
             "flags": [
               "granary_fish"
             ],
@@ -645,14 +664,22 @@
         "tier": "direct",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "飛魚分好之後，族女要把魚曬在主人家的曬魚架上。",
-        "en": "After the flying fish are sorted, the Tao woman dries them on the host family's drying rack."
+        "zh": "飛魚分好之後，族女要把魚曬在家裡的曬魚架上。",
+        "en": "After the flying fish are sorted, the Tao woman dries them on the drying rack at home."
       },
       "playable": true,
       "giver": "f"
     },
     {
       "id": "M7",
+      "reviewNote": {
+        "zh": [
+          "飛魚有自己的鍋、自己的盤子 amongan，從尾巴吃到頭，吃完要洗手。紅頭用姑婆芋的葉子蓋鍋，各村用的葉子不同。各家做法不同，還要請族人確認。"
+        ],
+        "en": [
+          "Flying fish get their own pot and their own plate, the amongan. They are eaten from tail to head, and you wash your hands afterwards. In Imorod the pot is covered with giant taro leaves; other villages use other leaves. Each family is different; this still needs checking with the community."
+        ]
+      },
       "line": "main",
       "arc": "main",
       "village": null,
@@ -662,7 +689,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "f"
@@ -690,8 +717,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "今天煮飛魚。用清水煮就好，不要加別的東西。",
-              "en": "Flying fish today. Just boil it in plain water. Don't add anything else."
+              "zh": "今天煮飛魚。整條放，用海水煮，用牠自己的鍋。鍋蓋要等魚下鍋以後才蓋。",
+              "en": "Flying fish today. Cook them whole, in seawater, in their own pot. Don't cover the pot until the fish are in."
             }
           ],
           "actor": [
@@ -702,18 +729,18 @@
           "kind": "spot",
           "spot": "host_home",
           "r": 7,
-          "text": "族女在主人家煮一鍋水煮飛魚",
-          "textEn": "The Tao woman cooks a pot of boiled flying fish at the host family's house",
+          "text": "族女在家裡煮一鍋水煮飛魚",
+          "textEn": "The Tao woman cooks a pot of boiled flying fish at home",
           "lines": [
             {
               "who": "@f",
-              "zh": "水滾了，魚放下去，再煮一下就好。",
-              "en": "When the water boils, put the fish in and cook a little longer."
+              "zh": "海水滾了，整條魚放下去，不要切，尾巴和魚鰭都留著。魚下鍋以後，再蓋上鍋蓋。",
+              "en": "When the seawater boils, put the whole fish in. Don't chop it. Keep the tail and fins. Cover the pot only after the fish are in."
             },
             {
               "who": "旁白",
-              "zh": "飛魚季的餐點，鍋子和做法都有規矩；各家的做法不同，還要請族人確認。",
-              "en": "Meals in flying fish season have rules about pots and methods. Each family is different; this still needs checking with the community."
+              "zh": "飛魚有自己的鍋、自己的盤子 amongan，從尾巴吃到頭，吃完要洗手。紅頭用姑婆芋的葉子蓋鍋，各村用的葉子不同。各家做法不同。",
+              "en": "Flying fish get their own pot and their own plate, the amongan. They are eaten from tail to head, and you wash your hands afterwards. In Imorod the pot is covered with giant taro leaves; other villages use other leaves. Each family is different."
             }
           ],
           "actor": [
@@ -736,6 +763,9 @@
             "f"
           ],
           "gives": {
+            "glossary": [
+              "amongan"
+            ],
             "flags": [
               "dish_boiled_fish"
             ],
@@ -771,7 +801,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "t"
@@ -892,7 +922,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "m",
@@ -956,7 +986,7 @@
           "kind": "talk",
           "npc": "@host",
           "text": "飯後聽主人家長輩說話",
-          "textEn": "Listen to the host family elder after the meal",
+          "textEn": "Listen to the host elder after the meal",
           "lines": [
             {
               "who": "@npc",
@@ -995,12 +1025,20 @@
     },
     {
       "id": "M10",
+      "reviewNote": {
+        "zh": [
+          "飛魚收藏（名稱待確認）"
+        ],
+        "en": [
+          "Storing flying fish (name to be confirmed)"
+        ]
+      },
       "line": "main",
       "arc": "main",
       "village": null,
       "name": {
-        "zh": "飛魚收藏（名稱待確認）",
-        "en": "Storing flying fish (name to be confirmed)"
+        "zh": "飛魚收藏",
+        "en": "Storing flying fish"
       },
       "time": "day",
       "seasons": [],
@@ -1100,15 +1138,25 @@
     },
     {
       "id": "M11",
+      "reviewNote": {
+        "zh": [
+          "飛魚終食（名稱待確認）"
+        ],
+        "en": [
+          "End of flying fish (name to be confirmed)"
+        ]
+      },
       "line": "main",
       "arc": "main",
       "village": null,
       "name": {
-        "zh": "飛魚終食（名稱待確認）",
-        "en": "End of flying fish (name to be confirmed)"
+        "zh": "飛魚終食",
+        "en": "End of flying fish"
       },
       "time": "day",
-      "seasons": [],
+      "seasons": [
+        "summer"
+      ],
       "roles": [
         "m",
         "f",
@@ -1120,8 +1168,8 @@
         "whoEn": "Whole party is notified",
         "coop": "不需到場",
         "coopEn": "No need to be there",
-        "season": "時間待確認",
-        "seasonEn": "Time to be confirmed",
+        "season": "夏季（kaliman 月，約國曆十月前後）",
+        "seasonEn": "Summer (kaliman month, around October)",
         "pre": "M10",
         "unlock": "「剛好」結算、Z1、下一個遊戲年",
         "unlockEn": "\"Just right\" count, Z1, next game year",
@@ -1132,13 +1180,13 @@
       "steps": [
         {
           "kind": "auto",
-          "text": "飛魚季結束（只顯示季節，不需到場）",
-          "textEn": "Flying fish season ends (shows the season only, no need to be there)",
+          "text": "飛魚終食祭（只顯示季節，不需到場）",
+          "textEn": "End-of-eating rite (shows the season only, no need to be there)",
           "lines": [
             {
               "who": "旁白",
-              "zh": "飛魚季到了尾聲。各部落依長輩的決定，迎來飛魚終食的日子。",
-              "en": "Flying fish season is coming to an end. Each village, as the elders decide, reaches the day flying fish are eaten for the last time.",
+              "zh": "飛魚季過後，又過了一整個夏天。到了 kaliman 月（約國曆十月前後），家裡存的飛魚乾要在這個月吃完，部落迎來飛魚終食祭；過了這天，今年就不再吃飛魚。",
+              "en": "The flying fish season is long over, and a whole summer has passed. In the kaliman month (around October) the dried flying fish stored at home are to be finished, and the village reaches the flying fish end-of-eating rite. After this day, flying fish are not eaten again this year.",
               "tao": "manoyotoyon"
             },
             {
@@ -1149,6 +1197,8 @@
           ],
           "gives": {
             "glossary": [
+              "teyteyka",
+              "kaliman",
               "manoyotoyon"
             ],
             "flags": [
@@ -1169,8 +1219,8 @@
         "tier": "direct",
         "from": "族人",
         "fromEn": "Tao villagers",
-        "zh": "飛魚季結束時，這一步會自己完成。",
-        "en": "This step completes by itself when flying fish season ends."
+        "zh": "到了飛魚終食祭，這一步會自己完成。",
+        "en": "This step completes by itself when the end-of-eating rite comes."
       },
       "playable": true,
       "review": [
@@ -1187,7 +1237,9 @@
         "en": "Tell women's fish, men's fish and elders' fish apart"
       },
       "time": "day",
-      "seasons": [],
+      "seasons": [
+        "winter"
+      ],
       "roles": [
         "m",
         "f"
@@ -1202,8 +1254,8 @@
         "whoEn": "Tao man catches, Tao woman prepares",
         "coop": "雙人：族男＋族女",
         "coopEn": "Pair: Tao man + Tao woman",
-        "season": "非飛魚季為主",
-        "seasonEn": "Mostly outside flying fish season",
+        "season": "非飛魚季",
+        "seasonEn": "Outside flying fish season",
         "pre": "Q05",
         "unlock": "魚類圖鑑、水煮女人魚料理卡、F2",
         "unlockEn": "Fish field guide, boiled women's fish recipe card, F2",
@@ -1224,6 +1276,11 @@
             },
             {
               "who": "@npc",
+              "zh": "誰都可以吃的魚，叫 oyod；男人吃的魚，叫 rahet，女人不能吃。",
+              "en": "A fish that anyone may eat is called oyod. A fish that men eat is called rahet, and women may not eat it."
+            },
+            {
+              "who": "@npc",
               "zh": "捕的時候就要分清楚，拿回家才不會放錯鍋子。",
               "en": "Sort them when you catch them, so they don't end up in the wrong pot at home."
             }
@@ -1231,7 +1288,13 @@
           "need": [
             "m",
             "f"
-          ]
+          ],
+          "gives": {
+            "glossary": [
+              "oyod",
+              "rahet"
+            ]
+          }
         },
         {
           "kind": "spot",
@@ -1249,7 +1312,7 @@
           "actor": [
             "m"
           ],
-          "minigame": "fish"
+          "minigame": "reef"
         },
         {
           "kind": "talk",
@@ -1276,6 +1339,9 @@
             "f"
           ],
           "gives": {
+            "glossary": [
+              "amian"
+            ],
             "flags": [
               "fish_codex"
             ],
@@ -1294,15 +1360,15 @@
         "tier": "direct",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "男性長輩要教族男和族女分辨魚的種類。",
-        "en": "The man elder wants to teach the Tao man and Tao woman how to tell kinds of fish apart."
+        "zh": "男性長輩要教族男和族女分辨魚的種類。礁魚要在飛魚季以外才能抓。",
+        "en": "The man elder wants to teach the Tao man and Tao woman how to tell kinds of fish apart. Reef fish are caught outside the flying fish season."
       },
       "playable": true,
       "song": "s10",
       "giver": "m",
       "labourNote": "族男捕魚、族女處理，F1 本來就是雙人分工",
       "review": [
-        "女人魚、男人魚、老人魚的分類與飲食禁忌請族人確認；族語名稱暫不列出"
+        "女人魚、男人魚、老人魚的分類與飲食禁忌請族人確認；oyod、rahet 依原民會線上辭典（雅美語）；只有老人吃的那一類不列族語名"
       ]
     },
     {
@@ -1315,7 +1381,7 @@
         "en": "Share the catch with the crew and relatives"
       },
       "time": "day",
-      "seasons": [],
+      "seasons": ["winter"],
       "roles": [
         "m"
       ],
@@ -1325,8 +1391,8 @@
         "whoEn": "Tao man",
         "coop": "單人",
         "coopEn": "Solo",
-        "season": "非飛魚季為主",
-        "seasonEn": "Mostly outside flying fish season",
+        "season": "非飛魚季",
+        "seasonEn": "Outside flying fish season",
         "pre": "F1",
         "unlock": "部落關係",
         "unlockEn": "Village ties",
@@ -1354,8 +1420,8 @@
           "kind": "spot",
           "spot": "host_home",
           "r": 7,
-          "text": "族男把魚分送到親族家",
-          "textEn": "The Tao man takes fish to the relatives' homes",
+          "text": "族男在家裡把魚分好，準備送去親族家",
+          "textEn": "The Tao man divides the fish at home, ready to take to the relatives",
           "lines": [
             {
               "who": "@m",
@@ -1417,7 +1483,7 @@
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "f"
@@ -1598,7 +1664,7 @@
           "actor": [
             "m"
           ],
-          "minigame": "fish"
+          "minigame": "reef"
         },
         {
           "kind": "spot",
@@ -1777,8 +1843,8 @@
         "tier": "direct",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "飛魚季結束了，全隊回主人家的涼亭，跟長輩說說這一年。",
-        "en": "Flying fish season is over. The whole party returns to the host family's pavilion to talk with the elder about the year."
+        "zh": "一年過去了，全隊回主人家的涼亭，跟長輩說說這一年。",
+        "en": "A year has passed. The whole party returns to the host family's pavilion to talk with the elder about the year."
       },
       "playable": true
     }

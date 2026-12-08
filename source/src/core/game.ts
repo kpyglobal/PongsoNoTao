@@ -24,7 +24,7 @@ import { GoatHerds } from '../world/goats';
 import { addQuestPlaces, hostPlaces } from '../world/places';
 import { elderF, elderM, isVillage, questHome, resolveQuests, tokenNpc, VILLAGES, type Homes, type VillageId } from '../systems/homes';
 import { TaroTerraces } from '../world/paddies';
-import { sample, sampleHM, gridAsync, TERRAIN_BOX, distToRing, roadPolylines } from '../world/height';
+import { sample, sampleHM, gridAsync, TERRAIN_BOX, distToRing, roadPolylines, ALL_STRUCTURES } from '../world/height';
 import { Player, type PlayerMode } from '../entities/player';
 import { NpcSystem, NPC_LOAD_AHEAD, type NpcActor, type NpcPace, npcWalkRate, npcWalkSpeed } from '../entities/npcs';
 import { UI, type Overlay } from '../ui/dom';
@@ -40,7 +40,8 @@ import { Gathering, type LiveNode } from '../systems/gathering';
 import { PhotoSpots } from '../systems/photoSpots';
 import { Collections } from '../systems/collections';
 import { wireS3 } from '../systems/s3Bridge';
-import { Stories } from '../systems/stories';
+import { Stories, type StoryTeller } from '../systems/stories';
+import type { EndCardData } from '../ui/endCard';
 import { Recipes } from '../systems/recipes';
 import { Outfits } from '../systems/outfits';
 import { fitClock, seasonTag } from '../systems/timeWindow';
@@ -55,8 +56,9 @@ import { LANYU_OUTLINE, MAP_SCALE } from '../world/outline';
 import { WORLD_REV } from '../world/legacy';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { Party, ROLES } from '../entities/party';
-import { QuestEngine, tideAt, type QuestEvent } from '../quests/engine';
+import { QuestEngine, tideAt, type QuestEvent, type QuestGate } from '../quests/engine';
 import type { QuestDef, QuestStep, Role, StepLine } from '../quests/types';
+import { plainQuestText } from '../quests/plain';
 import type { PhotoSpotDef } from '../content/types';
 import { readSave, writeSave, clearSave, validateSave, type SaveJSON } from './save';
 import { CHAR_WORLD_H, WALK_ANIM_RATE } from '../entities/billboard';
@@ -64,7 +66,7 @@ import type { QuestCardVM } from '../ui/dom';
 import { startBgm, isCultureQuest, segueToTitle, titleIntroSeconds } from '../systems/audio/bgm';
 import { sfxSting } from '../systems/audio/sfx';
 import { closeImagePopup, showSongCard, renderAlbum, renderSaveTab, type AlbumVM, type SongVM } from '../ui/phase1b';
-import { tr, uiLang } from '../ui/i18n';
+import { takeResume, tr, uiLang } from '../ui/i18n';
 import { CardQueue, CARD_ART, postcardEl, recipeEl, type CardJob } from '../ui/cards';
 import { itemCard, itemIcon, needRows, outfitCard, recipeCard, recipeRows, wordCard, type CardCtx } from '../ui/cardData';
 import { questPageJob } from '../ui/questPage';
@@ -72,13 +74,16 @@ import { fxOn } from '../ui/fly';
 import { onWarmProgress, warmBackground, warmVillage, warmStats } from '../systems/prefetch';
 import { villageTrackPath } from '../systems/audio/bgm';
 import { findWalkPath } from '../systems/autoWalk';
+import { roomyStand } from '../systems/walkRoute';
 import { nearestTarget, tryInteract, nearestQuestSpot } from '../systems/interact';
 import { snapEffects, takePhoto, scenicHere, scenicTick, diveSpotId } from '../systems/photo';
 import type { VfHandle } from '../ui/viewfinder/overlay';
 import { debugViewfinderApi, viewfinderWanted, openViewfinderFor } from '../systems/viewfinder';
 import type { VfShot } from '../ui/viewfinder/data';
-import { guidePoint, guideWaiting, updateGuideArrow } from '../systems/guide';
+import { guidePoint, guideQuestName, guideWaiting, updateGuideArrow } from '../systems/guide';
 import { Footprints } from '../systems/footprints';
+import { MG_S0, MG_S1, MG_SPEED, type MgKind } from '../systems/minigameTiming';
+import { readTimingWindow } from '../ui/timingPref';
 import { getTrailMode, setTrailMode, TrailAuto, type TrailMode } from '../systems/trailMode';
 import { roadGraphInfo, roadRoute } from '../systems/roadRoute';
 
@@ -210,7 +215,7 @@ export class Game {
   private dlgQueue: DlgLine[] = [];
   /** 0.1.4 audio: the quest whose scene is open (cleared on return to exploration by the probe's mode check) */
   private audioSceneQuest: string | null = null;
-  private mg: { kind: 'taro' | 'fish'; t: number; dir: number; s0: number; s1: number } | null = null;
+  private mg: { kind: MgKind; t: number; s0: number; s1: number; t0: number; armedAt: number | null; frozen: boolean } | null = null;
   /** quest mini-game (sea trip): called with the result instead of the free-play rewards */
   private mgDone: ((ok: boolean) => void) | null = null;
   /** test hook: the next mini-game hits by itself */
@@ -350,7 +355,11 @@ export class Game {
     this.input = new Input(canvas);
     this.input.onReset = () => {
       this.camBtn = 0;
+      this.ui.releasePad();
     };
+    // safety net: if the stick claims to be held but no finger is left, drop it (and the knob) at once
+    this.input.padHeld = () => this.ui.padHeld();
+    this.input.onPadLost = () => this.ui.releasePad();
     this.input.onAction = (a) => this.onAction(a);
     this.input.onAnyKey = () => this.ui.onAnyKey();
     this.ui.hooks = {
@@ -384,7 +393,8 @@ export class Game {
       },
       onInteract: () => this.tryInteract(),
       onDialogueNext: () => this.advanceDialogue(),
-      onMinigameHit: () => this.hitMinigame(),
+      onMinigameHit: (at) => this.hitMinigame(at),
+      onMinigameClose: () => this.cancelMinigame(),
       onPad: (x, z, active) => this.input.setPad(x, z, active),
       onCamBtn: (dir) => {
         this.camBtn = dir;
@@ -412,7 +422,7 @@ export class Game {
     // batch 1b: 手札 pages drawn by src/ui/phase1b.ts
     this.ui.tabRenderers.album = (pages) => renderAlbum(pages, this.albumVM());
     this.ui.tabRenderers.save = (pages) => {
-        renderSaveTab(pages, { code: () => this.saveCode(), download: () => this.downloadSave(), importText: (t) => this.importSave(t) });
+        renderSaveTab(pages, { code: () => this.saveCode(), download: () => this.downloadSave(), importText: (t) => this.importSave(t), yearEnd: { available: () => this.quests.done.has('Z1'), open: () => this.openEndCard() } });
         this.ui.setGuideButton(this.guideOn);
       };
     const flush = (): void => {
@@ -436,6 +446,16 @@ export class Game {
     if (!this.ready || !this.worldReady) return;
     if (a === 'escape' && this.cards.open) {
       this.cards.tap();
+      return;
+    }
+    if (a === 'escape' && !this.overlay && this.ui.isCamDrawerOpen()) {
+      this.ui.setCamDrawer(false); // Esc folds the 選單 panel
+      return;
+    }
+    if (a === 'escape' && !this.overlay && this.activity === 'dialogue') {
+      // Esc closes the conversation: the rest of the lines are read out at once so nothing the talk gives is lost
+      this.ui.finishTyping();
+      for (let i = 0; i < 400 && this.activity === 'dialogue' && this.dlgQueue.length; i++) this.advanceDialogue();
       return;
     }
     if (a === 'escape') {
@@ -521,6 +541,8 @@ export class Game {
       } catch { /* old browsers: the page fetches them when it needs them */ }
     }, 1200);
     this.expose();
+    // a language switch from inside the game reloads the page: go straight back to the saved spot, not the title
+    try { if (takeResume() && readSave()) void this.continueSaved(); } catch { /* storage blocked: the title stays */ }
     // 0.1.4 background music: picks a loop by place / night / sea (src/systems/audio/bgm.ts)
     startBgm(() => {
       const w = this.worldReady;
@@ -569,6 +591,7 @@ export class Game {
       // 0.1.5: the fast-travel map (the island crop of the same painting, with a pin per destination)
       {
         const box = travelMapBox();
+        addQuestPlaces(this.places); // derived spots (椰油的雜貨店 …) exist before the pins are placed; adds only missing ids
         const spots = this.content.travel.flatMap((t) => {
           const p = t.landmark ? LANDMARKS.find((l) => l.id === t.id) : this.places[t.id];
           return p ? [{ id: t.id, zh: t.zh, tao: t.tao, x: p.x, z: p.z, kind: (VILLAGE_DEFS.some((v) => v.id === t.id) ? 'tribe' : 'place') as 'tribe' | 'place' }] : [];
@@ -669,6 +692,13 @@ export class Game {
       this.db.photoSpots,
     );
     this.stories = new Stories(() => this.collections);
+    this.stories.resolveTeller = (who) => this.storyTeller(who);
+    this.ui.onEndCardEpilogue = () => this.startEpilogue();
+    // travel map: the tracked quest's target, the same point the guide arrow uses
+    this.ui.travelQuestVM = () => {
+      const p = this.guidePoint();
+      return p ? { x: p.x, z: p.z, label: guideQuestName(true) } : null;
+    };
     (window as unknown as { __TAO_STORIES__: Stories }).__TAO_STORIES__ = this.stories;
     this.quests.collectionHost = this.collections.questHost();
     // a claimed group reward is a quest flag, so content reqs ({ flag }) and the UI can read it: reward:<reward id>
@@ -714,7 +744,7 @@ export class Game {
       (id) => this.places[id]?.zh ?? id,
       (id) => {
         const n = this.db.gatherNodes.find((g) => g.id === id);
-        return n ? { label: n.label, place: n.place } : null;
+        return n ? { label: n.label, place: n.place, hint: n.requires && n.requiresHint && !this.gatherSpots().some((sp) => sp.id === id && !sp.blocked) ? n.requiresHint : undefined } : null;
       },
     );
     // M5: every finished step's glossary / toast, also auto steps finished inside refresh()
@@ -722,7 +752,11 @@ export class Game {
       if (g.items?.length) sfxSting('item'); // 0.1.4 sound: item collection
       if (g.glossary?.length) {
         const fresh = this.state.unlock(this.state.glossary, g.glossary);
-        if (fresh.length && !this.cardsAuto) this.ui.toast('族語詞卡', `學會 ${fresh.length} 詞`);
+        if (fresh.length && !this.cardsAuto) {
+          // name the new words (zh meaning) so the toast is never a mystery count; the English plural follows the count
+          const names = fresh.map((id) => this.db.glossary.find((e) => e.id === id)?.zh).filter((x): x is string => !!x);
+          this.ui.toast('族語詞卡', names.length ? `學會新詞：${names.slice(0, 3).join('、')}${names.length > 3 ? `等 ${names.length} 詞` : ''}` : fresh.length === 1 ? '學會 1 個詞' : `學會 ${fresh.length} 詞`);
+        }
       }
       if (g.recipe) this.state.unlock(this.state.recipes, [g.recipe]);
       const ing = (g.items ?? []).filter((i) => this.db.items.get(i)?.category === 'ingredient');
@@ -970,6 +1004,9 @@ export class Game {
       this.closeAll();
       const st = GameState.fromJSON(sv.state);
       Object.assign(this.state, st);
+      // a save may hold achievements that no longer exist (e.g. 島的四種光 / 歲時走一輪, removed in r3c): drop them quietly
+      const known = new Set(this.db.milestones.map((m) => m.id));
+      this.state.milestones = new Set([...this.state.milestones].filter((id) => known.has(id)));
       this.state.started = true;
       this.setHostPlaces();
       this.quests.load(sv.quests);
@@ -1033,8 +1070,6 @@ export class Game {
     // gathering: daily limits reset when the night ends
     if (this.quests && Gathering.newDay(this.state.period, p)) this.gathering.resetDay(this.quests.counters);
     this.state.period = p;
-    this.state.seenTimes.add(p);
-    if (this.state.seenTimes.size === 4) this.maybeMilestone('all-times', this.content.text.allTimesTitle, this.content.text.allTimesBody);
     this.applyAtmosphere();
     this.npcs.applySchedule(p, this.state.season, snap);
     this.goats?.setPeriod(p);
@@ -1044,8 +1079,6 @@ export class Game {
 
   private setSeason(s: Season, snap = false): void {
     this.state.season = s;
-    this.state.seenSeasons.add(s);
-    if (this.state.seenSeasons.size === 4) this.maybeMilestone('all-seasons', this.content.text.allSeasonsTitle, this.content.text.allSeasonsBody);
     this.applyAtmosphere();
     this.npcs.applySchedule(this.state.period, s, snap);
     this.ui.syncChips(this.state.period, s, this.state.lang);
@@ -1179,8 +1212,25 @@ export class Game {
     if (this.activity !== 'cover') this.activity = 'explore';
   }
 
+  /** what the prompt pill named on the last drawn frame; E / 互動 act on exactly this, even if the crowd moved since */
+  private shown: { target: ReturnType<Game['nearestTarget']>; frame: number; x: number; z: number } | null = null;
+
+  shownTarget(): ReturnType<Game['nearestTarget']> {
+    const s = this.shown;
+    if (s && this.frameNo - s.frame <= 3 && Math.hypot(s.x - this.player.x, s.z - this.player.z) < 1.5) return s.target;
+    return this.nearestTarget();
+  }
+
   nearestTarget(): { npc: NpcActor } | { spot: { q: QuestDef; st: QuestStep; sub: number } } | { gather: LiveNode } | { it: WorldDecor['interactables'][number] } | null {
     return nearestTarget(this);
+  }
+
+  /** talking / using a spot gets off the scooter first (walking pace, no engine in the dialogue); a short toast says so */
+  dismountForInteract(): void {
+    if (!this.player.scooter) return;
+    this.player.setScooter(false);
+    this.ui.setScooter(false);
+    this.ui.toast('先下車', '下了機車再和對方說話。');
   }
 
   private tryInteract(): void {
@@ -1374,17 +1424,32 @@ export class Game {
     this.openLines(node.speaker?.zh || fisher, node.lines, node.unlocks, 'villager_harbor');
   }
 
-  startMinigame(kind: 'taro' | 'fish', done?: (ok: boolean) => void): void {
-    this.mg = { kind, t: 0.08, dir: 1, s0: 0.62, s1: 0.78 };
+  startMinigame(kind: MgKind, done?: (ok: boolean) => void): void {
+    // playfix r4 A3: 採集時機綠區 OFF → the mini-game succeeds on its own, same result and rewards, no panel
+    if (!readTimingWindow()) {
+      this.mgSucceed(kind, done ?? null);
+      return;
+    }
+    this.mg = { kind, t: 0.08, s0: MG_S0, s1: MG_S1, t0: performance.now(), armedAt: null, frozen: false };
     this.mgDone = done ?? null;
     const m = this.content.minigames[kind];
     this.activity = 'minigame';
     this.ui.openMinigame(m.title, m.desc);
+    this.ui.setMinigameState(null, '把握時機');
     if (this.mgAuto) {
       this.mgAuto = false;
-      this.mg.t = (this.mg.s0 + this.mg.s1) / 2;
-      this.hitMinigame();
+      this.mg.armedAt = 0;
+      this.hitMinigame(performance.now(), (this.mg.s0 + this.mg.s1) / 2);
     }
+  }
+
+  /** needle position (0..1) at a moment: a triangle wave of elapsed time, so a hit is judged where the needle WAS at the input */
+  private mgPos(at: number): number {
+    const mg = this.mg;
+    if (!mg) return 0;
+    const u = 0.08 + (Math.max(0, at - mg.t0) / 1000) * MG_SPEED;
+    const m = u % 2;
+    return m <= 1 ? m : 2 - m;
   }
 
   private cancelMinigame(): void {
@@ -1397,29 +1462,51 @@ export class Game {
     if (done && this.player.mode === 'canoe') this.setCanoe(false);
   }
 
-  private hitMinigame(): void {
-    if (!this.mg) return;
-    const ok = this.mg.t >= this.mg.s0 && this.mg.t <= this.mg.s1;
-    const m = this.content.minigames[this.mg.kind];
-    const kind = this.mg.kind;
+  /** `at` = when the player pressed (key / tap time); `pos` forces a needle position (auto test play) */
+  private hitMinigame(at: number = performance.now(), pos?: number): void {
+    const mg = this.mg;
+    if (!mg) return;
+    // pressed before the needle was on screen (or the same press that opened the panel): not a try
+    if (mg.armedAt === null || at < mg.armedAt) return;
+    if (mg.frozen) {
+      // 再試一次: the needle starts over
+      mg.frozen = false;
+      mg.t0 = performance.now();
+      mg.armedAt = null;
+      this.ui.setMinigameState(null, '把握時機');
+      return;
+    }
+    const here = pos ?? this.mgPos(at);
+    const ok = here >= mg.s0 && here <= mg.s1;
+    const kind = mg.kind;
+    if (!ok) {
+      mg.frozen = true;
+      mg.t = here;
+      this.ui.setNeedle(here, mg.s0, mg.s1);
+      const off = Math.max(1, Math.round(Math.min(Math.abs(here - mg.s0), Math.abs(here - mg.s1)) * 100));
+      this.ui.setMinigameState(`${here < mg.s0 ? '偏左了' : '偏右了'}，離綠色還差 ${off}%`, '再試一次');
+      return;
+    }
     const done = this.mgDone;
     this.mgDone = null;
     this.cancelMinigame();
+    this.mgSucceed(kind, done);
+  }
+
+  /** the win of a mini-game (played or, with the timing window off, skipped): a quest step finishes, else the recipe reward */
+  private mgSucceed(kind: MgKind, done: ((ok: boolean) => void) | null): void {
+    const m = this.content.minigames[kind];
     if (done) {
-      done(ok);
+      done(true);
       return;
     }
-    if (ok) {
-      // recipes: every success is one ingredient in the bag (水芋 from the taro field, 飛魚 from the fishing spot)
-      this.addIngredient(kind === 'taro' ? 'soli' : 'alibangbang', 1, kind === 'taro' ? '水芋田採收' : '捕飛魚體驗');
-      const st = this.state;
-      st.unlock(st.ingredients, m.unlocks.ingredients);
-      st.unlock(st.glossary, m.unlocks.glossary);
-      this.maybeMilestone(m.milestone.id, m.milestone.title, m.milestone.body);
-      this.ui.toast(m.success.title, m.success.body);
-    } else {
-      this.ui.toast(m.fail.title, m.fail.body);
-    }
+    // recipes: every success is one ingredient in the bag (水芋 from the taro field, 飛魚 from the fishing spot)
+    this.addIngredient(kind === 'taro' ? 'soli' : 'alibangbang', 1, kind === 'taro' ? '水芋田採收' : '捕飛魚體驗');
+    const st = this.state;
+    st.unlock(st.ingredients, m.unlocks.ingredients);
+    st.unlock(st.glossary, m.unlocks.glossary);
+    this.maybeMilestone(m.milestone.id, m.milestone.title, m.milestone.body);
+    this.ui.toast(m.success.title, m.success.body);
   }
 
   // ------------------------------------------------------------------ party + quests (Phase 1 batch 1)
@@ -1611,7 +1698,27 @@ export class Game {
       const r = who.slice(1) as Role;
       return { who: ROLE_ZH[r], portrait: this.rolePortrait(r) };
     }
+    // an unresolved token or a blank name must never reach the screen: the narrator speaks (validate-content and
+    // check:speakers keep content from getting here)
+    if (!who.trim() || who.startsWith('@')) return { who: '旁白' };
     return { who };
+  }
+
+  /** who tells a story step that has no NPC to talk to (a pavilion scene): the first NPC speaker of its lines, else the host elder */
+  private storyTellerToken(lines: StepLine[] | undefined): string {
+    for (const l of lines ?? []) {
+      if (l.who === '@hostf' || l.who === '@host') return l.who;
+      if (this.db.npcs.some((n) => n.id === l.who)) return l.who;
+    }
+    return '@host';
+  }
+
+  /** teller of a story paper: an NPC id or @host / @hostf → the name and portrait the dialogue box shows for that NPC */
+  private storyTeller(who: string): StoryTeller | undefined {
+    const id = who === '@host' ? this.hostId() : who === '@hostf' ? this.hostFemaleId() : who;
+    const d = this.npcs.byId(id)?.def ?? this.db.npcs.find((n) => n.id === id);
+    const portrait = this.npcPortrait(d);
+    return d && portrait ? { id: d.id, portrait, zh: d.name.zh, en: tr(d.name.zh) } : undefined;
   }
 
   /** NPC id behind a speaker token (@host 主人家男耆老, @hostf 主人家女耆老, @giver 任務分派的耆老) or an NPC id */
@@ -1649,7 +1756,7 @@ export class Game {
     // S4 7.1: a story step opens the story paper when the UI has one; without it the plain lines play as before.
     // The step completes right away (the paper is only a reading view), so a UI that never reports "closed" cannot stall the quest.
     // Visible side effects (toasts, song card) wait until the paper is closed: they must never cover it.
-    if (st.story && !extra.length && this.stories.open(st.story)) {
+    if (st.story && !extra.length && this.stories.open(st.story, npc?.def.id ?? this.storyTellerToken(st.lines))) {
       this.ui.beginPopupHold();
       try { finish(); } finally { this.ui.endPopupHold(); }
       return;
@@ -1681,6 +1788,10 @@ export class Game {
       sfxSting('quest');
       this.ui.toast('任務完成', e.q.name.zh);
     }
+    // playfix r3 N7: the main finale (Z1) ends the game year: show the year-end card once per save
+    if (ev.some((e) => e.type === 'done' && e.q.id === 'Z1') && !this.quests.flags.has('endcard_seen')) {
+      this.ui.popup(() => window.setTimeout(() => this.openEndCard(), 900));
+    }
     const fresh = ev.filter((e) => e.type === 'unlock' && !e.q.silent).map((e) => e.q);
     this.queueQuestPage(fresh);
     const hidden = fresh.filter((q) => q.hidden);
@@ -1692,6 +1803,52 @@ export class Game {
       const lead = (main[0] ?? open[0]);
       this.ui.toast('新任務', `${lead.name.zh} 等 ${open.length} 項`);
     }
+  }
+
+  /** playfix r3 N14a: an NPC a quest step names in `npcAt` stands at the step's spot while the step is active, then goes back to its route */
+  private syncStepNpcs(): void {
+    const want = new Map<string, { x: number; z: number }>();
+    for (const [qid, idx] of this.quests.active) {
+      const st = this.quests.get(qid)?.steps[idx];
+      const at = st?.npcAt ? this.spotPos(st) : null;
+      if (st?.npcAt && at) want.set(st.npcAt, at);
+    }
+    for (const id of [...this.npcs.pinned.keys()]) if (!want.has(id)) this.npcs.unpin(id, this.state.period, this.state.season);
+    for (const [id, at] of want) if (!this.npcs.pinned.has(id)) this.npcs.pin(id, at);
+  }
+
+  /** playfix r3 N7: the year recap, counted from the save */
+  private endCardData(): EndCardData {
+    const done = (line: string): number => this.db.quests.filter((q) => q.line === line && q.playable && this.quests.done.has(q.id) && q.id !== 'Z1').length;
+    const epi = this.quests.get('N1');
+    return {
+      main: this.db.quests.filter((q) => q.line === 'main' && q.playable && this.quests.done.has(q.id)).length,
+      side: done('side'),
+      stories: this.stories.list().filter((e) => !e.placeholder).length,
+      words: this.state.glossary.size,
+      photos: this.state.album.size,
+      epilogue: !!epi && this.quests.status(epi) === 'active',
+    };
+  }
+
+  /** the year-end card (once per save after Z1; reopenable from 設定) */
+  openEndCard(): void {
+    if (!this.state.started) return;
+    this.quests.flags.add('endcard_seen');
+    this.ui.openEndCard(this.endCardData());
+    this.saveNow();
+  }
+
+  /** 尾聲: start tracking the optional epilogue quest (親從子名) */
+  private startEpilogue(): void {
+    const q = this.quests.get('N1');
+    if (!q || this.quests.status(q) !== 'active') return;
+    this.quests.startSide(q.id);
+    this.quests.tracked = q.id;
+    this.questDirty = true;
+    this.refreshQuestUi(true);
+    this.ui.toast('尾聲', q.name.zh);
+    this.saveNow();
   }
 
   /** why the controlled member cannot do this step right now (null = go) */
@@ -1734,7 +1891,7 @@ export class Game {
     const miss = this.quests.outfitMissing(q);
     if (!miss.length) return null;
     const who = miss.map((m) => `${ROLE_ZH[m.role]}換上${this.outfits.defs.find((d) => d.id === m.outfit)?.name.zh ?? '傳統服飾'}`).join('、');
-    return `這是族人的活動，要穿傳統服飾參加：請先讓${who}（手札 → 背包），再來開始。`;
+    return `這是族人的活動，要穿傳統服飾參加：請先讓${who}（手札 → 圖鑑 → 服裝），再來開始。`;
   }
 
   /** members of `need` (role sets, e.g. ['t', 'mf']) that are not within reach of the controlled member */
@@ -1783,8 +1940,11 @@ export class Game {
   private taoHintLines(npc: NpcActor): { lines: DlgLine[]; ids: string[] } {
     const out: DlgLine[] = [];
     const ids: string[] = [];
-    for (const [id] of this.quests.active) {
-      const q = this.quests.get(id)!;
+    // 0.2 playfix: a finished quest's hint still counts (Q05 ends after any four villages, so a player who reaches the
+    // 紅頭 elder last used to find nothing and X03 / the finale never unlocked)
+    for (const q of this.quests.defs) {
+      const id = q.id;
+      if (!this.quests.active.has(id) && !this.quests.done.has(id)) continue;
       if (q.hint.tier !== 'tao' || q.hint.npc !== npc.def.id || this.quests.heard.has(id)) continue;
       const ph = q.hint.phrase ? this.quests.file.phrases[q.hint.phrase] : undefined;
       if (!ph) continue;
@@ -1840,8 +2000,11 @@ export class Game {
       }
     }
     if (held && !cands.length) this.ui.toast(held.name.zh, '想完成這件事，請先在任務追蹤器選它。');
-    const rank = (q: QuestDef): number => (q.line === 'main' ? 0 : q.line === 'side' ? 1 : 2);
-    cands.sort((a, b) => (a.q.id === prefer ? -1 : 0) - (b.q.id === prefer ? -1 : 0) || rank(a.q) - rank(b.q));
+    // the quest the player is following (picked side, tracked main) answers first; only then the other main quests
+    const pickedSide = this.quests.currentSide();
+    const trackedMain = this.quests.currentMain();
+    const rank = (q: QuestDef): number => (q.id === prefer ? -3 : q === pickedSide ? -2 : q === trackedMain ? -1 : q.line === 'main' ? 0 : q.line === 'side' ? 1 : 2);
+    cands.sort((a, b) => rank(a.q) - rank(b.q));
     let run: { q: QuestDef; st: QuestStep; sub: number } | null = null;
     let why: { q: QuestDef; msg: string } | null = null;
     for (const c of cands) {
@@ -1850,7 +2013,8 @@ export class Game {
         run = c;
         break;
       }
-      if (!why) why = { q: c.q, msg };
+      // a "not now" notice belongs to the quest the player follows; other open quests never stack their notices on it
+      if (!why && rank(c.q) < 0) why = { q: c.q, msg };
     }
     const { lines: tao, ids: taoIds } = this.taoHintLines(npc);
     const teacher = id === 'teacher_yayo';
@@ -1890,12 +2054,26 @@ export class Game {
       return;
     }
     if (why) {
-      this.openQueue([{ ...this.speaker('@npc', npc), zh: `「${why.q.name.zh}」……${why.msg}`, tao: '' }]);
-      if (why.msg.startsWith('這件事要請')) {
-        const need = (this.quests.step(why.q)?.actor ?? why.q.roles).map((r) => ROLE_ZH[r]).join('或');
+      // an elder talks like an elder: no quest title read out, no system sentence (playfix r1)
+      const need = (this.quests.step(why.q)?.actor ?? why.q.roles).map((r) => ROLE_ZH[r]).join('或');
+      const wrongMember = why.msg.startsWith('這件事要請');
+      this.openQueue([{ ...this.speaker('@npc', npc), zh: wrongMember ? `這件事，請${need}來比較合適。` : why.msg, tao: '' }]);
+      if (wrongMember) {
         this.ui.toast('需要換人', `點頭像換成${need}`);
+        this.offerSwitchFor(why.q, this.quests.step(why.q)?.actor ?? why.q.roles);
       }
       return;
+    }
+    const nudge = this.sideNudge(npc);
+    if (nudge) {
+      const zh = nudge.gating
+        ? `往下走之前，還有一件事要先做：「${nudge.q.name.zh}」。到手札的支線頁接下來，再回來找我。`
+        : `想幫忙的話，先到手札的支線頁接下「${nudge.q.name.zh}」，再回來找我。`;
+      this.ui.toast('可以接的支線', nudge.q.name.zh);
+      if (nudge.gating) {
+        this.openQueue([{ ...this.speaker('@npc', npc), zh, tao: '' }]);
+        return;
+      }
     }
     this.runInteract(npc.interactId, npc.def.name.zh, this.npcPortrait(npc.def), true);
   }
@@ -1930,6 +2108,7 @@ export class Game {
     const why = this.stepBlock(q, st);
     if (why) {
       this.ui.toast(q.name.zh, why);
+      if (why.startsWith('這件事要請')) this.offerSwitchFor(q, st.actor ?? q.roles);
       return;
     }
     if (st.dive) {
@@ -2272,26 +2451,140 @@ export class Game {
     }
   }
 
+  /** wrong member: a one-tap 換成X button for the first member who may do it and can be switched to */
+  private offerSwitchFor(_q: QuestDef, roles: Role[]): void {
+    const r = roles.find((x) => x !== this.party.controlled && !this.quests.memberBlock(x));
+    if (r) this.ui.offerSwitch(r, ROLE_ZH[r]);
+  }
+
+  /** the person or place the step is about, in player words ('' when none) */
+  private stepWhere(q: QuestDef, st: QuestStep): string {
+    const part = st.kind === 'tasks' ? this.quests.openSteps(q)[0]?.st : st;
+    if (!part) return '';
+    if (part.kind === 'talk') return this.npcs.byId(this.npcFor(part.npc, q))?.def.name.zh ?? '';
+    if (part.kind === 'spot' || part.kind === 'photo') return this.spotName(part);
+    return '';
+  }
+
+  /** an `auto` step that waits for items: what is still missing and where each one comes from (shop, field, mini-game) */
+  private missingSources(st: QuestStep): string[] {
+    const out: string[] = [];
+    for (const r of Recipes.itemReqs(st.until)) {
+      const miss = r.min - this.inv.count(r.item);
+      if (miss > 0) out.push(`還缺${this.inv.name(r.item)} ×${miss}：${this.recipeSys.how(r.item)}`);
+    }
+    return out;
+  }
+
+  /** HUD card for a quest's current step */
+  private trackerVM(q: QuestDef): { line: string; name: string; objective: string; warn: string; portrait?: string; lineKind: 'main' | 'side' | 'photo' } | null {
+    let st = this.quests.step(q);
+    if (!st) return null;
+    const prog = this.quests.reqProgress(q);
+    let warn = st.kind === 'auto' ? this.missingSources(st).join('；') : this.stepBlock(q, st) ?? '';
+    if (st.kind === 'tasks' && st.tasks) {
+      // split party: the card shows the controlled member's own errand, not the sum of the three
+      const me = this.party.controlled;
+      const mine = this.quests.openSteps(q).find((o) => o.sub >= 0 && (o.st.actor ?? q.roles).includes(me));
+      if (mine) {
+        st = mine.st;
+        warn = this.stepBlock(q, mine.st) ?? '';
+      } else {
+        const where = this.quests.meet ? this.placeZh(this.quests.meet) : '';
+        st = { ...st, text: where ? `你的事辦完了，到${where}等大家` : '你的事辦完了，等其他人辦完' };
+        warn = '';
+      }
+    }
+    return {
+      line: q.line === 'main' ? '主線' : q.line === 'side' ? '支線' : '相簿',
+      lineKind: q.line,
+      name: plainQuestText(q.name.zh),
+      objective: plainQuestText(st.text) + (st.spot && /主人家/.test(st.text) && this.spotName(st) ? `（${this.spotName(st)}）` : '') + (prog ? `（${prog.have}/${prog.need}）` : ''),
+      warn: plainQuestText(warn),
+      portrait: q.line === 'main' ? this.npcPortrait((q.giver ? this.npcs.byId(this.giverId(q))?.def : (st.npc ? this.npcs.byId(this.npcFor(st.npc, q))?.def : undefined)) ?? this.npcs.byId(this.giverId(q))?.def) : undefined,
+    };
+  }
+
+  /**
+   * Two HUD slots from the quest state, each filled or cleared on its own (nothing keeps a finished quest on screen):
+   * main = the tracked / first open main quest, else what the next main chapter still waits for; side = only the side
+   * quest the player picked in the journal, never one that is merely available.
+   */
   private refreshQuestUi(cards: boolean): void {
-    const q = this.quests.current();
-    const st = q ? this.quests.step(q) : null;
-    if (q && st) {
-      const prog = this.quests.reqProgress(q);
-      const warn = st.kind === 'auto' ? '' : this.stepBlock(q, st) ?? '';
-      this.ui.setTracker({
-        line: q.line === 'main' ? '主線' : q.line === 'side' ? '支線' : '相簿',
-        name: q.name.zh,
-        objective: st.text + (prog ? `（${prog.have}/${prog.need}）` : ''),
-        warn,
-        portrait: q.line === 'main' ? this.npcPortrait((q.giver ? this.npcs.byId(this.giverId(q))?.def : (st.npc ? this.npcs.byId(this.npcFor(st.npc, q))?.def : undefined)) ?? this.npcs.byId(this.giverId(q))?.def) : undefined,
-      });
-    } else this.ui.setTracker(null);
+    if (cards) {
+      this.syncStepNpcs();
+      if (this.overlay === 'travel') this.ui.refreshTravelQuest();
+    }
+    const E = this.quests;
+    const mq = E.currentMain();
+    const main = mq ? this.trackerVM(mq) : this.gateTracker();
+    const sq = E.currentSide();
+    const side = sq && E.phase(sq) === 'started' ? this.trackerVM(sq) : null;
+    this.ui.setTrackers({ main: main ? { ...main, lineKind: 'main' } : null, side });
     if (cards && this.overlay === 'journal') this.ui.setQuests(this.questCards());
+  }
+
+  /** player words for a flag a main quest waits on (never a quest code) */
+  private flagNeed(f: string): string {
+    if (f === 'tao_hint_heard') {
+      // name the elders who still have a Tao-only hint to give
+      const who = [...new Set(this.quests.defs.filter((q) => q.hint.tier === 'tao' && q.hint.npc && !this.quests.heard.has(q.id) && (this.quests.active.has(q.id) || this.quests.done.has(q.id))).map((q) => q.hint.from))];
+      return who.length ? `還要聽到長輩只說族語的提示（去找${who.join('或')}聊聊）` : '還要聽到長輩只說族語的提示（去各部落找長輩聊聊）';
+    }
+    const label = (this.db.meta as { externalFlags?: Record<string, string> }).externalFlags?.[f];
+    return label ? `還要${label}` : '還有一件事要先做';
+  }
+
+  /** what a gated main quest still waits for, in player words: side quest titles first, then flags */
+  gateNeeds(g: QuestGate): string[] {
+    return [...g.sides.map((s) => `先完成支線「${s.name.zh}」`), ...g.flags.map((f) => this.flagNeed(f))];
+  }
+
+  /**
+   * HUD guidance for a main quest that waits only on a side quest / flag. Only when no main quest is open,
+   * so the tracker never shows an empty slot or a finished quest while the next chapter is gated.
+   */
+  gateTracker(): { line: string; name: string; objective: string; warn: string } | null {
+    const E = this.quests;
+    if (E.defs.some((q) => q.line === 'main' && E.active.has(q.id) && q.playable && !q.silent)) return null;
+    const g = E.gates()[0];
+    if (!g) return null;
+    const side = g.sides.find((s) => E.active.has(s.id));
+    if (side) {
+      const picked = E.sideStarted === side.id;
+      return { line: '主線', name: '下一步', objective: `先完成支線「${side.name.zh}」，主線才會繼續`, warn: picked ? '' : '到手札的支線頁接取它' };
+    }
+    return { line: '主線', name: '下一步', objective: this.gateNeeds(g)[0] ?? '', warn: '' };
+  }
+
+  /** a giver of a side quest the player has not started: say so (the side quest must be picked in the journal) */
+  private sideNudge(npc: NpcActor): { gating: boolean; q: QuestDef } | null {
+    const E = this.quests;
+    const gating = new Set(E.gatingSides().map((q) => q.id));
+    let best: { gating: boolean; q: QuestDef } | null = null;
+    for (const [qid] of E.active) {
+      const q = E.get(qid)!;
+      if (!E.oneSide || !E.isSideQuest(q) || E.sideStarted === q.id || !q.playable) continue;
+      const st = E.step(q);
+      if (!st || st.kind !== 'talk' || this.npcFor(st.npc, q) !== npc.def.id) continue;
+      if ((E.active.get(q.id) ?? 0) !== 0) continue;
+      const g = gating.has(q.id);
+      if (!best || (g && !best.gating)) best = { gating: g, q };
+    }
+    // the elder who will give the gated main quest points at what it waits for
+    for (const g of E.gates()) {
+      const st0 = g.main.steps[0];
+      if (st0?.kind !== 'talk' || this.npcFor(st0.npc, g.main) !== npc.def.id) continue;
+      const side = g.sides.find((x) => E.active.has(x.id) && E.sideStarted !== x.id);
+      if (side) return { gating: true, q: side };
+    }
+    return best;
   }
 
   private questCards(): QuestCardVM[] {
     const out: QuestCardVM[] = [];
     const cur = this.quests.current();
+    const gates = this.quests.gates();
     for (const q of this.quests.defs) {
       const status = this.quests.status(q);
       if (status === 'hidden' || q.silent) continue;
@@ -2303,17 +2596,12 @@ export class Game {
         const mi = this.quests.missingItem(q);
         if (mi) blocks.push(`需要道具：${mi.zh}（${mi.from} 可以取得）`);
         const dress = this.quests.outfitMissing(q);
-        if (dress.length) blocks.push(`要穿傳統服飾：${dress.map((m) => `${ROLE_ZH[m.role]}換上${this.outfits.defs.find((d) => d.id === m.outfit)?.name.zh ?? '傳統服飾'}`).join('、')}（手札 → 背包）`);
+        if (dress.length) blocks.push(`要穿傳統服飾：${dress.map((m) => `${ROLE_ZH[m.role]}換上${this.outfits.defs.find((d) => d.id === m.outfit)?.name.zh ?? '傳統服飾'}`).join('、')}（手札 → 圖鑑 → 服裝）`);
         const roles = st.actor ?? q.roles;
         const away = roles.filter((r) => this.quests.memberBlock(r));
         if (away.length && away.length === roles.length) blocks.push(`成員離隊：${away.map((r) => `${ROLE_ZH[r]}${this.memberStatus(r)}`).join('；')}`);
         // recipes: what is still missing and where to get it
-        if (q.recipe && st.kind === 'auto') {
-          const need = this.neededIngredients();
-          for (const [id, n] of Object.entries(need)) {
-            if (st.until && JSON.stringify(st.until).includes(`"${id}"`)) blocks.push(`還缺${this.inv.name(id)} ×${n}：${this.recipeSys.how(id)}`);
-          }
-        }
+        if (st.kind === 'auto') blocks.push(...this.missingSources(st));
       }
       let hint: QuestCardVM['hint'] = null;
       if (status === 'active') {
@@ -2323,25 +2611,29 @@ export class Game {
           if (this.quests.translated.has(q.id)) hint = { tier: 'tao', from: h.from, tao: ph?.tao, text: `「${ph?.zh ?? ''}」${h.zh}`, state: 'translated' };
           else if (this.quests.heard.has(q.id)) hint = { tier: 'tao', from: h.from, tao: ph?.tao, text: '還不懂意思。帶去椰油的學校問族語老師。', state: 'heard' };
           else hint = { tier: 'tao', from: h.from, text: `${h.from}只用族語給提示，去找他聊聊。`, state: 'unheard' };
-        } else hint = { tier: h.tier, from: h.from, text: h.zh };
+        } else hint = { tier: h.tier, from: h.from, text: plainQuestText(h.zh) };
       }
       const prog = status === 'active' ? this.quests.reqProgress(q) : null;
       out.push({
         id: q.id,
         line: q.line,
         status: status === 'done' ? 'done' : status === 'active' ? 'active' : 'locked',
-        name: q.name.zh,
+        phase: this.quests.phase(q),
+        name: plainQuestText(q.name.zh),
         roles: (st?.actor ?? q.roles).map((r) => ROLE_ZH[r]),
-        coop: q.n >= 2 ? q.text.coop : '',
-        objective: st?.text ?? '',
+        coop: q.n >= 2 ? plainQuestText(q.text.coop) : '',
+        objective: plainQuestText(st?.text ?? ''),
         progress: prog ? `${prog.have}/${prog.need}` : '',
         blocks,
         hint,
         placeholder: !q.playable && q.id !== 'Q01',
         tracked: cur?.id === q.id,
+        where: status === 'active' && st ? this.stepWhere(q, st) : undefined,
         ground: q.ground === 'fishing' ? '漁場（依傳統由族男出海）' : q.ground === 'dive' ? '潛點（觀光休閒，誰都能去）' : undefined,
         giver: q.giver ? `${this.db.meta.giverLabels?.[q.giver] ?? (q.giver === 'f' ? '女性長輩交辦、驗收' : '男性長輩交辦、驗收')}（${this.npcs.byId(this.giverId(q))?.def.name.zh ?? ''}）` : undefined,
         song: q.song && status !== 'locked' ? this.songVM(q.song) : null,
+        needs: status === 'locked' && q.line === 'main' ? (() => { const g = gates.find((x) => x.main === q); return g ? this.gateNeeds(g) : undefined; })() : undefined,
+        gatesMain: status === 'active' && q.line === 'side' && gates.some((g) => g.sides.includes(q)),
       });
     }
     // tracked first, then quests you can actually play now, then main → side → photo (stable)
@@ -2375,9 +2667,11 @@ export class Game {
         if (st.kind === 'talk') {
           const a = this.npcs.byId(this.npcFor(st.npc, q));
           if (a && a.visible) add(`npc:${a.def.id}`, { x: a.x, z: a.z, y: 0, npc: a }, idx === 0, roles);
+          // a person whose sprite is not loaded yet (far away) still gets a marker at their post
+          else if (a && Math.hypot(a.x - px, a.z - pz) < 120) add(`npcpos:${a.def.id}`, { x: a.x, z: a.z, y: Math.max(0, this.island.heightAt(a.x, a.z)) + 2.6 }, idx === 0, roles);
         } else if (st.kind === 'spot' || st.kind === 'photo') {
           const p = this.spotPos(st);
-          if (p && Math.hypot(p.x - px, p.z - pz) < 70) add(`spot:${st.spot}`, { x: p.x, z: p.z, y: Math.max(0, this.island.heightAt(p.x, p.z)) + 2.6 }, idx === 0, roles);
+          if (p && (Math.hypot(p.x - px, p.z - pz) < 70 || q === E.current() || q === E.currentSide())) add(`spot:${st.spot}`, { x: p.x, z: p.z, y: Math.max(0, this.island.heightAt(p.x, p.z)) + 2.6 }, idx === 0, roles);
         }
       }
     }
@@ -2505,7 +2799,7 @@ export class Game {
   private songVM(id: string): SongVM | null {
     const s = this.quests.file.songs?.[id];
     if (!s) return null;
-    return { id, title: s.title, tao: s.tao, zh: s.zh, activity: s.activity, source: `來源：${s.source}｜${s.license}｜${s.status}，待族人校對｜${s.url}` };
+    return { id, title: s.title, tao: s.tao, zh: s.zh, activity: s.activity, source: `來源：${s.source}｜${s.license}｜${s.url}` };
   }
 
   private playSong(id: string): void {
@@ -2562,10 +2856,12 @@ export class Game {
     const a = document.createElement('a');
     const d = new Date();
     a.href = URL.createObjectURL(blob);
-    a.download = `pongso-no-tao-save-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+    const name = `pongso-no-tao-save-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+    a.download = name;
     document.body.append(a);
     a.click();
     a.remove();
+    this.ui.toast('存檔已下載', `檔名：${name}（在瀏覽器的「下載」資料夾）`);
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
@@ -2631,18 +2927,35 @@ export class Game {
     this.ui.syncLang(this.state.lang);
   }
 
-  private nearestPrompt(): string | null {
-    if (!this.state.started || this.isModalOpen()) return null;
+  /** English role names read as a common noun inside a sentence ("Talk to scooter rental owner"); place / people names keep their capital */
+  private promptName(name: string): string {
+    if (uiLang() !== 'en') return name;
+    const m = /^([A-Z][a-z]+) ([a-z])/.exec(name);
+    const PROPER = ['Yayo', 'Iraraley', 'Iranmeylek', 'Ivalino', 'Imorod', 'Iratay', 'Kaiyuan', 'Lanyu', 'Tao', 'Dongqing', 'Langdao', 'Hongtou', 'Yeyin'];
+    return m && !PROPER.includes(m[1]) ? name[0].toLowerCase() + name.slice(1) : name;
+  }
+
+  /** the prompt text; `wait` = pressing E would do nothing for this member (someone else has to do it): no E key shown */
+  private nearestPrompt(): { text: string; wait: boolean } | null {
+    if (!this.state.started || this.isModalOpen()) {
+      this.shown = null;
+      return null;
+    }
     const near = this.nearestTarget();
+    this.shown = near ? { target: near, frame: this.frameNo, x: this.player.x, z: this.player.z } : null;
     if (!near) return null;
-    if ('npc' in near) return fmt(this.content.text.talkPrompt, { name: near.npc.def.name.zh });
+    if ('npc' in near) return { text: fmt(this.content.text.talkPrompt, { name: this.promptName(near.npc.def.name.zh) }), wait: false };
     if ('spot' in near) {
       const { q, st } = near.spot;
-      if (st.kind === 'photo') return this.travellerHere() ? `拍照：${this.spotName(st)}` : '拍照（旅人要在隊伍裡）';
-      return q.name.zh;
+      if (st.kind === 'photo') return { text: this.travellerHere() ? `拍照：${this.spotName(st)}` : '拍照（旅人要在隊伍裡）', wait: false };
+      if (!this.quests.canAct(st, q, this.party.controlled)) {
+        const who = (st.actor ?? q.roles).map((r) => ROLE_ZH[r]).join('或');
+        return { text: `${q.name.zh}（要換${who}來做）`, wait: true };
+      }
+      return { text: q.name.zh, wait: false };
     }
-    if ('gather' in near) return near.gather.blocked ? `${near.gather.label}（${near.gather.blocked}）` : near.gather.label;
-    return near.it.label;
+    if ('gather' in near) return { text: near.gather.blocked ? `${near.gather.label}（${near.gather.blocked}）` : near.gather.label, wait: false };
+    return { text: near.it.label, wait: false };
   }
 
   private loop = (): void => {
@@ -2656,7 +2969,10 @@ export class Game {
       this.clock.getDelta();
       return;
     }
-    const dt = Math.min(this.clock.getDelta(), 0.05);
+    const rawDt = Math.min(this.clock.getDelta(), 0.25);
+    const dt = Math.min(rawDt, 0.05);
+    // slow devices: the player and party walk the whole elapsed time in 50 ms steps (no wading at 2 fps); the rest of the world keeps the clamp
+    const walkSteps = Math.max(1, Math.min(5, Math.round(rawDt / 0.05)));
     const t = this.clock.elapsedTime;
     this.input.beginFrame();
     // S1.P: time between two fully rendered explore frames feeds the slow-machine auto-demote
@@ -2679,7 +2995,7 @@ export class Game {
       if (mode === 'explore') this.tryInteract();
       else if (mode === 'dialogue') {
         if (!this.ui.finishTyping()) this.advanceDialogue(); // 0.1.4: first press shows the rest of a typing line
-      } else if (mode === 'minigame') this.hitMinigame();
+      } else if (mode === 'minigame') this.hitMinigame(this.input.lastInteractAt);
     }
 
     if (this.state.started && !this.arrival && this.cards.pending && !this.isModalOpen()) this.cards.pump();
@@ -2698,8 +3014,10 @@ export class Game {
     if (this.state.started && !this.arrival && this.isModalOpen() && !this.mg && !this.diveOpen && this.modalSkip++ % 4 !== 0) return;
     if (!this.isModalOpen()) this.modalSkip = 0;
     const blocked = !this.state.started || this.isModalOpen();
-    this.player.update(dt, this.input, this.camera, blocked);
-    if (this.state.started) this.party.update(dt, this.camera, this.player);
+    for (let n = 0; n < walkSteps; n++) {
+      this.player.update(dt, this.input, this.camera, blocked);
+      if (this.state.started) this.party.update(dt, this.camera, this.player);
+    }
     updatePartyOutline(dt, this.armOn, this.player, this.party); // faint see-through ghost where the party is hidden
     if (this.streamTick <= 0 || performance.now() - this.streamAt > 400) this.streamNpcs();
     this.npcs.update(dt, this.camera, this.player);
@@ -2760,7 +3078,8 @@ export class Game {
     if (this.arrival) this.post.setTilt(0.5, 0.5, 0.34); // the arrival shot is a POV, not a diorama
     else this.post.setTilt(((c.dist < 30 ? 2.4 : c.dist < 60 ? 1.6 : 1.0) - near * 0.9) * (worldStyle() === 'watercolor' ? PAINT.tiltShift : 1), 0.5, (c.dist < 30 ? 0.2 : 0.26) + near * 0.08);
 
-    this.ui.setPrompt(this.nearestPrompt());
+    const prompt = this.nearestPrompt();
+    this.ui.setPrompt(prompt?.text ?? null, prompt?.wait ?? false);
     if (this.state.started) this.questFrame(dt);
     if (this.state.started && !this.arrival) this.frame016(dt);
     else this.ui.setGuideArrow(null);
@@ -2777,16 +3096,11 @@ export class Game {
     }
 
     if (this.mg) {
-      this.mg.t += this.mg.dir * dt * 0.85;
-      if (this.mg.t > 1) {
-        this.mg.t = 1;
-        this.mg.dir = -1;
+      if (!this.mg.frozen) {
+        this.mg.t = this.mgPos(performance.now());
+        this.ui.setNeedle(this.mg.t, this.mg.s0, this.mg.s1);
+        if (this.mg.armedAt === null) this.mg.armedAt = performance.now(); // the needle is on screen from this frame on
       }
-      if (this.mg.t < 0) {
-        this.mg.t = 0;
-        this.mg.dir = 1;
-      }
-      this.ui.setNeedle(this.mg.t, this.mg.s0, this.mg.s1);
     }
 
     this.post.render(dt);
@@ -2960,8 +3274,10 @@ export class Game {
   private tapAt(sx: number, sy: number): void {
     if (!this.state.started || this.arrival || this.mode !== 'explore' || this.isModalOpen() || this.player.mode === 'canoe') return;
     const pl = this.player;
-    const RANGE = 12;
-    const PICK = 46; // px around the character / node on screen
+    // zoomed out to village scale the figures are small and far apart on the ground: reach and pick radius grow with the zoom
+    const zoom = Math.max(1, this.camDist / 25);
+    const RANGE = 12 * zoom;
+    const PICK = Math.min(96, 46 * zoom); // px around the character / node on screen
     const w = this.renderer.domElement.clientWidth;
     const h = this.renderer.domElement.clientHeight;
     const scr = (x: number, y: number, z: number): { x: number; y: number } | null => {
@@ -3013,7 +3329,8 @@ export class Game {
   private resetView(): void {
     this.camYaw = CAM_DEFAULT.yaw;
     this.camPitch = CAM_DEFAULT.pitch;
-    this.camDist = CAM_DEFAULT.dist;
+    // the same distance the village / open-country camera would choose here (a village starts at 19, open ground at 26)
+    this.camDist = this.villageIn ? Game.VILLAGE_CAM : Game.OPEN_CAM;
     this.focus = null;
     this.snapCam = true;
     this.syncCamera();
@@ -3054,7 +3371,7 @@ export class Game {
       zh = p.zh;
     }
     // 0.8: do not land on top of somebody (clinic: two people 0.35 m apart); pick the nearest free standing spot
-    const land = findSafeStand(x, z, PLAYER_RADIUS);
+    const land = roomyStand(findSafeStand(x, z, PLAYER_RADIUS)); // never a pocket between sheds / canoes / walls
     const free = separateSpawn(land, this.npcs.actors.map((a) => ({ x: a.x, z: a.z })), 1.8, PLAYER_RADIUS);
     this.player.spawn(free.x, free.z);
     this.party.snapAround(this.player);
@@ -3147,9 +3464,9 @@ export class Game {
         this.syncQuestCtx();
         this.questDirty = true;
       },
-      /** game season (meyvanwa / rayon / manoyotoyon / off) or a content tag: 'summer' → rayon, 'winter' → off */
-      setSeason: (s: Season | 'summer' | 'winter') => {
-        this.setSeason(s === 'summer' ? 'rayon' : s === 'winter' ? 'off' : s);
+      /** game season (meyvanwa / rayon / teyteyka / manoyotoyon / off) or a content tag: 'spring' → rayon, 'summer' → teyteyka, 'winter' → off */
+      setSeason: (s: Season | 'spring' | 'summer' | 'winter') => {
+        this.setSeason(s === 'spring' ? 'rayon' : s === 'summer' ? 'teyteyka' : s === 'winter' ? 'off' : s);
         this.syncQuestCtx();
         this.questDirty = true;
       },
@@ -3270,6 +3587,8 @@ export class Game {
       dialogueLeft: () => this.dlgQueue.length,
       /** 0.1.4: the open dialogue (speaker + zh), the quest-log ids and the tracked quest (arrival test) */
       dialogueQueue: () => this.dlgQueue.map((l) => ({ who: l.who, zh: l.zh })),
+      /** check use: the open dialogue with its Tao lines */
+      dialogueFull: () => this.dlgQueue.map((l) => ({ who: l.who, zh: l.zh, tao: l.tao })),
       questLogIds: () => this.questCards().map((c) => c.id),
       trackedQuest: () => this.quests.current()?.id ?? null,
       /** 0.1.6 test hooks */
@@ -3422,6 +3741,10 @@ export class Game {
         a.sync(true);
         return { x: safe.x, z: safe.z };
       },
+      /** debug: the movement vector the game would use this frame */
+      moveVec: () => ({ x: this.input.moveX, z: this.input.moveZ, active: this.input.padActive }),
+      /** debug: pretend the stick is held (the safety guard must then release it, no finger on the pad) */
+      forcePad: (x: number, z: number, active = true) => this.input.setPad(x, z, active),
       pauseSim: (on = true) => { this.debugPaused = !!on; return this.debugPaused; },
       tickNpcs: (dt: number, steps = 1) => {
         for (let i = 0; i < steps; i++) {
@@ -3492,6 +3815,10 @@ export class Game {
         return !!s2;
       },
       tracker: () => this.ui.el('#quest-tracker').textContent,
+      /** check use: redraw the HUD tracker and the quest cards now */
+      refreshQuestUi: () => { this.syncQuestCtx(); this.refreshQuestUi(true); },
+      questCards: () => this.questCards(),
+      gateNeeds: () => this.quests.gates().map((g) => ({ main: g.main.id, sides: g.sides.map((x) => x.id), needs: this.gateNeeds(g) })),
       // batch 1b
       collect: () => [...this.quests.collect],
       playSong: (id: string) => this.playSong(id),
@@ -3502,6 +3829,8 @@ export class Game {
         this.quests.flags.add(f);
         this.questDirty = true;
       },
+      /** milestone counters of time / season seen in play (chip clicks never add to them) */
+      seenClock: () => ({ milestones: [...this.state.milestones], total: this.db.milestones.length }),
       markerCount: () => this.markers.size,
       saveNow: () => this.saveNow(),
       readSave: () => readSave(),
@@ -3601,6 +3930,12 @@ export class Game {
         this.quests.tracked = id;
         this.questDirty = true;
       },
+      /** NPC id of the host family's man elder (story teller of the pavilion stories) */
+      hostElderId: () => this.hostId(),
+      /** year-end card: open it / what it shows now / its counts from the save */
+      endCard: () => ({ open: this.ui.isEndCardOpen(), shown: this.ui.endCardShown, data: this.endCardData(), seen: this.quests.flags.has('endcard_seen') }),
+      openEndCard: () => this.openEndCard(),
+      closeEndCard: () => this.ui.closeEndCard(),
       startQuest: (id: string, k = 0) => {
         const q = this.quests.get(id);
         if (!q) return false;
@@ -3648,6 +3983,28 @@ export class Game {
       },
       abortSolo: () => this.abortSolo(),
       /** next mini-game succeeds by itself (sea trip / taro / fish) */
+      /** check use: screen position (css px) of an NPC's torso, or null when it is off screen */
+      npcScreen: (id: string) => {
+        const a = this.npcs.byId(id);
+        if (!a) return null;
+        const w = this.renderer.domElement.clientWidth;
+        const h = this.renderer.domElement.clientHeight;
+        const v = this.gv.set(a.x, Math.max(0, this.island.heightAt(a.x, a.z)) + CHAR_WORLD_H * 0.6, a.z).project(this.camera);
+        const x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
+        return v.z < 1 && x > 0 && x < w && y > 0 && y < h ? { x, y } : null;
+      },
+      /** check use: tap-to-walk state */
+      autoState: () => ({ goal: this.autoGoal?.kind ?? null, path: !!this.player.autoPath, result: this.player.autoResult }),
+      /** check use: gazebo (tagakal) positions */
+      gazebos: () => ALL_STRUCTURES.filter((st) => st.kind === 'tagakal').map((st) => ({ x: st.x, z: st.z })),
+      /** check use: where the guide arrow aims now */
+      guidePointNow: () => this.guidePoint(),
+      /** check use: open a mini-game, read its timing state, press at a given moment (performance.now ms) */
+      minigameStart: (kind: MgKind) => this.startMinigame(kind),
+      minigameInfo: () => (this.mg ? { open: true, t0: this.mg.t0, armed: this.mg.armedAt !== null, frozen: this.mg.frozen, s0: this.mg.s0, s1: this.mg.s1, speed: MG_SPEED, msg: this.ui.el('#mg-msg').hidden ? '' : this.ui.el('#mg-msg').textContent, label: this.ui.el('#mg-hit').textContent } : { open: false }),
+      minigameHit: (at?: number) => this.hitMinigame(at),
+      /** check use: how many of an item are in the bag */
+      itemCount: (id: string) => this.inv.count(id),
       autoMinigame: (on = true) => {
         this.mgAuto = on;
       },
@@ -3735,6 +4092,14 @@ export class Game {
         if ('spot' in n) return `spot:${n.spot.q.id}`;
         if ('gather' in n) return `gather:${n.gather.id}`;
         return `it:${n.it.kind}`;
+      },
+      /** check use: the prompt label drawn now and the target E would act on (same object by construction) */
+      promptInfo: () => {
+        const p = this.nearestPrompt();
+        const t = this.shownTarget();
+        const id = !t ? null : 'npc' in t ? `npc:${t.npc.def.id}` : 'spot' in t ? `spot:${t.spot.q.id}` : 'gather' in t ? `gather:${t.gather.id}` : `it:${t.it.kind}`;
+        const name = t && 'npc' in t ? t.npc.def.name.zh : null;
+        return { label: p?.text ?? null, target: id, name };
       },
       /** NPC streaming: sprites alive now, sheets held, ids */
       npcLoaded: () => ({ loaded: this.npcs.loadedIds().length, total: this.npcs.actors.length, ...this.assets.streamStats(), groups: this.npcs.loadedGroups(), ids: this.npcs.loadedIds() }),

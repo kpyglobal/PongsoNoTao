@@ -5,7 +5,7 @@
  */
 export const CJK = /[\u3400-\u9fff\uf900-\ufaff]/;
 /** dev-only notes, reviewer queues, speaker tokens and other non-player fields */
-export const SKIP_KEYS = new Set(['notes', 'note', 'review', 'loopNote', 'tatalaRolesNote', 'labourNote', 'tokens', 'externalFlags', 'source_note', 'file', 'unlockedBy']);
+export const SKIP_KEYS = new Set(['notes', 'note', 'review', 'reviewNote', 'loopNote', 'tatalaRolesNote', 'labourNote', 'tokens', 'externalFlags', 'source_note', 'file', 'unlockedBy']);
 /** speaker tokens in dialogue lines (src/content/validate.ts) */
 export const TOKENS = new Set(['@host', '@giver', '@hostf', '@host.m', '@host.f', '@hostf.m', '@hostf.f', '@m', '@f', '@t', '@npc', '@me', '旁白', '文化聲明']);
 /** files left out (none since the map phase: place names and fast-travel labels have English too) */

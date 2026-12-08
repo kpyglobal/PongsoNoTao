@@ -9,7 +9,7 @@
  * "ceremonial:player/local"). `portraitUrl()` is the one place that turns any portrait key into an image URL.
  * With no event active, every call returns the normal key unchanged. Silhouettes (unmet people) never call this.
  */
-import data from '../../content/ceremonial.json';
+import { contentFile } from '../content/loader';
 import { assetUrl } from '../core/paths';
 
 export const CER_PREFIX = 'ceremonial:';
@@ -24,6 +24,8 @@ export interface CeremonialEvent {
   name: { zh: string; en: string };
   when: CeremonialWhen;
   npcs: 'all' | { villages: string[] };
+  /** optional: only NPCs of this sex (see NpcEntry.sex) switch to ceremonial portraits; unset = no filter */
+  npcSex?: 'm' | 'f';
   roles: string[];
   status: string;
   review: string;
@@ -33,6 +35,8 @@ interface NpcEntry {
   base: string;
   portrait: string;
   village?: string;
+  /** m / f when known; an NPC without it is skipped by events that filter by npcSex */
+  sex?: 'm' | 'f';
 }
 interface PlayerEntry {
   base: string;
@@ -44,7 +48,8 @@ interface CeremonialData {
   player: Record<string, PlayerEntry>;
   events: CeremonialEvent[];
 }
-const D = data as unknown as CeremonialData;
+/** content/ceremonial.json in the interface language (event names), read on first use, after boot (see contentFile) */
+const D = new Proxy({} as CeremonialData, { get: (_t, k) => (contentFile<CeremonialData>('ceremonial') as unknown as Record<string | symbol, unknown>)[k] });
 
 /** live game state the events read (set once by the game) */
 export interface CeremonialCtx {
@@ -95,6 +100,7 @@ export function npcPortraitKey(npcId: string, normalKey: string): string {
   const c = D.npcs[npcId];
   if (!c || c.base !== normalKey) return normalKey;
   if (e.npcs !== 'all' && !(c.village && e.npcs.villages.includes(c.village))) return normalKey;
+  if (e.npcSex && c.sex !== e.npcSex) return normalKey;
   return CER_PREFIX + c.portrait;
 }
 

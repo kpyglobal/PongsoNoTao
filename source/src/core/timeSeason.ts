@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 export type Period = 'dawn' | 'day' | 'dusk' | 'night';
-export type Season = 'meyvanwa' | 'rayon' | 'manoyotoyon' | 'off';
+export type Season = 'meyvanwa' | 'rayon' | 'teyteyka' | 'manoyotoyon' | 'off';
 
 export const PERIODS: { id: Period; zh: string; tao: string; icon: string }[] = [
   { id: 'dawn', zh: '清晨', tao: '', icon: '◐' },
@@ -13,8 +13,9 @@ export const PERIODS: { id: Period; zh: string; tao: string; icon: string }[] = 
 export const SEASONS: { id: Season; zh: string; tao: string }[] = [
   { id: 'meyvanwa', zh: '招魚祭', tao: 'meyvanwa' },
   { id: 'rayon', zh: '飛魚季', tao: 'rayon' },
+  { id: 'teyteyka', zh: '夏季', tao: 'teyteyka' },
   { id: 'manoyotoyon', zh: '終食祭', tao: 'manoyotoyon' },
-  { id: 'off', zh: '休漁期', tao: 'teyteyka / amian' },
+  { id: 'off', zh: '冬季', tao: 'amian' },
 ];
 
 export interface LightPreset {

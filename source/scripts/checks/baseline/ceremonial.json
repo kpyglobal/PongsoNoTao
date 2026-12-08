@@ -22,22 +22,22 @@
       "keys": {
         "elder": "ceremonial:elder_yayo",
         "child": "ceremonial:villager_yayo_c",
-        "iraraleyElder": "ceremonial:elder_f_iraraley",
+        "iraraleyElder": "elder_f_iraraley",
         "noFile": "teacher_yayo",
         "playerM": "ceremonial:player/local",
-        "playerF": "ceremonial:player/local_f",
+        "playerF": "local_f",
         "playerOutfit": "local_trad",
         "traveller": "visitor_m"
       },
       "dialogue": {
         "elder": "assets/portraits-ceremonial/elder_yayo.webp",
         "child": "assets/portraits-ceremonial/villager_yayo_c.webp",
-        "iraraley": "assets/portraits-ceremonial/elder_f_iraraley.webp"
+        "iraraley": "assets/portraits/elder_f_iraraley.webp"
       },
       "protagonist": "ceremonial:player/local",
       "party": [
         "assets/portraits-ceremonial/player/local.webp",
-        "assets/portraits-ceremonial/player/local_f.webp",
+        "assets/portraits/local_f.webp",
         "assets/portraits/visitor_m.webp"
       ]
     },
@@ -122,6 +122,7 @@
   "seasons": {
     "meyvanwa": "meyvanwa",
     "rayon": null,
+    "teyteyka": null,
     "manoyotoyon": "manoyotoyon",
     "off": null
   },

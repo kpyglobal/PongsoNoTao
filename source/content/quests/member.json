@@ -4,6 +4,14 @@
   "quests": [
     {
       "id": "J1",
+      "reviewNote": {
+        "zh": [
+          "依文獻記載，飛魚汛期婦女不織布，所以這件事在非飛魚季才做；各部落細節還要請族人確認。"
+        ],
+        "en": [
+          "According to written records, women don't weave during the flying fish run, so this is done outside flying fish season. Details for each village still need checking with the community."
+        ]
+      },
       "line": "side",
       "arc": "member",
       "village": null,
@@ -111,8 +119,8 @@
             },
             {
               "who": "旁白",
-              "zh": "依文獻記載，飛魚汛期婦女不織布，所以這件事在非飛魚季才做；各部落細節還要請族人確認。",
-              "en": "According to written records, women don't weave during the flying fish run, so this is done outside flying fish season. Details for each village still need checking with the community."
+              "zh": "依文獻記載，飛魚汛期婦女不織布，所以這件事在非飛魚季才做。",
+              "en": "According to written records, women don't weave during the flying fish run, so this is done outside flying fish season."
             }
           ],
           "gives": {
@@ -158,6 +166,11 @@
     },
     {
       "id": "J2",
+      "reviewNote": {
+        "zh": [
+          "織紋與禮衣不在這裡呈現，等族人校對後再決定。"
+        ]
+      },
       "line": "side",
       "arc": "member",
       "village": null,
@@ -204,12 +217,12 @@
             },
             {
               "who": "旁白",
-              "zh": "織布有一些禁忌，例如喪忌期間不碰織布機、男子不跨過織布機。這裡只用旁白說明，遊戲不會讓你去做。",
-              "en": "Weaving has some taboos — for example, no touching the loom during mourning, and men don't step over the loom. This is only explained here; the game won't make you do it."
+              "zh": "織布有一些禁忌，例如喪忌期間不碰織布機、男子不跨過織布機。",
+              "en": "Weaving has some taboos — for example, no touching the loom during mourning, and men don't step over the loom."
             },
             {
               "who": "旁白",
-              "zh": "織紋與禮衣不在這裡呈現，等族人校對後再決定。",
+              "zh": "織紋與禮衣不在這裡呈現。",
               "en": "Woven patterns and ceremonial clothes aren't shown here. That waits until the community has reviewed it."
             }
           ],
@@ -244,8 +257,8 @@
       "arc": "member",
       "village": null,
       "name": {
-        "zh": "在家屋附近餵豬、餵雞",
-        "en": "Feed the pigs and chickens near the house"
+        "zh": "在家附近餵豬、餵雞",
+        "en": "Feed the pigs and chickens near home"
       },
       "time": "day",
       "seasons": [],
@@ -273,8 +286,8 @@
           "actor": [
             "f"
           ],
-          "text": "向女性長輩接下工作：在家屋附近餵豬、餵雞",
-          "textEn": "Take a job from the woman elder: feed the pigs and chickens near the house",
+          "text": "向女性長輩接下工作：在家附近餵豬、餵雞",
+          "textEn": "Take a job from the woman elder: feed the pigs and chickens near home",
           "lines": [
             {
               "who": "@npc",
@@ -290,8 +303,8 @@
           "actor": [
             "f"
           ],
-          "text": "族女在主人家附近餵豬、餵雞",
-          "textEn": "The Tao woman feeds the pigs and chickens near the host family's house",
+          "text": "族女在家附近餵豬、餵雞",
+          "textEn": "The Tao woman feeds the pigs and chickens near home",
           "lines": [
             {
               "who": "@f",
@@ -320,8 +333,8 @@
           "actor": [
             "f"
           ],
-          "text": "向女性長輩回報：在家屋附近餵豬、餵雞",
-          "textEn": "Report to the woman elder: fed the pigs and chickens near the house",
+          "text": "向女性長輩回報：在家附近餵豬、餵雞",
+          "textEn": "Report to the woman elder: fed the pigs and chickens near home",
           "lines": [
             {
               "who": "@npc",
@@ -335,8 +348,8 @@
         "tier": "direct",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "家屋旁邊的豬和雞要有人餵，族女會去。",
-        "en": "The pigs and chickens by the house need feeding. The Tao woman will go."
+        "zh": "家旁邊的豬和雞要有人餵，族女會去。",
+        "en": "The pigs and chickens near home need feeding. The Tao woman will go."
       },
       "playable": true,
       "song": "s02",
@@ -348,8 +361,8 @@
       "arc": "member",
       "village": null,
       "name": {
-        "zh": "隱藏：茅草地的午後（幫主人家割茅草）",
-        "en": "Hidden: an afternoon in the thatch field (cut thatch for the host family)"
+        "zh": "隱藏：茅草地的午後（幫家裡割茅草）",
+        "en": "Hidden: an afternoon in the thatch field (cut thatch for the family)"
       },
       "time": "day",
       "seasons": [
@@ -364,8 +377,8 @@
         "whoEn": "Tao woman",
         "coop": "單人（NPC 婦女長輩）",
         "coopEn": "Solo (NPC woman elder)",
-        "season": "飛魚季後的夏秋",
-        "seasonEn": "Summer and autumn after flying fish season",
+        "season": "非飛魚季（冬季）",
+        "seasonEn": "Outside flying fish season (winter)",
         "pre": "第一次走進茅草地遇到婦女長輩",
         "preEn": "First time in the thatch field meeting a woman elder",
         "unlock": "茅草圖鑑、主人家的一句讚美",
@@ -455,8 +468,8 @@
         "tier": "vague",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "冬天的下午，主人家的女性長輩好像要上山坡做什麼。",
-        "en": "On a winter afternoon, the host family's woman elder seems to be heading up the hillside for something."
+        "zh": "冬天的下午，家裡的女性長輩好像要上山坡做什麼。",
+        "en": "On a winter afternoon, the woman elder at home seems to be heading up the hillside for something."
       },
       "playable": true,
       "hidden": true,
@@ -471,12 +484,12 @@
       "arc": "member",
       "village": null,
       "name": {
-        "zh": "把小一點的飛魚放在外圍，留給行動不便的長輩",
-        "en": "Put the smaller flying fish around the edge for elders who can't get around"
+        "zh": "分魚：小的 kalalaw 給孩子或當餌，有一種飛魚留給長輩",
+        "en": "Sharing fish: small kalalaw for the children or as bait, one kind kept for the elders"
       },
       "time": "day",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "m"
@@ -500,13 +513,13 @@
         {
           "kind": "talk",
           "npc": "villager_harbor",
-          "text": "族男在灘頭問船組，小一點的飛魚怎麼處理",
-          "textEn": "On the beach, the Tao man asks the crew what to do with the smaller flying fish",
+          "text": "族男在灘頭問船組，小的 kalalaw 怎麼處理",
+          "textEn": "On the beach, the Tao man asks the crew what to do with the small kalalaw",
           "lines": [
             {
               "who": "@npc",
-              "zh": "小的放外圍，留給走不動、不能出海的長輩。他們會自己來拿，或請孩子來。",
-              "en": "The small ones go around the edge, for elders who can't walk far or go to sea. They come and take them, or send a child."
+              "zh": "小的 kalalaw 給孩子，或留著當餌，拿去釣鬼頭刀。有一種飛魚，是留給長輩的。",
+              "en": "The small kalalaw go to the children, or are kept as bait for mahi-mahi. One kind of flying fish is kept for the elders."
             }
           ],
           "actor": [
@@ -517,13 +530,13 @@
           "kind": "spot",
           "spot": "harbor",
           "r": 8,
-          "text": "族男把小一點的飛魚放在外圍",
-          "textEn": "The Tao man puts the smaller flying fish around the edge",
+          "text": "族男把小的 kalalaw 分出來，給孩子或留作餌",
+          "textEn": "The Tao man sets the small kalalaw aside for the children or as bait",
           "lines": [
             {
               "who": "@m",
-              "zh": "這幾條放這裡。長輩來的時候，一眼就看得到。",
-              "en": "These go here. When the elders come, they'll see them right away."
+              "zh": "這幾條小的給孩子，這幾條留著當餌。留給長輩的那一種，我另外放好。",
+              "en": "These small ones are for the children, and these I keep as bait. The kind for the elders I put aside."
             }
           ],
           "actor": [
@@ -538,26 +551,28 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "能出海的人，要想到不能出海的人。這就是分享。",
-              "en": "Those who can go to sea should think of those who can't. That's sharing."
+              "zh": "魚不是只給自己的。孩子和長輩，都有他們的那一份。這就是分享。",
+              "en": "The fish aren't only for ourselves. The children and the elders each have their share. That's sharing."
             }
           ],
           "actor": [
             "m"
           ],
-          "story": "story:sharing-the-catch",
           "gives": {
             "relation": 1,
             "flags": [
               "story_share"
             ],
             "toast": [
-              "「分享」故事卡",
-              "小一點的飛魚留給了行動不便的長輩。"
+              "分魚給孩子和長輩",
+              "小的 kalalaw 給了孩子或留作餌，有一種飛魚留給長輩。"
             ],
             "toastEn": [
-              "\"Sharing\" story card",
-              "The smaller flying fish were kept for the elders who can't get around."
+              "Fish for the children and the elders",
+              "The small kalalaw went to the children or were kept as bait, and one kind of flying fish was kept for the elders."
+            ],
+            "glossary": [
+              "kalalaw"
             ]
           }
         }
@@ -566,8 +581,8 @@
         "tier": "direct",
         "from": "開元港",
         "fromEn": "Kaiyuan Harbour",
-        "zh": "分魚的時候，船組會把小一點的飛魚放在外圍，留給長輩。",
-        "en": "When sharing fish, the crew puts the smaller flying fish around the edge for the elders."
+        "zh": "分魚的時候，小的 kalalaw 給孩子或當餌，有一種飛魚留給長輩。",
+        "en": "When sharing fish, the small kalalaw go to the children or are kept as bait, and one kind of flying fish is kept for the elders."
       },
       "playable": true,
       "song": "s01",
@@ -576,11 +591,19 @@
         "m": "outfit_m_tao"
       },
       "review": [
-        "把較小的飛魚留給行動不便長輩的分享做法請族人確認"
+        "小的 kalalaw 給孩子或當餌、特定一種飛魚留給長輩的說法（楊政賢 2014），請族人確認"
       ]
     },
     {
       "id": "A3",
+      "reviewNote": {
+        "zh": [
+          "修田埂的月份還要請族人確認。"
+        ],
+        "en": [
+          "Which month the banks are repaired still needs checking with the community."
+        ]
+      },
       "line": "side",
       "arc": "member",
       "village": null,
@@ -601,8 +624,8 @@
         "whoEn": "Tao man",
         "coop": "單人",
         "coopEn": "Solo",
-        "season": "飛魚季後（約 7 月）",
-        "seasonEn": "After flying fish season (about July)",
+        "season": "非飛魚季（冬季）",
+        "seasonEn": "Outside flying fish season (winter)",
         "pre": "R1",
         "unlock": "生態值、水芋田照顧卡",
         "unlockEn": "Nature points, taro field care card",
@@ -640,11 +663,6 @@
               "who": "@m",
               "zh": "田埂被水沖壞了一點，補一補，水道也清一清。",
               "en": "The water damaged the bank a little. Patch it up and clear the channel too."
-            },
-            {
-              "who": "旁白",
-              "zh": "修田埂的月份還要請族人確認。",
-              "en": "Which month the banks are repaired still needs checking with the community."
             }
           ],
           "gives": {

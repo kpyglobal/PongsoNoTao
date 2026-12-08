@@ -47,7 +47,7 @@
         {
           "when": {
             "seasons": [
-              "summer"
+              "spring"
             ]
           },
           "lines": [
@@ -124,7 +124,7 @@
         {
           "when": {
             "seasons": [
-              "summer"
+              "spring"
             ]
           },
           "lines": [
@@ -195,7 +195,7 @@
         {
           "when": {
             "seasons": [
-              "summer"
+              "spring"
             ]
           },
           "lines": [
@@ -262,13 +262,13 @@
         {
           "when": {
             "seasons": [
-              "summer"
+              "spring"
             ]
           },
           "lines": [
             {
-              "zh": "分魚的時候，不能忘記行動不方便的長輩。",
-              "en": "When sharing the fish, never forget the elders who can't get around."
+              "zh": "分魚的時候，有一種飛魚是留給長輩的。",
+              "en": "When the fish are shared, one kind of flying fish is kept for the elders."
             }
           ]
         },
@@ -333,7 +333,7 @@
         {
           "when": {
             "seasons": [
-              "summer"
+              "spring"
             ]
           },
           "lines": [
@@ -400,7 +400,7 @@
         {
           "when": {
             "seasons": [
-              "summer"
+              "spring"
             ]
           },
           "lines": [

@@ -13,10 +13,10 @@ import { fileURLToPath } from 'node:url';
 import { startStaticServer, launchBrowser, debugUrl } from '../lib/harness.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const DIST = path.resolve(HERE, '../../dist');
+const DIST = process.env.DIST_DIR ? path.resolve(process.env.DIST_DIR) : path.resolve(HERE, '../../dist');
 
 /** boot a fresh game (new save, yayo / male / boat) and hand `fn(page, ev)` a ready page */
-export async function withGame(name, port, fn) {
+export async function withGame(name, port, fn, opts = {}) {
   const srv = await startStaticServer({ root: DIST, port: Number(process.env.PORT || port) });
   let browser = null;
   try {
@@ -39,11 +39,12 @@ export async function withGame(name, port, fn) {
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('dialog', (d) => d.accept());
     await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
-    await page.goto(debugUrl(srv.base), { waitUntil: 'load', timeout: 120000 });
+    await page.goto(debugUrl(srv.base, opts.query ?? ''), { waitUntil: 'load', timeout: 120000 });
     await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
     const ev = (f, a) => page.evaluate(f, a);
     // Stop the real-time loop so it cannot consume Math.random or walk NPCs while the check runs.
     await ev(() => { window.__TAO_RPG__.pauseSim?.(true); });
+    if (opts.pre) await opts.pre(page, ev);
     await ev(() => {
       const g = window.__TAO_RPG__;
       g.clearSave?.();
@@ -122,3 +123,24 @@ function finish(name, snapshot) {
 }
 
 export const round = (n, d = 2) => (typeof n === 'number' ? Math.round(n * 10 ** d) / 10 ** d : n);
+
+/** r3d: reload the same page in another interface language (ui = zh | en | zhen) and boot a fresh game again, like withGame does */
+export async function reloadInLang(page, ui) {
+  const u = new URL(page.url());
+  u.searchParams.set('ui', ui);
+  u.searchParams.set('debug', '');
+  await page.goto(u.toString(), { waitUntil: 'load', timeout: 120000 });
+  await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
+  const ev = (f, a) => page.evaluate(f, a);
+  await ev(() => { const g = window.__TAO_RPG__; g.pauseSim?.(true); g.clearSave?.(); g.selectOrigin?.('yayo', 'm', 'boat'); });
+  await page.waitForFunction(() => window.__TAO_RPG__.state.started, { timeout: 60000, polling: 250 });
+  await ev(() => {
+    const g = window.__TAO_RPG__;
+    g.skipArrival?.();
+    for (let i = 0; i < 40 && g.mode() !== 'explore'; i++) {
+      g.closeAll();
+      if (g.dialogueLeft() > 0) { g.finishTyping(); g.advanceDialogue(); }
+    }
+    g.closeAll();
+  });
+}

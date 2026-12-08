@@ -16,8 +16,8 @@
       },
       "seasons": [],
       "unlockedBy": "clinic-nutrition",
-      "steps": "傳統上，飛魚（鮮魚或飛魚乾）常和水芋一起準備。烹煮時要遵守飛魚不可與某些食物混煮的規矩——這是文化裡的飲食禮，也見於黑翅飛魚教導祖先的傳說。",
-      "stepsEn": "Traditionally, flying fish (fresh or dried) are often prepared with taro. When cooking, follow the rule that flying fish are never cooked with certain foods — a food custom in the culture, also told in the legend of the black-winged flying fish teaching the ancestors.",
+      "steps": "傳統上，飛魚（鮮魚或飛魚乾）常和水芋一起準備。烹煮時要遵守飛魚不和其他魚、貝類、螃蟹一起煮，飛魚的盤子也不放肉的規矩——這是文化裡的飲食禮，也見於黑翅飛魚教導祖先的傳說。",
+      "stepsEn": "Traditionally, flying fish (fresh or dried) are often prepared with taro. When cooking, follow the rule that flying fish are never cooked with other fish, shellfish or crab, and the flying fish plate never holds meat — a food custom in the culture, also told in the legend of the black-winged flying fish teaching the ancestors.",
       "nutrition": "蛋白質和複合碳水搭配得正好，很適合勞動的日子：飛魚補足必需胺基酸與脂肪酸，水芋提供較持久的能量與鉀。衛生所筆記把這份搭配同時放在「傳統食譜」與「營養學」兩頁上，彼此補充，誰也不取代誰。",
       "nutritionEn": "Protein and complex carbs go together perfectly for working days: flying fish give essential amino acids and fatty acids, taro gives longer-lasting energy and potassium. The health station notes put this pairing on both the \"Traditional recipes\" and \"Nutrition\" pages — each adds to the other; neither replaces the other.",
       "clinicNote": true,
@@ -27,6 +27,14 @@
     },
     {
       "id": "rc-boiled-taro",
+      "reviewNote": {
+        "zh": [
+          "整顆水芋洗淨，不先削皮或切開，直接放進鍋裡，用芋頭葉蓋住水煮，吃的時候才削皮。這是最常見的吃法之一。煮多久，以及和哪些食物一起吃，各家做法不同，還要請族人確認。"
+        ],
+        "en": [
+          "Whole taro is washed and put in the pot without peeling or cutting first. The pot is covered with taro leaves, and the taro is peeled only when it is eaten. It is one of the most common ways to eat it. How long to cook it and what to eat it with differ by family; this still needs checking with the community."
+        ]
+      },
       "name": {
         "zh": "水煮芋頭",
         "en": "Boiled taro",
@@ -40,8 +48,8 @@
       },
       "seasons": [],
       "unlockedBy": "recipe-keeper-野銀",
-      "steps": "水芋洗淨後以水煮熟，是最常見的吃法之一。削皮、切塊、煮多久，以及和哪些食物一起吃，各家做法不同，還要請族人確認。",
-      "stepsEn": "Taro washed and boiled is one of the most common ways to eat it. Peeling, cutting, how long to cook it and what to eat it with differ by family; this still needs checking with the community.",
+      "steps": "整顆水芋洗淨，不先削皮或切開，直接放進鍋裡，用芋頭葉蓋住水煮，吃的時候才削皮。這是最常見的吃法之一。煮多久，以及和哪些食物一起吃，各家做法不同。",
+      "stepsEn": "Whole taro is washed and put in the pot without peeling or cutting first. The pot is covered with taro leaves, and the taro is peeled only when it is eaten. It is one of the most common ways to eat it. How long to cook it and what to eat it with differ by family.",
       "nutrition": "水芋是溫和的複合碳水，富含膳食纖維與鉀；水煮保留養分、不加油，適合田裡與海上的勞動。",
       "nutritionEn": "Taro is a gentle complex carb, rich in fibre and potassium. Boiling keeps the nutrients and needs no oil — good for work in the fields and at sea.",
       "icon": "dish_rc-boiled-taro",
@@ -50,6 +58,14 @@
     },
     {
       "id": "rc-boiled-flyingfish",
+      "reviewNote": {
+        "zh": [
+          "飛魚整條用海水煮，不切，尾巴和魚鰭都留著，用牠自己的鍋和盤子，從尾巴吃到頭，吃完要洗手。飛魚不和其他魚、貝類、螃蟹一起煮，盤子也不放肉。這是紅頭的做法，紅頭用姑婆芋的葉子蓋鍋；細節還要請族人確認。"
+        ],
+        "en": [
+          "Flying fish are boiled whole in seawater. Don't chop them. Keep the tail and fins. They get their own pot and their own plate, are eaten from tail to head, and you wash your hands afterwards. They are never cooked with other fish, shellfish or crab, and the plate never holds meat. This is the Imorod way, where the pot is covered with giant taro leaves; details still need checking with the community."
+        ]
+      },
       "name": {
         "zh": "水煮飛魚",
         "en": "Boiled flying fish",
@@ -62,11 +78,11 @@
         "alibangbang": 2
       },
       "seasons": [
-        "summer"
+        "spring"
       ],
       "unlockedBy": "recipe-keeper-紅頭",
-      "steps": "飛魚季時以水煮為主、調味簡單。飛魚有自己的烹煮與食用規矩（例如不和某些食物混煮），細節還要請族人確認。",
-      "stepsEn": "In flying fish season it's mostly boiled with simple seasoning. Flying fish have their own cooking and eating rules (such as not cooking them with certain foods); details still need checking with the community.",
+      "steps": "飛魚整條用海水煮，不切，尾巴和魚鰭都留著，用牠自己的鍋和盤子，從尾巴吃到頭，吃完要洗手。飛魚不和其他魚、貝類、螃蟹一起煮，盤子也不放肉。這是紅頭的做法，紅頭用姑婆芋的葉子蓋鍋。",
+      "stepsEn": "Flying fish are boiled whole in seawater. Don't chop them. Keep the tail and fins. They get their own pot and their own plate, are eaten from tail to head, and you wash your hands afterwards. They are never cooked with other fish, shellfish or crab, and the plate never holds meat. This is the Imorod way, where the pot is covered with giant taro leaves.",
       "nutrition": "飛魚提供優質蛋白質、Omega-3 脂肪酸與維生素 D；水煮的做法少油、清淡。",
       "nutritionEn": "Flying fish give good protein, omega-3 fats and vitamin D. Boiling uses little oil and keeps it light.",
       "icon": "dish_rc-boiled-flyingfish",
@@ -75,6 +91,16 @@
     },
     {
       "id": "rc-dried-flyingfish",
+      "reviewNote": {
+        "zh": [
+          "飛魚季捕到的飛魚用自家的方法剖開、抹鹽，掛在林投根做的繩子上曬乾，要跟著太陽翻面、避開雨水。各村掛法不同，乾魚要在終食祭之前吃完，之後剩下的不留。處理、曬魚的方法與規矩還要請族人確認；遊戲中只呈現族人同意公開的部分。",
+          "曬乾濃縮了蛋白質與礦物質，方便保存；食用時的份量與搭配還要請族人與營養師說明。"
+        ],
+        "en": [
+          "Flying fish caught in the season are opened the family's way, salted, and hung on cords made of screw-pine root to dry in the sun. Turn them to follow the sun and keep them out of rain. Villages hang them differently. The dried fish must be eaten before the end-of-eating rite, and what is left afterwards is not kept. How to prepare and dry them, and the rules, still need checking with the community; the game only shows what the community agrees to share.",
+          "Drying concentrates protein and minerals and keeps well. Portions and what to eat it with still need explaining by the community and the dietitian."
+        ]
+      },
       "name": {
         "zh": "飛魚乾",
         "en": "Dried flying fish",
@@ -87,19 +113,28 @@
         "alibangbang": 3
       },
       "seasons": [
+        "spring",
         "summer"
       ],
       "unlockedBy": "recipe-keeper-椰油",
-      "steps": "飛魚季捕到的飛魚經處理後曬乾，收進糧倉，是一家人之後的糧食。處理、曬魚的方法與規矩還要請族人確認；遊戲中只呈現族人同意公開的部分。",
-      "stepsEn": "Flying fish caught in the season are prepared, dried and put in the food store, as food for the family later. How to prepare and dry them, and the rules, still need checking with the community; the game only shows what the community agrees to share.",
-      "nutrition": "曬乾濃縮了蛋白質與礦物質，方便保存；食用時的份量與搭配還要請族人與營養師說明。",
-      "nutritionEn": "Drying concentrates protein and minerals and keeps well. Portions and what to eat it with still need explaining by the community and the dietitian.",
+      "steps": "飛魚季捕到的飛魚用自家的方法剖開、抹鹽，掛在林投根做的繩子上曬乾，要跟著太陽翻面、避開雨水。各村掛法不同，乾魚要在終食祭之前吃完，之後剩下的不留。",
+      "stepsEn": "Flying fish caught in the season are opened the family's way, salted, and hung on cords made of screw-pine root to dry in the sun. Turn them to follow the sun and keep them out of rain. Villages hang them differently. The dried fish must be eaten before the end-of-eating rite, and what is left afterwards is not kept.",
+      "nutrition": "曬乾濃縮了蛋白質與礦物質，方便保存。",
+      "nutritionEn": "Drying concentrates protein and minerals and keeps well.",
       "icon": "dish_rc-dried-flyingfish",
       "illustration": "illus_dish_rc-dried-flyingfish",
       "review": true
     },
     {
       "id": "rc-boiled-yam",
+      "reviewNote": {
+        "zh": [
+          "山藥由男人種、男人挖，妻子幫忙除草；去皮後水煮。祭祖先的山藥要剖開，不能切成兩半。山邊採集的地點與時節還要請族人確認。"
+        ],
+        "en": [
+          "Men plant and dig yam, and their wives help weed. Peel the yam and boil it. Yam offered to the ancestors is split open, never cut in half. Where and when to dig yams by the hills still needs checking with the community."
+        ]
+      },
       "name": {
         "zh": "水煮山藥",
         "en": "Boiled yam",
@@ -113,8 +148,8 @@
       },
       "seasons": [],
       "unlockedBy": "recipe-keeper-朗島",
-      "steps": "山藥去皮後水煮。山邊採集的地點與時節還要請族人確認。",
-      "stepsEn": "Peel the yam and boil it. Where and when to dig yams by the hills still needs checking with the community.",
+      "steps": "山藥由男人種、男人挖，妻子幫忙除草；去皮後水煮。祭祖先的山藥要剖開，不能切成兩半。",
+      "stepsEn": "Men plant and dig yam, and their wives help weed. Peel the yam and boil it. Yam offered to the ancestors is split open, never cut in half.",
       "nutrition": "山藥的黏質多醣與澱粉好消化，搭配蛋白質食物更均衡。",
       "nutritionEn": "Yam's mucilage and starch are easy to digest. Eaten with protein foods, it's more balanced.",
       "icon": "dish_rc-boiled-yam",
@@ -123,9 +158,17 @@
     },
     {
       "id": "rc-shellfish-seaweed",
+      "reviewNote": {
+        "zh": [
+          "退潮時在潮間帶採集貝類與海菜。貝類另外用自己的灶水煮，不和主食、肉或螃蟹一起煮；海菜生吃或曬軟，當晚餐的配菜，不是每種海菜都能吃，只吃爸媽或長輩給你看過的。哪些可以採、什麼時候採，各部落有自己的規矩，還要請族人確認。"
+        ],
+        "en": [
+          "Shellfish and seaweed picked on the tide flats at low tide. The shellfish are boiled on their own separate hearth, never with the staples, meat or crab. The seaweed is eaten raw or softened in the sun, as a side dish with the evening meal. Not every seaweed is edible; only eat what a parent or elder has shown you. Each village has its own rules on what can be picked and when; this still needs checking with the community."
+        ]
+      },
       "name": {
-        "zh": "水煮貝類與海菜",
-        "en": "Boiled shellfish and seaweed",
+        "zh": "貝類與海菜",
+        "en": "Shellfish and seaweed",
         "tao": ""
       },
       "village": "iranmeylek",
@@ -137,16 +180,24 @@
       },
       "seasons": [],
       "unlockedBy": "recipe-keeper-東清",
-      "steps": "退潮時在潮間帶採集的貝類與海菜，洗淨後以水煮熟。哪些可以採、什麼時候採，各部落有自己的規矩，還要請族人確認。",
-      "stepsEn": "Shellfish and seaweed picked on the tide flats at low tide, washed and boiled. Each village has its own rules on what can be picked and when; this still needs checking with the community.",
-      "nutrition": "貝類提供蛋白質、鐵與鋅，海菜含碘與礦物質；水煮清淡，常與芋頭、地瓜等主食一起吃。",
-      "nutritionEn": "Shellfish give protein, iron and zinc; seaweed has iodine and minerals. Boiled and light, often eaten with staples like taro and sweet potato.",
+      "steps": "退潮時在潮間帶採集貝類與海菜。貝類另外用自己的灶水煮，不和主食、肉或螃蟹一起煮；海菜生吃或曬軟，當晚餐的配菜，不是每種海菜都能吃，只吃爸媽或長輩給你看過的。哪些可以採、什麼時候採，各部落有自己的規矩。",
+      "stepsEn": "Shellfish and seaweed picked on the tide flats at low tide. The shellfish are boiled on their own separate hearth, never with the staples, meat or crab. The seaweed is eaten raw or softened in the sun, as a side dish with the evening meal. Not every seaweed is edible; only eat what a parent or elder has shown you. Each village has its own rules on what can be picked and when.",
+      "nutrition": "貝類提供蛋白質、鐵與鋅，海菜含碘與礦物質；貝類水煮清淡，海菜可生吃，當晚餐配菜。",
+      "nutritionEn": "Shellfish give protein, iron and zinc; seaweed has iodine and minerals. The shellfish are boiled and light, and the seaweed can be eaten raw as a side dish.",
       "icon": "dish_rc-shellfish-seaweed",
       "illustration": "illus_dish_rc-shellfish-seaweed",
       "review": true
     },
     {
       "id": "rc-taro-sweetpotato",
+      "reviewNote": {
+        "zh": [
+          "水芋與地瓜放在同一個鍋裡，用芋頭葉蓋住，用蒸的。早上煮一次，就夠晚餐和隔天早餐，一整天都吃這一鍋。芋頭吃的時候才削皮，地瓜可以連皮吃，皮拿去餵豬。份量與搭配還要請族人確認。"
+        ],
+        "en": [
+          "Taro and sweet potato go in one pot, covered with taro leaves, and are steamed. Cooked once in the morning, it is enough for dinner and the next morning's breakfast, and is eaten all day. The taro is peeled when eaten; the sweet potato can be eaten with its skin. The peel goes to the pigs. Portions and pairings still need checking with the community."
+        ]
+      },
       "name": {
         "zh": "芋頭與地瓜",
         "en": "Taro and sweet potato",
@@ -161,8 +212,8 @@
       },
       "seasons": [],
       "unlockedBy": "recipe-keeper-漁人",
-      "steps": "水芋與地瓜分別水煮，一起當作主食。份量與搭配還要請族人確認。",
-      "stepsEn": "Taro and sweet potato boiled separately and eaten together as the staple. Portions and pairings still need checking with the community.",
+      "steps": "水芋與地瓜放在同一個鍋裡，用芋頭葉蓋住，用蒸的。早上煮一次，就夠晚餐和隔天早餐，一整天都吃這一鍋。芋頭吃的時候才削皮，地瓜可以連皮吃，皮拿去餵豬。",
+      "stepsEn": "Taro and sweet potato go in one pot, covered with taro leaves, and are steamed. Cooked once in the morning, it is enough for dinner and the next morning's breakfast, and is eaten all day. The taro is peeled when eaten; the sweet potato can be eaten with its skin. The peel goes to the pigs.",
       "nutrition": "兩種根莖類一起吃，澱粉、纖維與鉀都充足，是勞動日的穩定能量來源。",
       "nutritionEn": "Two root crops together give plenty of starch, fibre and potassium — steady energy for working days.",
       "icon": "dish_rc-taro-sweetpotato",

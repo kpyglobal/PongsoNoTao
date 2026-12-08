@@ -8,8 +8,8 @@
       "en": "Island of People (Lanyu)",
       "category": "地方",
       "categoryEn": "Place",
-      "detail": "達悟族人對蘭嶼的自稱地名，意為「人之島」。遊戲世界以此為正式名。",
-      "detailEn": "The Tao people's own name for Lanyu, meaning \"Island of People\". The game uses it as the island's official name."
+      "detail": "達悟族人對蘭嶼的自稱地名，意為「人之島」。",
+      "detailEn": "The Tao people's own name for Lanyu, meaning \"Island of People\"."
     },
     {
       "id": "meyvanwa",
@@ -21,32 +21,68 @@
       "en": "Fish-calling festival",
       "category": "祭典",
       "categoryEn": "Festival",
-      "detail": "飛魚季的開端（約陽曆 2–3 月）。各船組在灘頭舉行儀式，召喚飛魚到來。文獻亦作 mivanwa。",
-      "detailEn": "The start of the flying fish season (about Feb–Mar). Each boat crew holds a ceremony on the beach to call the flying fish. Also written mivanwa."
+      "detail": "招魚祭。在 kapoan 月（約國曆三月）舉行，是飛魚季的開端；各船組在灘頭舉行儀式，召喚飛魚到來。文獻亦作 mivanwa。",
+      "detailEn": "The fish-calling rite, held in the kapoan month (around March) at the start of the flying fish season. Each boat crew holds a ceremony on the beach to call the flying fish. Also written mivanwa.",
+      "source": "原民會線上辭典（雅美語）：meyvanwa",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): meyvanwa",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=b9f543fd-df09-f011-bd64-00155db40116"
     },
     {
       "id": "rayon",
       "tao": "rayon",
-      "zh": "飛魚季／飛魚汛期",
+      "zh": "飛魚季",
       "en": "Flying fish season",
       "category": "歲時",
       "categoryEn": "Seasons",
-      "detail": "約陽曆 2–6 月，隨黑潮而來的飛魚汛期。是歲時與漁獵生活的核心季節，而不只是單一「祭典」。",
-      "detailEn": "About Feb–Jun, when flying fish arrive with the Kuroshio current. It's the heart of the yearly cycle of fishing life, not just one \"festival\"."
+      "detail": "飛魚季，相當春天，約國曆三月到七月左右。隨黑潮而來的飛魚汛期，是歲時與漁獵生活的核心季節，而不只是單一「祭典」。",
+      "detailEn": "The flying fish season, which matches spring: roughly March to July. Flying fish arrive with the Kuroshio current. It is the heart of the yearly cycle of fishing life, not just one \"festival\".",
+      "source": "原民會線上辭典（雅美語）：rayon",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): rayon",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=f66953f1-df09-f011-bd64-00155db40116"
     },
     {
       "id": "manoyotoyon",
       "tao": "manoyotoyon",
       "aka": [
+        "kapanoyotoyon",
         "panoyotoyon",
         "manoytoyon"
       ],
-      "zh": "飛魚終食祭",
-      "en": "End-of-eating festival",
+      "zh": "過飛魚終食祭",
+      "en": "End-of-eating rite (flying fish)",
       "category": "祭典",
       "categoryEn": "Festival",
-      "detail": "約中秋前後，飛魚相關祭儀的終章。此後不再食用飛魚乾，表達對飛魚的尊重。",
-      "detailEn": "Around the Mid-Autumn Festival, the last flying fish ceremony. After it, dried flying fish are no longer eaten, out of respect for the fish."
+      "detail": "kaliman 月（約國曆十月前後）要把飛魚季儲存的飛魚乾吃完，並過飛魚終食祭；名詞說 kapanoyotoyon。過了這一天，就不能再吃飛魚。",
+      "detailEn": "In the kaliman month (around October) the dried flying fish stored during the season are to be finished, and the end-of-eating rite is held; the noun form is kapanoyotoyon. After this, flying fish can no longer be eaten.",
+      "source": "原民會線上辭典（雅美語）：manoyotoyon",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): manoyotoyon",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=fda74bf7-df09-f011-bd64-00155db40116"
+    },
+    {
+      "id": "teyteyka",
+      "tao": "teyteyka",
+      "zh": "夏季（飛魚終了期）",
+      "en": "Summer (after the flying fish season)",
+      "category": "歲時",
+      "categoryEn": "Seasons",
+      "detail": "飛魚終了期，相當夏天，約國曆七月到十一月左右。夏季一開始的 piavehan 月，舉行好月收穫祭與小米祭，飛魚已經不再捕撈。",
+      "detailEn": "The time after the flying fish season, which matches summer: roughly July to November. In piavehan, at the start of summer, the harvest rite and the millet rite are held, and flying fish are no longer fished.",
+      "source": "原民會線上辭典（雅美語）：teyteyka",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): teyteyka",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=8ea94bf7-df09-f011-bd64-00155db40116"
+    },
+    {
+      "id": "amian",
+      "tao": "amian",
+      "zh": "冬季",
+      "en": "Winter",
+      "category": "歲時",
+      "categoryEn": "Seasons",
+      "detail": "冬天，約國曆十一月到二月左右，吹東北季風。",
+      "detailEn": "Winter, roughly November to February, when the northeast monsoon blows.",
+      "source": "原民會線上辭典（雅美語）：amian",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): amian",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=5cb34bf7-df09-f011-bd64-00155db40116"
     },
     {
       "id": "alibangbang",
@@ -94,14 +130,16 @@
     },
     {
       "id": "alibaong",
-      "tao": "alibaong",
-      "zh": "芋頭田（待校訂）",
-      "en": "Taro field (to be checked)",
+      "tao": "ora",
+      "zh": "芋田（水芋頭田）",
+      "en": "Taro field (water taro field)",
       "category": "地方",
       "categoryEn": "Place",
-      "detail": "部分文化資料以此指芋頭田。",
-      "detailEn": "Some cultural sources use this word for the taro field.",
-      "review": "詞義與拼寫須與族語協作者確認後鎖定（原註：Phase C）。"
+      "detail": "種水芋的田，水芋頭田。",
+      "detailEn": "The field where water taro grows.",
+      "source": "原民會線上辭典（雅美語）：ora",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): ora",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=546453f1-df09-f011-bd64-00155db40116"
     },
     {
       "id": "tagakal",
@@ -130,8 +168,8 @@
       "en": "Tao language",
       "category": "語言",
       "categoryEn": "Language",
-      "detail": "達悟族的語言。本遊戲以臺灣傳統漢字＋羅馬拼音呈現，不用簡體中文。",
-      "detailEn": "The language of the Tao people. This game shows it with Traditional Chinese and romanized spelling."
+      "detail": "達悟族的語言。",
+      "detailEn": "The language of the Tao people."
     },
     {
       "id": "orthography",
@@ -140,8 +178,8 @@
       "en": "Writing notes (Indigenous languages writing system)",
       "category": "書寫",
       "categoryEn": "Writing",
-      "detail": "依教育部／原民會《原住民族語言書寫系統》雅美（達悟）語：「’」是喉塞音字母（不是重音符號），遊戲一律用彎引號 ’（U+2019），不用直撇號 '。ng 連寫是一個鼻音，如 mangay「去」；n 與 g 分開念時加連字號，如 man-gamo「開人玩笑」。重音多在最後一個音節，不在最後時教材會標 í、á、é、ó。常用字：vahay 家、among 魚、ili 部落、tao 人。（參考：《雅美（達悟）語語法概論》第二章，何德華、董瑪女，原民會 2018；書寫系統 113 年修正對照表）",
-      "detailEn": "Following the official writing system for Yami (Tao): \"’\" is a letter for the glottal stop, not an accent mark. The game always uses the curly ’ (U+2019), never the straight '. ng written together is one nasal sound, as in mangay \"go\"; when n and g are said apart, add a hyphen, as in man-gamo \"tease someone\". Stress is usually on the last syllable; when it isn't, textbooks mark í, á, é, ó. Common words: vahay house, among fish, ili village, tao person. (Source: An Introduction to Yami (Tao) Grammar, ch. 2, by D. Victoria Rau and Maa-Neu Dong, Council of Indigenous Peoples, 2018; 2024 revised writing system table)"
+      "detail": "依教育部／原民會《原住民族語言書寫系統》雅美（達悟）語：「’」是喉塞音字母（不是重音符號），一律用彎引號 ’（U+2019），不用直撇號 '。ng 連寫是一個鼻音，如 mangay「去」；n 與 g 分開念時加連字號，如 man-gamo「開人玩笑」。重音多在最後一個音節，不在最後時教材會標 í、á、é、ó。常用字：vahay 家、among 魚、ili 部落、tao 人。（參考：《雅美（達悟）語語法概論》第二章，何德華、董瑪女，原民會 2018；書寫系統 113 年修正對照表）",
+      "detailEn": "Following the official writing system for Yami (Tao): \"’\" is a letter for the glottal stop, not an accent mark. Always write it with the curly ’ (U+2019), never the straight '. ng written together is one nasal sound, as in mangay \"go\"; when n and g are said apart, add a hyphen, as in man-gamo \"tease someone\". Stress is usually on the last syllable; when it isn't, textbooks mark í, á, é, ó. Common words: vahay house, among fish, ili village, tao person. (Source: An Introduction to Yami (Tao) Grammar, ch. 2, by D. Victoria Rau and Maa-Neu Dong, Council of Indigenous Peoples, 2018; 2024 revised writing system table)"
     },
     {
       "id": "akokey",
@@ -169,11 +207,19 @@
     },
     {
       "id": "kalang",
+      "reviewNote": {
+        "zh": [
+          "螃蟹的通稱。陸蟹的專名還要請族人告訴我們。"
+        ],
+        "en": [
+          "The general word for crab. We still need the Tao community to tell us the word for land crabs."
+        ]
+      },
       "tao": "kalang",
       "zh": "螃蟹",
       "en": "Crab",
-      "detail": "螃蟹的通稱。陸蟹的專名還要請族人告訴我們。",
-      "detailEn": "The general word for crab. We still need the Tao community to tell us the word for land crabs.",
+      "detail": "螃蟹的通稱。",
+      "detailEn": "The general word for crab.",
       "category": "食材",
       "categoryEn": "Food",
       "source": "族語 E 樂園第 5 階第 9 課（暫定）",
@@ -261,6 +307,149 @@
       "detail": "山上和路邊常見的羊。每家的羊，耳朵上有自己家的記號。",
       "detailEn": "Goats are a common sight on the hills and by the road. Each family's goats have the family's own mark on their ears.",
       "review": "待族人確認：寫法與是否只指山羊"
+    },
+    {
+      "id": "gogolo",
+      "tao": "gogolo",
+      "zh": "貝殼、貝螺類",
+      "en": "Shells and snails",
+      "category": "自然",
+      "categoryEn": "Nature",
+      "detail": "貝殼，也指貝螺類。（golo 的變體）",
+      "detailEn": "A shell; also shellfish and snails. (A variant of golo.)",
+      "source": "原民會線上辭典（雅美語）：gogolo",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): gogolo",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=6c5521ba-c6ec-a1c3-f90b-3a19b25af77a"
+    },
+    {
+      "id": "omot",
+      "tao": "omot",
+      "zh": "海藻（潮池髮絲藻）",
+      "en": "Hair-like seaweed",
+      "category": "食材",
+      "categoryEn": "Food",
+      "detail": "長在潮間帶潮池礁石上、長得像髮絲的藻類，可以吃。另外也指淡水苔蘚，那種不能吃。",
+      "detailEn": "A hair-like seaweed that grows on the rocks of tide pools in the intertidal zone, and it can be eaten. The word is also used for freshwater moss, which cannot be eaten.",
+      "source": "原民會線上辭典（雅美語）：omot",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): omot",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=2f6453f1-df09-f011-bd64-00155db40116"
+    },
+    {
+      "id": "oyod",
+      "tao": "oyod",
+      "zh": "誰都可以吃的魚",
+      "en": "Fish anyone may eat",
+      "category": "食材",
+      "categoryEn": "Food",
+      "detail": "不分性別、也不分老幼，所有人都可以吃的魚類。",
+      "detailEn": "Fish that everyone may eat, regardless of sex or age.",
+      "source": "原民會線上辭典（雅美語）：oyod",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): oyod",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=7d6453f1-df09-f011-bd64-00155db40116"
+    },
+    {
+      "id": "rahet",
+      "tao": "rahet",
+      "zh": "男人吃的魚",
+      "en": "Fish that men eat",
+      "category": "食材",
+      "categoryEn": "Food",
+      "detail": "男性吃的魚類，女生不能吃。也寫作 lahet。",
+      "detailEn": "Fish that men eat; women may not eat them. Also written lahet.",
+      "source": "原民會線上辭典（雅美語）：rahet",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): rahet",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=596953f1-df09-f011-bd64-00155db40116"
+    },
+    {
+      "id": "amongan",
+      "tao": "amongan",
+      "zh": "飛魚盤",
+      "en": "Flying fish plate",
+      "category": "器物",
+      "categoryEn": "Objects",
+      "detail": "吃飛魚用的盤子。",
+      "detailEn": "The plate used for eating flying fish.",
+      "source": "原民會線上辭典（雅美語）：amongan",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): amongan",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=aff143fd-df09-f011-bd64-00155db40116"
+    },
+    {
+      "id": "zazawan",
+      "tao": "zazawan",
+      "zh": "曬魚架",
+      "en": "Fish-drying rack",
+      "category": "器物",
+      "categoryEn": "Objects",
+      "detail": "曬魚用的架子，例如飛魚季的曬魚架。",
+      "detailEn": "A rack for drying fish, for example the racks of the flying fish season.",
+      "source": "原民會線上辭典（雅美語）：zazawan",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): zazawan",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=05b44bf7-df09-f011-bd64-00155db40116"
+    },
+    {
+      "id": "kalalaw",
+      "tao": "kalalaw",
+      "zh": "斑鰭飛魚",
+      "en": "Spotted-fin flying fish",
+      "category": "自然",
+      "categoryEn": "Nature",
+      "detail": "飛魚的一種，斑鰭飛魚。",
+      "detailEn": "One kind of flying fish, the spotted-fin flying fish.",
+      "source": "原民會線上辭典（雅美語）：kalalaw",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): kalalaw",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=d26353f1-df09-f011-bd64-00155db40116"
+    },
+    {
+      "id": "piavehan",
+      "tao": "piavehan",
+      "zh": "piavehan 月（約國曆七月）",
+      "en": "Piavehan (the month, around July)",
+      "category": "歲時",
+      "categoryEn": "Seasons",
+      "detail": "達悟的月名，約國曆七月左右；這個月舉行小米祭。",
+      "detailEn": "A Tao month name, around July; the millet rite is held in this month.",
+      "source": "原民會線上辭典（雅美語）：piavehan",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): piavehan",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=c26753f1-df09-f011-bd64-00155db40116"
+    },
+    {
+      "id": "kaliman",
+      "tao": "kaliman",
+      "zh": "kaliman 月（約國曆十月）",
+      "en": "Kaliman (the month, around October)",
+      "category": "歲時",
+      "categoryEn": "Seasons",
+      "detail": "達悟的月名，約國曆十月左右，是飛魚乾終食祭的月份：要把飛魚季儲存的飛魚乾吃完。",
+      "detailEn": "A Tao month name, around October, the month of the dried-flying-fish end-of-eating rite: the dried flying fish stored in the season are to be finished.",
+      "source": "原民會線上辭典（雅美語）：kaliman",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): kaliman",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=e76353f1-df09-f011-bd64-00155db40116"
+    },
+    {
+      "id": "kadai",
+      "tao": "kadai",
+      "zh": "小米",
+      "en": "Millet",
+      "category": "食材",
+      "categoryEn": "Food",
+      "detail": "小米，島上的老作物之一。",
+      "detailEn": "Millet, one of the island's old crops.",
+      "source": "原民會線上辭典（雅美語）：kadai",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): kadai",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=886353f1-df09-f011-bd64-00155db40116"
+    },
+    {
+      "id": "apiya-vehan",
+      "tao": "apiya vehan",
+      "zh": "好月收穫祭",
+      "en": "The good-month harvest rite",
+      "category": "祭典",
+      "categoryEn": "Festival",
+      "detail": "收穫節，好月的收穫祭。辭典例句說：每年的收穫節是最大的節慶。",
+      "detailEn": "The harvest festival of the good month. A dictionary example says the yearly harvest festival is the biggest celebration.",
+      "source": "原民會線上辭典（雅美語）：apiya vehan",
+      "sourceEn": "ILRDF online dictionary (Yami / Tao): apiya vehan",
+      "sourceUrl": "https://e-dictionary.ilrdf.org.tw/sharePage?id=3defce6d-150f-f3c0-aa3a-3a19b2587abd"
     }
   ]
 }

@@ -13,7 +13,7 @@
  */
 import type { QuestDef } from '../quests/types';
 import type { PhotoSpotDef } from '../content/types';
-import RAW from '../../content/collections.json';
+import { contentFile } from '../content/loader';
 
 export type CollectionKind = 'photos' | 'ingredients' | 'recipes' | 'words' | 'marine';
 export type RewardKind = 'elder-story' | 'card' | 'lookout';
@@ -80,7 +80,8 @@ export interface CollectionQuestHost {
 }
 
 export const COLLECTION_KINDS: readonly CollectionKind[] = ['photos', 'ingredients', 'recipes', 'words', 'marine'];
-export const COLLECTION_GROUPS: GroupDef[] = (RAW as { groups: GroupDef[] }).groups;
+/** the groups of content/collections.json, in the interface language (read after boot, see contentFile) */
+export const collectionGroups = (): GroupDef[] => contentFile<{ groups: GroupDef[] }>('collections').groups;
 
 const strs = (a: unknown): string[] => (Array.isArray(a) ? a.filter((x): x is string => typeof x === 'string') : []);
 
@@ -99,7 +100,7 @@ export class Collections {
   constructor(
     private readonly src: CollectionSources,
     spots: readonly PhotoSpotDef[],
-    readonly defs: readonly GroupDef[] = COLLECTION_GROUPS,
+    readonly defs: readonly GroupDef[] = collectionGroups(),
   ) {
     // underwater spots (ps_u*) are driven by the dives, not by a photo quest that is an album item
     for (const p of spots) if (p.quest && !p.id.startsWith('ps_u')) this.spotOfQuest.set(p.quest, p.id);

@@ -164,7 +164,8 @@ function curateShortList(sides: QuestCardVM[], activeId: string | null, api: Sid
   const effectiveApi = api ?? probeGlobalSideApi();
   if (effectiveApi?.availableSides) {
     const allowed = new Set(effectiveApi.availableSides());
-    const matched = sides.filter((q) => allowed.has(q.id) || q.id === activeId);
+    // a side quest the next main chapter waits for is never cut off the short list
+    const matched = sides.filter((q) => allowed.has(q.id) || q.id === activeId).sort((a, b) => Number(!!b.gatesMain) - Number(!!a.gatesMain));
     if (matched.length) return matched.slice(0, SHORT_LIST_LIMIT);
   }
   const candidates = sides.filter((q) => q.status === 'active' && !q.placeholder);
@@ -295,6 +296,7 @@ export function buildSideQuestPage(inp: SidePickerInput): NbGridPage {
     .sort(
       (a, b) =>
         Number(b.q.id === activeId) - Number(a.q.id === activeId) ||
+        Number(!!b.q.gatesMain) - Number(!!a.q.gatesMain) ||
         order[a.q.status] - order[b.q.status] ||
         a.i - b.i,
     )
@@ -314,7 +316,7 @@ export function buildSideQuestPage(inp: SidePickerInput): NbGridPage {
       art: resolvePortrait(giverPortraitKey(gv, q.status === 'locked')),
       artStyle: q.status === 'locked' ? 'silhouette' : 'portrait',
       tracked: isPicked,
-      badge: !isPicked && q.status === 'active' ? '可選' : undefined,
+      badge: !isPicked && q.status === 'active' ? (q.gatesMain ? '主線需要' : '可接') : undefined,
       data: { qid: q.id, line: 'side', giver: gv.id, picked: isPicked ? '1' : '0' },
       render: (box) => inp.renderDetail(box, q, isPicked, !!activeId && !isPicked),
     };
@@ -331,9 +333,13 @@ export function buildSideQuestPage(inp: SidePickerInput): NbGridPage {
   tools.append(h('span', 'nb-legend', '支線一次進行一個'), modeBtn);
 
   const doneCount = sides.filter((q) => q.status === 'done').length;
+  // every side quest the player could accept right now (not the 6-card cap); it drops as quests are accepted or finished
+  const readyCount = sides.filter((q) => q.status === 'active' && !q.placeholder && q.id !== activeId).length;
+  const hiddenReady = inp.showAllMode ? 0 : Math.max(0, readyCount - shortList.filter((q) => q.status === 'active' && q.id !== activeId).length);
+  if (hiddenReady > 0) tools.append(h('span', 'nb-legend sp-more', `還有 ${hiddenReady} 個可接，點「看全部支線」`));
   return {
     heading: '支線任務',
-    sub: `進行中 ${activeQuest ? 1 : 0} / 1・可選 ${shortList.length}・完成 ${doneCount}`,
+    sub: `進行中 ${activeQuest ? 1 : 0} / 1・可接 ${readyCount}・完成 ${doneCount}`,
     banner: buildActiveSlotBanner(activeQuest, inp.onFocusQuest, inp.onClear),
     chips,
     chipsStyle: 'portraits',
@@ -341,6 +347,6 @@ export function buildSideQuestPage(inp: SidePickerInput): NbGridPage {
     tools,
     perPage: 6,
     preferKey: activeId ?? shown[0]?.id,
-    empty: '目前沒有可接的支線。',
+    empty: '目前沒有可接的支線。完成主線任務、拜訪各部落的長輩後，會有新的支線開放。',
   };
 }

@@ -20,6 +20,8 @@ import {
   distToPath,
 } from './height';
 
+/** eave height (m above the building's base) of each structure kind; vahey roofs sit in a pit, so they are left out */
+export const ROOF_EAVE: Record<string, number> = { makarang: 2.2, tagakal: 2.1, modern: 2.1, shop: 2.2, church: 2.5, clinic: 3.6 };
 export const FEET_BIAS = 0.07;
 export const PLAYER_RADIUS = 0.36;
 export const NPC_RADIUS = 0.32;
@@ -75,6 +77,30 @@ export function initCollision(): void {
   for (const s of ALL_STRUCTURES) {
     const f = FOOTPRINT[s.kind];
     addSolid(s.x, s.z, s.yaw, f.hw, f.hd);
+  }
+
+  // playfix r2b F35: houses built into a slope: where the ground beside a building climbs to its eaves the player would
+  // stand level with (i.e. "on") the roof; those sides get a keep-out strip 1.5 m deep
+  const keepOut: { x: number; z: number; yaw: number; hw: number; hd: number; eave: number }[] = [
+    ...ALL_STRUCTURES.filter((s) => ROOF_EAVE[s.kind]).map((s) => ({ x: s.x, z: s.z, yaw: s.yaw, ...FOOTPRINT[s.kind], eave: ROOF_EAVE[s.kind] })),
+    { x: FACILITIES.clinic.x, z: FACILITIES.clinic.z, yaw: FACILITIES.clinic.yaw, ...CLINIC_FOOT, eave: ROOF_EAVE.clinic },
+  ];
+  for (const s of keepOut) {
+    const f = s;
+    const base = getHeight(s.x, s.z);
+    const c = Math.cos(s.yaw), sn = Math.sin(s.yaw);
+    const strips: [number, number, number, number][] = [
+      [f.hw + 0.75, 0, 0.75, f.hd + 1.5], [-f.hw - 0.75, 0, 0.75, f.hd + 1.5],
+      [0, f.hd + 0.75, f.hw + 1.5, 0.75], [0, -f.hd - 0.75, f.hw + 1.5, 0.75],
+    ];
+    for (const [u0, w0, shw, shd] of strips) {
+      let high = false;
+      for (let u = -shw; u <= shw && !high; u += 0.5) for (let w = -shd; w <= shd; w += 0.5) {
+        const x = s.x + (u0 + u) * c + (w0 + w) * sn, z = s.z - (u0 + u) * sn + (w0 + w) * c;
+        if (getHeight(x, z) - base > s.eave - 0.3) { high = true; break; }
+      }
+      if (high) addSolid(s.x + u0 * c + w0 * sn, s.z - u0 * sn + w0 * c, s.yaw, shw, shd);
+    }
   }
 
   const cl = FACILITIES.clinic;

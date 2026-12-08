@@ -1,0 +1,10 @@
+{
+  "offenders": 0,
+  "stepErrors": 0,
+  "viewsOpened": 21,
+  "allowlistReasons": [
+    "dialogue-language button 繁中: native name of the language (like 中文)",
+    "label of the interface-language toggle: written in both languages on purpose (中文 / English picker)",
+    "language button 中文 / 中文＋English: native names of the interface languages, never translated"
+  ]
+}

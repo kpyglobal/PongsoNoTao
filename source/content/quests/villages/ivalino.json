@@ -123,7 +123,7 @@
       "n": 1,
       "playable": true,
       "seasons": [
-        "summer"
+        "spring"
       ],
       "time": "any",
       "village": "ivalino",
@@ -147,8 +147,8 @@
         "whoEn": "Whole party",
         "coop": "三人一起聽",
         "coopEn": "All three listen together",
-        "season": "夏季（飛魚季）",
-        "seasonEn": "Summer (flying fish season)",
+        "season": "春季（飛魚季）",
+        "seasonEn": "Spring (flying fish season)",
         "pre": "K6",
         "unlock": "手札「飛魚季的規矩」",
         "unlockEn": "Notebook page \"Flying fish season rules\"",
@@ -185,8 +185,8 @@
             },
             {
               "who": "旁白",
-              "zh": "能公開的規矩只有一部分，各部落也不一樣，還要請族人確認。",
-              "en": "Only some of the rules can be shared, and each village is different. This still needs checking with the community."
+              "zh": "能公開的規矩只有一部分，各部落也不一樣。",
+              "en": "Only some of the rules can be shared, and each village is different."
             }
           ],
           "gives": {

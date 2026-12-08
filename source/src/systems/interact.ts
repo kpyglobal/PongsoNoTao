@@ -12,18 +12,38 @@ function npcRanks(g: Game): Map<string, number> {
   const out = new Map<string, number>();
   const me = g.party.controlled;
   const cur = g.quests.current();
+  const side = g.quests.currentSide();
   for (const [qid] of g.quests.active) {
     const q = g.quests.get(qid);
     if (!q) continue;
     for (const { st } of g.quests.openSteps(q)) {
       if (st.kind !== 'talk' || !(st.actor ?? q.roles).includes(me)) continue;
       const id = g.npcFor(st.npc, q);
-      const r = q === cur ? 0 : 1;
+      const r = q === cur || q === side ? 0 : 1;
       out.set(id, Math.min(out.get(id) ?? 9, r));
     }
   }
+  // the giver of an available side quest the player has not picked yet (its step is not "open" while the one-side rule
+  // is on) still outranks scenery and photo spots: that is the person to talk to
+  for (const [qid, idx] of g.quests.active) {
+    const q = g.quests.get(qid);
+    if (!q || idx !== 0 || !q.playable || q.silent || g.quests.sideWorkable(q) || !g.quests.isSideQuest(q)) continue;
+    const st = q.steps[0];
+    if (st?.kind !== 'talk' || !(st.actor ?? q.roles).includes(me)) continue;
+    const id = g.npcFor(st.npc, q);
+    out.set(id, Math.min(out.get(id) ?? 9, 1));
+  }
   return out;
 }
+
+/** how far a quest-relevant person can be and still win the prompt (others: 2.4 m); sprites stand a little off their point */
+const QUEST_NPC_REACH = 3.2;
+/** the person the tracked quest names is reachable from a bit farther (crowds push the sprite off its point) */
+const TRACKED_NPC_REACH = 4.4;
+/** a photo spot is scenery next to a quest: any quest spot in reach is picked first (spot radii are 12 m at most) */
+const PHOTO_SPOT_PENALTY = 40;
+/** photo spots outrank unrelated people (rank 2) but never a quest person (rank 0 / 1) */
+const PHOTO_RANK = 1.5;
 
 /** NPCs the tracked quest wants the controlled member to talk to now (rank 0): guide focus, 4.3 hold, 2.3 near marker */
 export function trackedNpcIds(g: Game): string[] {
@@ -33,13 +53,15 @@ export function trackedNpcIds(g: Game): string[] {
 }
 
 function pickNpc(g: Game, px: number, pz: number): { npc: NpcActor; rank: number } | null {
-  const near = g.npcs.within(px, pz, 2.4);
+  const near = g.npcs.within(px, pz, TRACKED_NPC_REACH);
   if (!near.length) return null;
   const ranks = npcRanks(g);
   let best: { npc: NpcActor; rank: number; d: number } | null = null;
   for (const npc of near) {
     const rank = ranks.get(npc.def.id) ?? (npc.def.role === 'passerby' ? 3 : 2);
     const d = Math.hypot(npc.x - px, npc.z - pz);
+    if (rank > 1 && d > 2.4) continue;
+    if (rank === 1 && d > QUEST_NPC_REACH) continue;
     if (!best || rank < best.rank || (rank === best.rank && d < best.d)) best = { npc, rank, d };
   }
   return best;
@@ -56,7 +78,7 @@ export function nearestTarget(g: Game): { npc: NpcActor } | { spot: { q: QuestDe
   // a passer-by wandering over a gather node must not block it (they only have small talk)
   const spot = g.nearestQuestSpot(px, pz);
   // a spot whose step can run now (rank 0 tracked, 1 other) beats a person who has nothing to do with any quest
-  const spotRank = spot?.ready ? (spot.q === g.quests.current() ? 0 : 1) : 9;
+  const spotRank = spot?.ready ? (spot.st.kind === 'photo' ? PHOTO_RANK : spot.q === g.quests.current() || spot.q === g.quests.currentSide() ? 0 : 1) : 9;
   if (npc && pick && spotRank < pick.rank) npc = null;
   if (npc && !(gn && npc.def.role === 'passerby')) return { npc };
   // quest spots have wide radii (8–12 m) and would swallow the small gather nodes inside them:
@@ -78,7 +100,8 @@ export function nearestTarget(g: Game): { npc: NpcActor } | { spot: { q: QuestDe
 
 export function tryInteract(g: Game): void {
   if (!g.state.started || g.isModalOpen()) return;
-  const near = g.nearestTarget();
+  const near = g.shownTarget();
+  if (near && ('npc' in near || 'spot' in near)) g.dismountForInteract();
   if (near && 'npc' in near) {
     g.talkToNpc(near.npc);
     return;
@@ -116,7 +139,7 @@ export function nearestQuestSpot(g: Game, px: number, pz: number): { q: QuestDef
       // photo steps belong to the traveller; a step that would only show a "not now" toast loses to one that can run
       const me = g.party.controlled;
       const can = st.kind === 'photo' ? g.travellerHere() : g.quests.canAct(st, q, me);
-      const score = d + (can ? 0 : 1000) + (can && g.stepBlock(q, st, st.kind === 'photo' ? 't' : undefined) ? 500 : 0);
+      const score = d + (st.kind === 'photo' ? PHOTO_SPOT_PENALTY : 0) + (can ? 0 : 1000) + (can && g.stepBlock(q, st, st.kind === 'photo' ? 't' : undefined) ? 500 : 0);
       if (score < bd) {
         bd = score;
         best = { q, st, sub, d, ready: score < 500 };

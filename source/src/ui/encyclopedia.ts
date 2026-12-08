@@ -36,9 +36,10 @@ const CAT_DEFS: { id: CodexCategoryId; label: string }[] = [
 
 const tao = (s: string | undefined): string => (s ?? '').replace(/[\u0027\u02BC]/g, '\u2019');
 
-function lockedDetail(box: HTMLElement, kicker: string): void {
+function lockedDetail(box: HTMLElement, kicker: string, where = ''): void {
   nbTitle(box, kicker, '？？？');
   box.append(h('p', 'nd-body muted', '還沒見過。在島上向族人請教、採集或觀察後，就會記在這裡。'));
+  if (where) box.append(h('p', 'nd-body muted', where));
 }
 
 export function buildEncyclopediaPage(inp: EncyclopediaInput): NbGridPage {
@@ -159,7 +160,7 @@ export function buildEncyclopediaPage(inp: EncyclopediaInput): NbGridPage {
       crestText: have ? tao(e.tao).slice(0, 8) : '？',
       data: { cat: 'glossary', wordId: e.id },
       render: (box) => {
-        if (!have) return lockedDetail(box, '族語詞卡');
+        if (!have) return lockedDetail(box, '族語詞卡', '多和各部落的長輩聊聊；把圖鑑卡帶去椰油的族語老師那裡，也會學到新的詞。');
         nbTitle(box, `族語詞卡${e.category ? `｜${e.category}` : ''}`, tao(e.tao));
         if (hasWordArt) {
           const fig = h('figure', 'nd-dish');

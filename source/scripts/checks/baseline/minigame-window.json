@@ -1,0 +1,46 @@
+{
+  "default_on": {
+    "open": true,
+    "panel": true,
+    "width": 30,
+    "speed": 0.6,
+    "period_s": 3.33
+  },
+  "junk_value_on": true,
+  "work_on": {
+    "clear": {
+      "open": true,
+      "panel": true,
+      "title": "開墾、整地、引水"
+    },
+    "plant": {
+      "open": true,
+      "panel": true,
+      "title": "種植水芋"
+    },
+    "mend": {
+      "open": true,
+      "panel": true,
+      "title": "補網"
+    }
+  },
+  "off": {
+    "open": false,
+    "panel": false,
+    "soli_gained": 1
+  },
+  "work_off": {
+    "clear": {
+      "open": false,
+      "panel": false
+    },
+    "plant": {
+      "open": false,
+      "panel": false
+    },
+    "mend": {
+      "open": false,
+      "panel": false
+    }
+  }
+}

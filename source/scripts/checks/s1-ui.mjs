@@ -81,7 +81,10 @@ await withGame('s1-ui', 4189, async (page, ev) => {
   };
 
   // ---- 0.9: cards stay until tapped & tap doesn't fire dialogue 繼續 ----
+  // withGame pauses the real-time loop, and the card layer is only pumped from that loop: let it run for this part
+  // (otherwise no card ever opens and cardClosedAfterTap passes without testing anything), then pause again.
   await ev(() => {
+    window.__TAO_RPG__.pauseSim(false);
     window.__TAO_RPG__.v016.demoCards(1);
   });
   await page.waitForFunction(() => window.__TAO_RPG__.cards().open, { timeout: 6000, polling: 100 }).catch(() => {});
@@ -91,6 +94,7 @@ await withGame('s1-ui', 4189, async (page, ev) => {
   await ev(() => document.getElementById('card-layer')?.click());
   await page.waitForFunction(() => !window.__TAO_RPG__.cards().open, { timeout: 6000, polling: 100 }).catch(() => {});
   const cardClosedAfterTap = await ev(() => !window.__TAO_RPG__.cards().open);
+  await ev(() => window.__TAO_RPG__.pauseSim(true));
   out.cards = { cardOpenNow, cardStillOpenAfter3s, cardClosedAfterTap };
 
   // ---- 0.11 + 1.4: dish art on notebook recipe page + no in-game disclaimers ----

@@ -4,7 +4,7 @@
     {
       "label": "off @15 after 3.2 s",
       "dist": 15,
-      "actual": 15,
+      "actual": 16,
       "shown": false,
       "prints": 0,
       "poolOk": true
@@ -30,7 +30,7 @@
       "dist": 16,
       "actual": 17,
       "shown": true,
-      "prints": 5,
+      "prints": 6,
       "poolOk": true
     },
     {
@@ -52,7 +52,7 @@
     {
       "label": "auto @15 just arrived",
       "dist": 15,
-      "actual": 15,
+      "actual": 16,
       "shown": false,
       "prints": 10,
       "poolOk": true
@@ -60,9 +60,9 @@
     {
       "label": "auto @15 after standing 3.4 s",
       "dist": 15,
-      "actual": 15,
+      "actual": 16,
       "shown": true,
-      "prints": 7,
+      "prints": 6,
       "poolOk": true
     },
     {
@@ -70,7 +70,7 @@
       "dist": 4,
       "actual": 4,
       "shown": false,
-      "prints": 7,
+      "prints": 6,
       "poolOk": true
     }
   ],

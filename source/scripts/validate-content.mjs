@@ -133,10 +133,17 @@ function checkReq(r, label) {
   if (r.stat || r.count || r.pending) return;
   err(`${label}: unknown req ${JSON.stringify(r)}`);
 }
-function checkLines(lines, label) {
+/**
+ * `hasNpc`: the line is said while the player talks to a named person (a talk step / member part). playfix r1: every
+ * speaker must resolve in its context — no blank speaker, and @npc (= the person being talked to) needs one. (@giver
+ * in a step without a partner resolves to the quest's own elder, src/systems/homes.ts; the `speakers` check proves it.)
+ */
+function checkLines(lines, label, hasNpc = true) {
   for (const l of lines ?? []) {
     if (!l.zh) err(`${label}: line without zh`);
-    if (l.who !== undefined && !isNpcRef(l.who)) err(`${label}: speaker "${l.who}" is not an npc id or token`);
+    if (typeof l.who !== 'string' || !l.who.trim()) err(`${label}: line without a speaker (who)`);
+    else if (!isNpcRef(l.who)) err(`${label}: speaker "${l.who}" is not an npc id or token`);
+    else if (l.who === '@npc' && !hasNpc) err(`${label}: speaker @npc in a step with nobody to talk to (use a name, @m / @f / @t / @host / @giver)`);
   }
 }
 function checkGives(g, label) {
@@ -147,6 +154,34 @@ function checkGives(g, label) {
   for (const o of g.outfits ?? []) if (!outfits.has(o)) err(`${label}: unknown outfit "${o}"`);
   if (g.respect && !(meta.respect ?? []).some((x) => x.id === g.respect)) err(`${label}: bad respect "${g.respect}"`);
 }
+
+// ------------------------------------------------------------- player-visible quest text has no quest codes
+// playfix r1: K1–K6, C1, G3, U1 … are names for the people writing the quests. A player has no idea what they mean, so
+// none of the text a player can see (titles, hints, objectives, dialogue, toasts, who / season chips) may contain one.
+const QUEST_CODE = /(^|[^A-Za-z0-9])([A-Z]{1,3}-?\d{1,2})(?![A-Za-z0-9])/;
+function checkNoCodes(q) {
+  const seen = (what, t) => { if (typeof t === 'string' && QUEST_CODE.test(t)) err(`${where(q)}: ${what} shows a quest code "${t.match(QUEST_CODE)[2]}" to the player: ${t.slice(0, 60)}`); };
+  const many = (what, t) => { for (const x of Array.isArray(t) ? t : [t]) seen(what, x); };
+  for (const k of ['zh', 'en']) { seen('name', q.name?.[k]); seen('hint', q.hint?.[k]); }
+  for (const k of ['who', 'whoEn', 'coop', 'coopEn', 'season', 'seasonEn']) seen(`text.${k}`, q.text?.[k]);
+  const walk = (steps, tag) => (steps ?? []).forEach((s, i) => {
+    const W = `step ${i}${tag}`;
+    for (const k of ['text', 'textEn']) seen(`${W} ${k}`, s[k]);
+    for (const l of s.lines ?? []) { seen(`${W} line`, l.zh); seen(`${W} line`, l.en); }
+    for (const k of ['toast', 'toastEn']) many(`${W} toast`, s.gives?.[k]);
+    for (const t of s.tasks ?? []) {
+      seen(`${W} task`, t.text); seen(`${W} task`, t.textEn);
+      for (const l of t.lines ?? []) { seen(`${W} task line`, l.zh); seen(`${W} task line`, l.en); }
+      for (const k of ['toast', 'toastEn']) many(`${W} task toast`, t.gives?.[k]);
+    }
+    for (const t of Object.values(s.split ?? {})) { seen(`${W} split task`, t?.task); seen(`${W} split task`, t?.taskEn); }
+    seen(`${W} solo task`, s.solo?.task); seen(`${W} solo task`, s.solo?.taskEn);
+    if (s.alt) { seen(`${W} alt`, s.alt.text); for (const l of s.alt.lines ?? []) { seen(`${W} alt line`, l.zh); seen(`${W} alt line`, l.en); } }
+  });
+  walk(q.steps, '');
+  if (q.twoHomes) { walk(q.twoHomes.steps, ' (twoHomes)'); for (const k of ['zh', 'en']) seen('twoHomes hint', q.twoHomes.hint?.[k]); }
+}
+for (const q of quests.values()) checkNoCodes(q);
 
 // ------------------------------------------------------------- quests
 for (const q of quests.values()) {
@@ -185,7 +220,7 @@ for (const q of quests.values()) {
     if (s.spot && !PLACES.has(s.spot)) err(`${S}: spot "${s.spot}" is not a place / derived place / landmark`);
     if (s.kind === 'auto' && s.until) checkReq(s.until, S);
     checkRoles(s.actor, S); checkRoleSets(s.need, S); checkRoles(s.requires, S);
-    checkLines(s.lines, S);
+    checkLines(s.lines, S, s.kind === 'talk' && !!s.npc);
     if (s.gives) checkGives(s.gives, S);
     if (s.meet && !PLACES.has(s.meet)) err(`${S}: meet place "${s.meet}" not found`);
     if (s.split) {
@@ -201,7 +236,7 @@ for (const q of quests.values()) {
       if (!ROLES.has(s.solo.role)) err(`${S}: solo bad role`);
       for (const k of ['at', 'waitAt']) if (!PLACES.has(s.solo[k])) err(`${S}: solo.${k} "${s.solo[k]}" not found`);
       if (typeof q.abortTo !== 'number' || q.abortTo > i) err(`${S}: solo needs quest.abortTo (a step index ≤ ${i}) for 放棄出海`);
-      if (s.solo.giveUp) checkLines(s.solo.giveUp, S + ' giveUp');
+      if (s.solo.giveUp) checkLines(s.solo.giveUp, S + ' giveUp', true); // (not played by the game yet; @npc = the step's elder)
       soloOpen = true;
     }
     if (s.kind === 'tasks') {
@@ -213,7 +248,7 @@ for (const q of quests.values()) {
         if (t.npc && !isNpcRef(t.npc)) err(`${T}: npc "${t.npc}" not found`);
         if (t.spot && !PLACES.has(t.spot)) err(`${T}: spot not found`);
         if (t.kind === 'talk' && !t.npc) err(`${T}: talk without npc`);
-        checkLines(t.lines, T);
+        checkLines(t.lines, T, t.kind === 'talk' && !!t.npc);
         if (t.gives) checkGives(t.gives, T);
       }
     }
@@ -222,11 +257,14 @@ for (const q of quests.values()) {
       if (!splitOpen && !soloOpen) warn(`${S}: regroup without an open split / solo`);
       splitOpen = null; soloOpen = false;
     }
-    if (s.minigame && !['fish', 'taro'].includes(s.minigame)) err(`${S}: bad minigame`);
+    if (s.minigame && !['fish', 'taro', 'reef', 'clear', 'plant', 'mend'].includes(s.minigame)) err(`${S}: bad minigame`);
+    // the flying-fish timing game belongs to flying-fish season (spring tag); reef fishing is the off-season game
+    if (s.minigame === 'fish' && !(q.seasons ?? []).includes('spring')) err(`${S}: the flying-fish minigame needs a quest in the flying-fish (spring) season`);
+    if (s.minigame === 'reef' && (q.seasons ?? []).includes('spring')) err(`${S}: reef fishing is for the off-season, not flying-fish season`);
     if (s.alt) {
       if (!s.npc || TOKENS.has(s.npc)) err(`${S}: alt is only for a step that names an NPC (not a token)`);
       if (!npcs.has(s.alt.npc)) err(`${S}: alt npc "${s.alt.npc}" not found`);
-      if (s.alt.lines) checkLines(s.alt.lines, `${S} alt`);
+      if (s.alt.lines) checkLines(s.alt.lines, `${S} alt`, true);
     }
   });
   if (splitOpen) err(`${L}${tag}: split never regroups`);
@@ -551,6 +589,7 @@ for (const q of quests.values()) {
       if (def && (def.village ?? null) !== (n.village ?? null)) err(`ceremonial.json npc ${id}: village "${n.village}" differs from the NPC ("${def.village}")`);
       if (!png(n.portrait)) err(`ceremonial.json npc ${id}: missing image ${n.portrait}.webp`);
       if (!fs.existsSync(path.join(PUB, 'assets/portraits', n.base + '.webp'))) err(`ceremonial.json npc ${id}: missing normal portrait ${n.base}`);
+      if (n.sex !== undefined && n.sex !== 'm' && n.sex !== 'f') err(`ceremonial.json npc ${id}: sex must be "m" or "f"`);
       for (const f of ['draft', 'community-review']) if (!(n.flags ?? []).includes(f)) err(`ceremonial.json npc ${id}: flag "${f}" missing`);
     }
     for (const r of ['m', 'f']) {
@@ -566,6 +605,7 @@ for (const q of quests.values()) {
       need(e, `event ${e.id}`);
       if (evIds.has(e.id)) err(`ceremonial.json: duplicate event ${e.id}`);
       evIds.add(e.id);
+      if (e.npcSex !== undefined && e.npcSex !== 'm' && e.npcSex !== 'f') err(`ceremonial.json event ${e.id}: npcSex must be "m" or "f"`);
       const w = e.when ?? {};
       if (w.season !== undefined) { if (!Object.values(meta.seasons ?? {}).some((x) => (x.gameSeasons ?? []).includes(w.season))) err(`ceremonial.json event ${e.id}: unknown season "${w.season}"`); }
       else if (w.questStep) {
@@ -577,6 +617,21 @@ for (const q of quests.values()) {
       checkRoles(e.roles, `ceremonial.json event ${e.id}`);
     }
   }
+}
+
+// ------------------------------------------------------------- reviewer caveats are not player text (playfix r3 N1)
+{
+  const ZH = /還要請族人|請族人(?:確認|提供|告訴我們|改寫|審閱|校對)|待族人|等族人(?:提供|校對|確認)|待校訂|待確認|待部落審閱|族人校對/;
+  const EN = /still needs? (?:to be )?(?:checking|checked|confirm\w*|explain\w*|review\w*)|still needs? to come from the community|to be (?:confirmed|checked by|reviewed)|we still need the (?:Tao )?community|needs? to be (?:checked|confirmed) with/i;
+  const DEV = new Set(['review', 'reviewNote', 'notes', 'note', 'reviewEn']);
+  const TABLE = new Set(['who', 'whoEn', 'coop', 'coopEn', 'season', 'seasonEn', 'pre', 'preEn', 'unlock', 'unlockEn', 'kind', 'kindEn']);
+  const scan = (v, where, inTable) => {
+    if (typeof v === 'string') { if (!inTable && (ZH.test(v) || EN.test(v))) err(`${where}: reviewer caveat in player text; move it to "review" / "reviewNote" (content/README.md): ${v.slice(0, 60)}`); return; }
+    if (Array.isArray(v)) return v.forEach((x, i) => scan(x, `${where}[${i}]`, inTable));
+    if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (!DEV.has(k)) scan(x, `${where}.${k}`, inTable || (where.endsWith('.text') && TABLE.has(k)));
+  };
+  const walkDir = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => { const p = path.join(d, e.name); if (e.isDirectory()) walkDir(p); else if (e.name.endsWith('.json')) scan(readJson(p), path.relative(ROOT, p), false); });
+  walkDir(C);
 }
 
 // ------------------------------------------------------------- report

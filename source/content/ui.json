@@ -146,6 +146,12 @@
       "tao": ""
     },
     {
+      "id": "yayo_shop",
+      "zh": "椰油的雜貨店",
+      "en": "Yayo grocery store",
+      "tao": ""
+    },
+    {
       "id": "clinic",
       "zh": "蘭嶼衛生所",
       "en": "Lanyu Health Station",
@@ -183,13 +189,15 @@
       "WASD 移動",
       "拖曳轉視角",
       "滾輪縮放",
-      "E 互動"
+      "E 互動",
+      "J 手札・L 任務・C 換人"
     ],
     "toastDesktopEn": [
       "WASD to move",
       "Drag to turn the view",
       "Scroll to zoom",
-      "E to interact"
+      "E to interact",
+      "J notebook · L quests · C switch"
     ],
     "touch": [
       {
@@ -207,14 +215,14 @@
       {
         "title": "互動與手札",
         "titleEn": "Interact and notebook",
-        "body": "靠近人物或地點後，點畫面提示或右下「互動」。附近的人或可以採的東西，直接點一下，大家就會走過去交談或採集。右上角打開圖鑑手札；點小地圖可環島傳送。",
-        "bodyEn": "Get close to a person or place, then tap the prompt or \"Interact\" at the bottom right. Tap someone or something to gather nearby and the party walks over to talk or gather. Open the notebook at the top right; tap the minimap to travel around the island."
+        "body": "靠近人物或地點後，點畫面提示或右下「互動」。點一下 12 公尺內的人或可以採的東西，大家就會走過去交談或採集（點空地不會移動）。有「拍照」提示的地點按互動就能拍照，拍照方式在手札的「設定」裡選。右上角打開圖鑑手札；點小地圖可環島傳送。",
+        "bodyEn": "Get close to a person or place, then tap the prompt or \"Interact\" at the bottom right. Tap a person or something to gather within 12 m and the party walks over to talk or gather (tapping empty ground does not move you). At a spot with a \"Photo\" prompt, tap Interact to take a picture; choose the photo style under Settings in the notebook. Open the notebook at the top right; tap the minimap to travel around the island."
       },
       {
         "title": "隊伍與任務",
         "titleEn": "Party and quests",
-        "body": "左上角三個頭像是族男、族女和旅人，點一下就換人操控，其他人會跟在後面。點任務條或右上角手札的「任務」頁，查看進行中、已完成和還沒解鎖的任務。",
-        "bodyEn": "The three portraits at the top left are the Tao man, the Tao woman and the traveller. Tap one to switch who you control; the others follow. Tap the quest bar or the \"Quests\" page in the notebook (top right) to see active, finished and locked quests."
+        "body": "左上角三個頭像是族男、族女和旅人，點一下就換人操控，其他人會跟在後面。點任務條，或打開右上角手札的「主線」「支線」頁，查看進行中、已完成和還沒解鎖的任務。",
+        "bodyEn": "The three portraits at the top left are the Tao man, the Tao woman and the traveller. Tap one to switch who you control; the others follow. Tap the quest bar, or open the \"Main\" and \"Side\" pages of the notebook (top right), to see active, finished and locked quests."
       }
     ],
     "desktop": [
@@ -233,13 +241,13 @@
       {
         "title": "互動與手札",
         "titleEn": "Interact and notebook",
-        "body": "靠近後按 E（或 F、空白鍵），或點畫面提示。附近的人或可以採的東西，用滑鼠點一下就會走過去交談或採集。按 J 或右上角打開圖鑑手札；點小地圖可環島傳送。",
-        "bodyEn": "When close, press E (or F, Space), or tap the prompt. Click someone or something to gather nearby to walk over and talk or gather. Press J or tap the top right to open the notebook; tap the minimap to travel around the island."
+        "body": "靠近後按 E（或 F、Enter、空白鍵），或點畫面提示。用滑鼠點一下 12 公尺內的人或可以採的東西，就會走過去交談或採集（點空地不會移動）。有「拍照」提示的地點按 E 就能拍照，拍照方式在手札的「設定」裡選。對話與視窗可按 Esc 關閉。按 J 或右上角打開圖鑑手札；點小地圖可環島傳送。",
+        "bodyEn": "When close, press E (or F, Enter, Space), or tap the prompt. Click a person or something to gather within 12 m to walk over and talk or gather (clicking empty ground does not move you). At a spot with a \"Photo\" prompt, press E to take a picture; choose the photo style under Settings in the notebook. Esc closes a conversation or a window. Press J or tap the top right to open the notebook; tap the minimap to travel around the island."
       },
       {
         "title": "隊伍與任務",
         "titleEn": "Party and quests",
-        "body": "按 1／2／3 或點左上角頭像切換族男、族女、旅人；按 C 輪流切換。按 L 打開任務頁。進度會自動存在這台裝置的瀏覽器裡。",
+        "body": "按 1／2／3 或點左上角頭像切換族男、族女、旅人；按 C 輪流切換。按 L 打開任務頁（手札的「主線」「支線」）。進度會自動存在這台裝置的瀏覽器裡。",
         "bodyEn": "Press 1 / 2 / 3 or tap a portrait at the top left to switch between the Tao man, Tao woman and traveller; press C to cycle. Press L for the quests page. Progress saves automatically in this device's browser."
       }
     ]
@@ -248,8 +256,8 @@
     "taro": {
       "title": "採收水芋  soli",
       "titleEn": "Taro harvest  soli",
-      "desc": "看準綠色區間按下「把握時機」。這是教學田，請不要走進別人的田埂。",
-      "descEn": "Tap \"Now!\" when the marker is in the green zone. This is a teaching field — please don't walk on other people's field banks.",
+      "desc": "看準綠色區間按下「把握時機」。請不要走進別人的田埂。",
+      "descEn": "Tap \"Now!\" when the marker is in the green zone. Please don't walk on other people's field banks.",
       "unlocks": {
         "ingredients": [
           "soli"
@@ -282,8 +290,8 @@
     "fish": {
       "title": "飛魚躍出  alibangbang",
       "titleEn": "Flying fish leap  alibangbang",
-      "desc": "看準飛魚躍出的時機。這只是港口體驗點，不是漁團的火把招魚。",
-      "descEn": "Catch the moment a flying fish leaps. This is just a practice spot at the harbour, not a crew's torch fishing.",
+      "desc": "看準飛魚躍出的時機。",
+      "descEn": "Catch the moment a flying fish leaps.",
       "unlocks": {
         "ingredients": [
           "alibangbang"
@@ -313,6 +321,122 @@
         "body": "飛魚已經落下水面，等下一躍。",
         "bodyEn": "The flying fish has dropped back into the water. Wait for the next leap."
       }
+    },
+    "reef": {
+      "title": "礁岩釣魚",
+      "titleEn": "Reef fishing",
+      "desc": "看準魚靠近的時機，在綠色區間按下「把握時機」。礁魚要在飛魚季以外才能抓。",
+      "descEn": "Tap \"Now!\" in the green zone when a fish bites. Reef fish can only be caught outside flying fish season.",
+      "unlocks": {
+        "ingredients": [],
+        "glossary": []
+      },
+      "milestone": {
+        "id": "reef-fish",
+        "title": "礁岩釣魚",
+        "titleEn": "Reef fishing",
+        "body": "第一次在港邊的礁岩釣到魚。",
+        "bodyEn": "Your first fish from the harbour reef."
+      },
+      "success": {
+        "title": "釣到了",
+        "titleEn": "Got one",
+        "body": "礁魚上來了。",
+        "bodyEn": "A reef fish took the bait."
+      },
+      "fail": {
+        "title": "再試一次",
+        "titleEn": "Try again",
+        "body": "魚跑掉了，再等下一條。",
+        "bodyEn": "The fish slipped away. Wait for the next bite."
+      }
+    },
+    "clear": {
+      "title": "開墾、整地、引水",
+      "titleEn": "Clear, level and water the field",
+      "desc": "先把田裡的雜石搬開，再把水道清乾淨，讓山上的水流進田裡。看準綠色區間按下「把握時機」。",
+      "descEn": "First move the loose stones out of the field, then clear the channel so the mountain water flows in. Tap \"Now!\" when the marker is in the green zone.",
+      "unlocks": {
+        "ingredients": [],
+        "glossary": []
+      },
+      "milestone": {
+        "id": "work-clear",
+        "title": "開墾、整地、引水",
+        "titleEn": "Clear, level and water the field",
+        "body": "開墾、整地、引水",
+        "bodyEn": "Clear, level and water the field"
+      },
+      "success": {
+        "title": "做好了",
+        "titleEn": "Done",
+        "body": "開墾、整地、引水",
+        "bodyEn": "Clear, level and water the field"
+      },
+      "fail": {
+        "title": "再試一次",
+        "titleEn": "Try again",
+        "body": "差一點！再試一次。",
+        "bodyEn": "So close! Try again."
+      }
+    },
+    "plant": {
+      "title": "種植水芋",
+      "titleEn": "Plant taro",
+      "desc": "水引進來了，可以種了。看準綠色區間按下「把握時機」。",
+      "descEn": "The water's in, so we can plant. Tap \"Now!\" when the marker is in the green zone.",
+      "unlocks": {
+        "ingredients": [],
+        "glossary": []
+      },
+      "milestone": {
+        "id": "work-plant",
+        "title": "種植水芋",
+        "titleEn": "Plant taro",
+        "body": "種植水芋",
+        "bodyEn": "Plant taro"
+      },
+      "success": {
+        "title": "做好了",
+        "titleEn": "Done",
+        "body": "種植水芋",
+        "bodyEn": "Plant taro"
+      },
+      "fail": {
+        "title": "再試一次",
+        "titleEn": "Try again",
+        "body": "差一點！再試一次。",
+        "bodyEn": "So close! Try again."
+      }
+    },
+    "mend": {
+      "title": "補網",
+      "titleEn": "Mend the net",
+      "desc": "先把破掉的線頭修齊，再一格一格補回去。看準綠色區間按下「把握時機」。",
+      "descEn": "First trim the broken ends, then mend it back one square at a time. Tap \"Now!\" when the marker is in the green zone.",
+      "unlocks": {
+        "ingredients": [],
+        "glossary": []
+      },
+      "milestone": {
+        "id": "work-mend",
+        "title": "補網",
+        "titleEn": "Mend the net",
+        "body": "補網",
+        "bodyEn": "Mend the net"
+      },
+      "success": {
+        "title": "做好了",
+        "titleEn": "Done",
+        "body": "補網",
+        "bodyEn": "Mend the net"
+      },
+      "fail": {
+        "title": "再試一次",
+        "titleEn": "Try again",
+        "body": "差一點！再試一次。",
+        "bodyEn": "So close! Try again."
+      }
     }
   },
   "text": {
@@ -328,14 +452,6 @@
     "visitorWhoEn": "Kaiyuan Harbour",
     "originWho": "{name}的風",
     "originWhoEn": "Wind of {name}",
-    "allTimesTitle": "島的四種光",
-    "allTimesTitleEn": "Four lights of the island",
-    "allTimesBody": "你看過清晨、白天、黃昏與夜晚。",
-    "allTimesBodyEn": "You've seen dawn, day, dusk and night.",
-    "allSeasonsTitle": "歲時走一輪",
-    "allSeasonsTitleEn": "A full year",
-    "allSeasonsBody": "招魚祭、飛魚季、終食祭與休漁期都走過了。",
-    "allSeasonsBodyEn": "You've been through the fish-calling festival, flying fish season, end-of-eating festival and the off-season.",
     "journalUpdateTitle": "手札更新",
     "journalUpdateTitleEn": "Notebook updated",
     "journalGlossary": "族語詞卡 ×{n}",

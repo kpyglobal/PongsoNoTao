@@ -71,6 +71,8 @@ export interface QuestStep {
   r?: number;
   actor?: Role[];
   need?: string[];
+  /** playfix r3 N14a: while this step is active this NPC stands at the step's spot (called there; back on its route afterwards) */
+  npcAt?: string;
   text: string;
   lines?: StepLine[];
   /** S4 7.1: id in content/stories.json; when a story paper UI is listening it replaces `lines` (which stay as the fallback) */
@@ -97,7 +99,7 @@ export interface QuestStep {
   /** kind 'tasks': parallel member parts */
   tasks?: MemberTask[];
   /** spot step that plays a mini-game; success completes the step */
-  minigame?: 'fish' | 'taro';
+  minigame?: 'fish' | 'taro' | 'reef' | 'clear' | 'plant' | 'mend';
   /** board the tatala for the mini-game (sea trip) */
   canoe?: boolean;
   /**

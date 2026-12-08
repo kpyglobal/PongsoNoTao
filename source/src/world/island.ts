@@ -465,7 +465,7 @@ function terrainMaterial(albedo: THREE.Texture, mask: THREE.Texture): { mat: THR
          // horizontal basalt strata on steep faces (world-space, reads on cliffs)
          float strata = 0.5 + 0.5 * sin(vWPos.y * 6.0 + sin(vWPos.x * 0.7 + vWPos.z * 0.5) * 1.6);
          diffuseColor.rgb *= mix(1.0, 0.8 + strata * 0.32, msk.r * (1.0 - an.y));
-         // seasonal grass tint (golden 終食祭, cool 休漁期 …)
+         // seasonal grass tint (golden 終食祭, cool 冬季 …)
          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uSeason, msk.a);`,
       );
   };

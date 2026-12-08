@@ -15,6 +15,7 @@ import {
   type StoryEntry,
 } from './storyContract';
 import { resolveStoryteller } from './storyteller';
+import { closeButton, onBackdropTap } from './panelClose';
 
 export interface StoryPaperHost {
   root: HTMLElement;
@@ -82,7 +83,7 @@ export class StoryPaper {
               <div class="sp-kicker" id="sp-kicker"></div>
               <h2 class="sp-title" id="sp-title"></h2>
             </div>
-            <button type="button" class="close-x sp-close" id="sp-close" aria-label="關閉故事紙">×</button>
+            ${closeButton('sp-close', { cls: 'sp-close', label: '關閉故事紙', iconOnly: true })}
           </header>
           <div class="sp-paper-viewport" id="sp-viewport" tabindex="0">
             <div class="sp-paper-flow" id="sp-flow"></div>
@@ -119,9 +120,7 @@ export class StoryPaper {
       e.stopPropagation();
       this.close();
     });
-    this.backdrop.addEventListener('click', (e) => {
-      if (e.target === this.backdrop) this.close();
-    });
+    onBackdropTap(this.backdrop, (t) => t === this.backdrop, () => this.close());
     for (const ev of ['pointerdown', 'pointerup'] as const) {
       this.backdrop.addEventListener(ev, (e) => e.stopPropagation());
     }
@@ -264,7 +263,8 @@ export class StoryPaper {
     };
     this.tellerImg.src = teller.portraitUrl;
 
-    if (story.source) {
+    // an internal tag ("quest") is for the content files, not for the reader
+    if (story.source && !/^[a-z][a-z0-9_-]*$/.test(story.source)) {
       this.sourceEl.textContent = `來源：${story.source}`;
       this.sourceEl.hidden = false;
     } else {

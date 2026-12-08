@@ -220,6 +220,10 @@ export class DialogueBox {
     enEl.classList.toggle('hidden', shown !== 'en');
     taoEl.classList.toggle('hidden', shown !== 'tao');
 
+    // 僅族語 but this line has no Tao: say so instead of silently showing the translation
+    const note = h.el('#dlg-note');
+    note.hidden = !(want === 'tao' && taoEmpty);
+    note.textContent = note.hidden ? '' : '這位還沒有族語台詞，先顯示翻譯。';
     const toggle = h.el('#dlg-lang-toggle');
     for (const btn of toggle.querySelectorAll<HTMLButtonElement>('button[data-dlg-lang]')) {
       const id = btn.dataset.dlgLang as DlgViewLang;
@@ -228,7 +232,7 @@ export class DialogueBox {
       btn.setAttribute('aria-checked', String(on));
       if (id === 'tao') {
         btn.disabled = taoEmpty;
-        btn.title = taoEmpty ? '這一句沒有族語' : '';
+        btn.title = taoEmpty ? tr('這一句沒有族語') : '';
       }
     }
 

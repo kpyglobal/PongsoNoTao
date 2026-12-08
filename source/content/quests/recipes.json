@@ -4,6 +4,16 @@
   "quests": [
     {
       "id": "FD1",
+      "reviewNote": {
+        "zh": [
+          "這道菜的做法與規矩，各家各部落不太一樣，細節還要請族人確認。",
+          "料理卡已收進手札「食材與營養」。調味與分食的規矩還要請族人確認。"
+        ],
+        "en": [
+          "How this dish is made, and its rules, differ by family and village. The details still need checking with the community.",
+          "The recipe card is now in the notebook under \"Food & nutrition\". Seasoning and sharing rules still need checking with the community."
+        ]
+      },
       "line": "side",
       "arc": "recipe",
       "village": "ivalino",
@@ -53,8 +63,8 @@
             },
             {
               "who": "旁白",
-              "zh": "這道菜的做法與規矩，各家各部落不太一樣，細節還要請族人確認。",
-              "en": "How this dish is made, and its rules, differ by family and village. The details still need checking with the community."
+              "zh": "這道菜的做法與規矩，各家各部落不太一樣。",
+              "en": "How this dish is made, and its rules, differ by family and village."
             }
           ]
         },
@@ -84,13 +94,13 @@
             },
             {
               "who": "@npc",
-              "zh": "這就是水煮芋頭。洗乾淨，水煮就好，最簡單，也最常吃。其他做法改天再問家裡的長輩。",
-              "en": "This is boiled taro. Wash and boil — the simplest dish, and the one we eat most. Ask the elders at home about other ways another day."
+              "zh": "這就是水煮芋頭。整顆洗乾淨下鍋，不先削皮、不切，用芋頭葉蓋著煮，吃的時候才削皮。最簡單，也最常吃。其他做法改天再問家裡的長輩。",
+              "en": "This is boiled taro. Wash it and put it in the pot whole, without peeling or cutting. Cover the pot with taro leaves and peel it only when you eat it. The simplest dish, and the one we eat most. Ask the elders at home about other ways another day."
             },
             {
               "who": "旁白",
-              "zh": "料理卡已收進手札「食材與營養」。調味與分食的規矩還要請族人確認。",
-              "en": "The recipe card is now in the notebook under \"Food & nutrition\". Seasoning and sharing rules still need checking with the community."
+              "zh": "料理卡已收進手札「食材與營養」。",
+              "en": "The recipe card is now in the notebook under \"Food & nutrition\"."
             }
           ],
           "gives": {
@@ -126,6 +136,16 @@
     },
     {
       "id": "FD2",
+      "reviewNote": {
+        "zh": [
+          "這道菜的做法與規矩，各家各部落不太一樣，細節還要請族人確認。",
+          "料理卡已收進手札「食材與營養」。調味與分食的規矩還要請族人確認。"
+        ],
+        "en": [
+          "How this dish is made, and its rules, differ by family and village. The details still need checking with the community.",
+          "The recipe card is now in the notebook under \"Food & nutrition\". Seasoning and sharing rules still need checking with the community."
+        ]
+      },
       "line": "side",
       "arc": "recipe",
       "village": "imorod",
@@ -135,7 +155,7 @@
       },
       "time": "any",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "m",
@@ -177,8 +197,8 @@
             },
             {
               "who": "旁白",
-              "zh": "這道菜的做法與規矩，各家各部落不太一樣，細節還要請族人確認。",
-              "en": "How this dish is made, and its rules, differ by family and village. The details still need checking with the community."
+              "zh": "這道菜的做法與規矩，各家各部落不太一樣。",
+              "en": "How this dish is made, and its rules, differ by family and village."
             }
           ]
         },
@@ -208,13 +228,13 @@
             },
             {
               "who": "@npc",
-              "zh": "這就是水煮飛魚。水煮、調味簡單。有些東西不能跟飛魚一起煮，這是規矩。其他做法改天再問家裡的長輩。",
-              "en": "This is boiled flying fish. Boil it with simple seasoning. Some foods must never be cooked with flying fish — that's the rule. Ask the elders at home about other ways another day."
+              "zh": "這就是水煮飛魚。整條不切，尾巴和魚鰭都留著，用海水煮，用牠自己的鍋、自己的盤子，從尾巴吃到頭，吃完要洗手。飛魚不跟別的魚、貝類、螃蟹一起煮，飛魚的盤子也不放肉。紅頭用姑婆芋的葉子蓋鍋。其他做法改天再問家裡的長輩。",
+              "en": "This is boiled flying fish. Keep it whole, don't chop it, keep the tail and fins. Cook it in seawater, in its own pot, and serve it on its own plate. Eat it from tail to head and wash your hands afterwards. Flying fish are never cooked with other fish, shellfish or crab, and the flying fish plate never holds meat. In Imorod the pot is covered with giant taro leaves. Ask the elders at home about other ways another day."
             },
             {
               "who": "旁白",
-              "zh": "料理卡已收進手札「食材與營養」。調味與分食的規矩還要請族人確認。",
-              "en": "The recipe card is now in the notebook under \"Food & nutrition\". Seasoning and sharing rules still need checking with the community."
+              "zh": "料理卡已收進手札「食材與營養」。",
+              "en": "The recipe card is now in the notebook under \"Food & nutrition\"."
             }
           ],
           "gives": {
@@ -250,6 +270,16 @@
     },
     {
       "id": "FD3",
+      "reviewNote": {
+        "zh": [
+          "這道菜的做法與規矩，各家各部落不太一樣，細節還要請族人確認。",
+          "料理卡已收進手札「食材與營養」。調味與分食的規矩還要請族人確認。"
+        ],
+        "en": [
+          "How this dish is made, and its rules, differ by family and village. The details still need checking with the community.",
+          "The recipe card is now in the notebook under \"Food & nutrition\". Seasoning and sharing rules still need checking with the community."
+        ]
+      },
       "line": "side",
       "arc": "recipe",
       "village": "yayo",
@@ -259,7 +289,7 @@
       },
       "time": "any",
       "seasons": [
-        "summer"
+        "spring"
       ],
       "roles": [
         "m",
@@ -301,8 +331,8 @@
             },
             {
               "who": "旁白",
-              "zh": "這道菜的做法與規矩，各家各部落不太一樣，細節還要請族人確認。",
-              "en": "How this dish is made, and its rules, differ by family and village. The details still need checking with the community."
+              "zh": "這道菜的做法與規矩，各家各部落不太一樣。",
+              "en": "How this dish is made, and its rules, differ by family and village."
             }
           ]
         },
@@ -332,13 +362,13 @@
             },
             {
               "who": "@npc",
-              "zh": "這就是飛魚乾。處理好、曬乾，收起來以後慢慢吃。其他做法改天再問家裡的長輩。",
-              "en": "This is dried flying fish. Prepare it, dry it, and store it to eat slowly later. Ask the elders at home about other ways another day."
+              "zh": "這就是飛魚乾。用自家的方法剖開、抹鹽，掛在林投根做的繩子上曬乾，收起來，在終食祭之前吃完。其他做法改天再問家裡的長輩。",
+              "en": "This is dried flying fish. Open it the family's way, salt it, hang it on screw-pine root cords to dry, put it away, and finish it before the end-of-eating rite. Ask the elders at home about other ways another day."
             },
             {
               "who": "旁白",
-              "zh": "料理卡已收進手札「食材與營養」。調味與分食的規矩還要請族人確認。",
-              "en": "The recipe card is now in the notebook under \"Food & nutrition\". Seasoning and sharing rules still need checking with the community."
+              "zh": "料理卡已收進手札「食材與營養」。",
+              "en": "The recipe card is now in the notebook under \"Food & nutrition\"."
             }
           ],
           "gives": {
@@ -374,6 +404,16 @@
     },
     {
       "id": "FD4",
+      "reviewNote": {
+        "zh": [
+          "這道菜的做法與規矩，各家各部落不太一樣，細節還要請族人確認。",
+          "料理卡已收進手札「食材與營養」。調味與分食的規矩還要請族人確認。"
+        ],
+        "en": [
+          "How this dish is made, and its rules, differ by family and village. The details still need checking with the community.",
+          "The recipe card is now in the notebook under \"Food & nutrition\". Seasoning and sharing rules still need checking with the community."
+        ]
+      },
       "line": "side",
       "arc": "recipe",
       "village": "iraraley",
@@ -423,8 +463,8 @@
             },
             {
               "who": "旁白",
-              "zh": "這道菜的做法與規矩，各家各部落不太一樣，細節還要請族人確認。",
-              "en": "How this dish is made, and its rules, differ by family and village. The details still need checking with the community."
+              "zh": "這道菜的做法與規矩，各家各部落不太一樣。",
+              "en": "How this dish is made, and its rules, differ by family and village."
             }
           ]
         },
@@ -454,13 +494,13 @@
             },
             {
               "who": "@npc",
-              "zh": "這就是水煮山藥。去皮、水煮，就這麼簡單，滑滑的，好消化。其他做法改天再問家裡的長輩。",
-              "en": "This is boiled yam. Peel and boil — that's all. Soft and easy to digest. Ask the elders at home about other ways another day."
+              "zh": "這就是水煮山藥。山藥是男人種、男人挖，妻子幫忙除草。去皮、水煮，就這麼簡單，滑滑的，好消化。拿去祭祖先的山藥，要剖開，不能切成兩半。其他做法改天再問家裡的長輩。",
+              "en": "This is boiled yam. Men plant and dig it, and their wives help weed. Peel and boil — that's all. Soft and easy to digest. Yam offered to the ancestors is split open, never cut in half. Ask the elders at home about other ways another day."
             },
             {
               "who": "旁白",
-              "zh": "料理卡已收進手札「食材與營養」。調味與分食的規矩還要請族人確認。",
-              "en": "The recipe card is now in the notebook under \"Food & nutrition\". Seasoning and sharing rules still need checking with the community."
+              "zh": "料理卡已收進手札「食材與營養」。",
+              "en": "The recipe card is now in the notebook under \"Food & nutrition\"."
             }
           ],
           "gives": {
@@ -496,12 +536,22 @@
     },
     {
       "id": "FD5",
+      "reviewNote": {
+        "zh": [
+          "這道菜的做法與規矩，各家各部落不太一樣，細節還要請族人確認。",
+          "料理卡已收進手札「食材與營養」。調味與分食的規矩還要請族人確認。"
+        ],
+        "en": [
+          "How this dish is made, and its rules, differ by family and village. The details still need checking with the community.",
+          "The recipe card is now in the notebook under \"Food & nutrition\". Seasoning and sharing rules still need checking with the community."
+        ]
+      },
       "line": "side",
       "arc": "recipe",
       "village": "iranmeylek",
       "name": {
-        "zh": "食譜：東清的水煮貝類與海菜",
-        "en": "Recipe: Iranmeylek boiled shellfish and seaweed"
+        "zh": "食譜：東清的貝類與海菜",
+        "en": "Recipe: Iranmeylek shellfish and seaweed"
       },
       "time": "any",
       "seasons": [],
@@ -520,8 +570,8 @@
         "seasonEn": "All year",
         "pre": "K5（認識東清的人）",
         "preEn": "K5 (met someone in Iranmeylek)",
-        "unlock": "料理卡「水煮貝類與海菜」",
-        "unlockEn": "Recipe card \"Boiled shellfish and seaweed\"",
+        "unlock": "料理卡「貝類與海菜」",
+        "unlockEn": "Recipe card \"Shellfish and seaweed\"",
         "kind": "食譜",
         "kindEn": "Recipe"
       },
@@ -530,13 +580,13 @@
         {
           "kind": "talk",
           "npc": "elder_f_iranmeylek",
-          "text": "向東清的女性長輩請教「水煮貝類與海菜」",
-          "textEn": "Ask the Iranmeylek woman elder about \"Boiled shellfish and seaweed\"",
+          "text": "向東清的女性長輩請教「貝類與海菜」",
+          "textEn": "Ask the Iranmeylek woman elder about \"Shellfish and seaweed\"",
           "lines": [
             {
               "who": "@npc",
-              "zh": "想學水煮貝類與海菜？好啊，先把材料準備好：貝類兩個、海菜兩把。",
-              "en": "Want to learn boiled shellfish and seaweed? Sure. First get the ingredients ready: two shellfish and two handfuls of seaweed."
+              "zh": "想學貝類與海菜？好啊，先把材料準備好：貝類兩個、海菜兩把。",
+              "en": "Want to learn shellfish and seaweed? Sure. First get the ingredients ready: two shellfish and two handfuls of seaweed."
             },
             {
               "who": "@npc",
@@ -545,8 +595,8 @@
             },
             {
               "who": "旁白",
-              "zh": "這道菜的做法與規矩，各家各部落不太一樣，細節還要請族人確認。",
-              "en": "How this dish is made, and its rules, differ by family and village. The details still need checking with the community."
+              "zh": "這道菜的做法與規矩，各家各部落不太一樣。",
+              "en": "How this dish is made, and its rules, differ by family and village."
             }
           ]
         },
@@ -570,8 +620,8 @@
         {
           "kind": "talk",
           "npc": "elder_f_iranmeylek",
-          "text": "把食材帶回去給東清的女性長輩，學會「水煮貝類與海菜」",
-          "textEn": "Bring the ingredients back to the Iranmeylek woman elder and learn \"Boiled shellfish and seaweed\"",
+          "text": "把食材帶回去給東清的女性長輩，學會「貝類與海菜」",
+          "textEn": "Bring the ingredients back to the Iranmeylek woman elder and learn \"Shellfish and seaweed\"",
           "lines": [
             {
               "who": "@npc",
@@ -580,13 +630,13 @@
             },
             {
               "who": "@npc",
-              "zh": "這就是水煮貝類與海菜。洗乾淨，水煮，配芋頭或地瓜，就是海的味道。其他做法改天再問家裡的長輩。",
-              "en": "This is boiled shellfish and seaweed. Wash and boil, and eat with taro or sweet potato — that's the taste of the sea. Ask the elders at home about other ways another day."
+              "zh": "這就是貝類與海菜。貝類另外用自己的灶水煮，不跟芋頭、地瓜或肉放在同一個鍋，也不跟螃蟹一起煮。海菜生吃，或曬太陽曬軟，晚餐時當配菜。不是每種海菜都能吃，要先給爸媽或長輩看過。其他做法改天再問家裡的長輩。",
+              "en": "This is shellfish and seaweed. Boil the shellfish on their own separate hearth. Never cook them in the same pot as the taro, sweet potato or meat, and never with crab. Eat the seaweed raw or soften it in the sun, as a side dish with the evening meal. Not every seaweed is edible, so only eat what a parent or elder has shown you. Ask the elders at home about other ways another day."
             },
             {
               "who": "旁白",
-              "zh": "料理卡已收進手札「食材與營養」。調味與分食的規矩還要請族人確認。",
-              "en": "The recipe card is now in the notebook under \"Food & nutrition\". Seasoning and sharing rules still need checking with the community."
+              "zh": "料理卡已收進手札「食材與營養」。",
+              "en": "The recipe card is now in the notebook under \"Food & nutrition\"."
             }
           ],
           "gives": {
@@ -598,11 +648,11 @@
             "relation": 1,
             "toast": [
               "學會食譜",
-              "料理卡「水煮貝類與海菜」已收進手札。"
+              "料理卡「貝類與海菜」已收進手札。"
             ],
             "toastEn": [
               "Recipe learned",
-              "Recipe card \"Boiled shellfish and seaweed\" added to your notebook."
+              "Recipe card \"Shellfish and seaweed\" added to your notebook."
             ]
           }
         }
@@ -611,8 +661,8 @@
         "tier": "direct",
         "from": "東清",
         "fromEn": "Iranmeylek",
-        "zh": "東清有位會做水煮貝類與海菜的長輩，備齊兩個貝類、兩把海菜再去找她。",
-        "en": "There's an elder in Iranmeylek who makes boiled shellfish and seaweed. Bring two shellfish and two handfuls of seaweed and go find her."
+        "zh": "東清有位會做貝類與海菜的長輩，備齊兩個貝類、兩把海菜再去找她。",
+        "en": "There's an elder in Iranmeylek who makes shellfish and seaweed. Bring two shellfish and two handfuls of seaweed and go find her."
       },
       "playable": true,
       "recipe": {
@@ -623,6 +673,16 @@
     },
     {
       "id": "FD6",
+      "reviewNote": {
+        "zh": [
+          "這道菜的做法與規矩，各家各部落不太一樣，細節還要請族人確認。",
+          "料理卡已收進手札「食材與營養」。調味與分食的規矩還要請族人確認。"
+        ],
+        "en": [
+          "How this dish is made, and its rules, differ by family and village. The details still need checking with the community.",
+          "The recipe card is now in the notebook under \"Food & nutrition\". Seasoning and sharing rules still need checking with the community."
+        ]
+      },
       "line": "side",
       "arc": "recipe",
       "village": "iratay",
@@ -672,8 +732,8 @@
             },
             {
               "who": "旁白",
-              "zh": "這道菜的做法與規矩，各家各部落不太一樣，細節還要請族人確認。",
-              "en": "How this dish is made, and its rules, differ by family and village. The details still need checking with the community."
+              "zh": "這道菜的做法與規矩，各家各部落不太一樣。",
+              "en": "How this dish is made, and its rules, differ by family and village."
             }
           ]
         },
@@ -707,13 +767,13 @@
             },
             {
               "who": "@npc",
-              "zh": "這就是芋頭與地瓜。兩個分開水煮，一起當飯吃，簡單，但是很飽。其他做法改天再問家裡的長輩。",
-              "en": "This is taro and sweet potato. Boil them separately and eat them together as a meal — simple, but filling. Ask the elders at home about other ways another day."
+              "zh": "這就是芋頭與地瓜。放同一個鍋，用芋頭葉蓋著蒸。早上煮一次，晚餐和隔天早餐都夠吃。芋頭吃的時候才削皮，地瓜可以連皮吃，皮就給豬吃。簡單，但是很飽。其他做法改天再問家裡的長輩。",
+              "en": "This is taro and sweet potato. Put them in one pot, cover it with taro leaves and steam them. Cook once in the morning and it is enough for dinner and the next morning's breakfast. Peel the taro when you eat it. The sweet potato can be eaten with its skin, and the peel goes to the pigs. Simple, but filling. Ask the elders at home about other ways another day."
             },
             {
               "who": "旁白",
-              "zh": "料理卡已收進手札「食材與營養」。調味與分食的規矩還要請族人確認。",
-              "en": "The recipe card is now in the notebook under \"Food & nutrition\". Seasoning and sharing rules still need checking with the community."
+              "zh": "料理卡已收進手札「食材與營養」。",
+              "en": "The recipe card is now in the notebook under \"Food & nutrition\"."
             }
           ],
           "gives": {
