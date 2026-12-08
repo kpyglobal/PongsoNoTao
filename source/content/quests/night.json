@@ -457,7 +457,7 @@
             "t"
           ],
           "text": "冬天晚上，聽主人家長輩說東北季風的季節",
-          "textEn": "On a winter night, hear the host family elder talk about the northeast monsoon season",
+          "textEn": "On a winter night, hear the host elder talk about the northeast monsoon season",
           "lines": [
             {
               "who": "@npc",
@@ -495,7 +495,7 @@
         "from": "主人家",
         "fromEn": "Host family",
         "zh": "冬天晚上，主人家長輩會說說季風季節的生活。",
-        "en": "On winter nights, the host family elder will talk about life in the monsoon season."
+        "en": "On winter nights, the host elder will talk about life in the monsoon season."
       }
     },
     {

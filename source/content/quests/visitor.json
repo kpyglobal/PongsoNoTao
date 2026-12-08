@@ -346,7 +346,7 @@
           "kind": "talk",
           "npc": "@host",
           "text": "旅人和族男一起，請主人家長輩同意下海",
-          "textEn": "The traveller and the Tao man ask the host family elder's permission to go out on the water",
+          "textEn": "The traveller and the Tao man ask the host elder's permission to go out on the water",
           "lines": [
             {
               "who": "@npc",
