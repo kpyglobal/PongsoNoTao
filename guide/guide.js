@@ -179,7 +179,9 @@
 
   function setupTabs(root) {
     const tabs = $$(".tab", root);
-    const panels = $$(".panel", root);
+    // panels sit beside the toolbar, not inside it: look in the shared container
+    const scope = root.closest(".spoiler-body") || document;
+    const panels = $$(".panel", scope);
     tabs.forEach((tab) => {
       tab.addEventListener("click", () => {
         const id = tab.dataset.panel;
