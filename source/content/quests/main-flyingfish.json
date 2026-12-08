@@ -361,13 +361,13 @@
         {
           "kind": "talk",
           "npc": "@giver",
-          "text": "族男向男性長輩報到，回灘頭處理漁獲",
-          "textEn": "The Tao man reports to the man elder and goes back to the beach to clean the catch",
+          "text": "族男向男性長輩報到，回港邊處理漁獲",
+          "textEn": "The Tao man reports to the man elder and goes back to the harbour to clean the catch",
           "lines": [
             {
               "who": "@npc",
-              "zh": "魚帶回來了，要先在灘頭處理好，再一起分。",
-              "en": "The fish are back. Clean them on the beach first, then we share."
+              "zh": "魚帶回來了，要先在港邊處理好，再一起分。",
+              "en": "The fish are back. Clean them at the harbour first, then we share."
             }
           ],
           "actor": [
@@ -424,11 +424,11 @@
             "relation": 1,
             "toast": [
               "部落關係",
-              "漁獲在灘頭分好了。"
+              "漁獲在港邊分好了。"
             ],
             "toastEn": [
               "Village ties",
-              "The catch was shared on the beach."
+              "The catch was shared at the harbour."
             ]
           }
         }
@@ -447,7 +447,7 @@
         "m": "outfit_m_tao"
       },
       "review": [
-        "漁獲在灘頭依船組人數平均分配的做法請族人確認"
+        "漁獲在港邊依船組人數平均分配的做法請族人確認"
       ]
     },
     {
