@@ -1,5 +1,6 @@
 // Baseline: fast travel must not land the player on an NPC (redesign 0.8). For every place id: travel there and
-// report the distance to the nearest NPC. `under1m` should stay empty.
+// report the distance to the nearest NPC. `under1m` must stay empty (`ok.noLandingOnNpc` records it; the old baseline held two
+// offenders, host_taro@iraraley and taro_iraraley, which the NPC/landing changes since then have cleared).
 import { withGame } from './_lib.mjs';
 
 await withGame('fast-travel-landing', 8885, async (_page, ev) => {
@@ -18,5 +19,5 @@ await withGame('fast-travel-landing', 8885, async (_page, ev) => {
     }, id);
   }
   const under1m = Object.entries(rows).filter(([, d]) => d < 1).map(([id]) => id);
-  return { places: ids.length, under1m, nearest: rows };
+  return { places: ids.length, under1m, ok: { noLandingOnNpc: under1m.length === 0 }, nearest: rows };
 });

@@ -1,6 +1,7 @@
 // Baseline: which target the interact key would pick (nearest NPC / quest spot / gather node / decor) when the
 // player stands on each named place and 3 m to each side of it. Known issue (redesign 0.4): the choice is
-// "nearest wins", not "tracked quest first". Records today's choice; does not fail on it.
+// "nearest wins", not "tracked quest first". Records today's choice (which NPC stands nearest a place moves whenever NPC
+// rosters/spawn spots change, so `picks` is a snapshot); only the quest-over-photo and tracked-target rules below fail.
 import { withGame } from './_lib.mjs';
 
 await withGame('interact-target', 8883, async (_page, ev) => {
@@ -87,6 +88,9 @@ await withGame('interact-target', 8883, async (_page, ev) => {
     });
     const lost = photoVsQuest.filter((r) => !r.questWins);
     if (lost.length) { console.error('FAIL interact-target: a photo spot masks a quest spot:', lost.map((r) => r.quest).join(', ')); process.exitCode = 1; }
+    // standing on the tracked quest's target must pick that target (not a neighbour that happens to be nearer)
+    const tr = base.tracked;
+    if (tr?.targetKind && tr.picked?.kind !== tr.targetKind) { console.error(`FAIL interact-target: standing on the tracked ${tr.quest} target (${tr.targetKind}) picks`, JSON.stringify(tr.picked)); process.exitCode = 1; }
     return { ...base, photoVsQuest };
   });
 });
