@@ -241,11 +241,14 @@ export class QuestEngine {
     return i === undefined ? null : q.steps[i] ?? null;
   }
 
-  /** item gate on the last step: returns the missing item (zh) and the quest that gives it */
+  /**
+   * item gate (checked from the quest's first step): the missing item (zh) and where to get it, as the giver quest's own
+   * name ("向租車行老闆借救生衣"), never its quest code
+   */
   missingItem(q: QuestDef): { zh: string; from: string } | null {
     const g = q.needsItem;
     if (!g || (this.items[g.item] ?? 0) > 0) return null;
-    return { zh: this.file.items[g.item]?.zh ?? g.item, from: g.from };
+    return { zh: this.file.items[g.item]?.zh ?? g.item, from: this.byId.get(g.from)?.name.zh ?? '問問部落的人' };
   }
 
   canAct(step: QuestStep, q: QuestDef, role: Role): boolean {

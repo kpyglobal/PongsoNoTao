@@ -59,7 +59,8 @@ import { Party, ROLES } from '../entities/party';
 import { QuestEngine, tideAt, type QuestEvent, type QuestGate } from '../quests/engine';
 import type { QuestDef, QuestStep, Role, StepLine } from '../quests/types';
 import { plainQuestText } from '../quests/plain';
-import type { PhotoSpotDef } from '../content/types';
+import type { PhotoSpotDef, Windowed } from '../content/types';
+import { whenLabel, waitBadge } from '../quests/whenLabels';
 import { readSave, writeSave, clearSave, validateSave, type SaveJSON } from './save';
 import { CHAR_WORLD_H, WALK_ANIM_RATE } from '../entities/billboard';
 import type { QuestCardVM } from '../ui/dom';
@@ -1868,9 +1869,10 @@ export class Game {
     if (!this.quests.canAct(st, q, role)) return `這件事要請${(st.actor ?? q.roles).map((r) => ROLE_ZH[r]).join('或')}來做。`;
     const w = this.questWindow(q);
     if (!w.ok) return `${w.why}再來吧。`;
-    const last = this.quests.active.get(q.id) === q.steps.length - 1;
-    const mi = last ? this.quests.missingItem(q) : null;
-    if (mi) return `還需要${mi.zh}（${mi.from} 可以取得）。`;
+    // r6-p0 C5: the item gate holds from the FIRST step on (told before the trip, not after it) and on every later step,
+    // so a save that is already past step 0 is gated too (no needsItem quest gives its own item: item-sources check)
+    const mi = this.quests.missingItem(q);
+    if (mi) return `還需要${mi.zh}（${mi.from}）。`;
     const need = st.need ?? q.need;
     if (need) {
       const miss = this.missingMembers(need);
@@ -2594,7 +2596,7 @@ export class Game {
         const w = this.questWindow(q);
         if (!w.ok) blocks.push(`現在不行：${w.why}`);
         const mi = this.quests.missingItem(q);
-        if (mi) blocks.push(`需要道具：${mi.zh}（${mi.from} 可以取得）`);
+        if (mi) blocks.push(`需要道具：${mi.zh}（${mi.from}）`);
         const dress = this.quests.outfitMissing(q);
         if (dress.length) blocks.push(`要穿傳統服飾：${dress.map((m) => `${ROLE_ZH[m.role]}換上${this.outfits.defs.find((d) => d.id === m.outfit)?.name.zh ?? '傳統服飾'}`).join('、')}（手札 → 圖鑑 → 服裝）`);
         const roles = st.actor ?? q.roles;
@@ -2614,7 +2616,14 @@ export class Game {
         } else hint = { tier: h.tier, from: h.from, text: plainQuestText(h.zh) };
       }
       const prog = status === 'active' ? this.quests.reqProgress(q) : null;
+      // r6-p0 C4: season / time badges come from the quest's own seasons / time (photo quests: their spot's window)
+      const spotWin = status === 'active' && q.playable ? this.photos.window(q.id) : null;
+      const winOk = (w: Windowed): boolean => this.quests.windowOk(w).ok;
+      const when = status === 'active' && q.playable ? whenLabel(q) || (spotWin ? whenLabel(spotWin) : '') : '';
+      const wait = status === 'active' && q.playable ? waitBadge(q, winOk) || (spotWin ? waitBadge(spotWin, winOk) : '') : '';
       out.push({
+        when,
+        wait,
         id: q.id,
         line: q.line,
         status: status === 'done' ? 'done' : status === 'active' ? 'active' : 'locked',
