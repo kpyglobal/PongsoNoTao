@@ -3,8 +3,8 @@
     "Q01"
   ],
   "target": {
-    "x": -91.2,
-    "z": -18.7
+    "x": -91.6,
+    "z": -19.1
   },
   "cases": [
     {
@@ -12,13 +12,13 @@
       "yawDeg": 0,
       "camDist": 4,
       "hidden": false,
-      "transform": "translate(255.6px, 346.7px)",
+      "transform": "translate(119px, 356.2px)",
       "deg": "180.0deg",
-      "near": true,
-      "label": "6 m",
+      "near": false,
+      "label": "租機車 · 8 m",
       "player": {
-        "x": -85.5,
-        "z": -19.2
+        "x": -83.6,
+        "z": -19.1
       }
     },
     {
@@ -26,13 +26,13 @@
       "yawDeg": 0,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(51.3px, 371px)",
-      "deg": "-86.2deg",
+      "transform": "translate(47.2px, 391.7px)",
+      "deg": "-88.2deg",
       "near": false,
-      "label": "6 m",
+      "label": "租機車 · 8 m",
       "player": {
-        "x": -85.5,
-        "z": -19.2
+        "x": -83.6,
+        "z": -19.1
       }
     },
     {
@@ -40,13 +40,13 @@
       "yawDeg": 45,
       "camDist": 4,
       "hidden": false,
-      "transform": "translate(262.1px, 184.7px)",
-      "deg": "-59.2deg",
+      "transform": "translate(258.6px, 186.1px)",
+      "deg": "-59.6deg",
       "near": false,
-      "label": "6 m",
+      "label": "租機車 · 8 m",
       "player": {
-        "x": -85.5,
-        "z": -19.2
+        "x": -83.6,
+        "z": -19.1
       }
     },
     {
@@ -54,167 +54,167 @@
       "yawDeg": 45,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(269.8px, 149.8px)",
-      "deg": "180.0deg",
-      "near": true,
-      "label": "6 m",
-      "player": {
-        "x": -85.5,
-        "z": -19.2
-      }
-    },
-    {
-      "dist": 8,
-      "yawDeg": 90,
-      "camDist": 4,
-      "hidden": false,
-      "transform": "translate(596.8px, 118.8px)",
-      "deg": "-8.4deg",
-      "near": false,
-      "label": "6 m",
-      "player": {
-        "x": -85.5,
-        "z": -19.2
-      }
-    },
-    {
-      "dist": 8,
-      "yawDeg": 90,
-      "camDist": 12,
-      "hidden": false,
-      "transform": "translate(598px, 87.8px)",
-      "deg": "180.0deg",
-      "near": true,
-      "label": "6 m",
-      "player": {
-        "x": -85.5,
-        "z": -19.2
-      }
-    },
-    {
-      "dist": 8,
-      "yawDeg": 180,
-      "camDist": 4,
-      "hidden": false,
-      "transform": "translate(1203.5px, 317.6px)",
-      "deg": "80.7deg",
-      "near": false,
-      "label": "6 m",
-      "player": {
-        "x": -85.5,
-        "z": -19.2
-      }
-    },
-    {
-      "dist": 8,
-      "yawDeg": 180,
-      "camDist": 12,
-      "hidden": false,
-      "transform": "translate(1217.4px, 274.7px)",
-      "deg": "180.0deg",
-      "near": true,
-      "label": "6 m",
-      "player": {
-        "x": -85.5,
-        "z": -19.2
-      }
-    },
-    {
-      "dist": 8,
-      "yawDeg": -90,
-      "camDist": 4,
-      "hidden": false,
-      "transform": "translate(704.2px, 700.3px)",
-      "deg": "167.5deg",
-      "near": false,
-      "label": "6 m",
-      "player": {
-        "x": -85.5,
-        "z": -19.2
-      }
-    },
-    {
-      "dist": 8,
-      "yawDeg": -90,
-      "camDist": 12,
-      "hidden": false,
-      "transform": "translate(705.9px, 700.2px)",
-      "deg": "167.2deg",
-      "near": false,
-      "label": "6 m",
-      "player": {
-        "x": -85.5,
-        "z": -19.2
-      }
-    },
-    {
-      "dist": 14,
-      "yawDeg": 0,
-      "camDist": 4,
-      "hidden": false,
-      "transform": "translate(63.3px, 480px)",
-      "deg": "-96.9deg",
-      "near": false,
-      "label": "14 m",
-      "player": {
-        "x": -77.2,
-        "z": -18.7
-      }
-    },
-    {
-      "dist": 14,
-      "yawDeg": 0,
-      "camDist": 12,
-      "hidden": false,
-      "transform": "translate(62.1px, 477.5px)",
-      "deg": "-96.7deg",
-      "near": false,
-      "label": "14 m",
-      "player": {
-        "x": -77.2,
-        "z": -18.7
-      }
-    },
-    {
-      "dist": 14,
-      "yawDeg": 45,
-      "camDist": 4,
-      "hidden": false,
-      "transform": "translate(171.5px, 230.5px)",
-      "deg": "-69.0deg",
-      "near": false,
-      "label": "14 m",
-      "player": {
-        "x": -77.2,
-        "z": -18.7
-      }
-    },
-    {
-      "dist": 14,
-      "yawDeg": 45,
-      "camDist": 12,
-      "hidden": false,
-      "transform": "translate(71.1px, 154.3px)",
+      "transform": "translate(221.3px, 152px)",
       "deg": "180.0deg",
       "near": false,
-      "label": "14 m",
+      "label": "租機車 · 8 m",
       "player": {
-        "x": -77.2,
-        "z": -18.7
+        "x": -83.6,
+        "z": -19.1
       }
     },
     {
-      "dist": 14,
+      "dist": 8,
       "yawDeg": 90,
       "camDist": 4,
       "hidden": false,
       "transform": "translate(640px, 118px)",
       "deg": "0.0deg",
       "near": false,
-      "label": "14 m",
+      "label": "租機車 · 8 m",
       "player": {
-        "x": -77.2,
-        "z": -18.7
+        "x": -83.6,
+        "z": -19.1
+      }
+    },
+    {
+      "dist": 8,
+      "yawDeg": 90,
+      "camDist": 12,
+      "hidden": false,
+      "transform": "translate(640px, 110px)",
+      "deg": "180.0deg",
+      "near": false,
+      "label": "租機車 · 8 m",
+      "player": {
+        "x": -83.6,
+        "z": -19.1
+      }
+    },
+    {
+      "dist": 8,
+      "yawDeg": 180,
+      "camDist": 4,
+      "hidden": false,
+      "transform": "translate(1233.4px, 396.5px)",
+      "deg": "88.7deg",
+      "near": false,
+      "label": "租機車 · 8 m",
+      "player": {
+        "x": -83.6,
+        "z": -19.1
+      }
+    },
+    {
+      "dist": 8,
+      "yawDeg": 180,
+      "camDist": 12,
+      "hidden": false,
+      "transform": "translate(1232.8px, 391.7px)",
+      "deg": "88.2deg",
+      "near": false,
+      "label": "租機車 · 8 m",
+      "player": {
+        "x": -83.6,
+        "z": -19.1
+      }
+    },
+    {
+      "dist": 8,
+      "yawDeg": -90,
+      "camDist": 4,
+      "hidden": false,
+      "transform": "translate(640px, 702px)",
+      "deg": "-180.0deg",
+      "near": false,
+      "label": "租機車 · 8 m",
+      "player": {
+        "x": -83.6,
+        "z": -19.1
+      }
+    },
+    {
+      "dist": 8,
+      "yawDeg": -90,
+      "camDist": 12,
+      "hidden": false,
+      "transform": "translate(640px, 702px)",
+      "deg": "180.0deg",
+      "near": false,
+      "label": "租機車 · 8 m",
+      "player": {
+        "x": -83.6,
+        "z": -19.1
+      }
+    },
+    {
+      "dist": 14,
+      "yawDeg": 0,
+      "camDist": 4,
+      "hidden": false,
+      "transform": "translate(203.4px, 212px)",
+      "deg": "-65.6deg",
+      "near": false,
+      "label": "租機車 · 17 m",
+      "player": {
+        "x": -74.8,
+        "z": -19.6
+      }
+    },
+    {
+      "dist": 14,
+      "yawDeg": 0,
+      "camDist": 12,
+      "hidden": false,
+      "transform": "translate(208.2px, 209.5px)",
+      "deg": "-65.1deg",
+      "near": false,
+      "label": "租機車 · 17 m",
+      "player": {
+        "x": -74.8,
+        "z": -19.6
+      }
+    },
+    {
+      "dist": 14,
+      "yawDeg": 45,
+      "camDist": 4,
+      "hidden": false,
+      "transform": "translate(601.7px, 118.6px)",
+      "deg": "-7.5deg",
+      "near": false,
+      "label": "租機車 · 17 m",
+      "player": {
+        "x": -74.8,
+        "z": -19.6
+      }
+    },
+    {
+      "dist": 14,
+      "yawDeg": 45,
+      "camDist": 12,
+      "hidden": false,
+      "transform": "translate(602.2px, 118.6px)",
+      "deg": "-7.4deg",
+      "near": false,
+      "label": "租機車 · 17 m",
+      "player": {
+        "x": -74.8,
+        "z": -19.6
+      }
+    },
+    {
+      "dist": 14,
+      "yawDeg": 90,
+      "camDist": 4,
+      "hidden": false,
+      "transform": "translate(1014.3px, 183.3px)",
+      "deg": "58.8deg",
+      "near": false,
+      "label": "租機車 · 17 m",
+      "player": {
+        "x": -74.8,
+        "z": -19.6
       }
     },
     {
@@ -222,13 +222,13 @@
       "yawDeg": 90,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(640px, 72.2px)",
-      "deg": "180.0deg",
+      "transform": "translate(1009.7px, 181.5px)",
+      "deg": "58.3deg",
       "near": false,
-      "label": "14 m",
+      "label": "租機車 · 17 m",
       "player": {
-        "x": -77.2,
-        "z": -18.7
+        "x": -74.8,
+        "z": -19.6
       }
     },
     {
@@ -236,13 +236,13 @@
       "yawDeg": 180,
       "camDist": 4,
       "hidden": false,
-      "transform": "translate(1216.7px, 480px)",
-      "deg": "96.9deg",
+      "transform": "translate(1052px, 620.4px)",
+      "deg": "117.0deg",
       "near": false,
-      "label": "14 m",
+      "label": "租機車 · 17 m",
       "player": {
-        "x": -77.2,
-        "z": -18.7
+        "x": -74.8,
+        "z": -19.6
       }
     },
     {
@@ -250,13 +250,13 @@
       "yawDeg": 180,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(1217.9px, 477.5px)",
-      "deg": "96.7deg",
+      "transform": "translate(1056.5px, 618.2px)",
+      "deg": "116.6deg",
       "near": false,
-      "label": "14 m",
+      "label": "租機車 · 17 m",
       "player": {
-        "x": -77.2,
-        "z": -18.7
+        "x": -74.8,
+        "z": -19.6
       }
     },
     {
@@ -264,13 +264,13 @@
       "yawDeg": -90,
       "camDist": 4,
       "hidden": false,
-      "transform": "translate(640px, 702px)",
-      "deg": "180.0deg",
+      "transform": "translate(289.1px, 645.6px)",
+      "deg": "-123.9deg",
       "near": false,
-      "label": "14 m",
+      "label": "租機車 · 17 m",
       "player": {
-        "x": -77.2,
-        "z": -18.7
+        "x": -74.8,
+        "z": -19.6
       }
     },
     {
@@ -278,13 +278,13 @@
       "yawDeg": -90,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(640px, 702px)",
-      "deg": "180.0deg",
+      "transform": "translate(284.8px, 644.1px)",
+      "deg": "-123.4deg",
       "near": false,
-      "label": "14 m",
+      "label": "租機車 · 17 m",
       "player": {
-        "x": -77.2,
-        "z": -18.7
+        "x": -74.8,
+        "z": -19.6
       }
     },
     {
@@ -292,13 +292,13 @@
       "yawDeg": 0,
       "camDist": 4,
       "hidden": false,
-      "transform": "translate(127.4px, 557.5px)",
-      "deg": "-106.1deg",
+      "transform": "translate(150px, 552.3px)",
+      "deg": "-105.3deg",
       "near": false,
-      "label": "30 m",
+      "label": "租機車 · 30 m",
       "player": {
-        "x": -61.2,
-        "z": -18.7
+        "x": -61.6,
+        "z": -19.1
       }
     },
     {
@@ -306,13 +306,13 @@
       "yawDeg": 0,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(125.3px, 555.7px)",
-      "deg": "-105.8deg",
+      "transform": "translate(150px, 550.5px)",
+      "deg": "-105.1deg",
       "near": false,
-      "label": "30 m",
+      "label": "租機車 · 30 m",
       "player": {
-        "x": -61.2,
-        "z": -18.7
+        "x": -61.6,
+        "z": -19.1
       }
     },
     {
@@ -320,13 +320,13 @@
       "yawDeg": 45,
       "camDist": 4,
       "hidden": false,
-      "transform": "translate(67.7px, 331.8px)",
-      "deg": "-82.2deg",
+      "transform": "translate(75.2px, 319.6px)",
+      "deg": "-80.9deg",
       "near": false,
-      "label": "30 m",
+      "label": "租機車 · 30 m",
       "player": {
-        "x": -61.2,
-        "z": -18.7
+        "x": -61.6,
+        "z": -19.1
       }
     },
     {
@@ -334,13 +334,13 @@
       "yawDeg": 45,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(70px, 327.8px)",
-      "deg": "-81.8deg",
+      "transform": "translate(77.7px, 315.9px)",
+      "deg": "-80.5deg",
       "near": false,
-      "label": "30 m",
+      "label": "租機車 · 30 m",
       "player": {
-        "x": -61.2,
-        "z": -18.7
+        "x": -61.6,
+        "z": -19.1
       }
     },
     {
@@ -348,13 +348,13 @@
       "yawDeg": 90,
       "camDist": 4,
       "hidden": false,
-      "transform": "translate(806.7px, 129.7px)",
-      "deg": "30.7deg",
+      "transform": "translate(763.4px, 124.4px)",
+      "deg": "23.4deg",
       "near": false,
-      "label": "30 m",
+      "label": "租機車 · 30 m",
       "player": {
-        "x": -61.2,
-        "z": -18.7
+        "x": -61.6,
+        "z": -19.1
       }
     },
     {
@@ -362,13 +362,13 @@
       "yawDeg": 90,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(803.2px, 129.2px)",
-      "deg": "30.2deg",
+      "transform": "translate(761.1px, 124.1px)",
+      "deg": "23.0deg",
       "near": false,
-      "label": "30 m",
+      "label": "租機車 · 30 m",
       "player": {
-        "x": -61.2,
-        "z": -18.7
+        "x": -61.6,
+        "z": -19.1
       }
     },
     {
@@ -376,13 +376,13 @@
       "yawDeg": 180,
       "camDist": 4,
       "hidden": false,
-      "transform": "translate(1091.5px, 599.8px)",
-      "deg": "112.8deg",
+      "transform": "translate(1108.6px, 589.4px)",
+      "deg": "110.9deg",
       "near": false,
-      "label": "30 m",
+      "label": "租機車 · 30 m",
       "player": {
-        "x": -61.2,
-        "z": -18.7
+        "x": -61.6,
+        "z": -19.1
       }
     },
     {
@@ -390,13 +390,13 @@
       "yawDeg": 180,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(1093.6px, 598.5px)",
-      "deg": "112.6deg",
+      "transform": "translate(1110.8px, 588px)",
+      "deg": "110.7deg",
       "near": false,
-      "label": "30 m",
+      "label": "租機車 · 30 m",
       "player": {
-        "x": -61.2,
-        "z": -18.7
+        "x": -61.6,
+        "z": -19.1
       }
     },
     {
@@ -404,13 +404,13 @@
       "yawDeg": -90,
       "camDist": 4,
       "hidden": false,
-      "transform": "translate(601.7px, 701.4px)",
-      "deg": "-172.5deg",
+      "transform": "translate(607.7px, 701.6px)",
+      "deg": "-173.7deg",
       "near": false,
-      "label": "30 m",
+      "label": "租機車 · 30 m",
       "player": {
-        "x": -61.2,
-        "z": -18.7
+        "x": -61.6,
+        "z": -19.1
       }
     },
     {
@@ -418,14 +418,18 @@
       "yawDeg": -90,
       "camDist": 12,
       "hidden": false,
-      "transform": "translate(601.5px, 701.4px)",
-      "deg": "-172.5deg",
+      "transform": "translate(607.6px, 701.6px)",
+      "deg": "-173.7deg",
       "near": false,
-      "label": "30 m",
+      "label": "租機車 · 30 m",
       "player": {
-        "x": -61.2,
-        "z": -18.7
+        "x": -61.6,
+        "z": -19.1
       }
     }
-  ]
+  ],
+  "ok": {
+    "camDistConsistent": true,
+    "edgePairsCompared": 11
+  }
 }

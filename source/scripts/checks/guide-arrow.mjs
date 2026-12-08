@@ -1,6 +1,8 @@
 // Baseline: guide-arrow angle / position for a target that is just off-screen, from several camera yaws and distances.
-// Known bug (redesign 0.1): an off-screen target close to the camera can make the arrow point the wrong way.
-// This records what the arrow does today (DOM transform + --ga angle); it does not fail on it.
+// Redesign 0.1 had a bug: an off-screen target close to the camera could make the arrow point the wrong way (it drew the
+// "on screen" arrow, pointing down, for a target that was off screen). That is fixed; `ok.camDistConsistent` guards it:
+// the same player spot and yaw seen from a close and a far camera must give the same edge-arrow direction.
+// The rest records what the arrow does (DOM transform + --ga angle); a change against the baseline is a CHANGED diff.
 import { withGame } from './_lib.mjs';
 
 await withGame('guide-arrow', 8882, async (page, ev) => {
@@ -47,5 +49,16 @@ await withGame('guide-arrow', 8882, async (page, ev) => {
       }
     }
   }
-  return { finishedFirst: target.finished, target: { x: Math.round(target.target.x * 10) / 10, z: Math.round(target.target.z * 10) / 10 }, cases };
+  // same player spot + yaw, camera dist 4 vs 12: when both are edge arrows (deg != 180) they must point the same way (< 20 deg apart)
+  const angDiff = (a, b) => { return Math.abs((((parseFloat(a) - parseFloat(b)) % 360) + 540) % 360 - 180); };
+  const pairs = [];
+  for (const dist of [8, 14, 30]) {
+    for (const yawDeg of [0, 45, 90, 180, -90]) {
+      const [c4, c12] = [4, 12].map((camDist) => cases.find((c) => c.dist === dist && c.yawDeg === yawDeg && c.camDist === camDist));
+      if (parseFloat(c4.deg) === 180 || parseFloat(c12.deg) === 180) continue;
+      pairs.push(angDiff(c4.deg, c12.deg) < 20);
+    }
+  }
+  const ok = { camDistConsistent: pairs.length >= 8 && pairs.every(Boolean), edgePairsCompared: pairs.length };
+  return { finishedFirst: target.finished, target: { x: Math.round(target.target.x * 10) / 10, z: Math.round(target.target.z * 10) / 10 }, cases, ok };
 });
