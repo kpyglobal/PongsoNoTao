@@ -1869,9 +1869,9 @@ export class Game {
     if (!this.quests.canAct(st, q, role)) return `這件事要請${(st.actor ?? q.roles).map((r) => ROLE_ZH[r]).join('或')}來做。`;
     const w = this.questWindow(q);
     if (!w.ok) return `${w.why}再來吧。`;
-    // r6-p0 C5: the item gate is on the FIRST step (told before the trip, not after it)
-    const first = this.quests.active.get(q.id) === 0;
-    const mi = first ? this.quests.missingItem(q) : null;
+    // r6-p0 C5: the item gate holds from the FIRST step on (told before the trip, not after it) and on every later step,
+    // so a save that is already past step 0 is gated too (no needsItem quest gives its own item: item-sources check)
+    const mi = this.quests.missingItem(q);
     if (mi) return `還需要${mi.zh}（${mi.from}）。`;
     const need = st.need ?? q.need;
     if (need) {

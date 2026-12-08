@@ -80,6 +80,8 @@ for (const q of db.quests) {
   if (q.needsItem) {
     const g = q.needsItem;
     need(q, g.item, 1, 0, 'needsItem');
+    // the gate holds on every step, so the quest must not hand out its own gate item mid-way
+    if (stepsOf(q).some((s) => s.gives?.items?.includes(g.item))) fails.push(`${q.id}: gives its own gate item ${g.item} (the every-step gate would block it)`);
     const from = db.quests.find((x) => x.id === g.from);
     if (!from) fails.push(`${q.id}: needsItem.from ${g.from} is not a quest`);
     else {
@@ -107,7 +109,7 @@ for (const d of db.items.values()) {
 // 4/5. source code: no code-based template, the gate is on the first step
 const game = fs.readFileSync('src/core/game.ts', 'utf8');
 if (/\$\{mi\.from\} 可以取得/.test(game)) fails.push('game.ts: item gate text still prints the giver quest code ("… 可以取得")');
-if (!/=== 0;\s*\n\s*const mi = first \? this\.quests\.missingItem\(q\)/.test(game)) fails.push('game.ts: stepBlock does not check the item gate from the first step');
+if (!/const mi = this\.quests\.missingItem\(q\);\s*\n\s*if \(mi\) return/.test(game)) fails.push('game.ts: stepBlock does not check the item gate on every step (first step on)');
 const eng = fs.readFileSync('src/quests/engine.ts', 'utf8');
 if (/from: g\.from\b/.test(eng)) fails.push('engine.ts: missingItem still returns the raw quest code');
 
