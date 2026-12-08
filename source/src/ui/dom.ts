@@ -2239,7 +2239,7 @@ export class UI {
     const chips = h('div', 'nd-chips');
     for (const r of q.roles) chips.append(h('span', 'qc-role', r));
     if (q.coop) chips.append(h('span', 'qc-coop', q.coop));
-    if (q.status === 'active' && q.when) chips.append(h('span', `qc-when${q.wait ? ' is-wait' : ''}`, q.wait ? `${q.when}｜${q.wait}` : q.when));
+    if (q.status === 'active' && q.when) chips.append(h('span', `qc-when${q.wait ? ' is-wait' : ''}`, q.wait || q.when));
     if (q.ground) chips.append(h('span', `qc-ground g-${q.ground.startsWith('漁場') ? 'fish' : 'dive'}`, q.ground));
     if (q.giver) chips.append(h('span', `qc-giver g-${/^女|woman/i.test(q.giver) ? 'f' : 'm'}`, q.giver));
     box.append(chips);
