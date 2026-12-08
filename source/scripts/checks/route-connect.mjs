@@ -18,3 +18,6 @@ await build({
   logLevel: 'warning',
 });
 await import(pathToFileURL(outfile).href);
+// r3e: the bundled world code opens a MessageChannel (src/core/frame.ts yield helper) that keeps node alive after the entry is done;
+// the entry has finished (top-level await included) once import() resolves, so leave with the exit code it set.
+process.exit(process.exitCode ?? 0);
