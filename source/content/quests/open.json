@@ -224,7 +224,7 @@
             "f"
           ],
           "text": "族男或族女回到家鄉部落，向主人家長輩報到",
-          "textEn": "The Tao man or Tao woman goes back to their home village and checks in with the host family elder",
+          "textEn": "The Tao man or Tao woman goes back to their home village and checks in with the host elder",
           "lines": [
             {
               "who": "@npc",
@@ -694,7 +694,7 @@
       "village": null,
       "name": {
         "zh": "聽主人家長輩說明島上的規矩",
-        "en": "Hear the host family elder explain the island's rules"
+        "en": "Hear the host elder explain the island's rules"
       },
       "time": "any",
       "seasons": [],

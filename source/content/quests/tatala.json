@@ -489,7 +489,7 @@
           "kind": "talk",
           "npc": "@host",
           "text": "主人家長輩邀請旅人一起去",
-          "textEn": "The host family elder invites the traveller along",
+          "textEn": "The host elder invites the traveller along",
           "lines": [
             {
               "who": "@npc",

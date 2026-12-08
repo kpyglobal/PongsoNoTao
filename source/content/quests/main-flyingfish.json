@@ -986,7 +986,7 @@
           "kind": "talk",
           "npc": "@host",
           "text": "飯後聽主人家長輩說話",
-          "textEn": "Listen to the host family elder after the meal",
+          "textEn": "Listen to the host elder after the meal",
           "lines": [
             {
               "who": "@npc",
