@@ -10,7 +10,7 @@
         "f",
         "t"
       ],
-      "n": 1,
+      "n": 3,
       "playable": true,
       "seasons": [],
       "time": "night",
@@ -195,8 +195,8 @@
         "tier": "direct",
         "from": "東清",
         "fromEn": "Iranmeylek",
-        "zh": "夜裡退潮的時候，帶著頭燈去潮間帶，會看到白天沒有的生物。",
-        "en": "At low tide at night, take a headlamp to the tide flats and you'll see creatures you don't see by day."
+        "zh": "黃昏退潮、天色變暗的時候，帶著頭燈去潮間帶，會看到白天沒有的生物。",
+        "en": "At dusk low tide, as it gets dark, take a headlamp to the tide flats and you'll see creatures you don't see by day."
       },
       "periods": [
         "dusk"
@@ -301,7 +301,7 @@
         "f",
         "t"
       ],
-      "n": 1,
+      "n": 3,
       "playable": true,
       "seasons": [],
       "time": "night",
@@ -415,7 +415,7 @@
         "f",
         "t"
       ],
-      "n": 1,
+      "n": 3,
       "playable": true,
       "seasons": [
         "winter"
