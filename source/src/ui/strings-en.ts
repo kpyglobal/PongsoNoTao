@@ -570,4 +570,5 @@ export const EN: Record<string, string> = {
   '族語＋譯文': 'Tao + translation',
   '只看譯文': 'Translation only',
   '只看族語': 'Tao only',
+  '歌謠': 'Songs',
 };

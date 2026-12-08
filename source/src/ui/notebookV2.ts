@@ -17,6 +17,8 @@ export interface NbCell {
   /** single-line cell label (clamped to 1 line in CSS) */
   title: string;
   mark: NbMark;
+  /** label shown instead of ？？？ while the cell is locked (e.g. the song group is named from the start) */
+  lockedLabel?: string;
   /** image URL for the cell tile (when absent, renders crestText or ？) */
   art?: string;
   artStyle?: CellArtStyle;
@@ -317,7 +319,7 @@ export class NotebookV2 {
       b.append(artBox);
 
       // Strictly ONE line of text per cell
-      const label = h('span', 'nb-cell-t nb-t', c.mark === 'locked' ? '？？？' : c.title);
+      const label = h('span', 'nb-cell-t nb-t', c.mark === 'locked' ? (c.lockedLabel ?? '？？？') : c.title);
       b.append(label);
 
       b.addEventListener('click', () => {

@@ -3078,6 +3078,8 @@ export class Game {
     if (this.arrival) this.post.setTilt(0.5, 0.5, 0.34); // the arrival shot is a POV, not a diorama
     else this.post.setTilt(((c.dist < 30 ? 2.4 : c.dist < 60 ? 1.6 : 1.0) - near * 0.9) * (worldStyle() === 'watercolor' ? PAINT.tiltShift : 1), 0.5, (c.dist < 30 ? 0.2 : 0.26) + near * 0.08);
 
+    // the 選單 panel sits on top of the interact prompt: fold it as soon as the player starts walking
+    if ((this.input.moveX !== 0 || this.input.moveZ !== 0) && this.ui.isCamDrawerOpen()) this.ui.setCamDrawer(false);
     const prompt = this.nearestPrompt();
     this.ui.setPrompt(prompt?.text ?? null, prompt?.wait ?? false);
     if (this.state.started) this.questFrame(dt);

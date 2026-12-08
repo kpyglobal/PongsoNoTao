@@ -140,6 +140,7 @@ function itemToCell(group: CollectionGroupVM, it: CollectionItemVM): NbCell {
       key: `${group.id}:${it.id}`,
       title: it.collected ? s.title : s.activity,
       mark: it.collected ? 'done' : 'locked',
+      lockedLabel: '歌謠',
       artStyle: 'crest',
       crestText: '♪',
       data: { group: group.id, item: it.id, song: s.id },
