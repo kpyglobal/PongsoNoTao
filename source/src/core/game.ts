@@ -83,7 +83,7 @@ import type { VfShot } from '../ui/viewfinder/data';
 import { guidePoint, guideQuestName, guideWaiting, updateGuideArrow } from '../systems/guide';
 import { Footprints } from '../systems/footprints';
 import { MG_S0, MG_S1, MG_SPEED, type MgKind } from '../systems/minigameTiming';
-import { readTimingWindow } from '../ui/timingPref';
+import { readTimingWindow, writeTimingWindow } from '../ui/timingPref';
 import { getTrailMode, setTrailMode, TrailAuto, type TrailMode } from '../systems/trailMode';
 import { roadGraphInfo, roadRoute } from '../systems/roadRoute';
 
@@ -215,7 +215,7 @@ export class Game {
   private dlgQueue: DlgLine[] = [];
   /** 0.1.4 audio: the quest whose scene is open (cleared on return to exploration by the probe's mode check) */
   private audioSceneQuest: string | null = null;
-  private mg: { kind: MgKind; t: number; s0: number; s1: number; t0: number; armedAt: number | null; frozen: boolean } | null = null;
+  private mg: { kind: MgKind; t: number; s0: number; s1: number; t0: number; armedAt: number | null; frozen: boolean; misses: number } | null = null;
   /** quest mini-game (sea trip): called with the result instead of the free-play rewards */
   private mgDone: ((ok: boolean) => void) | null = null;
   /** test hook: the next mini-game hits by itself */
@@ -395,6 +395,7 @@ export class Game {
       onDialogueNext: () => this.advanceDialogue(),
       onMinigameHit: (at) => this.hitMinigame(at),
       onMinigameClose: () => this.cancelMinigame(),
+      onMinigameEase: () => this.easeMinigame(),
       onPad: (x, z, active) => this.input.setPad(x, z, active),
       onCamBtn: (dir) => {
         this.camBtn = dir;
@@ -1430,7 +1431,7 @@ export class Game {
       this.mgSucceed(kind, done ?? null);
       return;
     }
-    this.mg = { kind, t: 0.08, s0: MG_S0, s1: MG_S1, t0: performance.now(), armedAt: null, frozen: false };
+    this.mg = { kind, t: 0.08, s0: MG_S0, s1: MG_S1, t0: performance.now(), armedAt: null, frozen: false, misses: 0 };
     this.mgDone = done ?? null;
     const m = this.content.minigames[kind];
     this.activity = 'minigame';
@@ -1485,12 +1486,27 @@ export class Game {
       this.ui.setNeedle(here, mg.s0, mg.s1);
       const off = Math.max(1, Math.round(Math.min(Math.abs(here - mg.s0), Math.abs(here - mg.s1)) * 100));
       this.ui.setMinigameState(`${here < mg.s0 ? '偏左了' : '偏右了'}，離綠色還差 ${off}%`, '再試一次');
+      mg.misses++;
+      this.ui.showMinigameEase(mg.misses >= 2); // I20: two misses in a row offer the way out
       return;
     }
+    this.finishMinigame(kind);
+  }
+
+  /** the mini-game is won (hit in the green zone, or the timing window was just turned off from the panel) */
+  private finishMinigame(kind: MgKind): void {
     const done = this.mgDone;
     this.mgDone = null;
     this.cancelMinigame();
     this.mgSucceed(kind, done);
+  }
+
+  /** 「這個時機太難？關閉時機綠區」: same switch as the settings page, and the mini-game goes on as a success */
+  private easeMinigame(): void {
+    const mg = this.mg;
+    if (!mg) return;
+    writeTimingWindow(false);
+    this.finishMinigame(mg.kind);
   }
 
   /** the win of a mini-game (played or, with the timing window off, skipped): a quest step finishes, else the recipe reward */
@@ -2614,7 +2630,13 @@ export class Game {
         } else hint = { tier: h.tier, from: h.from, text: plainQuestText(h.zh) };
       }
       const prog = status === 'active' ? this.quests.reqProgress(q) : null;
+      const rq = st?.until ?? q.req;
+      const anyReq = typeof rq === 'object' && 'any' in rq;
+      // once Q05 (any four of K1-K6) is done, the key-person cards left over are extras
+      const q05 = this.quests.get('Q05');
+      const optional = status !== 'done' && /^K[1-6]$/.test(q.id) && !!q05 && this.quests.phase(q05) === 'done';
       out.push({
+        optional,
         id: q.id,
         line: q.line,
         status: status === 'done' ? 'done' : status === 'active' ? 'active' : 'locked',
@@ -2623,7 +2645,8 @@ export class Game {
         roles: (st?.actor ?? q.roles).map((r) => ROLE_ZH[r]),
         coop: q.n >= 2 ? plainQuestText(q.text.coop) : '',
         objective: plainQuestText(st?.text ?? ''),
-        progress: prog ? `${prog.have}/${prog.need}` : '',
+        // 任 N 個 (Q05 any four of K1-K6): say how many are still to visit, not a bare 1/4
+        progress: prog ? (anyReq ? `還差 ${Math.max(0, prog.need - prog.have)} 位` : `${prog.have}/${prog.need}`) : '',
         blocks,
         hint,
         placeholder: !q.playable && q.id !== 'Q01',
@@ -4003,7 +4026,7 @@ export class Game {
       guidePointNow: () => this.guidePoint(),
       /** check use: open a mini-game, read its timing state, press at a given moment (performance.now ms) */
       minigameStart: (kind: MgKind) => this.startMinigame(kind),
-      minigameInfo: () => (this.mg ? { open: true, t0: this.mg.t0, armed: this.mg.armedAt !== null, frozen: this.mg.frozen, s0: this.mg.s0, s1: this.mg.s1, speed: MG_SPEED, msg: this.ui.el('#mg-msg').hidden ? '' : this.ui.el('#mg-msg').textContent, label: this.ui.el('#mg-hit').textContent } : { open: false }),
+      minigameInfo: () => (this.mg ? { open: true, t0: this.mg.t0, armed: this.mg.armedAt !== null, frozen: this.mg.frozen, s0: this.mg.s0, s1: this.mg.s1, speed: MG_SPEED, msg: this.ui.el('#mg-msg').hidden ? '' : this.ui.el('#mg-msg').textContent, label: this.ui.el('#mg-hit').textContent, ease: !this.ui.el('#mg-ease').hidden, misses: this.mg.misses } : { open: false }),
       minigameHit: (at?: number) => this.hitMinigame(at),
       /** check use: how many of an item are in the bag */
       itemCount: (id: string) => this.inv.count(id),

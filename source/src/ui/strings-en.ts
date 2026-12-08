@@ -571,4 +571,8 @@ export const EN: Record<string, string> = {
   '只看譯文': 'Translation only',
   '只看族語': 'Tao only',
   '歌謠': 'Songs',
+  '這個時機太難？關閉時機綠區': 'Timing too hard? Turn off the timing zone',
+  '還差 {0} 位': '{0} more to visit',
+  '選填': 'Optional',
+  '攻略': 'Guide',
 };

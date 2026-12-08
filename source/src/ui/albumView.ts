@@ -277,7 +277,16 @@ let curShots: Record<string, VfShot> = {};
 export function buildAlbumPage(inp: AlbumViewInput): NbGridPage {
   curShots = inp.state.shots ?? {};
   const snap = inp.snapshot ?? probeGlobalCollections(inp.spots) ?? buildFallbackAlbumSnapshot(inp.state, inp.spots, inp.albumVM);
-  const groups = snap.groups;
+  // the activity songs get a group named 歌謠 from the start (the logic snapshot has none): a player who earns a song can find it
+  const groups = snap.groups.some((g) => g.items.some((i) => i.song)) || !inp.albumVM?.songs.length
+    ? snap.groups
+    : [...snap.groups, {
+        id: 'songs',
+        title: '歌謠',
+        category: 'song' as const,
+        items: inp.albumVM.songs.map((s) => ({ id: `song:${s.id}`, name: s.have ? s.title : s.activity, collected: s.have, song: s })),
+        reward: null,
+      }];
   const activeGroup = groups.find((g) => g.id === inp.activeGroupId) ?? groups[0] ?? null;
 
   const chips: NbChip[] = groups.map((g) => {

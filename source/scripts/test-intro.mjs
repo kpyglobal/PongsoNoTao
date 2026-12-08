@@ -272,7 +272,7 @@ try {
       if (way === 'boat') check(`${W}: skip is quick (or waits only for loading)`, Date.now() - tSkip < 60000, Date.now() - tSkip);
       await sleep(400);
       const q0 = await ev(() => window.__TAO_RPG__.dialogueQueue());
-      check(`${W}: culture statement opens the game`, q0[0]?.who === '文化聲明' && q0.filter((l) => l.who === '文化聲明').length === 2, q0.slice(0, 2));
+      check(`${W}: culture statement opens the game`, q0[0]?.who === '文化聲明' && q0.filter((l) => l.who === '文化聲明').length === 1, q0.slice(0, 2)); // r6-p0 I18: the two statements are one page
       const want = way === 'plane' ? '蘭嶼機場' : '這裡就是開元港';
       const other = way === 'plane' ? '這裡就是開元港' : '蘭嶼機場';
       check(`${W}: arrival line matches the choice`, q0.some((l) => l.zh.includes(want)) && !q0.some((l) => l.zh.includes(other)), q0.map((l) => l.zh.slice(0, 14)));

@@ -630,6 +630,12 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .minigame .go { margin-top: 12px; }
 .minigame .mg-close { position: absolute; top: 6px; right: 6px; }
 .minigame .mg-msg { margin: 10px 0 0; font-weight: 700; color: var(--red); }
+.minigame #mg-desc { padding-right: 44px; } /* the longer line (Tao word) stays clear of the close button */
+.minigame .mg-ease[hidden] { display: none; }
+.minigame .mg-ease {
+  appearance: none; display: block; margin: 8px auto 0; min-height: 44px; padding: 8px 12px; background: none; border: 0;
+  font: 600 calc(13px * var(--ts, 1)) var(--font); color: var(--teal-deep); text-decoration: underline; cursor: pointer; touch-action: manipulation;
+}
 
 @media (max-width: 640px) {
   .hud-top { left: calc(8px + var(--safe-l)); right: calc(8px + var(--safe-r)); top: calc(8px + var(--safe-t)); }
@@ -1525,6 +1531,8 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .nb-chip-row::before { left: 0; background: linear-gradient(90deg, var(--nb-paper) 15%, transparent); }
 .nb-chip-row::after { right: 0; background: linear-gradient(90deg, transparent, var(--nb-paper) 85%); }
 .nb-chip-row.is-clipped-start::before, .nb-chip-row.is-clipped-end::after { opacity: 1; }
+/* r6-p0 I27: a "›" on the end fade says there is more to scroll to */
+.nb-chip-row::after { content: "›"; display: flex; align-items: center; justify-content: flex-end; padding-right: 3px; font: 700 20px/1 var(--latin); color: var(--teal-deep); }
 .nb-chips, .nb-giver-strip {
   display: flex; align-items: center; gap: 6px; margin: 0 0 8px;
   min-width: 0; width: 100%;
@@ -1623,6 +1631,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font-size: calc(12.5px * var(--ts, 1));
 }
+.nb-cell[data-optional] { opacity: 0.55; filter: grayscale(0.85); }
 .nb-cell.on .nb-cell-t { color: var(--teal-deep); font-weight: 600; background: none; }
 
 @media (max-width: 720px), (max-height: 460px) and (max-width: 940px) {
@@ -2117,6 +2126,8 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 /* playfix r2b F12: help sheet: close + settings stay on screen while the rows scroll; text-size controls don't jump */
 .help-sheet header { position: sticky; top: -14px; z-index: 3; margin: -14px -16px 8px; padding: 12px 16px 8px; background: linear-gradient(180deg, rgba(250,243,226,1) 80%, rgba(250,243,226,0)); }
 .help-sheet header .help-head-btns { display: flex; align-items: center; gap: 8px; }
+.help-settings.guide-link, .nb-settings .guide-link { display: inline-flex; align-items: center; text-decoration: none; box-sizing: border-box; }
+.nb-settings .guide-link { justify-self: start; width: fit-content; padding: 4px 14px; border: 1px solid rgba(31,111,112,0.45); border-radius: 999px; color: var(--teal-deep); font: 600 calc(13px * var(--ts, 1)) var(--font); background: #fff; }
 .help-settings { appearance: none; cursor: pointer; border: 1px solid rgba(31,111,112,0.45); background: #fff; color: var(--teal-deep); border-radius: 999px; padding: 6px 12px; min-height: 36px; font: 600 calc(13px * var(--ts, 1)) var(--font); }
 .help-sheet { overflow-anchor: none; }
 
@@ -2159,4 +2170,27 @@ html[data-ui="en"] #journal-tabs button { font-size: calc(12px * var(--ts, 1)); 
   .ec-label { font-size: calc(12.5px * var(--ts, 1)); }
   .end-card .sp-foot { padding: 6px 16px 8px; }
   .ec-btn { min-height: 40px; padding: 4px 18px; }
+}
+
+/* r6-p0 I27: phone tap targets. The visible size stays; an invisible ::after grows the hit box to 44x44 (tap-targets check) */
+@media (max-width: 640px), (pointer: coarse) {
+  #btn-journal, #btn-help, #btn-bgm, .party-bar .pm, #dlg-next, .dlg-lang-toggle button, .nb-filter-btn, .nb-pg, .nb-chip, .nb-giver-chip, .nb-gear, .nb-stories-btn { position: relative; z-index: 3; }
+  .nb-chip-row, .nb-pager { position: relative; z-index: 3; }
+  .nb-tools { position: relative; z-index: 4; }
+  .dlg-lang-toggle button { min-width: 44px; justify-content: center; } /* neighbours 3px apart: the width is real, only the height is padded */
+  #btn-journal::after, #btn-help::after, #btn-bgm::after, .party-bar .pm::after, #dlg-next::after, .dlg-lang-toggle button::after, .nb-filter-btn::after, .nb-pg::after, .nb-chip::after, .nb-giver-chip::after, .nb-gear::after, .nb-stories-btn::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
+  /* the scrolling chip strips clip anything outside their box: give the hit squares room and take it back with a negative margin */
+  .nb-giver-strip { padding-top: 8px; padding-bottom: 17px; margin-top: -7px; margin-bottom: -9px; }
+  /* the first chip row has no room above it (the list clips): the hit square hangs below the chip, in padding taken back by the margin */
+  .nb-chips { padding-top: 0; padding-bottom: 22px; margin-top: 0; margin-bottom: -11px; }
+  .nb-chip::after { top: calc(50% + 11px); }
+  .nb-filter-btn { padding: 15px 11px; margin: -15px 0 0 auto; }
+  .nb-filter-btn::after { display: none; }
+  .nb-pager { min-height: 44px; }
+  /* neighbours sit 6px apart: the two round icon buttons get a real 44px size instead of an overlapping pad */
+  #btn-help, #btn-bgm { width: 44px; height: 44px; }
+  /* the pills sit right under the big close button: pad them downwards only */
+  .nb-gear::after, .nb-stories-btn::after { top: calc(50% + 5px); }
 }
