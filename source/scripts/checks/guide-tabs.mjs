@@ -33,6 +33,13 @@ try {
         await page.setViewport(viewport);
         await page.goto(`${srv.base}guide.html`, { waitUntil: 'load' });
         await page.waitForFunction(() => document.documentElement.dataset.guideReady === '1', { timeout: 15000 });
+        // G4: the header carries a clear 「回到遊戲」 link; index.html sits next to guide.html in the root and in dist
+        const back = await page.$eval('.mast-actions a.btn-primary', (a) => [a.getAttribute('href'), a.textContent.trim()]);
+        if (back[0] !== './index.html' || !back[1].includes('回到遊戲')) bad.push(`${tag}: header back link is ${JSON.stringify(back)}`);
+        if (rootName === 'repo-root') {
+          const code = await page.evaluate(async () => (await fetch(document.querySelector('.mast-actions a.btn-primary').href)).status);
+          if (code !== 200) bad.push(`${tag}: back link answers ${code}`);
+        }
         await page.click('#quest-spoiler [data-open]');
         const groups = await page.$$eval('[role="tablist"]', (lists) =>
           lists.map((l) => [...l.querySelectorAll('[data-panel]')].map((t) => t.dataset.panel)).filter((a) => a.length),

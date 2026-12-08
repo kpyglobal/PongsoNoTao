@@ -13,7 +13,7 @@
 Pongso no Tao is a browser RPG set on Lanyu (Pongso no Tao). Players walk the island with a small party and learn about Tao language, culture, traditional food, ingredients and nutrition. The island has a millet field at Iraraley, painted sea and dusk water, and smoother terrain. Along the way you can collect the "Sharing" and "The black-winged flying fish" story cards, and look through a viewfinder at Iraraley's good-month plaza. The current build is an early prototype for review, not a finished or authorized cultural work. The game year runs from the fish-calling rite (meyvanwa, 招魚祭) through the flying-fish season (rayon, spring) and summer (teyteyka) to the end-of-eating rite (manoyotoyon) and winter (amian). Tao spellings follow the ILRDF online dictionary.
 
 - Play: <https://kpyglobal.github.io/PongsoNoTao/>
-- 攻略 / Guide: <https://kpyglobal.github.io/PongsoNoTao/guide.html> (a separate page; the game itself does not link to it)
+- 攻略 / Guide: <https://kpyglobal.github.io/PongsoNoTao/guide.html> (a separate page; the game links to it and it links back to the game)
 
 Rights are held by Kristen Pin-Chun Yang, PhD and Larry Syu-Heng Lai, PhD. See [LICENSE](./LICENSE). Third-party material (the game engine, fonts, and provisional language or song sources) keeps its own terms; see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
 
@@ -85,7 +85,7 @@ Then open the local address printed by Vite (usually `http://localhost:5173/`).
 **警告：** 本專案為實驗性原型。其中的角色、關係、選項與故事並不反映任何真實人物、真實私人關係或真實選擇。文化內容、傳統食譜與飲食規矩、營養搭配、暫定族語詞彙與活動歌謠摘錄均因部落與家庭而異，尚未經族人社群與營養專業查證或審閱，未經相關部落或社群同意，不得另行使用（免責說明僅置於本頁與遊戲進入畫面，不再重複於遊戲內頁面）。本專案不表示任何個人、社群、組織或機構的背書或認可。
 
 - 遊玩：<https://kpyglobal.github.io/PongsoNoTao/>
-- 攻略：<https://kpyglobal.github.io/PongsoNoTao/guide.html>（獨立網頁，遊戲裡不會連過去）
+- 攻略：<https://kpyglobal.github.io/PongsoNoTao/guide.html>（獨立網頁，遊戲裡有連結可以過去，網頁上也有「回到遊戲」連回來）
 
 ### 遊戲內容
 
