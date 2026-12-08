@@ -303,8 +303,8 @@
         "tier": "direct",
         "from": "族人",
         "fromEn": "Tao villagers",
-        "zh": "由族男或族女回家鄉部落，找主人家的長輩。",
-        "en": "The Tao man or Tao woman goes back to their home village to find the host family's elder."
+        "zh": "由族男或族女回家鄉部落，找家裡的長輩。",
+        "en": "The Tao man or Tao woman goes back to their home village to find the elder at home."
       },
       "playable": true,
       "twoHomes": {
@@ -742,13 +742,13 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "大家都到了。晚上我來說說島上的規矩，先請你們分頭去辦幾件事。",
-              "en": "Everyone's here. Tonight I'll tell you about the island's rules. First, I need each of you to take care of a few things."
+              "zh": "大家都到了。等你們辦完事回來，我再說說島上的規矩。先請你們分頭去辦幾件事。",
+              "en": "Everyone's here. Once you are back, I'll tell you about the island's rules. First, I need each of you to take care of a few things."
             },
             {
               "who": "@npc",
-              "zh": "族男去開元港，問問拼板舟漁人最近海上的情形；族女去簷廊，幫婦女長輩收東西；旅人去椰油的雜貨店，買晚上要用的東西。",
-              "en": "Tao man, go to Kaiyuan Harbour and ask the plank boat fisher about the sea lately. Tao woman, go to the porch and help the women elders bring things in. Traveller, go to the Yayo grocery store and buy what we need tonight."
+              "zh": "族男去開元港，問問拼板舟漁人最近海上的情形；族女去簷廊，幫婦女長輩收東西；旅人去椰油的雜貨店，買要用的東西。",
+              "en": "Tao man, go to Kaiyuan Harbour and ask the plank boat fisher about the sea lately. Tao woman, go to the porch and help the women elders bring things in. Traveller, go to the Yayo grocery store and buy what we need."
             },
             {
               "who": "@npc",

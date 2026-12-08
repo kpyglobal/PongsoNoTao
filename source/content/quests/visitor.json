@@ -885,8 +885,8 @@
       "arc": "visitor",
       "village": null,
       "name": {
-        "zh": "飛魚季前聽海岸限制說明",
-        "en": "Hear about coastal limits before flying fish season"
+        "zh": "聽海岸限制說明（飛魚季）",
+        "en": "Hear about the coastal limits in flying fish season"
       },
       "time": "day",
       "seasons": [],
@@ -916,8 +916,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "飛魚季快到了。那段時間，部落的灘頭是出海的人的地方。",
-              "en": "Flying fish season is almost here. During that time, the village beaches belong to the people going to sea."
+              "zh": "飛魚季的時候，部落的灘頭是出海的人的地方。",
+              "en": "During flying fish season, the village beaches belong to the people going to sea."
             },
             {
               "who": "@npc",
@@ -955,8 +955,8 @@
         "tier": "direct",
         "from": "朗島",
         "fromEn": "Iraraley",
-        "zh": "飛魚季開始前，再去聽部落文化工作者說說海岸的規矩。",
-        "en": "Before flying fish season begins, go hear the village culture worker talk about the coastal rules again."
+        "zh": "想知道飛魚季的海岸規矩，再去聽部落文化工作者說說。",
+        "en": "To learn the coastal rules for flying fish season, go hear the village culture worker again."
       },
       "playable": true,
       "review": [

@@ -124,8 +124,8 @@
         {
           "kind": "talk",
           "npc": "@hostf",
-          "text": "主人家的女性長輩交代：把芋頭分給三戶親族",
-          "textEn": "The host family's woman elder asks: share taro with three related families",
+          "text": "家裡的女性長輩交代：把芋頭分給三戶親族",
+          "textEn": "The woman elder at home asks: share taro with three related families",
           "lines": [
             {
               "who": "@npc",
@@ -277,8 +277,8 @@
         {
           "kind": "talk",
           "npc": "@hostf",
-          "text": "回主人家回報",
-          "textEn": "Report back to the host family",
+          "text": "回家回報",
+          "textEn": "Report back home",
           "lines": [
             {
               "who": "@npc",
@@ -306,8 +306,8 @@
         "tier": "direct",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "收成之後，主人家的女性長輩會請族人把芋頭分給親族。",
-        "en": "After the harvest, the host family's woman elder will ask you to share taro with relatives."
+        "zh": "收成之後，家裡的女性長輩會請族人把芋頭分給親族。",
+        "en": "After the harvest, the woman elder at home will ask you to share taro with relatives."
       },
       "playable": true,
       "giver": "f",
@@ -629,8 +629,8 @@
         "tier": "vague",
         "from": "村民",
         "fromEn": "Villager",
-        "zh": "陸蟹季的晚上，西岸路邊常有陸蟹經過，數一數就好。",
-        "en": "On land crab season nights, crabs often cross the west coast road. Just count them."
+        "zh": "晚上，西岸路邊有時會有陸蟹經過，數一數就好。",
+        "en": "At night, crabs sometimes cross the west coast road. Just count them."
       },
       "playable": true
     },

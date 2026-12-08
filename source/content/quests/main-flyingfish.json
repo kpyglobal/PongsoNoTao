@@ -49,8 +49,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "飛魚季快到了，船和漁具要先整理好。跟著船組的人去港邊看看。",
-              "en": "Flying fish season is coming. The boat and gear need sorting first. Go with the boat crew to the harbour."
+              "zh": "飛魚季的船和漁具，要先整理好。跟著船組的人去港邊看看。",
+              "en": "The boat and gear for flying fish season need sorting first. Go with the boat crew to the harbour."
             },
             {
               "who": "旁白",
@@ -87,8 +87,8 @@
           "lines": [
             {
               "who": "@npc",
-              "zh": "整理好了就好，等飛魚季開始。",
-              "en": "Good, all sorted. Now we wait for flying fish season."
+              "zh": "整理好了就好。船和漁具準備好，船組隨時可以出海。",
+              "en": "Good, all sorted. With the boat and gear ready, the crew can go out any time."
             }
           ]
         }
@@ -332,8 +332,8 @@
       "arc": "main",
       "village": null,
       "name": {
-        "zh": "回灘頭處理與分配漁獲",
-        "en": "Back to the beach to clean and share the catch"
+        "zh": "回港邊處理與分配漁獲",
+        "en": "Back to the harbour to clean and share the catch"
       },
       "time": "day",
       "seasons": [
@@ -378,8 +378,8 @@
           "kind": "spot",
           "spot": "harbor",
           "r": 8,
-          "text": "族男跟船組在灘頭把漁獲平均分好",
-          "textEn": "The Tao man and the boat crew share the catch evenly on the beach",
+          "text": "族男跟船組在港邊把漁獲平均分好",
+          "textEn": "The Tao man and the boat crew share the catch evenly at the harbour",
           "lines": [
             {
               "who": "@m",
@@ -437,8 +437,8 @@
         "tier": "direct",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "族男出海回來後，要回灘頭跟船組處理、分配漁獲。",
-        "en": "After the Tao man comes back from sea, he goes back to the beach to clean and share the catch with the crew."
+        "zh": "族男出海回來後，要回港邊跟船組處理、分配漁獲。",
+        "en": "After the Tao man comes back from sea, he goes back to the harbour to clean and share the catch with the crew."
       },
       "playable": true,
       "song": "s01",
@@ -664,8 +664,8 @@
         "tier": "direct",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "飛魚分好之後，族女要把魚曬在主人家的曬魚架上。",
-        "en": "After the flying fish are sorted, the Tao woman dries them on the host family's drying rack."
+        "zh": "飛魚分好之後，族女要把魚曬在家裡的曬魚架上。",
+        "en": "After the flying fish are sorted, the Tao woman dries them on the drying rack at home."
       },
       "playable": true,
       "giver": "f"
@@ -729,8 +729,8 @@
           "kind": "spot",
           "spot": "host_home",
           "r": 7,
-          "text": "族女在主人家煮一鍋水煮飛魚",
-          "textEn": "The Tao woman cooks a pot of boiled flying fish at the host family's house",
+          "text": "族女在家裡煮一鍋水煮飛魚",
+          "textEn": "The Tao woman cooks a pot of boiled flying fish at home",
           "lines": [
             {
               "who": "@f",
@@ -1420,8 +1420,8 @@
           "kind": "spot",
           "spot": "host_home",
           "r": 7,
-          "text": "族男把魚分送到親族家",
-          "textEn": "The Tao man takes fish to the relatives' homes",
+          "text": "族男在家裡把魚分好，準備送去親族家",
+          "textEn": "The Tao man divides the fish at home, ready to take to the relatives",
           "lines": [
             {
               "who": "@m",
@@ -1843,8 +1843,8 @@
         "tier": "direct",
         "from": "主人家",
         "fromEn": "Host family",
-        "zh": "飛魚季結束了，全隊回主人家的涼亭，跟長輩說說這一年。",
-        "en": "Flying fish season is over. The whole party returns to the host family's pavilion to talk with the elder about the year."
+        "zh": "一年過去了，全隊回主人家的涼亭，跟長輩說說這一年。",
+        "en": "A year has passed. The whole party returns to the host family's pavilion to talk with the elder about the year."
       },
       "playable": true
     }
