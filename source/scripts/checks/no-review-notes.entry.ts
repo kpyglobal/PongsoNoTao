@@ -76,10 +76,26 @@ for (const q of db.quests) for (const st of q.steps ?? []) {
   if (st.kind === 'talk' && !st.lines?.length && !(st as { tasks?: unknown }).tasks) fails.push(`talk step without lines: ${q.id} step ${(q.steps ?? []).indexOf(st)}`);
 }
 
+// r6-p0 F2: what the journal / tracker / card really show of a quest (game.ts questCards: plainQuestText of name, coop (n >= 2
+// only), objective = step text, hint) never carries a review placeholder. The design sheet (text.who / pre / season / unlock /
+// kind) is not displayed; the check also fails if a src file starts to show one of those fields.
+const PLACEHOLDER = /待確認|待族人|尚待確認|to be confirmed|TBC/i;
+for (const q of db.quests) {
+  const shown: [string, string][] = [['name', q.name.zh], ['name.en', q.name.en], ['hint', q.hint?.zh ?? ''], ['hint.en', (q.hint as { en?: string } | undefined)?.en ?? '']];
+  if (q.n >= 2) shown.push(['coop', q.text?.coop ?? ''], ['coopEn', (q.text as { coopEn?: string } | undefined)?.coopEn ?? '']);
+  for (const st of [...q.steps, ...(q.twoHomes?.steps ?? [])]) shown.push(['step.text', st.text], ['step.textEn', (st as { textEn?: string }).textEn ?? '']);
+  for (const [k, v] of shown) if (PLACEHOLDER.test(plainQuestText(v))) fails.push(`shown quest text ${q.id}.${k}: ${v.slice(0, 80)}`);
+}
+
 // UI source: no hard-coded caveat (the start-screen culture disclaimer and the guard's own patterns are the allowed ones)
 const ALLOW = [/cover-foot/, /族語拼寫採教育部原住民族語言書寫系統/, /ZH_NOTE|EN_NOTE|DISCLAIMER_ZH|DISCLAIMER_EN/];
 const walkSrc = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walkSrc(path.join(d, e.name)) : /\.ts$/.test(e.name) ? [path.join(d, e.name)] : []));
 for (const f of walkSrc('src')) {
+  if (!/systems\/homes\.ts$/.test(f)) {
+    fs.readFileSync(f, 'utf8').split('\n').forEach((ln, i) => {
+      if (/\.text\.(season|who|pre|unlock|kind)\b/.test(ln) && !/^\s*(?:\/\/|\*)/.test(ln)) fails.push(`src shows a design-sheet field ${f}:${i + 1}: ${ln.trim().slice(0, 80)}`);
+    });
+  }
   if (/content\/reviewNotes\.ts$|ui\/notebookV2\.ts$/.test(f)) continue; // the guard patterns themselves
   fs.readFileSync(f, 'utf8').split('\n').forEach((ln, i) => {
     if (hasReviewNote(ln) && !ALLOW.some((a) => a.test(ln))) fails.push(`src ${f}:${i + 1}: ${ln.trim().slice(0, 80)}`);
