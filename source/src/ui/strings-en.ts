@@ -166,7 +166,6 @@ export const EN: Record<string, string> = {
   '這件事要請': 'This needs',
   '這件事要請{0}來做。': 'This needs the {0}.',
   '{0}再來吧。': '{0} — come back then.',
-  '還需要{0}（{1} 可以取得）。': 'Still need {0} (you can get it from {1}).',
   '還需要{0}一起到場。{1}': '{0} also need to be here.{1}',
   '還需要{0}一起到場。': '{0} also need to be here.',
   '還沒有聽到只說族語的提示。': "You haven't heard a Tao-only hint yet.",
@@ -195,7 +194,6 @@ export const EN: Record<string, string> = {
   '退潮': 'low tide', '漲潮': 'high tide',
   '主線': 'Main', '支線': 'Side', '相簿': 'Album',
   '現在不行：{0}': 'Not now: {0}',
-  '需要道具：{0}（{1} 可以取得）': 'Needs an item: {0} (from {1})',
   '要穿傳統服飾：{0}（手札 → 圖鑑 → 服裝）': 'Wear traditional clothing: {0} (Notebook → Encyclopedia → Outfits)',
   '成員離隊：{0}': 'Member away: {0}',
   '還缺{0} ×{1}：{2}': 'Still missing {0} ×{1}: {2}',
@@ -569,4 +567,7 @@ export const EN: Record<string, string> = {
   '已收錄 {0} / {1} 篇': 'Collected {0} / {1} stories',
   // --- playfix r4
   '採集時機綠區': 'Gathering timing window',
+  // --- r6-p0 content
+  '還需要{0}（{1}）。': 'Still need {0} ({1}).',
+  '需要道具：{0}（{1}）': 'Needs an item: {0} ({1})',
 };

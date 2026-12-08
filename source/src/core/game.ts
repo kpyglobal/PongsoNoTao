@@ -1868,9 +1868,10 @@ export class Game {
     if (!this.quests.canAct(st, q, role)) return `這件事要請${(st.actor ?? q.roles).map((r) => ROLE_ZH[r]).join('或')}來做。`;
     const w = this.questWindow(q);
     if (!w.ok) return `${w.why}再來吧。`;
-    const last = this.quests.active.get(q.id) === q.steps.length - 1;
-    const mi = last ? this.quests.missingItem(q) : null;
-    if (mi) return `還需要${mi.zh}（${mi.from} 可以取得）。`;
+    // r6-p0 C5: the item gate is on the FIRST step (told before the trip, not after it)
+    const first = this.quests.active.get(q.id) === 0;
+    const mi = first ? this.quests.missingItem(q) : null;
+    if (mi) return `還需要${mi.zh}（${mi.from}）。`;
     const need = st.need ?? q.need;
     if (need) {
       const miss = this.missingMembers(need);
@@ -2594,7 +2595,7 @@ export class Game {
         const w = this.questWindow(q);
         if (!w.ok) blocks.push(`現在不行：${w.why}`);
         const mi = this.quests.missingItem(q);
-        if (mi) blocks.push(`需要道具：${mi.zh}（${mi.from} 可以取得）`);
+        if (mi) blocks.push(`需要道具：${mi.zh}（${mi.from}）`);
         const dress = this.quests.outfitMissing(q);
         if (dress.length) blocks.push(`要穿傳統服飾：${dress.map((m) => `${ROLE_ZH[m.role]}換上${this.outfits.defs.find((d) => d.id === m.outfit)?.name.zh ?? '傳統服飾'}`).join('、')}（手札 → 圖鑑 → 服裝）`);
         const roles = st.actor ?? q.roles;
