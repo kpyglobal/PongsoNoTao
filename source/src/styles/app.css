@@ -435,6 +435,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   background: #7a2a1d; color: #fffaf0; font: 700 calc(11px * var(--ts, 1))/1.5 var(--font);
   white-space: normal; width: max-content; max-width: 11em; line-height: 1.35; border-radius: 12px; overflow: visible; text-overflow: clip; box-shadow: 0 1px 4px rgba(0,0,0,0.4); /* r3d: never clipped, never an ellipsis: fitTravelLabels wraps it instead */
 }
+.travel-quest .tq-leader { display: none; position: absolute; left: 0; top: -1px; height: 2px; transform-origin: 0 50%; background: #7a2a1d; opacity: 0.85; pointer-events: none; }
 .travel-quest.lab-l .tq-label { left: auto; right: 17px; }
 .travel-quest.lab-t .tq-label { left: 0; top: auto; bottom: 17px; transform: translate(calc(-50% + var(--lx, 0px)), var(--ly, 0px)); }
 .travel-quest.lab-b .tq-label { left: 0; top: 17px; transform: translate(calc(-50% + var(--lx, 0px)), var(--ly, 0px)); }

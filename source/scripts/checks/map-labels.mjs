@@ -5,6 +5,7 @@
 import { withGame, reloadInLang } from './_lib.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const TRACK = ['Q07', 'A2', 'Y3'];
 const VIEWPORTS = [
   [390, 844, 2], [844, 390, 2], [320, 568, 2], [360, 640, 2], [420, 900, 2], [1280, 800, 1], [1440, 900, 1],
 ];
@@ -63,24 +64,35 @@ await withGame('map-labels', 8910, async (page, ev) => {
     for (const [w, h, dpr] of VIEWPORTS) {
       await page.setViewport({ width: w, height: h, deviceScaleFactor: dpr, hasTouch: false, isMobile: false });
       await sleep(300);
-      await ev(() => { document.getElementById('btn-travel').click(); });
-      await sleep(900);
-      const m = await measure();
-      const key = `${lang}-${w}x${h}-${size}`;
-      out.rows[key] = { n: m.n, bad: m.bad.length, clip: m.clip.length };
-      if (m.clip.length) (out.clips ??= {})[key] = m.clip;
-      if (m.bad.length) out.rows[key].detail = m.bad;
-      if (m.ov.length) out.overlaps[key] = m.ov;
-      if (m.cover.length) (out.covers ??= {})[key] = m.cover;
-      if (m.bad.length || m.ov.length || m.cover.length || m.clip.length || m.n < 12) allOk = false;
-      total += m.n;
-      await ev(() => { document.getElementById('travel-close').click(); });
-      await sleep(250);
+      for (const q of TRACK) {
+        // r3e: three tracked quests with long names (Q07 main; A2, Y3 side). Q07 keeps the plain key, the others add the quest id
+        await ev((id) => {
+          const g = window.__TAO_RPG__; const E = g.questEngine;
+          E.done = new Set(); E.active = new Map(); E.sideStarted = null; E.trackedSide = null; E.tracked = null;
+          E.active.set(id, 0);
+          if (id !== 'Q07') { E.sideStarted = id; E.trackedSide = id; g.fitWhen?.(id); }
+          E.track(id); g.refreshQuestUi();
+        }, q);
+        await ev(() => { document.getElementById('btn-travel').click(); });
+        await sleep(900);
+        const m = await measure();
+        const key = `${lang}-${w}x${h}-${size}${q === 'Q07' ? '' : `-${q}`}`;
+        out.rows[key] = { n: m.n, bad: m.bad.length, clip: m.clip.length, quest: m.sides.quest ? 1 : 0 };
+        if (m.clip.length) (out.clips ??= {})[key] = m.clip;
+        if (m.bad.length) out.rows[key].detail = m.bad;
+        if (m.ov.length) out.overlaps[key] = m.ov;
+        if (m.cover.length) (out.covers ??= {})[key] = m.cover;
+        if (m.bad.length || m.ov.length || m.cover.length || m.clip.length || m.n < 12 || !m.sides.quest) allOk = false;
+        total += m.n;
+        await ev(() => { document.getElementById('travel-close').click(); });
+        await sleep(250);
+      }
     }
   }
   }
   // the map is open while the screen changes (resize / orientation): labels re-fit by themselves
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, hasTouch: false, isMobile: false });
+  await ev(() => { const g = window.__TAO_RPG__; const E = g.questEngine; E.done = new Set(); E.active = new Map(); E.sideStarted = null; E.trackedSide = null; E.tracked = null; E.active.set('Q07', 0); E.track('Q07'); g.refreshQuestUi(); });
   await ev(() => { document.getElementById('btn-travel').click(); });
   await sleep(700);
   await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, hasTouch: false, isMobile: false });

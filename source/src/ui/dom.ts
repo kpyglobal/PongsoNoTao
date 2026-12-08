@@ -2529,7 +2529,10 @@ export class UI {
     pin.style.top = `${clamp(((q.z - box.zMin) / (box.zMax - box.zMin)) * 100).toFixed(2)}%`;
     pin.dataset.quest = q.label;
     pin.setAttribute('aria-label', q.label);
-    pin.querySelector('.tq-label')!.textContent = q.label;
+    const qlab = pin.querySelector<HTMLElement>('.tq-label')!;
+    qlab.textContent = q.label;
+    // 中文＋English: the small English line is added by a later animation frame; set it now so the label is measured at its real size
+    if (isBi()) { const en = english(q.label); if (en && en !== q.label) qlab.dataset.en = en; else delete qlab.dataset.en; }
     pin.querySelector<HTMLElement>('.tq-mark')!.style.backgroundImage = `url("${assetUrl('assets/hud/hud_target.webp')}")`;
     pin.classList.remove('lab-l', 'lab-t', 'lab-b');
     pin.classList.add('lab-r');
@@ -2586,7 +2589,7 @@ export class UI {
     const inter = (a: Box, b: Box): number => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
     const outside = (a: Box): number =>
       Math.max(0, frame.left + M - a.l) + Math.max(0, a.r - (frame.right - M)) + Math.max(0, frame.top + M - a.t) + Math.max(0, a.b - (frame.bottom - M));
-    type Cand = { side: Side; dx: number; dy: number; box: Box; pen: number };
+    type Cand = { side: Side; dx: number; dy: number; box: Box; pen: number; mw?: number; leader?: boolean };
     type Item = { host: HTMLElement; lab: HTMLElement; pref: Side; cands: Cand[]; cur: Cand };
     const items: Item[] = [];
     for (const host of Array.from(map.querySelectorAll<HTMLElement>('.travel-pin, .travel-quest'))) {
@@ -2615,29 +2618,66 @@ export class UI {
     /** measure the label on every side (no shift) and spread the candidates: slid along the side, pushed outward */
     const build = (it: Item): void => {
       it.lab.style.removeProperty('--lx'); it.lab.style.removeProperty('--ly');
+      const isQuest = it.host.classList.contains('travel-quest');
+      // r3e: the tracked-quest label is long (whole task name, + an English line in 中文＋English): try it at several widths
+      // (never narrower than its longest word), and as a last resort at a free spot on the frame edge with a leader line
+      let variants: (number | null)[] = [null];
+      let minW = 0;
+      if (isQuest) {
+        it.lab.style.removeProperty('max-width');
+        const wN = it.lab.getBoundingClientRect().width;
+        it.lab.style.width = 'min-content';
+        minW = Math.ceil(it.lab.getBoundingClientRect().width);
+        it.lab.style.width = '';
+        const vs = [wN * 1.5, wN, wN * 0.78, wN * 0.6, wN * 0.46, minW].map((w) => Math.max(minW, Math.ceil(w)));
+        variants = vs.filter((w, i) => vs.indexOf(w) === i);
+      }
       const order: Side[] = [it.pref, opp[it.pref], ...SIDES.filter((s) => s !== it.pref && s !== opp[it.pref])];
       const cands: Cand[] = [];
-      order.forEach((s, rank) => {
-        setSide(it, s);
-        const bb = box(it.lab.getBoundingClientRect());
-        const w = bb.r - bb.l, h = bb.b - bb.t;
-        const horiz = s === 'l' || s === 'r'; // label sits beside the pin: slide vertically
-        const alongStep = (horiz ? h : w) / 2;
-        const sidePen = rank === 0 ? 0 : rank === 1 ? 3 : 6;
-        const out = s === 'l' || s === 't' ? -1 : 1;
-        for (let k = -6; k <= 6; k++) {
-          for (const push of [0, 8, 18, 32]) {
-            let dx = horiz ? push * out : k * alongStep;
-            let dy = horiz ? k * alongStep : push * out;
-            // also a variant clamped into the frame
-            const t = { l: bb.l + dx, t: bb.t + dy, r: bb.r + dx, b: bb.b + dy };
-            const fixX = Math.max(0, frame.left + M - t.l) - Math.max(0, t.r - (frame.right - M));
-            const fixY = Math.max(0, frame.top + M - t.t) - Math.max(0, t.b - (frame.bottom - M));
-            for (const [cx, cy] of [[0, 0], [fixX, fixY]] as const) {
-              if (cx === 0 && cy === 0 && cands.length && cands[cands.length - 1].dx === dx && cands[cands.length - 1].dy === dy) continue;
-              const ddx = dx + cx, ddy = dy + cy;
-              cands.push({ side: s, dx: ddx, dy: ddy, box: { l: bb.l + ddx, t: bb.t + ddy, r: bb.r + ddx, b: bb.b + ddy }, pen: sidePen + (Math.abs(ddx) + Math.abs(ddy)) * 0.18 + (cx || cy ? 0.5 : 0) });
+      variants.forEach((mw, vrank) => {
+        if (mw !== null) it.lab.style.maxWidth = `${mw}px`;
+        const vpen = vrank * 1.5;
+        let first: Box | null = null;
+        order.forEach((s, rank) => {
+          setSide(it, s);
+          const bb = box(it.lab.getBoundingClientRect());
+          if (!first) first = bb;
+          const w = bb.r - bb.l, h = bb.b - bb.t;
+          const horiz = s === 'l' || s === 'r'; // label sits beside the pin: slide vertically
+          const alongStep = (horiz ? h : w) / 2;
+          const sidePen = rank === 0 ? 0 : rank === 1 ? 3 : 6;
+          const out = s === 'l' || s === 't' ? -1 : 1;
+          for (let k = -6; k <= 6; k++) {
+            for (const push of [0, 8, 18, 32, 52]) {
+              const dx = horiz ? push * out : k * alongStep;
+              const dy = horiz ? k * alongStep : push * out;
+              // also a variant clamped into the frame
+              const t = { l: bb.l + dx, t: bb.t + dy, r: bb.r + dx, b: bb.b + dy };
+              const fixX = Math.max(0, frame.left + M - t.l) - Math.max(0, t.r - (frame.right - M));
+              const fixY = Math.max(0, frame.top + M - t.t) - Math.max(0, t.b - (frame.bottom - M));
+              for (const [cx, cy] of [[0, 0], [fixX, fixY]] as const) {
+                const last = cands[cands.length - 1];
+                if (cx === 0 && cy === 0 && last && last.dx === dx && last.dy === dy && last.side === s && last.mw === (mw ?? undefined)) continue;
+                const ddx = Math.round(dx + cx), ddy = Math.round(dy + cy);
+                cands.push({ side: s, dx: ddx, dy: ddy, mw: mw ?? undefined, box: { l: bb.l + ddx, t: bb.t + ddy, r: bb.r + ddx, b: bb.b + ddy }, pen: vpen + sidePen + (Math.abs(ddx) + Math.abs(ddy)) * 0.18 + (cx || cy ? 0.5 : 0) });
+              }
             }
+          }
+        });
+        if (isQuest && first) {
+          // free spots along the frame edge, joined to the quest mark by a leader line (base = the first side measured)
+          const base = first as Box;
+          const w = base.r - base.l, h = base.b - base.t;
+          const px = it.host.getBoundingClientRect(), mx = px.left, my = px.top;
+          const spots: [number, number][] = [];
+          for (let x = frame.left + M; x + w <= frame.right - M + 0.5; x += Math.max(16, w / 3)) { spots.push([x, frame.top + M]); spots.push([x, frame.bottom - M - h]); }
+          for (let y = frame.top + M; y + h <= frame.bottom - M + 0.5; y += Math.max(16, h / 3)) { spots.push([frame.left + M, y]); spots.push([frame.right - M - w, y]); }
+          setSide(it, order[0]);
+          for (const [l, t] of spots) {
+            const dx = Math.round(l - base.l), dy = Math.round(t - base.t);
+            const nx = Math.max(l, Math.min(mx, l + w)), ny = Math.max(t, Math.min(my, t + h));
+            const len = Math.hypot(nx - mx, ny - my);
+            cands.push({ side: order[0], dx, dy, mw: mw ?? undefined, leader: true, box: { l: base.l + dx, t: base.t + dy, r: base.l + dx + w, b: base.t + dy + h }, pen: vpen + 25 + len * 0.06 });
           }
         }
       });
@@ -2648,6 +2688,17 @@ export class UI {
       let v = c.pen + outside(c.box) * 500;
       for (const o of items) if (o !== it) v += inter(c.box, o.cur.box) * 6;
       for (const m of marks) v += inter(c.box, m) * 8;
+      if (c.leader) {
+        // the leader line (marker → nearest point of the box) must not run through other labels or marks
+        const hp = it.host.getBoundingClientRect();
+        const nx = Math.max(c.box.l, Math.min(hp.left, c.box.r)), ny = Math.max(c.box.t, Math.min(hp.top, c.box.b));
+        for (let i = 1; i < 14; i++) {
+          const x = hp.left + ((nx - hp.left) * i) / 14, y = hp.top + ((ny - hp.top) * i) / 14;
+          const pt = { l: x - 1, t: y - 1, r: x + 1, b: y + 1 };
+          for (const o of items) if (o !== it && inter(pt, o.cur.box) > 0) v += 40;
+          for (const m of marks) if (i > 2 && inter(pt, m) > 0) v += 15;
+        }
+      }
       return v;
     };
     const solve = (): void => {
@@ -2666,6 +2717,33 @@ export class UI {
         if (!moved) break;
       }
     };
+    /** r3e: greedy moves can leave two crowded labels stuck against each other: search their best candidates jointly */
+    const refine = (): void => {
+      for (let round = 0; round < 4; round++) {
+        let changed = false;
+        for (const a of items) {
+          if (clashOf(a) <= 2) continue;
+          for (const b of items) {
+            if (b === a || inter(a.cur.box, b.cur.box) <= 0) continue;
+            const top = (it: Item): Cand[] => it.cands.map((c) => ({ c, v: cost(it, c) })).sort((x, y) => x.v - y.v).slice(0, 70).map((x) => x.c);
+            const ta = top(a), tb = top(b);
+            const ra = a.cur, rb = b.cur;
+            let best: [Cand, Cand] = [ra, rb], bv = cost(a, ra) + cost(b, rb);
+            for (const ca of ta) {
+              a.cur = ca;
+              for (const cb of tb) {
+                b.cur = cb;
+                const v = cost(a, ca) + cost(b, cb);
+                if (v < bv - 0.001) { bv = v; best = [ca, cb]; }
+              }
+            }
+            a.cur = best[0]; b.cur = best[1];
+            if (best[0] !== ra || best[1] !== rb) changed = true;
+          }
+        }
+        if (!changed) break;
+      }
+    };
     const clashOf = (it: Item): number => {
       let v = outside(it.cur.box) * 500;
       for (const o of items) if (o !== it) v += inter(it.cur.box, o.cur.box);
@@ -2674,6 +2752,7 @@ export class UI {
     };
     for (const it of items) build(it);
     solve();
+    refine();
     // last resort per label: wrap to two lines, then a slightly smaller font; re-measure and solve again
     for (const stage of ['wrap', 'tiny'] as const) {
       const bad = items.filter((it) => clashOf(it) > 2);
@@ -2691,11 +2770,25 @@ export class UI {
         build(it);
       }
       solve();
+      refine();
     }
     for (const it of items) {
       setSide(it, it.cur.side);
       it.lab.style.setProperty('--lx', `${Math.round(it.cur.dx)}px`);
       it.lab.style.setProperty('--ly', `${Math.round(it.cur.dy)}px`);
+      if (it.cur.mw !== undefined) { it.lab.style.maxWidth = `${it.cur.mw}px`; it.lab.classList.add('wrap'); }
+      // r3e: a label that had to move to the frame edge is joined to its marker by a thin leader line
+      let lead = it.host.querySelector<HTMLElement>(':scope > .tq-leader');
+      if (it.cur.leader) {
+        const hp = it.host.getBoundingClientRect();
+        const lb = it.lab.getBoundingClientRect();
+        const nx = Math.max(lb.left, Math.min(hp.left, lb.right)), ny = Math.max(lb.top, Math.min(hp.top, lb.bottom));
+        const len = Math.hypot(nx - hp.left, ny - hp.top);
+        if (!lead) { lead = document.createElement('i'); lead.className = 'tq-leader'; lead.setAttribute('aria-hidden', 'true'); it.host.prepend(lead); }
+        lead.style.width = `${len.toFixed(1)}px`;
+        lead.style.transform = `rotate(${Math.atan2(ny - hp.top, nx - hp.left)}rad)`;
+        lead.style.display = 'block';
+      } else if (lead) lead.style.display = 'none';
     }
   }
 
