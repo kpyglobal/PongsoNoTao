@@ -30,6 +30,7 @@ function loadDir(dir, key) {
       const p = path.join(d, f);
       if (fs.statSync(p).isDirectory()) walk(p);
       else if (f.endsWith('.json')) {
+        if (dir === 'quests' && f === 'tiers.json') continue; // r6-p1: the tier table, not a quest file (checked below)
         const j = readJson(p);
         const v = j[key];
         if (!v) { err(`${path.relative(ROOT, p)}: missing "${key}"`); continue; }
@@ -444,6 +445,40 @@ function scan(o, label) {
 }
 for (const [kind, m] of [['quest', quests], ['item', items], ['recipe', recipes], ['dialogue', dialogues], ['npc', npcs], ['photo spot', photoSpots], ['node', nodes], ['outfit', outfits]])
   for (const x of m.values()) scan(x, `${kind} ${x.id}`);
+
+// ------------------------------------------------------------- r6-p1 tiers (content/quests/tiers.json; same rules as src/quests/tiers.ts)
+{
+  const f = path.join(C, 'quests', 'tiers.json');
+  const tiers = fs.existsSync(f) ? readJson(f) : {};
+  const named = (r, out = []) => { if (typeof r === 'string') out.push(r); else if (r) for (const k of ['all', 'any']) (r[k] ?? []).forEach((x) => named(x, out)); return out; };
+  const pending = (r) => !!r && typeof r === 'object' && (r.pending || ['all', 'any'].some((k) => (r[k] ?? []).some(pending)));
+  const heldBy = new Map();
+  for (const [trig, ids] of Object.entries(tiers)) {
+    const t = quests.get(trig);
+    const at = `tiers.json "${trig}"`;
+    if (!t) err(`${at}: trigger quest not found`);
+    else {
+      if (t.line !== 'main' && ![...quests.values()].some((m) => m.line === 'main' && named(m.req).includes(trig))) err(`${at}: trigger is neither a main quest nor required by one`);
+      if (t.hidden) err(`${at}: trigger is a hidden quest`);
+      if (!t.playable) err(`${at}: trigger is not playable`);
+      if (!named(t.req).length) err(`${at}: trigger is opened by a flag / word only, no quest leads to it`);
+      if (pending(t.req)) err(`${at}: trigger waits for the community (pending)`);
+    }
+    if (!Array.isArray(ids)) { err(`${at}: needs a list of quest ids`); continue; }
+    for (const id of ids) {
+      const q = quests.get(id);
+      if (!q) err(`${at}: quest "${id}" not found`);
+      else if (heldBy.has(id)) err(`${at}: quest "${id}" is also held by "${heldBy.get(id)}" (a quest is in at most one tier)`);
+      else heldBy.set(id, trig);
+      if (id === trig) err(`${at}: a quest cannot wait for itself`);
+      if (q && (q.hidden || q.silent)) err(`${at}: quest "${id}" is hidden / silent; tiers are for visible quests`);
+    }
+  }
+  for (const id of heldBy.keys()) {
+    const seen = new Set([id]);
+    for (let t = heldBy.get(id); t; t = heldBy.get(t)) { if (seen.has(t)) { err(`tiers.json: cycle through "${id}"`); break; } seen.add(t); }
+  }
+}
 
 // ------------------------------------------------------------- completability (fixpoint)
 const done = new Set();

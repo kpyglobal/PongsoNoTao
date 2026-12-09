@@ -110,6 +110,32 @@ export class QuestEngine {
     this.file = file;
     this.defs = file.quests;
     for (const q of file.quests) this.byId.set(q.id, q);
+    for (const [trigger, ids] of Object.entries(file.tiers ?? {})) for (const id of ids) this.after.set(id, trigger);
+  }
+
+  /** r6-p1 tiers (content/quests/tiers.json): quest id → the quest that has to be done before it can unlock */
+  readonly after = new Map<string, string>();
+
+  /**
+   * May this quest unlock (as far as its tier goes)? A tiered quest waits for its trigger quest. Never held back: a quest
+   * already unlocked or done (an older save keeps what it has), and a side quest a waiting main quest needs (safety valve,
+   * so a tier can never block the main line).
+   */
+  released(id: string): boolean {
+    const t = this.after.get(id);
+    if (!t || this.done.has(t) || this.active.has(id) || this.done.has(id)) return true;
+    return this.gates().some((g) => g.sides.some((s) => s.id === id));
+  }
+
+  /** visible quests the tiers still hold back (not unlocked, not done): the journal's 「之後還會出現更多」 count */
+  unreleasedCount(): number {
+    let n = 0;
+    for (const id of this.after.keys()) {
+      const q = this.byId.get(id);
+      if (!q || q.hidden || q.silent || q.line === 'photo' || this.isCollectionItem(q)) continue;
+      if (!this.released(id)) n++;
+    }
+    return n;
   }
 
   setCtx(ctx: QuestCtx): void {
@@ -360,7 +386,7 @@ export class QuestEngine {
       let changed = false;
       for (const q of this.defs) {
         if (this.done.has(q.id) || this.active.has(q.id) || this.collected(q)) continue;
-        if (this.evalReq(q.req)) {
+        if (this.evalReq(q.req) && this.released(q.id)) {
           this.active.set(q.id, 0);
           if (!this.isCollectionItem(q)) ev.push({ type: 'unlock', q });
           changed = true;
