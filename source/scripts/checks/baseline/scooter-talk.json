@@ -1,0 +1,15 @@
+{
+  "npc": {
+    "ridingBefore": true,
+    "ridingAfter": false,
+    "mode": "dialogue",
+    "finite": true
+  },
+  "none": {
+    "riding": true
+  },
+  "talkTo": {
+    "riding": false,
+    "mode": "dialogue"
+  }
+}

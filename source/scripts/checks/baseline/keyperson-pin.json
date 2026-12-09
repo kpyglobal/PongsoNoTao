@@ -1,0 +1,30 @@
+{
+  "quest": "K3",
+  "other": "X01",
+  "rounds": [
+    {
+      "mode": "dialogue",
+      "tracked": "K3",
+      "focus": "K3",
+      "notes": 0
+    },
+    {
+      "mode": "dialogue",
+      "tracked": "K3",
+      "focus": "K3",
+      "notes": 0
+    },
+    {
+      "mode": "dialogue",
+      "tracked": "K3",
+      "focus": "K3",
+      "notes": 0
+    }
+  ],
+  "npc": "elder_yayo",
+  "before": {
+    "tracked": "X01",
+    "focus": "X01"
+  },
+  "approachNotes": 0
+}
