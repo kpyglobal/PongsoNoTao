@@ -391,6 +391,7 @@ export class Game {
       onArrivalSkip: () => this.endArrival(),
       onPeriod: (p) => this.setPeriod(p),
       onSeason: (s) => this.setSeason(s),
+      onFitWait: () => this.fitFocusClock(),
       onLang: (m) => this.setLang(m),
       onOverlay: (kind, open) => this.setOverlay(kind, open),
       onJournalTab: () => {
@@ -1083,6 +1084,29 @@ export class Game {
     this.ui.syncChips(p, this.state.season, this.state.lang);
     this.onClockChange();
   }
+
+  /** put the clock / season where a quest's window (time / seasons / periods / tide, + its photo spot) allows it; only the parts that do not fit change, through the normal setSeason / setPeriod */
+  private fitQuestClock(q: QuestDef): void {
+    const ps = this.photos.window(q.id);
+    const w = { ...q, ...(ps ? { time: ps.time ?? q.time, seasons: ps.seasons?.length ? ps.seasons : q.seasons, periods: ps.periods ?? q.periods } : {}) };
+    const c = fitClock(w, { season: this.state.season, period: this.state.period });
+    if (c) {
+      if (c.season !== this.state.season) this.setSeason(c.season);
+      if (c.period !== this.state.period) this.setPeriod(c.period);
+    }
+    this.syncQuestCtx();
+    this.questDirty = true;
+  }
+
+  /** r6-wait: tap on the next-step card's requirement label */
+  private fitFocusClock(): void {
+    if (!this.cardQuest) return;
+    this.fitQuestClock(this.cardQuest);
+    this.refreshQuestUi(false); // the card's requirement row goes away at once
+  }
+
+  /** the quest the 下一步 card currently shows (null for a gate hint / no card) */
+  private cardQuest: QuestDef | null = null;
 
   private setSeason(s: Season, snap = false): void {
     this.state.season = s;
@@ -2561,6 +2585,7 @@ export class Game {
     // one card: the focus quest, else the gate hint, else the picked side quest. The picked side quest never replaces it: it is a row
     const picked = f.side && E.phase(f.side) === 'started' ? f.side : null;
     const card = main ? { ...main, lineKind: 'main' as const, waiting: f.kind !== 'gate' ? f.wait : null } : picked ? this.trackerVM(picked) : null;
+    this.cardQuest = !card ? null : main ? (f.kind !== 'gate' ? f.quest : null) : picked;
     const doable = this.doableQuests(f.kind !== 'gate' ? f.quest : null);
     this.ui.setTracker(card, {
       side: main && picked ? plainQuestText(picked.name.zh) : null,
@@ -4007,15 +4032,7 @@ export class Game {
       fitWhen: (id: string) => {
         const q = this.quests.get(id);
         if (!q) return null;
-        const ps = this.photos.window(q.id);
-        const w = { ...q, ...(ps ? { time: ps.time ?? q.time, seasons: ps.seasons?.length ? ps.seasons : q.seasons, periods: ps.periods ?? q.periods } : {}) };
-        const c = fitClock(w, { season: this.state.season, period: this.state.period });
-        if (c) {
-          if (c.season !== this.state.season) this.setSeason(c.season);
-          if (c.period !== this.state.period) this.setPeriod(c.period);
-        }
-        this.syncQuestCtx();
-        this.questDirty = true;
+        this.fitQuestClock(q);
         return { season: this.state.season, period: this.state.period, ok: this.questWindow(q).ok };
       },
       giveItem: (id: string, n = 1) => {

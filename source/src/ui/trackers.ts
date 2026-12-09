@@ -113,7 +113,7 @@ export function parseWaitingReason(raw: string | null | undefined): WaitBadge | 
   if (low === 'high_tide' || low === 'high' || /漲潮|high tide/i.test(s)) {
     return { kind: 'tide', label: '漲潮' };
   }
-  return { kind: 'other', label: s.replace(/再來吧。?$/, '').replace(/^要等/, '').trim() || s };
+  return { kind: 'other', label: s.replace(/再來吧。?$/, '').replace(/^要等/, '').replace(/^Wait for\s+/i, '').trim() || s };
 }
 
 function extractWaitFromWarn(warn: string): string | null {
@@ -131,16 +131,14 @@ export function trackersHtml(): string {
           <span class="qt-car" aria-hidden="true">▾</span>
         </button>
         <div class="qt-body" id="qt-body" hidden>
-          <span class="qt-wait" id="qt-wait" hidden><img class="qt-wait-ico" id="qt-wait-ico" alt="" hidden><span class="qt-wait-tag">等待</span><span class="qt-wait-label" id="qt-wait-label"></span></span>
+          <button type="button" class="qt-wait" id="qt-wait" hidden><img class="qt-wait-ico" id="qt-wait-ico" alt="" hidden><span class="qt-wait-label" id="qt-wait-label"></span></button>
           <span class="qt-obj" id="qt-obj"></span>
           <span class="qt-warn" id="qt-warn" hidden></span>
           <span class="qt-alt" id="qt-alt" hidden><em>現在可以做</em>：<span id="qt-alt-name"></span></span>
           <span class="qt-side" id="qt-side" hidden><em>進行中支線</em>：<span id="qt-side-name"></span></span>
           <span class="qt-more" id="qt-more" hidden></span>
           <span class="qt-btns">
-            <button type="button" class="qt-btn is-pri" id="qt-open">打開手札</button>
-            <button type="button" class="qt-btn" id="qt-season" hidden>換個季節</button>
-          </span>
+            <button type="button" class="qt-btn is-pri" id="qt-open">打開手札</button>          </span>
         </div>
       </div>
     </div>
@@ -150,7 +148,8 @@ export function trackersHtml(): string {
 export interface QuestTrackersHost {
   el(sel: string): HTMLElement;
   onOpenQuests(): void;
-  onChangeSeason(): void;
+  /** r6-wait: one tap on the requirement label: put the clock / season where the card quest needs it */
+  onFitWait(): void;
   onMainAdvance?: (vm: TrackerVM) => void;
 }
 
@@ -170,7 +169,10 @@ export class QuestTrackers {
     const { el } = this.host;
     el('#qt-card-main').addEventListener('click', () => this.setCollapsed(!this.collapsed));
     el('#qt-open').addEventListener('click', () => this.host.onOpenQuests());
-    el('#qt-season').addEventListener('click', () => this.host.onChangeSeason());
+    el('#qt-wait').addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.host.onFitWait();
+    });
     this.syncVisibility();
   }
 
@@ -280,22 +282,20 @@ export class QuestTrackers {
     const icoEl = el('#qt-wait-ico') as HTMLImageElement;
     const warnEl = el('#qt-warn');
     const cardWrap = el('#quest-tracker-main');
-    const seasonBtn = el('#qt-season');
     if (!vm) {
       waitEl.hidden = true;
       icoEl.hidden = true;
       warnEl.hidden = true;
-      seasonBtn.hidden = true;
       cardWrap.classList.remove('is-waiting');
       return;
     }
     const rawWait = this.explicitWait ?? vm.waiting ?? extractWaitFromWarn(vm.warn);
     const badge = parseWaitingReason(rawWait);
-    seasonBtn.hidden = badge?.kind !== 'season';
     if (badge) {
       waitEl.hidden = false;
       waitEl.dataset.waitKind = badge.kind;
       labelEl.textContent = badge.label;
+      waitEl.title = '點一下切換到這個時間';
       const hudName = badge.kind === 'night' ? 'hud_waiting_moon' : badge.kind === 'day' ? 'hud_waiting_sun' : badge.kind === 'season' ? 'hud_waiting_season' : null;
       if (hudName) {
         icoEl.hidden = false;

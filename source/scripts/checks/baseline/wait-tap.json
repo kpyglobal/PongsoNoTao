@@ -1,0 +1,128 @@
+{
+  "desk": {
+    "before": {
+      "waitShown": true,
+      "tag": false,
+      "waitText": "夜晚",
+      "isButton": true,
+      "cardText": false,
+      "chip": "☀白天飛魚季▾",
+      "name": "數一數路邊的陸蟹並回報（不抓）",
+      "bodyHidden": false
+    },
+    "clockBefore": {
+      "s": "rayon",
+      "p": "day"
+    },
+    "after": {
+      "waitShown": false,
+      "tag": false,
+      "waitText": "夜晚",
+      "isButton": true,
+      "cardText": false,
+      "chip": "☾夜晚飛魚季▾",
+      "name": "數一數路邊的陸蟹並回報（不抓）",
+      "bodyHidden": false
+    },
+    "clockAfter": {
+      "s": "rayon",
+      "p": "night"
+    },
+    "back": {
+      "chip": "☀白天飛魚季▾",
+      "wait": true
+    },
+    "sBefore": {
+      "waitShown": true,
+      "tag": false,
+      "waitText": "飛魚季",
+      "isButton": true,
+      "cardText": false,
+      "chip": "☀白天冬季▾",
+      "name": "紅頭宣告飛魚季開始",
+      "bodyHidden": false
+    },
+    "sClockBefore": {
+      "s": "off",
+      "p": "day"
+    },
+    "sAfter": {
+      "waitShown": false,
+      "tag": false,
+      "waitText": "飛魚季",
+      "isButton": true,
+      "cardText": false,
+      "chip": "☀白天飛魚季▾",
+      "name": "紅頭宣告飛魚季開始",
+      "bodyHidden": false
+    },
+    "sClockAfter": {
+      "s": "rayon",
+      "p": "day"
+    }
+  },
+  "mob": {
+    "before": {
+      "waitShown": true,
+      "tag": false,
+      "waitText": "夜晚",
+      "isButton": true,
+      "cardText": false,
+      "chip": "☀白天飛魚季▾",
+      "name": "數一數路邊的陸蟹並回報（不抓）",
+      "bodyHidden": false
+    },
+    "clockBefore": {
+      "s": "rayon",
+      "p": "day"
+    },
+    "after": {
+      "waitShown": false,
+      "tag": false,
+      "waitText": "夜晚",
+      "isButton": true,
+      "cardText": false,
+      "chip": "☾夜晚飛魚季▾",
+      "name": "數一數路邊的陸蟹並回報（不抓）",
+      "bodyHidden": false
+    },
+    "clockAfter": {
+      "s": "rayon",
+      "p": "night"
+    },
+    "back": {
+      "chip": "☀白天飛魚季▾",
+      "wait": true
+    },
+    "sBefore": {
+      "waitShown": true,
+      "tag": false,
+      "waitText": "飛魚季",
+      "isButton": true,
+      "cardText": false,
+      "chip": "☀白天冬季▾",
+      "name": "紅頭宣告飛魚季開始",
+      "bodyHidden": false
+    },
+    "sClockBefore": {
+      "s": "off",
+      "p": "day"
+    },
+    "sAfter": {
+      "waitShown": false,
+      "tag": false,
+      "waitText": "飛魚季",
+      "isButton": true,
+      "cardText": false,
+      "chip": "☀白天飛魚季▾",
+      "name": "紅頭宣告飛魚季開始",
+      "bodyHidden": false
+    },
+    "sClockAfter": {
+      "s": "rayon",
+      "p": "day"
+    }
+  },
+  "bad": [],
+  "pass": true
+}

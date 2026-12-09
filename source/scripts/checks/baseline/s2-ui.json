@@ -59,7 +59,7 @@
   "waitingBadge": {
     "night": {
       "visible": true,
-      "tag": "等待",
+      "tag": "",
       "label": "夜晚",
       "kind": "night"
     },

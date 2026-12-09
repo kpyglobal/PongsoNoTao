@@ -392,7 +392,7 @@ export const EN: Record<string, string> = {
   '地面': 'Trail',
   '自動': 'Auto',
   '永遠開': 'Always on',
-  '等待': 'Waiting',
+  '點一下切換到這個時間': 'Tap to switch to this time',
   '主線章節': 'Main chapters',
   '支線任務': 'Side quests',
   '圖鑑': 'Encyclopedia',
