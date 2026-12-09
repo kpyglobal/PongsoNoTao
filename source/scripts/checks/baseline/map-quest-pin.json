@@ -19,8 +19,8 @@
   "second": "K1",
   "q05": {
     "shown": true,
-    "label": "拜訪紅頭的關鍵人物",
-    "text": "拜訪紅頭的關鍵人物",
+    "label": "紅頭的關鍵人物",
+    "text": "紅頭的關鍵人物",
     "left": 53.54,
     "top": 69.75,
     "exp": {
@@ -37,7 +37,7 @@
   "none": {
     "shown": false,
     "label": "",
-    "text": "拜訪紅頭的關鍵人物",
+    "text": "紅頭的關鍵人物",
     "left": null,
     "top": null,
     "exp": null,
