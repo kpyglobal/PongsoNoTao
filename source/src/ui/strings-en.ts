@@ -582,4 +582,6 @@ export const EN: Record<string, string> = {
   '換季再來': 'Come back in another season',
   '時間再來': 'Come back later',
   '{0}再來': 'Come back: {0}',
+  // --- r6 p0 interact
+  '釣': 'Fish',
 };

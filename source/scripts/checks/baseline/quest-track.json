@@ -21,6 +21,12 @@
     "pickedPhase": "started",
     "finishedMainGone": true,
     "finishedSideGone": true,
-    "donePhase": "done"
+    "donePhase": "done",
+    "scooter_beforeTalk": true,
+    "scooter_stepAfterTalk": true,
+    "scooter_trackerChanged": true,
+    "scooter_pulse": true,
+    "scooter_completedOnSwitch": true,
+    "scooter_rodeFlag": true
   }
 }

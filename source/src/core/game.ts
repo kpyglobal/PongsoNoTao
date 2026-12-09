@@ -76,7 +76,7 @@ import { onWarmProgress, warmBackground, warmVillage, warmStats } from '../syste
 import { villageTrackPath } from '../systems/audio/bgm';
 import { findWalkPath } from '../systems/autoWalk';
 import { roomyStand } from '../systems/walkRoute';
-import { nearestTarget, tryInteract, nearestQuestSpot } from '../systems/interact';
+import { nearestTarget, tryInteract, nearestQuestSpot, fishSpot } from '../systems/interact';
 import { snapEffects, takePhoto, scenicHere, scenicTick, diveSpotId } from '../systems/photo';
 import type { VfHandle } from '../ui/viewfinder/overlay';
 import { debugViewfinderApi, viewfinderWanted, openViewfinderFor } from '../systems/viewfinder';
@@ -267,6 +267,8 @@ export class Game {
   /** 0.1.6 guide arrow toward the tracked quest's next place (menu / settings switch, saved in localStorage) */
   guideOn = readGuidePref();
   guideTarget: { x: number; z: number } | null = null;
+  /** the 選單 button has pulsed once for the Q02 scooter step */
+  private menuPulsed = false;
   /** 0.1.6 tap-to-walk: what the walk is for (talk / gather on arrival) and the marker on the ground */
   private autoGoal: { kind: 'npc'; npc: NpcActor } | { kind: 'gather'; node: LiveNode } | null = null;
   private walkMark: HTMLElement | null = null;
@@ -1412,8 +1414,14 @@ export class Game {
   handleFish(): void {
     const fisher = this.content.text.fisherWho;
     if (this.state.season === 'rayon') {
+      // r6 I2: the fisher's lines play the first time only; the next catches go straight to the mini-game
+      if (this.quests.flags.has('fish_rayon_heard')) {
+        this.startMinigame('fish');
+        return;
+      }
       const node = this.dialogueNode('fish_rayon');
       if (!node) return;
+      this.quests.flags.add('fish_rayon_heard');
       this.openLines(node.speaker?.zh || fisher, node.lines, undefined, 'villager_harbor');
       // the mini-game starts when this dialogue ends, however it is advanced (button, E/Space/Enter)
       this.afterDialogue = () => this.startMinigame('fish');
@@ -2005,7 +2013,8 @@ export class Game {
     // the quest the player is following (picked side, tracked main) answers first; only then the other main quests
     const pickedSide = this.quests.currentSide();
     const trackedMain = this.quests.currentMain();
-    const rank = (q: QuestDef): number => (q.id === prefer ? -3 : q === pickedSide ? -2 : q === trackedMain ? -1 : q.line === 'main' ? 0 : q.line === 'side' ? 1 : 2);
+    // r6 I1: then a quest already under way (A1's last report) before one this person would only offer (FD4 at step 0)
+    const rank = (q: QuestDef): number => (q.id === prefer ? -3 : q === pickedSide ? -2 : q === trackedMain ? -1 : (this.quests.active.get(q.id) ?? 0) > 0 ? -0.5 : q.line === 'main' ? 0 : q.line === 'side' ? 1 : 2);
     cands.sort((a, b) => rank(a.q) - rank(b.q));
     let run: { q: QuestDef; st: QuestStep; sub: number } | null = null;
     let why: { q: QuestDef; msg: string } | null = null;
@@ -2016,7 +2025,7 @@ export class Game {
         break;
       }
       // a "not now" notice belongs to the quest the player follows; other open quests never stack their notices on it
-      if (!why && rank(c.q) < 0) why = { q: c.q, msg };
+      if (!why && rank(c.q) <= -1) why = { q: c.q, msg };
     }
     const { lines: tao, ids: taoIds } = this.taoHintLines(npc);
     const teacher = id === 'teacher_yayo';
@@ -2518,6 +2527,13 @@ export class Game {
       if (this.overlay === 'travel') this.ui.refreshTravelQuest();
     }
     const E = this.quests;
+    // r6 I4: Q02 waits for the scooter switch: pulse the 選單 button once so the player sees where to go
+    if (E.active.get('Q02') === 1 && !this.menuPulsed) {
+      this.menuPulsed = true;
+      const b = this.ui.el('#btn-cam-toggle');
+      b.classList.add('pulse-once');
+      window.setTimeout(() => b.classList.remove('pulse-once'), 2400);
+    }
     const mq = E.currentMain();
     const main = mq ? this.trackerVM(mq) : this.gateTracker();
     const sq = E.currentSide();
@@ -2698,6 +2714,9 @@ export class Game {
       if (g.blocked) continue; // no 採 marker until the node can be used; the prompt explains why when standing on it
       if (Math.hypot(g.x - px, g.z - pz) < 70) want.set(`gather:${g.id}`, { x: g.x, z: g.z, y: groundY(g.x, g.z) + 2.4, cls: 'gather', roles: new Set(ROLES), label: '採' });
     }
+    // r6 I2: the fishing spot gets the same marker while a quest step waits for flying fish
+    const fishIt = fishSpot(this);
+    if (fishIt && Math.hypot(fishIt.x - px, fishIt.z - pz) < 70) want.set('gather:harbor-fish', { x: fishIt.x, z: fishIt.z, y: groundY(fishIt.x, fishIt.z) + 2.4, cls: 'gather', roles: new Set(ROLES), label: '釣' });
     if (this.quests.done.has('X03') && this.untranslated().length) {
       const t = this.npcs.byId('teacher_yayo');
       if (t) add('npc:teacher_yayo', { x: t.x, z: t.z, y: 0, npc: t }, false, ['m', 'f', 't']);
@@ -3345,6 +3364,16 @@ export class Game {
     this.syncCamera();
   }
 
+  private markScooterRidden(): void {
+    // Q02's last step shows its own toast; any other first ride (older save, debug) keeps the usual hint
+    const stepToasts = this.quests.active.get('Q02') === 1;
+    this.quests.flags.add('scooter_ridden');
+    this.syncQuestCtx();
+    this.handleQuestEvents(this.quests.refresh());
+    this.questDirty = true;
+    if (!stepToasts) this.ui.toast(this.content.text.scooterOnTitle, this.content.text.scooterOnBody);
+  }
+
   private toggleScooter(): void {
     if (!this.state.started || this.player.mode === 'canoe') return;
     if (!this.player.scooter && !this.quests.flags.has('has_scooter')) {
@@ -3354,8 +3383,11 @@ export class Game {
     this.player.setScooter(!this.player.scooter);
     this.ui.setScooter(this.player.scooter);
     const T = this.content.text;
-    if (this.player.scooter) this.ui.toast(T.scooterOnTitle, T.scooterOnBody);
-    else this.ui.toast(T.scooterOffTitle, T.scooterOffBody);
+    if (this.player.scooter) {
+      // r6 I4: the first ride finishes Q02's "switch to the scooter" step (its own toast says so)
+      if (!this.quests.flags.has('scooter_ridden')) this.markScooterRidden();
+      else this.ui.toast(T.scooterOnTitle, T.scooterOnBody);
+    } else this.ui.toast(T.scooterOffTitle, T.scooterOffBody);
   }
 
   private fastTravel(id: string): void {
@@ -3528,6 +3560,7 @@ export class Game {
       setScooter: (on: boolean) => {
         this.player.setScooter(on);
         this.ui.setScooter(on);
+        if (on && !this.quests.flags.has('scooter_ridden')) this.markScooterRidden();
       },
       toggleScooter: () => this.toggleScooter(),
       fastTravel: (id: string) => this.fastTravel(id),
