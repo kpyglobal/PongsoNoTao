@@ -3848,6 +3848,13 @@ export class Game {
         return ev.map((e) => `${e.type}:${e.q.id}`);
       },
       questState: () => this.quests.toJSON(),
+      /** r6-p1: 「新」 marks (seen set) and the tier hold-back, for the journal UI and checks */
+      questSeen: {
+        isNew: (id: string) => this.quests.isNew(id),
+        markSeen: (ids: string[]) => this.quests.markSeen(ids),
+        released: (id: string) => this.quests.released(id),
+        unreleasedCount: () => this.quests.unreleasedCount(),
+      },
       /** where a quest's current spot / NPC is (verify staging) */
       questTarget: (id: string) => {
         const q = this.quests.get(id);
