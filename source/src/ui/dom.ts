@@ -75,6 +75,8 @@ export interface UiHooks {
   onOrigin: (id: PlayableOrigin, idF: PlayableOrigin, gender: Gender) => void;
   onPeriod: (p: Period) => void;
   onSeason: (s: Season) => void;
+  /** r6-wait: the card's requirement label was tapped: fit the clock to the card quest */
+  onFitWait: () => void;
   onLang: (m: LangMode) => void;
   /** a UI control asked to open / close an overlay (Game decides and calls renderOverlay) */
   onOverlay: (kind: Overlay, open: boolean) => void;
@@ -2447,7 +2449,7 @@ export class UI {
   private readonly trackers = new QuestTrackers({
     el: (sel) => this.el(sel),
     onOpenQuests: () => this.openJournalTab('main'),
-    onChangeSeason: () => this.setClockPop(true),
+    onFitWait: () => this.hooks.onFitWait(),
     onMainAdvance: (vm) => this.showTrackAdvance({ name: vm.name, objective: vm.objective, portraitUrl: vm.portrait, label: vm.line || '主線' }),
   });
 
@@ -2469,7 +2471,7 @@ export class UI {
     return this.trackers.isCollapsed();
   }
 
-  /** S2 5.6: show 「等待」 + night/day/season text label on the tracker (null clears explicit override) */
+  /** S2 5.6: show the requirement label (night/day/season text label on the tracker (null clears explicit override) */
   setTrackerWaiting(reason: string | null): void {
     this.trackers.setWaiting(reason);
   }

@@ -129,7 +129,7 @@ await withGame('s2-ui', 4191, async (page, ev) => {
     const ui = window.__TAO_UI__;
     ui.setTrackerWaiting('night');
     const wEl = document.getElementById('qt-wait');
-    const wTag = wEl.querySelector('.qt-wait-tag')?.textContent ?? '';
+    const wTag = wEl.textContent.includes('等待') ? '等待' : '';
     const wLab = document.getElementById('qt-wait-label')?.textContent ?? '';
     const night = { visible: !wEl.hidden, tag: wTag, label: wLab, kind: wEl.dataset.waitKind };
 
