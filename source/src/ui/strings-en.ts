@@ -124,9 +124,6 @@ export const EN: Record<string, string> = {
   '介面語言': 'Interface language',
   '♪ 音樂：{0}': '♪ Music: {0}',
   '音效：{0}': 'Sound effects: {0}',
-  '雙語': 'Tao + English',
-  '僅繁中': 'English only',
-  '僅族語': 'Tao only',
   // --- party / quests (game)
   '族語詞卡': 'Tao word cards',
   '學會 {0} 詞': 'Learned {0} words',
@@ -584,4 +581,13 @@ export const EN: Record<string, string> = {
   '{0}再來': 'Come back: {0}',
   // --- r6 p0 interact
   '釣': 'Fish',
+  // --- r6-p0 ux
+  '族語＋譯文': 'Tao + translation',
+  '只看譯文': 'Translation only',
+  '只看族語': 'Tao only',
+  '歌謠': 'Songs',
+  '這個時機太難？關閉時機綠區': 'Timing too hard? Turn off the timing zone',
+  '還差 {0} 位': '{0} more to visit',
+  '選填': 'Optional',
+  '攻略': 'Guide',
 };

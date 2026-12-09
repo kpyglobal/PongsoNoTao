@@ -254,10 +254,10 @@
   },
   "minigames": {
     "taro": {
-      "title": "採收水芋  soli",
-      "titleEn": "Taro harvest  soli",
-      "desc": "看準綠色區間按下「把握時機」。請不要走進別人的田埂。",
-      "descEn": "Tap \"Now!\" when the marker is in the green zone. Please don't walk on other people's field banks.",
+      "title": "採收水芋",
+      "titleEn": "Taro harvest",
+      "desc": "看準綠色區間按下「把握時機」。請不要走進別人的田埂。（族語詞：soli）",
+      "descEn": "Tap \"Now!\" when the marker is in the green zone. Please don't walk on other people's field banks. (Tao word: soli)",
       "unlocks": {
         "ingredients": [
           "soli"
@@ -288,10 +288,10 @@
       }
     },
     "fish": {
-      "title": "飛魚躍出  alibangbang",
-      "titleEn": "Flying fish leap  alibangbang",
-      "desc": "看準飛魚躍出的時機。",
-      "descEn": "Catch the moment a flying fish leaps.",
+      "title": "飛魚躍出",
+      "titleEn": "Flying fish leap",
+      "desc": "看準飛魚躍出的時機，在綠色區間按下「把握時機」。（族語詞：alibangbang）",
+      "descEn": "Catch the moment a flying fish leaps: tap \"Now!\" when the marker is in the green zone. (Tao word: alibangbang)",
       "unlocks": {
         "ingredients": [
           "alibangbang"

@@ -1,13 +1,13 @@
 /**
- * Dialogue language control (雙語 / 僅繁中 / 僅族語). Shown on the start screens and
+ * Dialogue language control (族語＋譯文 / 只看譯文 / 只看族語). Shown on the start screens and
  * in the 圖鑑手札 settings, not inside in-game dialogue boxes.
  */
 import type { LangMode } from '../core/state';
 
 export const LANG_OPTIONS: { id: LangMode; label: string }[] = [
-  { id: 'both', label: '雙語' },
-  { id: 'zh', label: '僅繁中' },
-  { id: 'tao', label: '僅族語' },
+  { id: 'both', label: '族語＋譯文' },
+  { id: 'zh', label: '只看譯文' },
+  { id: 'tao', label: '只看族語' },
 ];
 
 export function langToggleHtml(): string {

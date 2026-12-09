@@ -265,9 +265,9 @@ export function updateGuideArrow(g: Game, w: number, h: number, dt = 0): void {
   const v = g.gv.set(aim.x, ty, aim.z).project(g.camera);
   const sx = (v.x * 0.5 + 0.5) * w;
   const sy = (-v.y * 0.5 + 0.5) * h;
-  const mx = 46, myTop = 96, myBot = 120;
+  const mx = w < 500 ? 62 : 46, myTop = 96, myBot = 120; // narrow screens: room for a 2-line label either side of the arrow
   // 2.3: for a moment after coming near, the name pops next to the distance
-  const qn = guideQuestName();
+  const qn = guideQuestName(true); // the whole name: the label wraps (2 lines) instead of a 9-character cut that the English UI cannot translate
   const label = `${focus.name || qn ? `${focus.name || qn} · ` : ''}${Math.round(dist)} m`;
   if (!far && inFront && sx > mx && sx < w - mx && sy > myTop && sy < h - myBot) {
     // on screen: a small arrow just above the place, pointing down at it (bounces when near)
