@@ -1,8 +1,8 @@
 {
-  "checked": 771,
+  "checked": 777,
   "failed": 0,
   "failedQuests": [],
-  "skipped": 42,
+  "skipped": 40,
   "skippedList": [
     "W2:1 not-standable",
     "W3:1 blocked:還需要族男一起到場。",
@@ -20,7 +20,6 @@
     "E2:1 blocked:還需要族女一起到場。",
     "E3:1 blocked:還需要旅人一起到場。",
     "NT1:0 blocked:還需要族女、旅人一起到場。",
-    "NT2:0 blocked:還需要頭燈（S1 可以取得）。",
     "NT4:0 blocked:還需要族女、旅人一起到場。",
     "Q07:2 blocked:還需要族女、旅人一起到場。",
     "Q07:3 blocked:還需要族女、旅人一起到場。",
@@ -36,7 +35,6 @@
     "R4:1 not-standable",
     "R5:1 not-standable",
     "G1:1 not-standable",
-    "C1:0 blocked:還需要頭燈（S1 可以取得）。",
     "IR-F1:1 not-standable",
     "IR-F3:3 npc-not-loaded",
     "IR-F3:3 npc-not-loaded",

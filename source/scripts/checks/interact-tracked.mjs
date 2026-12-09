@@ -37,6 +37,8 @@ await withGame('interact-tracked', 8896, async (_page, ev) => {
           const me = (st.actor ?? q.roles)[0];
           g.switchMember(me);
           if (g.members().controlled !== me) { skipped.push(`${q.id}:${idx} member`); continue; }
+          // r6-p0: the item gate now holds on every step (V4 life jacket, G3 sun lotion …): stage the item like member / time
+          if (q.needsItem && !(E.items[q.needsItem.item] > 0)) E.items[q.needsItem.item] = 1;
           let t = g.questTarget(q.id);
           if (!t) { skipped.push(`${q.id}:${idx} no-target`); continue; }
           g.fitWhen(q.id);
