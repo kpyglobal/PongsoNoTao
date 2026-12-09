@@ -4,6 +4,7 @@
  * which also runs in `npm run build`.
  */
 import type { QuestDef, Req, StepGives, StepLine } from '../quests/types';
+import { validateTiers, type Tiers } from '../quests/tiers';
 import type { ContentMeta, DialogueSet, GatherNodeDef, ItemDef, NpcDef, OutfitDef, PhotoSpotDef, PlaceRec, RecipeDef } from './types';
 
 export class ContentError extends Error {
@@ -19,6 +20,8 @@ export interface ValidateInput {
   derived: string[];
   landmarks: string[];
   quests: (QuestDef & F)[];
+  /** content/quests/tiers.json */
+  tiers?: Tiers;
   items: (ItemDef & F)[];
   recipes: (RecipeDef & F)[];
   npcs: (NpcDef & F)[];
@@ -132,5 +135,6 @@ export function validateContent(c: ValidateInput): void {
     if (!Q.has(o.unlockQuest)) bad.push(`outfit ${o.id}: unknown quest "${o.unlockQuest}"`);
   }
   for (const [g, m] of Object.entries(c.meta.elders ?? {})) for (const id of Object.values(m)) if (!N.has(id)) bad.push(`meta.elders.${g}: unknown npc "${id}"`);
+  bad.push(...validateTiers(c.tiers ?? {}, c.quests));
   if (bad.length) throw new ContentError(bad);
 }

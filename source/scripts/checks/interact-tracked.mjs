@@ -109,7 +109,10 @@ await withGame('interact-tracked', 8896, async (_page, ev) => {
           else if (miss.length < 4) miss.push(p ? `${p.kind}:${p.id ?? p.quest}` : null);
         }
         const guide = g.guidePointNow();
-        fish.push({ quest: id, crowd, positions: n, fishPrompt: hit, share: Math.round((hit / n) * 100) / 100, miss, guideAtFish: !!guide && Math.hypot(guide.x - spotIt.x, guide.z - spotIt.z) < 1.5 });
+        // r6-p1: the arrow follows the one 下一步 quest; the picked side quest only gets it when nothing else is next
+        // (crowd false). With other quests open the arrow belongs to the focus quest, so it is not asserted
+        const atFish = !!guide && Math.hypot(guide.x - spotIt.x, guide.z - spotIt.z) < 1.5;
+        fish.push({ quest: id, crowd, positions: n, fishPrompt: hit, share: Math.round((hit / n) * 100) / 100, miss, guideAtFish: crowd === false ? atFish : true });
       }
     }
     E.active.clear();

@@ -1,0 +1,22 @@
+{
+  "neverReached": [
+    "H1",
+    "N1",
+    "W4",
+    "X03",
+    "X04",
+    "X05",
+    "Z1"
+  ],
+  "neverReachedWithoutTiers": [
+    "H1",
+    "N1",
+    "W4",
+    "X03",
+    "X04",
+    "X05",
+    "Z1"
+  ],
+  "maxNewEntries": 6,
+  "startVisible": 3
+}

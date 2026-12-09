@@ -1,0 +1,84 @@
+{
+  "fails": [],
+  "activeAtStart": [
+    "Q02",
+    "Q03",
+    "Q04"
+  ],
+  "start": {
+    "quest": "Q02",
+    "kind": "main",
+    "wait": null,
+    "alt": null,
+    "side": null
+  },
+  "chain": [
+    "Q02->Q03",
+    "Q03->Q04",
+    "Q04->Q05"
+  ],
+  "afterQ05": {
+    "focus": {
+      "quest": "M1",
+      "kind": "pinned",
+      "wait": null,
+      "alt": null,
+      "side": null
+    },
+    "tracked": "M1",
+    "m1": true
+  },
+  "oldCurrentMainWhenNotTracked": "X01",
+  "unpinned_night": {
+    "quest": "Q07",
+    "kind": "main",
+    "wait": null,
+    "alt": null,
+    "side": null
+  },
+  "unpinned_day": {
+    "quest": "Q07",
+    "kind": "main",
+    "wait": null,
+    "alt": null,
+    "side": null
+  },
+  "waiting": {
+    "seasonal": "M2",
+    "filler": "KD1",
+    "focus": {
+      "quest": "M2",
+      "kind": "main",
+      "wait": "要等飛魚季（春天）",
+      "alt": "KD1",
+      "side": null
+    }
+  },
+  "gate": {
+    "main": "M3",
+    "side": "OF1",
+    "focus": {
+      "quest": "OF1",
+      "kind": "gate",
+      "wait": null,
+      "alt": null,
+      "side": null
+    }
+  },
+  "side": {
+    "before": {
+      "quest": "Q02",
+      "kind": "main",
+      "wait": null,
+      "alt": null,
+      "side": null
+    },
+    "after": {
+      "quest": "Q02",
+      "kind": "main",
+      "wait": null,
+      "alt": null,
+      "side": "KD1"
+    }
+  }
+}

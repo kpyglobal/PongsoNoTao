@@ -11,6 +11,9 @@ await withGame('s3-ui', 4192, async (page, ev) => {
     const g = window.__TAO_RPG__;
     g.completeQuest?.('Q01');
     g.completeQuest?.('Q02');
+    // r6-p1: side quests unlock in batches now (tiers); Q03 / Q04 open the few side quests the picker swap test needs
+    g.completeQuest?.('Q03');
+    g.completeQuest?.('Q04');
     g.unlockRecipe?.('rc-boiled-taro');
     localStorage.removeItem('tao-active-side-quest');
     g.openJournal();

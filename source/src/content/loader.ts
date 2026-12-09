@@ -117,9 +117,11 @@ export function buildContent(rawIn: RawContent = bundled()): ContentDB {
   const songs = (one<{ songs: Record<string, SongDef> }>(raw, 'songs').songs ?? {});
   const phrases = one<{ phrases: QuestFile['phrases'] }>(raw, 'phrases').phrases ?? {};
 
+  const tiers = (raw['/content/quests/tiers.json'] as Record<string, string[]> | undefined) ?? {};
+
   validateContent({
     meta, places, derived: placesFile.derived?.ids ?? [], landmarks: placesFile.landmarks ?? [],
-    quests: questsRaw, items, recipes, npcs, dialogues, photoSpots, gatherNodes, outfits, songs,
+    quests: questsRaw, tiers, items, recipes, npcs, dialogues, photoSpots, gatherNodes, outfits, songs,
   });
 
   const itemMap = new Map(items.map((i) => [i.id, strip(i) as ItemDef]));
@@ -130,6 +132,7 @@ export function buildContent(rawIn: RawContent = bundled()): ContentDB {
     phrases,
     songs,
     elders: meta.elders,
+    tiers,
     quests,
   };
   return {
