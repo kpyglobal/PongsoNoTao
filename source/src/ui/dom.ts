@@ -42,14 +42,14 @@ import { getCapturedAlbumVM } from './phase1b';
 import { onLangPick, syncLangToggles } from './lang';
 import { english, isBi, isEn } from './i18n';
 import { CARD_ART, cardTapGuard } from './cards';
-import { QuestTrackers, trackersHtml, type TrackerSlot, type TrackerVM } from './trackers';
+import { QuestTrackers, trackersHtml, type TrackerExtra, type TrackerVM } from './trackers';
 import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
 import { StoryPaper } from './storyPaper';
 import { EndCard, type EndCardData } from './endCard';
 import { BackGuard, closeButton, onBackdropTap } from './panelClose';
 import type { StoriesApi, StoryEntry } from './storyContract';
 import { buildStoriesPage } from './storyCollection';
-export type { TrackerSlot, TrackerVM, TrailMode };
+export type { TrackerExtra, TrackerVM, TrailMode };
 export type { CollectionsSnapshot, CollectionGroupVM, CollectionItemVM, CollectionRewardVM } from './collectionsContract';
 export type { SideQuestApi } from './sidePicker';
 export type { StoriesApi, StoryEntry, StoryIllustration, StoryText } from './storyContract';
@@ -1166,9 +1166,9 @@ export class UI {
   private explicitGuideDist = false;
 
   /** S2 2.2: show mid-range distance (in meters) on the tracked quest card; null hides it */
-  setGuideDistance(meters: number | null, slot?: TrackerSlot): void {
+  setGuideDistance(meters: number | null): void {
     this.explicitGuideDist = meters !== null;
-    this.trackers.setDistance(meters, slot);
+    this.trackers.setDistance(meters);
   }
 
   /** 0.1.6 guide arrow: screen position (px), angle (deg, 0 = up), distance text; null hides it */
@@ -2009,13 +2009,7 @@ export class UI {
     if (api?.pickSide) api.pickSide(id);
     else writeStoredActiveSide(id);
     if (q) {
-      this.setSideTracker({
-        line: '支線',
-        lineKind: 'side',
-        name: q.name,
-        objective: q.objective + (q.progress ? `（${q.progress}）` : ''),
-        warn: q.blocks[0] ?? '',
-      });
+      this.setSideTracker({ name: q.name });
     }
     this.onTrack?.(id);
     if (this.overlay === 'journal' && this.journalTab === 'side') this.renderSideQuests(this.lastQuests);
@@ -2392,39 +2386,32 @@ export class UI {
 
   private readonly trackers = new QuestTrackers({
     el: (sel) => this.el(sel),
-    onOpenQuests: (slot) => this.openJournalTab(slot === 'side' ? 'side' : 'main'),
+    onOpenQuests: () => this.openJournalTab('main'),
+    onChangeSeason: () => this.setClockPop(true),
     onMainAdvance: (vm) => this.showTrackAdvance({ name: vm.name, objective: vm.objective, portraitUrl: vm.portrait, label: vm.line || '主線' }),
   });
 
-  setTracker(vm: TrackerVM | null): void {
-    this.trackers.setLegacy(vm);
+  /** r6-p1 U2: the one next-step card (null = no card) with its extra rows */
+  setTracker(vm: TrackerVM | null, extra?: TrackerExtra): void {
+    this.trackers.setCard(vm, extra);
   }
 
-  /** S2 3.2: set both main-line and side-quest trackers independently */
-  setTrackers(vms: { main: TrackerVM | null; side: TrackerVM | null }): void {
-    this.trackers.setBoth(vms);
+  /** the journal just picked a side quest: only the 「進行中支線」 row follows, the card quest stays */
+  setSideTracker(vm: { name: string } | null): void {
+    this.trackers.setSideName(vm ? vm.name : null);
   }
 
-  /** S2 3.2: update a single tracker slot ('main' or 'side') */
-  setMainTracker(vm: TrackerVM | null): void {
-    this.trackers.setSlot('main', vm);
+  setTrackerCollapsed(collapsed: boolean): void {
+    this.trackers.setCollapsed(collapsed);
   }
 
-  setSideTracker(vm: TrackerVM | null): void {
-    this.trackers.setSlot('side', vm);
-  }
-
-  setTrackerHidden(slot: TrackerSlot, hidden: boolean): void {
-    this.trackers.setHidden(slot, hidden);
-  }
-
-  isTrackerHidden(slot: TrackerSlot): boolean {
-    return this.trackers.isHidden(slot);
+  isTrackerCollapsed(): boolean {
+    return this.trackers.isCollapsed();
   }
 
   /** S2 5.6: show 「等待」 + night/day/season text label on the tracker (null clears explicit override) */
-  setTrackerWaiting(reason: string | null, slot?: TrackerSlot): void {
-    this.trackers.setWaiting(reason, slot);
+  setTrackerWaiting(reason: string | null): void {
+    this.trackers.setWaiting(reason);
   }
 
   showContinue(meta: string | null): void {

@@ -2553,9 +2553,25 @@ export class Game {
     const mq = E.currentMain();
     const main = mq ? this.trackerVM(mq) : this.gateTracker();
     const sq = E.currentSide();
-    const side = sq && E.phase(sq) === 'started' ? this.trackerVM(sq) : null;
-    this.ui.setTrackers({ main: main ? { ...main, lineKind: 'main' } : null, side });
+    const picked = sq && E.phase(sq) === 'started' ? sq : null;
+    // one card: the main quest, else the gate hint, else the picked side quest. The picked side quest never replaces the main one: it is a row
+    const card = main ? { ...main, lineKind: 'main' as const } : picked ? this.trackerVM(picked) : null;
+    const waiting = !!mq && !this.questWindow(mq).ok;
+    const doable = this.doableQuests(mq ?? (main ? null : picked));
+    this.ui.setTracker(card, {
+      side: main && picked ? plainQuestText(picked.name.zh) : null,
+      alt: waiting && doable[0] ? plainQuestText(doable[0].name.zh) : null,
+      more: doable.length,
+    });
     if (cards && this.overlay === 'journal') this.ui.setQuests(this.questCards());
+  }
+
+  /** quests the player can progress right now (open step, window open), the picked side quest first, then main, then side; `except` left out */
+  private doableQuests(except: QuestDef | null): QuestDef[] {
+    const E = this.quests;
+    const out = E.defs.filter((q) => q !== except && E.active.has(q.id) && q.playable && !q.silent && q.line !== 'photo' && E.step(q) && this.questWindow(q).ok);
+    const rank = (q: QuestDef): number => (E.sideStarted === q.id ? 0 : q.line === 'main' ? 1 : 2);
+    return out.sort((a, b) => rank(a) - rank(b));
   }
 
   /** player words for a flag a main quest waits on (never a quest code) */

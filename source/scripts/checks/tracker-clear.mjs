@@ -13,7 +13,7 @@ await withMobileGame(Number(process.env.PORT || 8921), DESKTOP, async ({ page, e
   const hud = () => ev(() => {
     const q = (s) => document.querySelector(s);
     const slot = (id, name) => (q(id)?.hidden === false ? q(name)?.textContent ?? '' : null);
-    return { main: slot('#quest-tracker-main', '#qt-name'), side: slot('#quest-tracker-side', '#qt-side-name') };
+    return { main: slot('#quest-tracker-main', '#qt-name'), side: q('#qt-side')?.hidden === false ? q('#qt-side-name')?.textContent ?? '' : null }; // r6-p1 U2: side = the 進行中支線 row
   });
   let tried = 0;
   for (const id of ids) {
@@ -22,8 +22,6 @@ await withMobileGame(Number(process.env.PORT || 8921), DESKTOP, async ({ page, e
       const g = window.__TAO_RPG__;
       const E = g.questEngine;
       g.closeAll();
-      localStorage.removeItem('tao-tracker-hide-main');
-      localStorage.removeItem('tao-tracker-hide-side');
       const main = E.defs.find((q) => q.line === 'main' && q.playable && !q.silent && !E.isCollectionItem(q));
       if (main && !E.active.has(main.id)) { E.done.delete(main.id); E.active.set(main.id, 0); }
       E.active.set(qid, 0);
@@ -36,12 +34,12 @@ await withMobileGame(Number(process.env.PORT || 8921), DESKTOP, async ({ page, e
     tried++;
     await page.waitForFunction(() => window.__TAO_RPG__.mode() === 'explore', { timeout: 8000 }).catch(() => {});
     // live loop: the quest frame runs every 0.5 s; give a loaded machine up to 6 s
-    await page.waitForFunction((name) => { const e = document.querySelector('#quest-tracker-side'); return !e || e.hidden || !(document.querySelector('#qt-side-name')?.textContent ?? '').includes(name); }, { timeout: 6000 }, r.name).catch(() => {});
+    await page.waitForFunction((name) => { const e = document.querySelector('#qt-side'); return !e || e.hidden || !(document.querySelector('#qt-side-name')?.textContent ?? '').includes(name); }, { timeout: 6000 }, r.name).catch(() => {});
     const h = await hud();
     const st = await ev((qid) => { const E = window.__TAO_RPG__.questEngine; return { active: E.active.has(qid), done: E.done.has(qid), trackedSide: E.trackedSide, sideStarted: E.sideStarted, mode: window.__TAO_RPG__.mode() }; }, id);
     console.log('state', id, JSON.stringify(st));
-    t.ok(`${id}: finished side quest leaves the side slot`, h.side === null || !h.side.includes(r.name), JSON.stringify(h));
-    t.ok(`${id}: main slot still shows the open main quest`, !!h.main, JSON.stringify(h));
+    t.ok(`${id}: finished side quest leaves the 進行中支線 row`, h.side === null || !h.side.includes(r.name), JSON.stringify(h));
+    t.ok(`${id}: the card still shows the open main quest`, !!h.main, JSON.stringify(h));
   }
   t.ok('at least one side quest could be played to the end', tried > 0, `tried ${tried}`);
   t.done();

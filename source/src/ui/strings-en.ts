@@ -591,4 +591,9 @@ export const EN: Record<string, string> = {
   '選填': 'Optional',
   '攻略': 'Guide',
   '季節': 'Season',
+  '現在可以做': 'Can do now',
+  '進行中支線': 'Side quest in progress',
+  '手札裡還有 {0} 件可以做': '{0} more to do in the journal',
+  '打開手札': 'Open journal',
+  '換個季節': 'Change season',
 };

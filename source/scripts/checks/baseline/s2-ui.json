@@ -1,18 +1,20 @@
 {
   "splitTracker": {
-    "bothVisible": true,
-    "afterHideMain": {
-      "mainHidden": true,
-      "sideStillVisible": true,
-      "restoreMainVisible": true,
-      "storedMain": "1"
+    "oneCard": true,
+    "collapsed": {
+      "cardVisible": true,
+      "bodyHidden": true,
+      "expanded": "false",
+      "stored": "1"
     },
-    "afterHideBoth": {
-      "sideHidden": true,
-      "restoreSideVisible": true,
-      "storedSide": "1"
+    "expanded": {
+      "bodyHidden": false,
+      "expanded": "true",
+      "stored": "0",
+      "sideRow": "採集水芋",
+      "more": "手札裡還有 2 件可以做"
     },
-    "restoredBoth": true,
+    "collapsedAgain": true,
     "journalOpened": true
   },
   "advanceToast": {
