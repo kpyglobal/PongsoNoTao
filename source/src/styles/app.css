@@ -216,6 +216,18 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   }
 }
 .chipbar { border-radius: 14px; padding: 4px 5px; display: flex; align-items: center; gap: 4px; max-width: 100%; }
+.clock-wrap { position: relative; display: flex; flex-direction: column; align-items: flex-start; max-width: 100%; }
+.clock-chip {
+  appearance: none; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 10px 0 9px; border-radius: 999px; cursor: pointer;
+  background: rgba(250, 243, 226, 0.94); border: 1px solid rgba(44,33,24,0.45); box-shadow: 0 4px 14px rgba(20, 30, 36, 0.16);
+  font: 700 calc(12.5px * var(--ts, 1)) var(--font); color: var(--ink); touch-action: manipulation; white-space: nowrap;
+}
+.clock-chip:hover { background: #fffaf0; }
+.clock-chip .cc-ico { font-style: normal; color: var(--teal-deep); }
+.clock-chip .cc-sea { color: #fff; background: var(--red); border-radius: 999px; padding: 1px 7px; font-size: calc(11.5px * var(--ts, 1)); }
+.clock-chip .cc-car { font-size: 10px; opacity: 0.7; }
+.clock-pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 8; flex-direction: column; align-items: flex-start; gap: 4px; padding: 6px; border-radius: 12px; width: max-content; max-width: min(340px, calc(100vw - 16px)); background: rgba(250, 243, 226, 0.97); }
+.clock-pop[hidden] { display: none; }
 .chip-cue { font-size: calc(11px * var(--ts, 1)); color: var(--teal-deep); font-weight: 700; padding: 0 2px 0 4px; user-select: none; white-space: nowrap; }
 .chip-row { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
 .chip-sep { width: 1px; height: 18px; background: rgba(44,33,24,0.28); margin: 0 2px; flex: none; }
@@ -644,9 +656,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   .hud-brand { min-height: 30px; align-items: center; max-width: calc(100% - 172px); }
   .hud-brand b { font-size: calc(13px * var(--ts, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hud-brand span { display: none; }
-  .chipbar { flex-direction: column; align-items: stretch; border-radius: 12px; padding: 4px; gap: 3px; max-width: 100%; }
-  .chip-cue { display: block; font-size: calc(10.5px * var(--ts, 1)); padding: 0 4px 1px; line-height: 1.1; }
-  .chip-sep { width: auto; height: 1px; margin: 1px 4px; }
+  .clock-chip { min-height: 30px; }
   .chip { font-size: calc(11px * var(--ts, 1)); padding: 3px 7px; }
   .journal-btn { padding: 5px 9px; font-size: calc(12px * var(--ts, 1)); }
   .icon-btn { width: 30px; height: 30px; }
@@ -780,15 +790,32 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   box-shadow: 0 4px 14px rgba(20, 30, 36, 0.16); color: var(--ink); font-family: var(--font);
 }
 .quest-tracker[hidden] { display: none; }
-.quest-tracker.is-side { border-color: rgba(31, 111, 112, 0.45); background: rgba(246, 244, 232, 0.92); }
+/* r6-p1 U2: one card. Head = one line (tag, name, distance, ▾); the body shows when expanded */
 .quest-tracker .qt-card {
-  appearance: none; border: 0; background: transparent; cursor: pointer; text-align: left;
-  width: 100%; display: flex; flex-direction: column; gap: 2px;
-  padding: 6px 28px 6px 10px; color: inherit; font-family: inherit;
+  appearance: none; border: 0; background: transparent; cursor: pointer; text-align: left; touch-action: manipulation;
+  width: 100%; display: flex; align-items: center; gap: 6px; min-height: 44px;
+  padding: 6px 10px; color: inherit; font-family: inherit;
 }
-.quest-tracker .qt-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.quest-tracker .qt-head { min-width: 0; }
 .quest-tracker .qt-line { flex: none; font: 700 calc(10.5px * var(--ts, 1)) var(--font); color: var(--foam); background: var(--red); border-radius: 4px; padding: 0 5px; }
-.quest-tracker .qt-line.is-side { background: var(--teal-deep); }
+.quest-tracker .qt-car { flex: none; font-size: 11px; opacity: 0.65; transition: transform 0.12s; }
+.quest-tracker:not(.is-collapsed) .qt-car { transform: rotate(180deg); }
+.quest-tracker .qt-name { flex: 1 1 auto; }
+.quest-tracker .qt-body {
+  display: flex; flex-direction: column; gap: 5px; padding: 7px 10px 9px; border-top: 1px dashed rgba(44, 33, 24, 0.22);
+}
+.quest-tracker .qt-body[hidden] { display: none; }
+.quest-tracker .qt-warn[hidden], .quest-tracker .qt-alt[hidden], .quest-tracker .qt-side[hidden], .quest-tracker .qt-more[hidden], .quest-tracker .qt-btn[hidden] { display: none; }
+.quest-tracker .qt-alt, .quest-tracker .qt-side { font-size: calc(11.5px * var(--ts, 1)); color: var(--ink); background: rgba(31, 111, 112, 0.08); border-radius: 8px; padding: 5px 8px; line-height: 1.4; }
+.quest-tracker .qt-alt em, .quest-tracker .qt-side em { font-style: normal; font-weight: 700; color: var(--teal-deep); }
+.quest-tracker .qt-more { font-size: calc(11px * var(--ts, 1)); color: var(--ink-soft); }
+.quest-tracker .qt-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.quest-tracker .qt-btn {
+  appearance: none; cursor: pointer; touch-action: manipulation; min-height: 34px; padding: 0 12px; border-radius: 999px;
+  font: 700 calc(11.5px * var(--ts, 1)) var(--font); color: var(--ink); background: #fffaf0; border: 1px solid rgba(44, 33, 24, 0.3);
+  display: inline-flex; align-items: center;
+}
+.quest-tracker .qt-btn.is-pri { background: var(--teal-deep); border-color: var(--teal-deep); color: var(--foam); }
 .quest-tracker .qt-name { font: 700 calc(12.5px * var(--ts, 1)) var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .quest-tracker .qt-dist {
   margin-left: auto; flex: none; white-space: nowrap;
@@ -828,34 +855,14 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 }
 .quest-tracker .qt-wait[data-wait-kind="tide"] .qt-wait-tag { background: #1f5c7a; }
 .quest-tracker.is-waiting { border-style: dashed; }
-.quest-tracker .qt-hide {
-  position: absolute; top: 4px; right: 4px; appearance: none; cursor: pointer;
-  width: 22px; height: 22px; border-radius: 999px;
-  border: 1px solid rgba(44, 33, 24, 0.22); background: rgba(255, 250, 240, 0.88);
-  color: var(--ink-soft); font: 700 13px/1 var(--font); padding: 0;
-  display: inline-flex; align-items: center; justify-content: center;
-}
-.quest-tracker .qt-hide::after { content: ''; position: absolute; inset: -9px; } /* 40 px touch target, same look */
-.quest-tracker .qt-hide:hover { background: var(--paper-2); color: var(--ink); }
-.qt-restore-bar { display: flex; flex-wrap: wrap; gap: 5px; }
-.qt-restore-bar[hidden] { display: none; }
-.qt-restore {
-  appearance: none; cursor: pointer; border-radius: 999px; padding: 6px 12px; min-height: 32px;
-  font: 700 calc(12px * var(--ts, 1)) var(--font); color: var(--foam);
-  background: var(--red); border: 1px solid rgba(44, 33, 24, 0.28);
-  box-shadow: 0 2px 8px rgba(20, 30, 36, 0.16);
-}
-.qt-restore.is-side { background: var(--teal-deep); }
-.qt-restore[hidden] { display: none; }
 @media (pointer: coarse), (max-width: 640px) {
   .party-bar .pm { padding: 2px; }
   .party-bar .pm .pm-name { display: none; }
   .party-bar .pm.away { padding-right: 6px; }
   .party-bar .pm .pm-st { max-width: 5.5em; }
   .party-bar .pm img { width: 34px; height: 34px; }
-  .quest-trackers, .quest-tracker { max-width: 58vw; }
-  .quest-tracker .qt-card { padding: 5px 26px 5px 8px; }
-  .quest-tracker .qt-obj { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .quest-trackers, .quest-tracker { max-width: min(320px, 78vw); }
+  .quest-tracker .qt-card { padding: 5px 8px; }
 }
 
 .qf-seg { display: inline-flex; border: 1px solid rgba(44,33,24,0.35); border-radius: 999px; overflow: hidden; }
@@ -1629,6 +1636,21 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   position: absolute; left: 4px; bottom: 3px; padding: 0 5px; border-radius: 999px;
   background: rgba(47, 36, 27, 0.82); color: #fffaf0; font: 700 10.5px/16px var(--latin);
 }
+/* r6-p1: 新 mark, the 下一步 strip, the K1–K6 group row and the later-count line in the quest journal */
+.nb-nextwrap { display: flex; flex-direction: column; gap: 5px; margin: 0 0 6px; }
+.nb-next { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 9px; border-radius: 10px; background: rgba(179, 58, 50, 0.08); border: 1px solid rgba(179, 58, 50, 0.28); }
+.nb-next .qt-line { flex: none; font: 700 calc(10.5px * var(--ts, 1)) var(--font); color: var(--foam); background: var(--red); border-radius: 4px; padding: 0 5px; }
+.nb-next-name { font: 700 calc(13px * var(--ts, 1)) var(--serif); min-width: 0; }
+.nb-next-obj { flex: 1 1 100%; font-size: calc(11.5px * var(--ts, 1)); color: var(--ink-soft); line-height: 1.4; }
+.nb-kgroup {
+  appearance: none; cursor: pointer; display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 0 10px; text-align: left;
+  border-radius: 10px; background: rgba(250, 243, 226, 0.9); border: 1px solid rgba(44, 33, 24, 0.3); color: var(--ink); font: 700 calc(12.5px * var(--ts, 1)) var(--font);
+}
+.nb-kg-name { flex: 1 1 auto; min-width: 0; }
+.nb-kg-new { position: static; background: var(--red); }
+.nb-kg-car { flex: none; font-size: 11px; opacity: 0.65; transition: transform 0.12s; }
+.nb-kgroup.open .nb-kg-car { transform: rotate(180deg); }
+.nb-future { margin: 6px 0 0; font-size: calc(11.5px * var(--ts, 1)); color: var(--ink-soft); }
 
 /* Strictly <= 1 line of text per cell */
 .nb-cell-t {
@@ -2189,13 +2211,14 @@ html[data-ui="en"] #journal-tabs button { font-size: calc(12px * var(--ts, 1)); 
 
 /* r6-p0 I27: phone tap targets. The visible size stays; an invisible ::after grows the hit box to 44x44 (tap-targets check) */
 @media (max-width: 640px), (pointer: coarse) {
-  #btn-journal, #btn-help, #btn-bgm, .party-bar .pm, #dlg-next, .dlg-lang-toggle button, .nb-filter-btn, .nb-pg, .nb-chip, .nb-giver-chip, .nb-gear, .nb-stories-btn { position: relative; z-index: 3; }
+  #btn-journal, #btn-help, #btn-bgm, #clock-chip, .party-bar .pm, #dlg-next, .dlg-lang-toggle button, .nb-filter-btn, .nb-pg, .nb-chip, .nb-giver-chip, .nb-gear, .nb-stories-btn { position: relative; z-index: 3; }
   .nb-chip-row, .nb-pager { position: relative; z-index: 3; }
   .nb-tools { position: relative; z-index: 4; }
   .dlg-lang-toggle button { min-width: 44px; justify-content: center; } /* neighbours 3px apart: the width is real, only the height is padded */
-  #btn-journal::after, #btn-help::after, #btn-bgm::after, .party-bar .pm::after, #dlg-next::after, .dlg-lang-toggle button::after, .nb-filter-btn::after, .nb-pg::after, .nb-chip::after, .nb-giver-chip::after, .nb-gear::after, .nb-stories-btn::after {
+  #btn-journal::after, #btn-help::after, #btn-bgm::after, #clock-chip::after, .party-bar .pm::after, #dlg-next::after, .dlg-lang-toggle button::after, .nb-filter-btn::after, .nb-pg::after, .nb-chip::after, .nb-giver-chip::after, .nb-gear::after, .nb-stories-btn::after {
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }
+  #clock-chip::after { top: calc(50% - 9px); height: 48px; } /* the party row sits right below: the hit square grows upward only */
   /* the scrolling chip strips clip anything outside their box: give the hit squares room and take it back with a negative margin */
   .nb-giver-strip { padding-top: 8px; padding-bottom: 17px; margin-top: -7px; margin-bottom: -9px; }
   /* the first chip row has no room above it (the list clips): the hit square hangs below the chip, in padding taken back by the margin */

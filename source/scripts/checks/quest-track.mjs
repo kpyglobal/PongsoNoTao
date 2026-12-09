@@ -55,7 +55,7 @@ await withGame('quest-track', 8891, async (_page, ev) => {
       const E = g.questEngine;
       const q = (sel) => document.querySelector(sel);
       const slot = (id, name, obj) => (q(id)?.hidden === false ? `${q(name)?.textContent}|${q(obj)?.textContent}` : null);
-      const hud = () => { g.refreshQuestUi(); return { main: slot('#quest-tracker-main', '#qt-name', '#qt-obj'), side: slot('#quest-tracker-side', '#qt-side-name', '#qt-side-obj') }; };
+      const hud = () => { g.refreshQuestUi(); return { main: slot('#quest-tracker-main', '#qt-name', '#qt-obj'), side: q('#qt-side')?.hidden === false ? q('#qt-side-name')?.textContent : null }; }; // r6-p1 U2: the picked side quest is a row of the one card
       const fresh = () => { E.done = new Set(); E.active = new Map(); E.sideStarted = null; E.tracked = null; E.trackedSide = null; E.hidden = { main: false, side: false }; };
       const m = E.defs.find((x) => x.line === 'main' && x.playable && !x.silent && !E.isCollectionItem(x));
       const s = E.defs.find((x) => E.isSideQuest(x));

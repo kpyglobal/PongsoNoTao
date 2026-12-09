@@ -59,6 +59,7 @@ import { Party, ROLES } from '../entities/party';
 import { QuestEngine, tideAt, type QuestEvent, type QuestGate } from '../quests/engine';
 import type { QuestDef, QuestStep, Role, StepLine } from '../quests/types';
 import { plainQuestText } from '../quests/plain';
+import { computeFocus, type Focus } from '../quests/focus';
 import type { PhotoSpotDef, Windowed } from '../content/types';
 import { whenLabel, waitBadge } from '../quests/whenLabels';
 import { readSave, writeSave, clearSave, validateSave, type SaveJSON } from './save';
@@ -81,7 +82,7 @@ import { snapEffects, takePhoto, scenicHere, scenicTick, diveSpotId } from '../s
 import type { VfHandle } from '../ui/viewfinder/overlay';
 import { debugViewfinderApi, viewfinderWanted, openViewfinderFor } from '../systems/viewfinder';
 import type { VfShot } from '../ui/viewfinder/data';
-import { guidePoint, guideQuestName, guideWaiting, updateGuideArrow } from '../systems/guide';
+import { guidePoint, guideQuestName, guideStepPoint, guideWaiting, updateGuideArrow } from '../systems/guide';
 import { Footprints } from '../systems/footprints';
 import { MG_S0, MG_S1, MG_SPEED, type MgKind } from '../systems/minigameTiming';
 import { readTimingWindow, writeTimingWindow } from '../ui/timingPref';
@@ -145,7 +146,8 @@ export class Game {
   decor!: WorldDecor;
   private terraces!: TaroTerraces;
   private post!: PostFX;
-  private focus: { x: number; z: number } | null = null;
+  /** camera look-at override (map pan / debug); null = follow the player. (The 下一步 quest is focus().) */
+  private camFocus: { x: number; z: number } | null = null;
   private coverHold = false;
   /** 0.1.4 arrival cut-scene in progress (title music keeps playing; begin() runs when it ends or is skipped) */
   arrival: {
@@ -233,7 +235,7 @@ export class Game {
     this.streamAt = performance.now();
     // the title screen shows the island from far away: no NPC sprites until the journey starts
     if (!this.state.started) return;
-    const c = this.focus ?? { x: this.player.x, z: this.player.z };
+    const c = this.camFocus ?? { x: this.player.x, z: this.player.z };
     // the camera sits at target + (sin yaw, cos yaw) × distance: the visible ground is the other way
     const ahead = this.camDist * NPC_LOAD_AHEAD;
     this.npcs.stream(c.x - Math.sin(this.camYaw) * ahead, c.z - Math.cos(this.camYaw) * ahead, this.camDist, charZoomScale(this.camDist));
@@ -394,6 +396,7 @@ export class Game {
       onJournalTab: () => {
         if (this.overlay === 'journal') this.refreshJournal();
       },
+      onQuestsSeen: (ids) => this.quests.markSeen(ids),
       onInteract: () => this.tryInteract(),
       onDialogueNext: () => this.advanceDialogue(),
       onMinigameHit: (at) => this.hitMinigame(at),
@@ -509,7 +512,7 @@ export class Game {
       }
       await this.loadWorld((p, label) => this.ui.setLoad(p, label));
       // cover: slow orbit over the whole island behind the title card
-      this.focus = { x: 0, z: 2 * MAP_SCALE }; // 0.1.4: centre of the real-outline island (0.1.5: scaled with it)
+      this.camFocus = { x: 0, z: 2 * MAP_SCALE }; // 0.1.4: centre of the real-outline island (0.1.5: scaled with it)
       this.camYaw = 0.75;
       this.camPitch = 0.66;
       this.camDist = 92 * MAP_SCALE;
@@ -972,7 +975,7 @@ export class Game {
       this.camPitch = CAM_DEFAULT.pitch;
       this.camDist = CAM_DEFAULT.dist;
       this.ui.setScooter(this.player.scooter);
-      this.focus = null;
+      this.camFocus = null;
       this.snapCam = true;
       this.activity = 'explore';
       this.ui.hideOverlaysStart();
@@ -1040,7 +1043,7 @@ export class Game {
       this.camYaw = CAM_DEFAULT.yaw;
       this.camPitch = CAM_DEFAULT.pitch;
       this.camDist = CAM_DEFAULT.dist;
-      this.focus = null;
+      this.camFocus = null;
       this.snapCam = true;
       this.activity = 'explore';
       this.ui.hideOverlaysStart();
@@ -1699,7 +1702,7 @@ export class Game {
     delete this.memberKey[role];
     delete this.memberKey[old];
     this.syncStay(true);
-    this.focus = null;
+    this.camFocus = null;
     if (!together) {
       this.snapCam = true;
       this.ui.toast(`切換到${ROLE_ZH[role]}`, E.members[role].st === 'party' ? '' : this.memberStatus(role));
@@ -1808,6 +1811,8 @@ export class Game {
   private handleQuestEvents(ev: QuestEvent[], silent = false): void {
     if (!ev.length) return;
     this.questDirty = true;
+    // r6-p1 (Larry): the moment M1 unlocks it becomes the tracked quest (the Q02–Q05 tour before it is untouched)
+    if (ev.some((e) => e.type === 'unlock' && e.q.id === 'M1')) this.quests.tracked = 'M1';
     if (silent) return;
     for (const e of ev) if (e.type === 'done' && !e.q.silent && e.q.playable) {
       sfxSting('quest');
@@ -2550,12 +2555,39 @@ export class Game {
       b.classList.add('pulse-once');
       window.setTimeout(() => b.classList.remove('pulse-once'), 2400);
     }
-    const mq = E.currentMain();
-    const main = mq ? this.trackerVM(mq) : this.gateTracker();
-    const sq = E.currentSide();
-    const side = sq && E.phase(sq) === 'started' ? this.trackerVM(sq) : null;
-    this.ui.setTrackers({ main: main ? { ...main, lineKind: 'main' } : null, side });
-    if (cards && this.overlay === 'journal') this.ui.setQuests(this.questCards());
+    // r6-p1: the single 下一步 quest (a gated main quest still shows its blocking side quest / flag need)
+    const f = this.focus();
+    const main = f.quest && f.kind !== 'gate' ? this.trackerVM(f.quest) : this.gateTracker();
+    // one card: the focus quest, else the gate hint, else the picked side quest. The picked side quest never replaces it: it is a row
+    const picked = f.side && E.phase(f.side) === 'started' ? f.side : null;
+    const card = main ? { ...main, lineKind: 'main' as const, waiting: f.kind !== 'gate' ? f.wait : null } : picked ? this.trackerVM(picked) : null;
+    const doable = this.doableQuests(f.kind !== 'gate' ? f.quest : null);
+    this.ui.setTracker(card, {
+      side: main && picked ? plainQuestText(picked.name.zh) : null,
+      alt: f.wait && f.alt ? plainQuestText(f.alt.name.zh) : null,
+      more: doable.length,
+    });
+    if (cards && this.overlay === 'journal') this.ui.setQuests(this.questCards(), E.unreleasedCount());
+  }
+
+  /** quests the player can progress right now (open step, window open), the picked side quest first, then main, then side; `except` left out */
+  private doableQuests(except: QuestDef | null): QuestDef[] {
+    const E = this.quests;
+    const out = E.defs.filter((q) => q !== except && E.active.has(q.id) && q.playable && !q.silent && q.line !== 'photo' && E.step(q) && this.questWindow(q).ok);
+    const rank = (q: QuestDef): number => (E.sideStarted === q.id ? 0 : q.line === 'main' ? 1 : 2);
+    return out.sort((a, b) => rank(a) - rank(b));
+  }
+
+  /** r6-p1: the one 下一步 quest (src/quests/focus.ts); the arrow, markers, map pin and the HUD card follow it */
+  focus(): Focus {
+    return computeFocus(this.quests, {
+      window: (q) => this.questWindow(q),
+      dist: (q) => {
+        const st = this.quests.step(q);
+        const p = st ? guideStepPoint(this, q, st) : null;
+        return p ? Math.hypot(p.x - this.player.x, p.z - this.player.z) : Infinity;
+      },
+    });
   }
 
   /** player words for a flag a main quest waits on (never a quest code) */
@@ -2575,12 +2607,11 @@ export class Game {
   }
 
   /**
-   * HUD guidance for a main quest that waits only on a side quest / flag. Only when no main quest is open,
-   * so the tracker never shows an empty slot or a finished quest while the next chapter is gated.
+   * HUD guidance for a main quest that waits only on a side quest / flag: used when focus() has no main quest to
+   * follow (kind 'gate' or 'none'), so the tracker never shows an empty slot while the next chapter is gated.
    */
   gateTracker(): { line: string; name: string; objective: string; warn: string } | null {
     const E = this.quests;
-    if (E.defs.some((q) => q.line === 'main' && E.active.has(q.id) && q.playable && !q.silent)) return null;
     const g = E.gates()[0];
     if (!g) return null;
     const side = g.sides.find((s) => E.active.has(s.id));
@@ -2617,11 +2648,13 @@ export class Game {
 
   private questCards(): QuestCardVM[] {
     const out: QuestCardVM[] = [];
-    const cur = this.quests.current();
+    const cur = this.focus().quest;
     const gates = this.quests.gates();
     for (const q of this.quests.defs) {
       const status = this.quests.status(q);
       if (status === 'hidden' || q.silent) continue;
+      // r6-p1: a quest the tiers still hold back is not listed at all (its name stays a surprise)
+      if (status === 'locked' && !this.quests.released(q.id)) continue;
       const st = this.quests.step(q);
       const blocks: string[] = [];
       if (status === 'active' && st && q.playable) {
@@ -2676,6 +2709,7 @@ export class Game {
         hint,
         placeholder: !q.playable && q.id !== 'Q01',
         tracked: cur?.id === q.id,
+        isNew: this.quests.isNew(q.id),
         where: status === 'active' && st ? this.stepWhere(q, st) : undefined,
         ground: q.ground === 'fishing' ? '漁場（依傳統由族男出海）' : q.ground === 'dive' ? '潛點（觀光休閒，誰都能去）' : undefined,
         giver: q.giver ? `${this.db.meta.giverLabels?.[q.giver] ?? (q.giver === 'f' ? '女性長輩交辦、驗收' : '男性長輩交辦、驗收')}（${this.npcs.byId(this.giverId(q))?.def.name.zh ?? ''}）` : undefined,
@@ -2705,6 +2739,7 @@ export class Game {
     const px = this.player.x;
     const pz = this.player.z;
     const E = this.quests;
+    const focusQ = this.focus().quest;
     for (const [qid, idx] of E.active) {
       const q = E.get(qid)!;
       if (!q.playable) continue;
@@ -2719,7 +2754,7 @@ export class Game {
           else if (a && Math.hypot(a.x - px, a.z - pz) < 120) add(`npcpos:${a.def.id}`, { x: a.x, z: a.z, y: Math.max(0, this.island.heightAt(a.x, a.z)) + 2.6 }, idx === 0, roles);
         } else if (st.kind === 'spot' || st.kind === 'photo') {
           const p = this.spotPos(st);
-          if (p && (Math.hypot(p.x - px, p.z - pz) < 70 || q === E.current() || q === E.currentSide())) add(`spot:${st.spot}`, { x: p.x, z: p.z, y: Math.max(0, this.island.heightAt(p.x, p.z)) + 2.6 }, idx === 0, roles);
+          if (p && (Math.hypot(p.x - px, p.z - pz) < 70 || q === focusQ || q === E.currentSide())) add(`spot:${st.spot}`, { x: p.x, z: p.z, y: Math.max(0, this.island.heightAt(p.x, p.z)) + 2.6 }, idx === 0, roles);
         }
       }
     }
@@ -2968,7 +3003,7 @@ export class Game {
   }
 
   private refreshJournal(): void {
-    if (this.quests) this.ui.setQuests(this.questCards());
+    if (this.quests) this.ui.setQuests(this.questCards(), this.quests.unreleasedCount());
     this.ui.renderJournal(this.state, {
       glossary: this.db.glossary,
       ingredients: [...this.db.items.values()].filter((i) => i.category === 'ingredient'),
@@ -3093,8 +3128,8 @@ export class Game {
     const pinch = this.input.consumePinch();
     if (pinch) this.camDist = clamp(this.camDist * Math.exp(-pinch * 1.2), CAM_MIN_DIST, CAM_MAX_DIST);
 
-    const fx = this.focus ? this.focus.x : this.player.x;
-    const fz = this.focus ? this.focus.z : this.player.z;
+    const fx = this.camFocus ? this.camFocus.x : this.player.x;
+    const fz = this.camFocus ? this.camFocus.z : this.player.z;
     const fy = this.camFy ?? Math.max(0, this.island.heightAt(fx, fz)) + 1.1;
     // smooth, slightly springy Octopath-style orbit
     const k = this.snapCam ? 1 : 1 - Math.exp(-dt * 6);
@@ -3198,8 +3233,8 @@ export class Game {
 
   /** Snap the actual THREE camera to the current orbit targets (used by setCamera and tests). */
   private syncCamera(): void {
-    const fx = this.focus ? this.focus.x : this.player.x;
-    const fz = this.focus ? this.focus.z : this.player.z;
+    const fx = this.camFocus ? this.camFocus.x : this.player.x;
+    const fz = this.camFocus ? this.camFocus.z : this.player.z;
     const fy = Math.max(0, this.island.heightAt(fx, fz)) + 1.1;
     const c = this.camCur;
     c.yaw = this.camYaw;
@@ -3239,7 +3274,7 @@ export class Game {
       const was = this.villageIn;
       this.villageIn = inNow;
       // a fast-travel / load lands straight in a village: zoom too (the camera eases there)
-      if (!this.focus) this.camDist = inNow ? Game.VILLAGE_CAM : was ? Game.OPEN_CAM : this.camDist;
+      if (!this.camFocus) this.camDist = inNow ? Game.VILLAGE_CAM : was ? Game.OPEN_CAM : this.camDist;
     }
     // heading toward a village: warm its people, music and photo-spot pictures in the background
     if (near.d < 110 && !this.villageWarm.has(near.id)) {
@@ -3384,7 +3419,7 @@ export class Game {
     this.camPitch = CAM_DEFAULT.pitch;
     // the same distance the village / open-country camera would choose here (a village starts at 19, open ground at 26)
     this.camDist = this.villageIn ? Game.VILLAGE_CAM : Game.OPEN_CAM;
-    this.focus = null;
+    this.camFocus = null;
     this.snapCam = true;
     this.syncCamera();
   }
@@ -3628,7 +3663,7 @@ export class Game {
         if (o.yaw !== undefined) this.camYaw = o.yaw;
         if (o.pitch !== undefined) this.camPitch = o.pitch;
         if (o.dist !== undefined) this.camDist = o.dist;
-        if (o.x !== undefined && o.z !== undefined) this.focus = { x: o.x, z: o.z };
+        if (o.x !== undefined && o.z !== undefined) this.camFocus = { x: o.x, z: o.z };
         if (o.snap) {
           this.snapCam = true;
           this.syncCamera();
@@ -3657,7 +3692,12 @@ export class Game {
       /** check use: the open dialogue with its Tao lines */
       dialogueFull: () => this.dlgQueue.map((l) => ({ who: l.who, zh: l.zh, tao: l.tao })),
       questLogIds: () => this.questCards().map((c) => c.id),
-      trackedQuest: () => this.quests.current()?.id ?? null,
+      trackedQuest: () => this.focus().quest?.id ?? null,
+      /** r6-p1: the single 下一步 (ids / strings) */
+      focus: () => {
+        const f = this.focus();
+        return { quest: f.quest?.id ?? null, kind: f.kind, wait: f.wait, alt: f.alt?.id ?? null, side: f.side?.id ?? null };
+      },
       /** 0.1.6 test hooks */
       v016: {
         villageIn: () => this.villageIn,
@@ -3848,6 +3888,13 @@ export class Game {
         return ev.map((e) => `${e.type}:${e.q.id}`);
       },
       questState: () => this.quests.toJSON(),
+      /** r6-p1: 「新」 marks (seen set) and the tier hold-back, for the journal UI and checks */
+      questSeen: {
+        isNew: (id: string) => this.quests.isNew(id),
+        markSeen: (ids: string[]) => this.quests.markSeen(ids),
+        released: (id: string) => this.quests.released(id),
+        unreleasedCount: () => this.quests.unreleasedCount(),
+      },
       /** where a quest's current spot / NPC is (verify staging) */
       questTarget: (id: string) => {
         const q = this.quests.get(id);
@@ -3933,7 +3980,7 @@ export class Game {
         });
       },
       clearFocus: () => {
-        this.focus = null;
+        this.camFocus = null;
       },
       // ---- Party split & recipes batch: test hooks (docs/phase1/TEST_HOOKS.md)
       /** teleport to a place id (places.json + derived), an NPC id, or a quest's current target */

@@ -1,0 +1,182 @@
+{
+  "desk": {
+    "single": {
+      "cards": 1,
+      "sideCard": false,
+      "shown": true,
+      "tag": "下一步",
+      "name": "聽主人家長輩說明島上的規矩",
+      "bodyHidden": true
+    },
+    "expanded": {
+      "bodyHidden": false,
+      "aria": "true"
+    },
+    "collapsedAgain": true,
+    "chip": {
+      "exists": true,
+      "oldBar": false,
+      "popHidden": true,
+      "opened": {
+        "hidden": false,
+        "expanded": "true",
+        "times": 4,
+        "seasons": 5
+      },
+      "afterPick": {
+        "hidden": true,
+        "label": "☀白天冬季▾"
+      },
+      "escClosed": true,
+      "outsideClosed": true
+    },
+    "side": {
+      "sideName": "小旅客的望遠鏡",
+      "before": "聽主人家長輩說明島上的規矩",
+      "after": "聽主人家長輩說明島上的規矩",
+      "rowShown": true,
+      "rowText": "小旅客的望遠鏡"
+    },
+    "journalFirst": {
+      "newCells": [
+        "Q05",
+        "Q07"
+      ],
+      "cells": [
+        "Q05",
+        "Q07",
+        "X02",
+        "X03",
+        "M1",
+        "M2"
+      ],
+      "kRow": 1,
+      "kText": "認識六部落關鍵人物（0/6）",
+      "next": "Q05"
+    },
+    "journalSecond": {
+      "newCells": [],
+      "cells": [
+        "Q05",
+        "Q07",
+        "X02",
+        "X03",
+        "M1",
+        "M2"
+      ],
+      "kRow": 1,
+      "kText": "認識六部落關鍵人物（0/6）",
+      "next": "Q05"
+    },
+    "kOpen": {
+      "newCells": [
+        "K1",
+        "K2",
+        "K3",
+        "K4"
+      ],
+      "cells": [
+        "Q05",
+        "Q07",
+        "K1",
+        "K2",
+        "K3",
+        "K4"
+      ],
+      "kRow": 1,
+      "kText": "認識六部落關鍵人物（0/6）",
+      "next": "Q05"
+    }
+  },
+  "mob": {
+    "single": {
+      "cards": 1,
+      "sideCard": false,
+      "shown": true,
+      "tag": "下一步",
+      "name": "聽主人家長輩說明島上的規矩",
+      "bodyHidden": true
+    },
+    "expanded": {
+      "bodyHidden": false,
+      "aria": "true"
+    },
+    "collapsedAgain": true,
+    "chip": {
+      "exists": true,
+      "oldBar": false,
+      "popHidden": true,
+      "opened": {
+        "hidden": false,
+        "expanded": "true",
+        "times": 4,
+        "seasons": 5
+      },
+      "afterPick": {
+        "hidden": true,
+        "label": "☀白天冬季▾"
+      },
+      "escClosed": true,
+      "outsideClosed": true
+    },
+    "side": {
+      "sideName": "小旅客的望遠鏡",
+      "before": "聽主人家長輩說明島上的規矩",
+      "after": "聽主人家長輩說明島上的規矩",
+      "rowShown": true,
+      "rowText": "小旅客的望遠鏡"
+    },
+    "journalFirst": {
+      "newCells": [
+        "Q05",
+        "Q07"
+      ],
+      "cells": [
+        "Q05",
+        "Q07",
+        "X02",
+        "X03",
+        "M1",
+        "M2"
+      ],
+      "kRow": 1,
+      "kText": "認識六部落關鍵人物（0/6）",
+      "next": "Q05"
+    },
+    "journalSecond": {
+      "newCells": [],
+      "cells": [
+        "Q05",
+        "Q07",
+        "X02",
+        "X03",
+        "M1",
+        "M2"
+      ],
+      "kRow": 1,
+      "kText": "認識六部落關鍵人物（0/6）",
+      "next": "Q05"
+    },
+    "kOpen": {
+      "newCells": [
+        "K1",
+        "K2",
+        "K3",
+        "K4"
+      ],
+      "cells": [
+        "Q05",
+        "Q07",
+        "K1",
+        "K2",
+        "K3",
+        "K4"
+      ],
+      "kRow": 1,
+      "kText": "認識六部落關鍵人物（0/6）",
+      "next": "Q05"
+    }
+  },
+  "bad": [],
+  "pass": true
+}

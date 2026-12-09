@@ -1,11 +1,10 @@
 /**
- * S2 3.2: Split on-screen quest tracker (main-line slot + side-quest slot).
- * Each slot has its own state, dedup key, and persisted hide toggle in localStorage
- * so updating one slot never overwrites or jumps the other.
+ * r6-p1 U2: ONE on-screen next-step card (replaces the old main + side cards). Collapsed it is one line:
+ * red tag 下一步, quest name, distance pill, ▾. Tapping the head expands objective, waiting badge, 「現在可以做」,
+ * the picked side quest (a row only, the card never switches to it), the journal count and the buttons.
+ * Collapsed state is saved in localStorage `tao-tracker-collapsed` (default collapsed).
  */
 import { CARD_ART } from './cards';
-
-export type TrackerSlot = 'main' | 'side';
 
 export interface TrackerVM {
   line: string;
@@ -20,30 +19,41 @@ export interface TrackerVM {
   waiting?: string | null;
 }
 
-export const TRACKER_HIDE_KEYS: Record<TrackerSlot, string> = {
-  main: 'tao-tracker-hide-main',
-  side: 'tao-tracker-hide-side',
-};
+/** what the card shows besides the quest itself */
+export interface TrackerExtra {
+  /** 「現在可以做：○○」: only shown while the card quest is waiting */
+  alt?: string | null;
+  /** 「進行中支線：○○」 */
+  side?: string | null;
+  /** 「手札裡還有 N 件可以做」 */
+  more?: number;
+}
 
-function readHidden(slot: TrackerSlot): boolean {
+export const TRACKER_COLLAPSED_KEY = 'tao-tracker-collapsed';
+const OLD_HIDE_MAIN_KEY = 'tao-tracker-hide-main';
+const OLD_HIDE_SIDE_KEY = 'tao-tracker-hide-side';
+
+/** default collapsed; the old 「隱藏主線追蹤」 key is read once (hidden -> collapsed) and dropped */
+function readCollapsed(): boolean {
   try {
-    return localStorage.getItem(TRACKER_HIDE_KEYS[slot]) === '1';
+    const v = localStorage.getItem(TRACKER_COLLAPSED_KEY);
+    if (v !== null) return v !== '0';
+    const old = localStorage.getItem(OLD_HIDE_MAIN_KEY);
+    localStorage.removeItem(OLD_HIDE_MAIN_KEY);
+    localStorage.removeItem(OLD_HIDE_SIDE_KEY);
+    if (old !== null) localStorage.setItem(TRACKER_COLLAPSED_KEY, old === '1' ? '1' : '0');
+    return old !== '0';
   } catch {
-    return false;
+    return true;
   }
 }
 
-function writeHidden(slot: TrackerSlot, hidden: boolean): void {
+function writeCollapsed(collapsed: boolean): void {
   try {
-    localStorage.setItem(TRACKER_HIDE_KEYS[slot], hidden ? '1' : '0');
+    localStorage.setItem(TRACKER_COLLAPSED_KEY, collapsed ? '1' : '0');
   } catch {
     /* private browsing */
   }
-}
-
-function isMainLine(vm: TrackerVM): boolean {
-  if (vm.lineKind) return vm.lineKind === 'main';
-  return vm.line === '主線' || vm.line === 'Main';
 }
 
 function slotKey(vm: TrackerVM | null): string {
@@ -114,34 +124,24 @@ export function trackersHtml(): string {
   return `
     <div class="quest-trackers" id="quest-tracker" hidden>
       <div class="quest-tracker is-main" id="quest-tracker-main" data-slot="main" hidden>
-        <button type="button" class="qt-card" id="qt-card-main" aria-label="打開任務頁">
-          <span class="qt-head">
-            <span class="qt-line" id="qt-line"></span>
-            <span class="qt-name" id="qt-name"></span>
-            <span class="qt-dist" id="qt-dist" hidden></span>
-          </span>
+        <button type="button" class="qt-card qt-head" id="qt-card-main" aria-expanded="false" aria-controls="qt-body" aria-label="下一步">
+          <span class="qt-line" id="qt-line">下一步</span>
+          <span class="qt-name" id="qt-name"></span>
+          <span class="qt-dist" id="qt-dist" hidden></span>
+          <span class="qt-car" aria-hidden="true">▾</span>
+        </button>
+        <div class="qt-body" id="qt-body" hidden>
           <span class="qt-wait" id="qt-wait" hidden><img class="qt-wait-ico" id="qt-wait-ico" alt="" hidden><span class="qt-wait-tag">等待</span><span class="qt-wait-label" id="qt-wait-label"></span></span>
           <span class="qt-obj" id="qt-obj"></span>
           <span class="qt-warn" id="qt-warn" hidden></span>
-        </button>
-        <button type="button" class="qt-hide" id="qt-hide-main" data-hide-slot="main" aria-label="隱藏主線追蹤" title="隱藏">−</button>
-      </div>
-      <div class="quest-tracker is-side" id="quest-tracker-side" data-slot="side" hidden>
-        <button type="button" class="qt-card" id="qt-card-side" aria-label="打開任務頁">
-          <span class="qt-head">
-            <span class="qt-line is-side" id="qt-side-line"></span>
-            <span class="qt-name" id="qt-side-name"></span>
-            <span class="qt-dist" id="qt-side-dist" hidden></span>
+          <span class="qt-alt" id="qt-alt" hidden><em>現在可以做</em>：<span id="qt-alt-name"></span></span>
+          <span class="qt-side" id="qt-side" hidden><em>進行中支線</em>：<span id="qt-side-name"></span></span>
+          <span class="qt-more" id="qt-more" hidden></span>
+          <span class="qt-btns">
+            <button type="button" class="qt-btn is-pri" id="qt-open">打開手札</button>
+            <button type="button" class="qt-btn" id="qt-season" hidden>換個季節</button>
           </span>
-          <span class="qt-wait" id="qt-side-wait" hidden><img class="qt-wait-ico" id="qt-side-wait-ico" alt="" hidden><span class="qt-wait-tag">等待</span><span class="qt-wait-label" id="qt-side-wait-label"></span></span>
-          <span class="qt-obj" id="qt-side-obj"></span>
-          <span class="qt-warn" id="qt-side-warn" hidden></span>
-        </button>
-        <button type="button" class="qt-hide" id="qt-hide-side" data-hide-slot="side" aria-label="隱藏支線追蹤" title="隱藏">−</button>
-      </div>
-      <div class="qt-restore-bar" id="qt-restore-bar" hidden>
-        <button type="button" class="qt-restore is-main" id="qt-restore-main" data-show-slot="main" aria-label="顯示主線追蹤" hidden>顯示主線</button>
-        <button type="button" class="qt-restore is-side" id="qt-restore-side" data-show-slot="side" aria-label="顯示支線追蹤" hidden>顯示支線</button>
+        </div>
       </div>
     </div>
   `;
@@ -149,182 +149,149 @@ export function trackersHtml(): string {
 
 export interface QuestTrackersHost {
   el(sel: string): HTMLElement;
-  onOpenQuests(slot: TrackerSlot): void;
+  onOpenQuests(): void;
+  onChangeSeason(): void;
   onMainAdvance?: (vm: TrackerVM) => void;
 }
 
 export class QuestTrackers {
-  private vms: Record<TrackerSlot, TrackerVM | null> = { main: null, side: null };
-  private keys: Record<TrackerSlot, string> = { main: '', side: '' };
+  private vm: TrackerVM | null = null;
+  private key = '';
+  private extra: Required<TrackerExtra> = { alt: null, side: null, more: 0 };
   private lastMainSig = '';
-  private lastLegacySlot: TrackerSlot = 'main';
   private distMeters: number | null = null;
-  private distSlot: TrackerSlot | null = null;
   private distLastText = '';
-  private explicitWait: Record<TrackerSlot, string | null> = { main: null, side: null };
-  private hiddenPref: Record<TrackerSlot, boolean> = {
-    main: readHidden('main'),
-    side: readHidden('side'),
-  };
+  private explicitWait: string | null = null;
+  private collapsed = readCollapsed();
 
   constructor(private readonly host: QuestTrackersHost) {}
 
   bind(): void {
-    const { el, onOpenQuests } = this.host;
-    el('#qt-card-main').addEventListener('click', () => onOpenQuests('main'));
-    el('#qt-card-side').addEventListener('click', () => onOpenQuests('side'));
-    el('#qt-hide-main').addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.setHidden('main', true);
-    });
-    el('#qt-hide-side').addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.setHidden('side', true);
-    });
-    el('#qt-restore-main').addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.setHidden('main', false);
-    });
-    el('#qt-restore-side').addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.setHidden('side', false);
-    });
-  }
-
-  isHidden(slot: TrackerSlot): boolean {
-    return this.hiddenPref[slot];
-  }
-
-  setHidden(slot: TrackerSlot, hidden: boolean, save = true): void {
-    this.hiddenPref[slot] = hidden;
-    if (save) writeHidden(slot, hidden);
+    const { el } = this.host;
+    el('#qt-card-main').addEventListener('click', () => this.setCollapsed(!this.collapsed));
+    el('#qt-open').addEventListener('click', () => this.host.onOpenQuests());
+    el('#qt-season').addEventListener('click', () => this.host.onChangeSeason());
     this.syncVisibility();
   }
 
-  setSlot(slot: TrackerSlot, vm: TrackerVM | null): void {
-    const key = slotKey(vm);
-    const prev = this.vms[slot];
-    this.vms[slot] = vm;
-    if (slot === 'main') {
-      if (!vm) {
-        this.lastMainSig = '';
-      } else {
-        const sig = `${vm.name}|${vm.objective}`;
-        if (this.lastMainSig && sig !== this.lastMainSig) {
-          this.host.onMainAdvance?.(vm);
-        }
-        this.lastMainSig = sig;
-      }
-    }
-    if (key === this.keys[slot] && (prev === null) === (vm === null)) {
-      this.syncVisibility();
-      return;
-    }
-    this.keys[slot] = key;
-    this.renderSlot(slot, vm);
+  isCollapsed(): boolean {
+    return this.collapsed;
+  }
+
+  setCollapsed(collapsed: boolean, save = true): void {
+    this.collapsed = collapsed;
+    if (save) writeCollapsed(collapsed);
     this.syncVisibility();
   }
 
-  setBoth(vms: { main: TrackerVM | null; side: TrackerVM | null }): void {
-    this.setSlot('main', vms.main);
-    this.setSlot('side', vms.side);
-    // the guide distance label sits on the main card, or on the side card when that is all there is
-    this.lastLegacySlot = vms.main ? 'main' : vms.side ? 'side' : this.lastLegacySlot;
-    this.renderDistance();
-  }
-
-  /** Backward-compatible single-tracker entry: routes to main or side without clobbering the other slot. */
-  setLegacy(vm: TrackerVM | null): void {
+  /** the card quest (null = no card) plus its extra rows */
+  setCard(vm: TrackerVM | null, extra: TrackerExtra = {}): void {
+    const prev = this.vm;
+    this.vm = vm;
     if (!vm) {
-      this.setBoth({ main: null, side: null });
-      return;
+      this.lastMainSig = '';
+    } else {
+      const sig = `${vm.name}|${vm.objective}`;
+      if (this.lastMainSig && sig !== this.lastMainSig) this.host.onMainAdvance?.(vm);
+      this.lastMainSig = sig;
     }
-    const slot: TrackerSlot = isMainLine(vm) ? 'main' : 'side';
-    this.lastLegacySlot = slot;
-    this.setSlot(slot, vm);
-    this.renderDistance();
+    const next = { alt: extra.alt ?? null, side: extra.side ?? null, more: extra.more ?? 0 };
+    const key = slotKey(vm);
+    const same = next.alt === this.extra.alt && next.side === this.extra.side && next.more === this.extra.more;
+    if (key !== this.key || (prev === null) !== (vm === null) || !same) {
+      this.key = key;
+      this.extra = next;
+      this.render();
+    }
+    this.syncVisibility();
   }
 
-  /** S2 2.2: show a short distance label on the active tracker (null hides it) */
-  setDistance(meters: number | null, slot?: TrackerSlot): void {
+  /** only the 「進行中支線」 row changes (the journal just picked a side quest) */
+  setSideName(name: string | null): void {
+    if (this.extra.side === name) return;
+    this.extra = { ...this.extra, side: name };
+    this.render();
+  }
+
+  /** S2 2.2: show a short distance label on the card (null hides it) */
+  setDistance(meters: number | null): void {
     const clean = meters !== null && Number.isFinite(meters) && meters >= 0 ? meters : null;
-    const targetSlot = slot ?? null;
-    if (clean === this.distMeters && targetSlot === this.distSlot) return;
+    if (clean === this.distMeters) return;
     this.distMeters = clean;
-    this.distSlot = targetSlot;
     this.renderDistance();
   }
 
   private renderDistance(): void {
-    const mEl = this.host.el('#qt-dist');
-    const sEl = this.host.el('#qt-side-dist');
+    const d = this.host.el('#qt-dist');
     if (this.distMeters === null) {
-      if (!mEl.hidden) mEl.hidden = true;
-      if (!sEl.hidden) sEl.hidden = true;
+      if (!d.hidden) d.hidden = true;
       this.distLastText = '';
       return;
     }
     const rounded = Math.round(this.distMeters);
     const label = `${rounded} m`;
-    const slot: TrackerSlot =
-      this.distSlot ??
-      (this.vms[this.lastLegacySlot] ? this.lastLegacySlot : this.vms.main ? 'main' : 'side');
-    const active = slot === 'main' ? mEl : sEl;
-    const other = slot === 'main' ? sEl : mEl;
-    if (!other.hidden) other.hidden = true;
-    active.hidden = false;
-    const key = `${slot}|${label}`;
-    if (key !== this.distLastText) {
-      this.distLastText = key;
-      active.textContent = label;
+    d.hidden = false;
+    if (label !== this.distLastText) {
+      this.distLastText = label;
+      d.textContent = label;
     }
-    active.classList.toggle('is-near', rounded < 8);
-    active.classList.toggle('is-mid', rounded >= 8 && rounded <= 60);
+    d.classList.toggle('is-near', rounded < 8);
+    d.classList.toggle('is-mid', rounded >= 8 && rounded <= 60);
   }
 
-  /** S2 5.6: explicitly set waiting state (time / season / tide) on a tracker slot (null clears override) */
-  setWaiting(reason: string | null, slot?: TrackerSlot): void {
-    const target: TrackerSlot =
-      slot ?? (this.vms[this.lastLegacySlot] ? this.lastLegacySlot : this.vms.main ? 'main' : 'side');
+  /** S2 5.6: explicitly set waiting state (time / season / tide) on the card (null clears override) */
+  setWaiting(reason: string | null): void {
     const clean = reason?.trim() ? reason.trim() : null;
-    if (this.explicitWait[target] === clean) return;
-    this.explicitWait[target] = clean;
-    this.renderWait(target);
+    if (this.explicitWait === clean) return;
+    this.explicitWait = clean;
+    this.renderWait();
   }
 
-  getSlot(slot: TrackerSlot): TrackerVM | null {
-    return this.vms[slot];
+  getCard(): TrackerVM | null {
+    return this.vm;
   }
 
-  private renderSlot(slot: TrackerSlot, vm: TrackerVM | null): void {
-    const p = slot === 'main' ? '#qt' : '#qt-side';
-    if (!vm) {
-      this.renderWait(slot);
-      return;
+  private render(): void {
+    const { el } = this.host;
+    const vm = this.vm;
+    if (vm) {
+      el('#qt-name').textContent = vm.name;
+      el('#qt-obj').textContent = vm.objective;
+      el('#qt-card-main').setAttribute('aria-label', `下一步：${vm.name}`);
     }
-    this.host.el(`${p}-line`).textContent = vm.line;
-    this.host.el(`${p}-name`).textContent = vm.name;
-    this.host.el(`${p}-obj`).textContent = vm.objective;
-    this.renderWait(slot);
+    this.setRow('#qt-alt', '#qt-alt-name', vm ? this.extra.alt : null);
+    this.setRow('#qt-side', '#qt-side-name', vm ? this.extra.side : null);
+    const more = el('#qt-more');
+    more.hidden = !vm || this.extra.more <= 0;
+    if (!more.hidden) more.textContent = `手札裡還有 ${this.extra.more} 件可以做`;
+    this.renderWait();
   }
 
-  private renderWait(slot: TrackerSlot): void {
-    const p = slot === 'main' ? '#qt' : '#qt-side';
-    const vm = this.vms[slot];
-    const waitEl = this.host.el(`${p}-wait`);
-    const labelEl = this.host.el(`${p}-wait-label`);
-    const icoEl = this.host.el(`${p}-wait-ico`) as HTMLImageElement;
-    const warnEl = this.host.el(`${p}-warn`);
-    const cardWrap = this.host.el(slot === 'main' ? '#quest-tracker-main' : '#quest-tracker-side');
+  private setRow(row: string, name: string, text: string | null): void {
+    this.host.el(row).hidden = !text;
+    if (text) this.host.el(name).textContent = text;
+  }
+
+  private renderWait(): void {
+    const { el } = this.host;
+    const vm = this.vm;
+    const waitEl = el('#qt-wait');
+    const labelEl = el('#qt-wait-label');
+    const icoEl = el('#qt-wait-ico') as HTMLImageElement;
+    const warnEl = el('#qt-warn');
+    const cardWrap = el('#quest-tracker-main');
+    const seasonBtn = el('#qt-season');
     if (!vm) {
       waitEl.hidden = true;
       icoEl.hidden = true;
       warnEl.hidden = true;
+      seasonBtn.hidden = true;
       cardWrap.classList.remove('is-waiting');
       return;
     }
-    const rawWait = this.explicitWait[slot] ?? vm.waiting ?? extractWaitFromWarn(vm.warn);
+    const rawWait = this.explicitWait ?? vm.waiting ?? extractWaitFromWarn(vm.warn);
     const badge = parseWaitingReason(rawWait);
+    seasonBtn.hidden = badge?.kind !== 'season';
     if (badge) {
       waitEl.hidden = false;
       waitEl.dataset.waitKind = badge.kind;
@@ -354,18 +321,12 @@ export class QuestTrackers {
   }
 
   private syncVisibility(): void {
-    const hasMain = !!this.vms.main;
-    const hasSide = !!this.vms.side;
-    const showMainCard = hasMain && !this.hiddenPref.main;
-    const showSideCard = hasSide && !this.hiddenPref.side;
-    const showMainRestore = hasMain && this.hiddenPref.main;
-    const showSideRestore = hasSide && this.hiddenPref.side;
-
-    this.host.el('#quest-tracker-main').hidden = !showMainCard;
-    this.host.el('#quest-tracker-side').hidden = !showSideCard;
-    this.host.el('#qt-restore-main').hidden = !showMainRestore;
-    this.host.el('#qt-restore-side').hidden = !showSideRestore;
-    this.host.el('#qt-restore-bar').hidden = !showMainRestore && !showSideRestore;
-    this.host.el('#quest-tracker').hidden = !hasMain && !hasSide;
+    const { el } = this.host;
+    const has = !!this.vm;
+    el('#quest-tracker-main').hidden = !has;
+    el('#quest-tracker').hidden = !has;
+    el('#qt-body').hidden = this.collapsed;
+    el('#qt-card-main').setAttribute('aria-expanded', String(!this.collapsed));
+    el('#quest-tracker-main').classList.toggle('is-collapsed', this.collapsed);
   }
 }

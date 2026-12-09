@@ -11,14 +11,21 @@
   "completedInOrder": 154,
   "biggestBatch": {
     "after": "Q02",
-    "newlyActive": 13
+    "newlyActive": 8
   },
   "q04Batch": 8,
   "batchSizes": [
     3,
-    13,
+    8,
+    1,
     1,
     0,
+    2,
+    0,
+    1,
+    1,
+    0,
+    4,
     1,
     3,
     2,
@@ -31,45 +38,38 @@
     0,
     1,
     0,
-    3,
-    0,
-    0,
-    1,
-    1,
-    3,
-    0,
-    9,
-    1,
-    0,
-    1,
-    0,
     2,
-    0,
-    0,
-    0,
-    1,
-    1,
-    0,
-    0,
-    3,
-    0,
-    0,
-    1,
-    0,
-    3,
-    0,
     0,
     0,
     2,
     0,
+    2,
+    5,
+    1,
+    0,
+    0,
+    0,
+    0,
+    5,
+    0,
+    0,
     0,
     1,
+    5,
     2,
     0,
-    3,
+    0,
+    0,
+    0,
     0,
     1,
+    4,
+    0,
     2,
+    0,
+    0,
+    5,
+    0,
     0,
     0,
     1,
@@ -177,15 +177,43 @@
     },
     {
       "completed": "Q02",
-      "newlyActive": 13
+      "newlyActive": 8
     },
     {
-      "completed": "D1",
+      "completed": "K1",
       "newlyActive": 1
     },
     {
-      "completed": "D2",
+      "completed": "IO-M1",
+      "newlyActive": 1
+    },
+    {
+      "completed": "A4",
       "newlyActive": 0
+    },
+    {
+      "completed": "K2",
+      "newlyActive": 2
+    },
+    {
+      "completed": "IT-F1",
+      "newlyActive": 0
+    },
+    {
+      "completed": "IT-V1",
+      "newlyActive": 1
+    },
+    {
+      "completed": "IT-V2",
+      "newlyActive": 1
+    },
+    {
+      "completed": "K3",
+      "newlyActive": 0
+    },
+    {
+      "completed": "K4",
+      "newlyActive": 4
     },
     {
       "completed": "I1",
@@ -220,108 +248,8 @@
       "newlyActive": 0
     },
     {
-      "completed": "K1",
-      "newlyActive": 2
-    },
-    {
-      "completed": "FD2",
-      "newlyActive": 0
-    },
-    {
-      "completed": "IO-M1",
-      "newlyActive": 1
-    },
-    {
-      "completed": "A4",
-      "newlyActive": 0
-    },
-    {
-      "completed": "K2",
-      "newlyActive": 3
-    },
-    {
-      "completed": "FD6",
-      "newlyActive": 0
-    },
-    {
-      "completed": "IT-F1",
-      "newlyActive": 0
-    },
-    {
-      "completed": "IT-V1",
-      "newlyActive": 1
-    },
-    {
-      "completed": "IT-V2",
-      "newlyActive": 1
-    },
-    {
-      "completed": "K3",
-      "newlyActive": 3
-    },
-    {
-      "completed": "FD3",
-      "newlyActive": 0
-    },
-    {
-      "completed": "K4",
-      "newlyActive": 9
-    },
-    {
-      "completed": "E1",
-      "newlyActive": 1
-    },
-    {
-      "completed": "E3",
-      "newlyActive": 0
-    },
-    {
-      "completed": "E4",
-      "newlyActive": 1
-    },
-    {
-      "completed": "E5",
-      "newlyActive": 0
-    },
-    {
-      "completed": "F1",
-      "newlyActive": 2
-    },
-    {
-      "completed": "F2",
-      "newlyActive": 0
-    },
-    {
-      "completed": "FD4",
-      "newlyActive": 0
-    },
-    {
-      "completed": "G4",
-      "newlyActive": 0
-    },
-    {
-      "completed": "IR-F1",
-      "newlyActive": 1
-    },
-    {
-      "completed": "IR-F2",
-      "newlyActive": 1
-    },
-    {
-      "completed": "IR-F3",
-      "newlyActive": 0
-    },
-    {
-      "completed": "IR-M1",
-      "newlyActive": 0
-    },
-    {
       "completed": "K5",
-      "newlyActive": 3
-    },
-    {
-      "completed": "FD5",
-      "newlyActive": 0
+      "newlyActive": 2
     },
     {
       "completed": "IM-F1",
@@ -337,11 +265,7 @@
     },
     {
       "completed": "K6",
-      "newlyActive": 3
-    },
-    {
-      "completed": "FD1",
-      "newlyActive": 0
+      "newlyActive": 2
     },
     {
       "completed": "IV-F1",
@@ -356,20 +280,32 @@
       "newlyActive": 2
     },
     {
-      "completed": "A1",
-      "newlyActive": 0
-    },
-    {
       "completed": "NT4",
       "newlyActive": 0
     },
     {
       "completed": "OF1",
-      "newlyActive": 1
+      "newlyActive": 2
     },
     {
       "completed": "M3",
-      "newlyActive": 2
+      "newlyActive": 5
+    },
+    {
+      "completed": "D1",
+      "newlyActive": 1
+    },
+    {
+      "completed": "D2",
+      "newlyActive": 0
+    },
+    {
+      "completed": "E3",
+      "newlyActive": 0
+    },
+    {
+      "completed": "E4",
+      "newlyActive": 0
     },
     {
       "completed": "IT-M1",
@@ -377,10 +313,18 @@
     },
     {
       "completed": "M4",
-      "newlyActive": 3
+      "newlyActive": 5
     },
     {
       "completed": "A2",
+      "newlyActive": 0
+    },
+    {
+      "completed": "FD2",
+      "newlyActive": 0
+    },
+    {
+      "completed": "FD3",
       "newlyActive": 0
     },
     {
@@ -389,7 +333,23 @@
     },
     {
       "completed": "M6",
+      "newlyActive": 5
+    },
+    {
+      "completed": "E1",
       "newlyActive": 2
+    },
+    {
+      "completed": "E5",
+      "newlyActive": 0
+    },
+    {
+      "completed": "FD1",
+      "newlyActive": 0
+    },
+    {
+      "completed": "FD4",
+      "newlyActive": 0
     },
     {
       "completed": "G2",
@@ -405,14 +365,54 @@
     },
     {
       "completed": "M9",
-      "newlyActive": 1
+      "newlyActive": 4
+    },
+    {
+      "completed": "A1",
+      "newlyActive": 0
+    },
+    {
+      "completed": "F1",
+      "newlyActive": 2
+    },
+    {
+      "completed": "F2",
+      "newlyActive": 0
+    },
+    {
+      "completed": "G4",
+      "newlyActive": 0
     },
     {
       "completed": "M10",
-      "newlyActive": 1
+      "newlyActive": 5
+    },
+    {
+      "completed": "FD5",
+      "newlyActive": 0
+    },
+    {
+      "completed": "FD6",
+      "newlyActive": 0
+    },
+    {
+      "completed": "IR-M1",
+      "newlyActive": 0
     },
     {
       "completed": "M11",
+      "newlyActive": 1
+    },
+    {
+      "completed": "IR-F1",
+      "newlyActive": 1
+    },
+    {
+      "completed": "IR-F2",
+      "newlyActive": 1
+    },
+    {
+      "completed": "IR-F3",
       "newlyActive": 0
     },
     {

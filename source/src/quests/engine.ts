@@ -60,6 +60,8 @@ export interface QuestSaveJSON {
   solo?: Role | null;
   meet?: string | null;
   tasksDone?: string[];
+  /** r6-p1 (optional): quests seen in the journal; a save without it counts every active / done quest as seen */
+  seen?: string[];
 }
 
 const RESPECT: RespectId[] = ['first', 'learning', 'trusted', 'friend'];
@@ -110,6 +112,44 @@ export class QuestEngine {
     this.file = file;
     this.defs = file.quests;
     for (const q of file.quests) this.byId.set(q.id, q);
+    for (const [trigger, ids] of Object.entries(file.tiers ?? {})) for (const id of ids) this.after.set(id, trigger);
+  }
+
+  /** r6-p1 tiers (content/quests/tiers.json): quest id → the quest that has to be done before it can unlock */
+  readonly after = new Map<string, string>();
+
+  /**
+   * May this quest unlock (as far as its tier goes)? A tiered quest waits for its trigger quest. Never held back: a quest
+   * already unlocked or done (an older save keeps what it has), and a side quest a waiting main quest needs (safety valve,
+   * so a tier can never block the main line).
+   */
+  released(id: string): boolean {
+    const t = this.after.get(id);
+    if (!t || this.done.has(t) || this.active.has(id) || this.done.has(id)) return true;
+    return this.gates().some((g) => g.sides.some((s) => s.id === id));
+  }
+
+  /** r6-p1: quests the player has looked at in the journal (the 「新」 dot is on every unlocked quest not in here) */
+  seen = new Set<string>();
+
+  markSeen(ids: string[]): void {
+    for (const id of ids) if (this.byId.has(id)) this.seen.add(id);
+  }
+
+  /** unlocked and not looked at yet */
+  isNew(id: string): boolean {
+    return this.active.has(id) && !this.seen.has(id);
+  }
+
+  /** visible quests the tiers still hold back (not unlocked, not done): the journal's 「之後還會出現更多」 count */
+  unreleasedCount(): number {
+    let n = 0;
+    for (const id of this.after.keys()) {
+      const q = this.byId.get(id);
+      if (!q || q.hidden || q.silent || q.line === 'photo' || this.isCollectionItem(q)) continue;
+      if (!this.released(id)) n++;
+    }
+    return n;
   }
 
   setCtx(ctx: QuestCtx): void {
@@ -360,7 +400,7 @@ export class QuestEngine {
       let changed = false;
       for (const q of this.defs) {
         if (this.done.has(q.id) || this.active.has(q.id) || this.collected(q)) continue;
-        if (this.evalReq(q.req)) {
+        if (this.evalReq(q.req) && this.released(q.id)) {
           this.active.set(q.id, 0);
           if (!this.isCollectionItem(q)) ev.push({ type: 'unlock', q });
           changed = true;
@@ -546,6 +586,7 @@ export class QuestEngine {
       collect: [...this.collect],
       outfits: [...this.outfits],
       wear: { ...this.wear },
+      seen: [...this.seen],
       ...this.party.toJSON(),
     };
   }
@@ -583,6 +624,8 @@ export class QuestEngine {
     const pick = typeof j.sideStarted === 'string' ? j.sideStarted : this.trackedSide;
     const pq = pick ? this.byId.get(pick) : undefined;
     this.sideStarted = pq && this.active.has(pq.id) && this.isSideQuest(pq) ? pq.id : null;
+    // r6-p1: an older save has no `seen`: everything already unlocked or finished counts as seen (no 「新」 dot on old progress)
+    this.seen = new Set(Array.isArray(j.seen) ? strs(j.seen).filter((id) => this.byId.has(id)) : [...this.active.keys(), ...this.done]);
     this.hidden = { main: j.trackHidden?.main === true, side: j.trackHidden?.side === true };
     // 2026-11: one underwater picture per spot (uw:A:<outfit> → uw:A) and a 3-photo POV set
     this.collect = new Set(

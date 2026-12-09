@@ -195,5 +195,7 @@ export interface QuestFile {
   songs?: Record<string, SongDef>;
   /** elder resolution for @giver: gender → village → npc id */
   elders?: { m: Record<string, string>; f: Record<string, string> };
+  /** r6-p1 (content/quests/tiers.json): trigger quest → quests that only unlock once the trigger is done */
+  tiers?: Record<string, string[]>;
   quests: QuestDef[];
 }

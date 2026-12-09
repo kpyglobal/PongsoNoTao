@@ -42,14 +42,14 @@ import { getCapturedAlbumVM } from './phase1b';
 import { onLangPick, syncLangToggles } from './lang';
 import { english, isBi, isEn } from './i18n';
 import { CARD_ART, cardTapGuard } from './cards';
-import { QuestTrackers, trackersHtml, type TrackerSlot, type TrackerVM } from './trackers';
+import { QuestTrackers, trackersHtml, type TrackerExtra, type TrackerVM } from './trackers';
 import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
 import { StoryPaper } from './storyPaper';
 import { EndCard, type EndCardData } from './endCard';
 import { BackGuard, closeButton, onBackdropTap } from './panelClose';
 import type { StoriesApi, StoryEntry } from './storyContract';
 import { buildStoriesPage } from './storyCollection';
-export type { TrackerSlot, TrackerVM, TrailMode };
+export type { TrackerExtra, TrackerVM, TrailMode };
 export type { CollectionsSnapshot, CollectionGroupVM, CollectionItemVM, CollectionRewardVM } from './collectionsContract';
 export type { SideQuestApi } from './sidePicker';
 export type { StoriesApi, StoryEntry, StoryIllustration, StoryText } from './storyContract';
@@ -80,6 +80,8 @@ export interface UiHooks {
   onOverlay: (kind: Overlay, open: boolean) => void;
   /** the journal tab changed: Game re-renders the pages */
   onJournalTab: () => void;
+  /** r6-p1: the journal page showed these (new) quests: they count as seen */
+  onQuestsSeen?: (ids: string[]) => void;
   onInteract: () => void;
   onDialogueNext: () => void;
   onMinigameHit: (at?: number) => void;
@@ -166,6 +168,8 @@ export interface QuestCardVM {
   gatesMain?: boolean;
   /** an extra now: the quest it fed (Q05, any four of K1–K6) is already done → greyed in the journal */
   optional?: boolean;
+  /** r6-p1: unlocked but the player has not looked at it yet (engine isNew): a 新 mark until the journal page was viewed */
+  isNew?: boolean;
 }
 
 
@@ -359,11 +363,16 @@ export class UI {
       <div class="hud-top" id="hud" style="display:none">
         <div class="hud-left">
           <div class="hud-brand" aria-hidden="true"><b>Pongso no Tao</b><span>蘭嶼文化島</span></div>
-          <div class="chipbar" role="group" aria-label="切換時段／季節" title="切換時段／季節">
-            <span class="chip-cue" id="chip-label"><span aria-hidden="true">⇄ </span>切換時段／季節</span>
-            <div class="chip-row" id="time-chips" role="group" aria-label="切換時段"></div>
-            <div class="chip-sep"></div>
-            <div class="chip-row" id="season-chips" role="group" aria-label="切換歲時"></div>
+          <div class="clock-wrap" id="clock-wrap">
+            <button type="button" class="clock-chip" id="clock-chip" aria-haspopup="true" aria-expanded="false" aria-controls="clock-pop" aria-label="切換時段／季節" title="切換時段／季節">
+              <i class="cc-ico" id="cc-ico" aria-hidden="true"></i><span class="cc-per" id="cc-per"></span><span class="cc-sea" id="cc-sea"></span><span class="cc-car" aria-hidden="true">▾</span>
+            </button>
+            <div class="chipbar clock-pop" id="clock-pop" role="group" aria-label="切換時段／季節" hidden>
+              <span class="chip-cue">時段</span>
+              <div class="chip-row" id="time-chips" role="group" aria-label="切換時段"></div>
+              <span class="chip-cue">季節</span>
+              <div class="chip-row" id="season-chips" role="group" aria-label="切換歲時"></div>
+            </div>
           </div>
           <div class="party-row">
             <div class="party-bar" id="party-bar" role="group" aria-label="隊伍：點頭像切換操控的隊員"></div>
@@ -613,7 +622,7 @@ export class UI {
       b.append(icon, p.zh);
       b.title = `切換時段：${p.zh}`;
       b.setAttribute('aria-pressed', 'false');
-      b.addEventListener('click', () => this.hooks.onPeriod(p.id));
+      b.addEventListener('click', () => { this.hooks.onPeriod(p.id); this.setClockPop(false); });
       times.appendChild(b);
     }
     const seas = this.el('#season-chips');
@@ -627,9 +636,10 @@ export class UI {
       b.append(dot, s.zh);
       b.title = s.tao ? `切換歲時：${s.zh} ${s.tao}` : `切換歲時：${s.zh}`;
       b.setAttribute('aria-pressed', 'false');
-      b.addEventListener('click', () => this.hooks.onSeason(s.id));
+      b.addEventListener('click', () => { this.hooks.onSeason(s.id); this.setClockPop(false); });
       seas.appendChild(b);
     }
+    this.bindClockPop();
     this.el('#btn-journal').addEventListener('click', () => this.hooks.onOverlay('journal', true));
     this.el('#journal-close').addEventListener('click', () => this.hooks.onOverlay('journal', false));
     onBackdropTap(this.el('#journal-backdrop'), (t) => t === this.el('#journal-backdrop'), () => this.hooks.onOverlay('journal', false));
@@ -1160,9 +1170,9 @@ export class UI {
   private explicitGuideDist = false;
 
   /** S2 2.2: show mid-range distance (in meters) on the tracked quest card; null hides it */
-  setGuideDistance(meters: number | null, slot?: TrackerSlot): void {
+  setGuideDistance(meters: number | null): void {
     this.explicitGuideDist = meters !== null;
-    this.trackers.setDistance(meters, slot);
+    this.trackers.setDistance(meters);
   }
 
   /** 0.1.6 guide arrow: screen position (px), angle (deg, 0 = up), distance text; null hides it */
@@ -1322,6 +1332,8 @@ export class UI {
       this.nbInst?.resetFlip(); // reopen on the list, not on the card that was last read (the tab is kept)
       void zoomButton(jr, nbBtn, 'open', 900);
     } else if (prev === 'journal') {
+      this.newSession.clear();
+      this.kOpen = false;
       const tok = ++this.nbAnim;
       bd.classList.remove('open');
       bd.classList.add('closing');
@@ -1489,16 +1501,44 @@ export class UI {
     this.el('#help-toast').style.display = 'none';
   }
 
+  /** one small clock chip opens the time / season popover (desktop and mobile alike) */
+  setClockPop(open: boolean, focusBack = false): void {
+    const pop = this.el('#clock-pop');
+    const chip = this.el('#clock-chip');
+    pop.hidden = !open;
+    chip.setAttribute('aria-expanded', String(open));
+    if (!open && focusBack) chip.focus();
+  }
+
+  private bindClockPop(): void {
+    const chip = this.el('#clock-chip');
+    chip.addEventListener('click', () => this.setClockPop(this.el('#clock-pop').hidden));
+    document.addEventListener('pointerdown', (e) => {
+      if (this.el('#clock-pop').hidden) return;
+      if ((e.target as HTMLElement | null)?.closest?.('#clock-wrap')) return;
+      this.setClockPop(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || this.el('#clock-pop').hidden) return;
+      this.setClockPop(false, true);
+    });
+  }
+
   syncChips(period: Period, season: Season, lang: LangMode): void {
     PERIODS.forEach((p) => {
       const b = this.el(`#time-${p.id}`);
       const on = p.id === period;
+      if (on) {
+        this.el('#cc-ico').textContent = p.icon;
+        this.el('#cc-per').textContent = p.zh;
+      }
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
     SEASONS.forEach((s) => {
       const b = this.el(`#season-${s.id}`);
       const on = s.id === season;
+      if (on) this.el('#cc-sea').textContent = s.zh;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
@@ -1975,13 +2015,7 @@ export class UI {
     if (api?.pickSide) api.pickSide(id);
     else writeStoredActiveSide(id);
     if (q) {
-      this.setSideTracker({
-        line: '支線',
-        lineKind: 'side',
-        name: q.name,
-        objective: q.objective + (q.progress ? `（${q.progress}）` : ''),
-        warn: q.blocks[0] ?? '',
-      });
+      this.setSideTracker({ name: q.name });
     }
     this.onTrack?.(id);
     if (this.overlay === 'journal' && this.journalTab === 'side') this.renderSideQuests(this.lastQuests);
@@ -2069,8 +2103,24 @@ export class UI {
     return q.line === 'photo' && /^P\d+/i.test(q.id);
   }
 
-  setQuests(list: QuestCardVM[]): void {
+  /** quests that were new when the journal page showed them: the 新 mark stays while the journal is open, gone next time */
+  private newSession = new Set<string>();
+  /** 「之後還會出現 N 件」: quests the tiers still hold back (count only, never names) */
+  private futureCount = 0;
+  /** the K1–K6 key-person group row is expanded */
+  private kOpen = false;
+
+  /** these quests were drawn on a journal page: the new ones are remembered for this session and reported as seen */
+  private noteSeen(cards: QuestCardVM[]): void {
+    const fresh = cards.filter((q) => q.isNew).map((q) => q.id);
+    if (!fresh.length) return;
+    fresh.forEach((id) => this.newSession.add(id));
+    this.hooks.onQuestsSeen?.(fresh);
+  }
+
+  setQuests(list: QuestCardVM[], future = 0): void {
     const visible = list.filter((q) => !this.isCollectionQuestCard(q));
+    this.futureCount = future;
     this.lastQuests = visible;
     if (this.overlay === 'journal' && this.journalTab === 'main') this.renderMainQuests(visible);
     else if (this.overlay === 'journal' && this.journalTab === 'side') this.renderSideQuests(visible);
@@ -2147,8 +2197,13 @@ export class UI {
       tools.append(seg);
     }
 
-    const cur = shown.find((q) => q.tracked) ?? shown.find((q) => q.status === 'active');
-    const cells: NbCell[] = shown.map((q) => {
+    // r6-p1: K1–K6 (key people) sit under ONE row (Q05's name + n/6) that expands; the rest of the list stays short
+    const isK = (q: QuestCardVM): boolean => /^K[1-6]$/.test(q.id);
+    const kAll = mainOnly.filter(isK);
+    const listed = shown.filter((q) => !isK(q) || this.kOpen);
+    this.noteSeen(listed);
+    const cur = listed.find((q) => q.tracked) ?? listed.find((q) => q.status === 'active');
+    const cells: NbCell[] = listed.map((q) => {
       const ch = chapterForQuest(q);
       const gv = giverForQuest(q);
       const portraitKey = q.status === 'locked' ? (q.line === 'main' ? ch.portrait : gv.portrait) : giverPortraitKey(gv, false);
@@ -2156,7 +2211,7 @@ export class UI {
         key: q.id,
         title: q.name,
         mark: q.phase === 'available' ? 'none' : q.status,
-        badge: q.optional ? '選填' : q.phase === 'available' ? '可接' : undefined,
+        badge: this.newSession.has(q.id) ? '新' : q.optional ? '選填' : q.phase === 'available' ? '可接' : undefined,
         art: resolvePortrait(portraitKey),
         artStyle: q.status === 'locked' ? 'silhouette' : 'portrait',
         tracked: q.tracked,
@@ -2165,12 +2220,43 @@ export class UI {
       };
     });
 
+    if (this.futureCount > 0) tools.append(h('p', 'nb-future', `之後還會出現 ${this.futureCount} 件`));
+
+    // banner: the 下一步 strip (the same quest as the HUD card) and the key-person group row
+    const banner = h('div', 'nb-nextwrap');
+    const next = mainOnly.find((q) => q.tracked) ?? this.lastQuests.find((q) => q.tracked);
+    if (next) {
+      const strip = h('div', 'nb-next');
+      strip.dataset.qid = next.id;
+      strip.append(h('span', 'qt-line', '下一步'), h('span', 'nb-next-name', next.name));
+      const why = next.wait || next.blocks[0];
+      strip.append(h('span', 'nb-next-obj', why ? why.replace(/^現在不行：/, '') : next.objective));
+      banner.append(strip);
+    }
+    if (kAll.length) {
+      const kName = mainOnly.find((q) => q.id === 'Q05')?.name ?? '各部落關鍵人物';
+      const kDone = kAll.filter((q) => q.status === 'done').length;
+      const row = h('button', `nb-kgroup${this.kOpen ? ' open' : ''}`) as HTMLButtonElement;
+      row.type = 'button';
+      row.setAttribute('aria-expanded', String(this.kOpen));
+      row.append(h('span', 'nb-kg-name', `${kName}（${kDone}/6）`));
+      if (!this.kOpen && kAll.some((q) => q.isNew || this.newSession.has(q.id))) row.append(h('span', 'nb-cell-badge nb-kg-new', '新'));
+      row.append(h('span', 'nb-kg-car', '▾'));
+      row.addEventListener('click', () => {
+        this.kOpen = !this.kOpen;
+        this.nb.resetPage('main');
+        this.renderMainQuests(this.lastQuests);
+      });
+      banner.append(row);
+    }
+
     this.nb.showGrid('main', {
       heading: '主線章節',
       sub: `進行中 ${counts.active}・完成 ${counts.done}・未解鎖 ${counts.locked}`,
       chips,
       chipsStyle: 'pills',
       cells,
+      banner: banner.childElementCount ? banner : null,
       tools,
       preferKey: cur?.id,
       empty: this.questFilter === 'done' ? '還沒有完成的任務。' : this.questFilter === 'locked' ? '沒有未解鎖的任務。' : '目前沒有任務。',
@@ -2179,6 +2265,8 @@ export class UI {
 
   /** S3 3.1 + 3.4 Tab 2: Single-active side-quest picker grouped by giver portraits */
   private renderSideQuests(list: QuestCardVM[]): void {
+    this.noteSeen(list.filter((q) => q.line === 'side' && q.status === 'active'));
+    list = list.map((q) => (this.newSession.has(q.id) ? { ...q, isNew: true } : q));
     this.nb.showGrid(
       'side',
       buildSideQuestPage({
@@ -2358,39 +2446,32 @@ export class UI {
 
   private readonly trackers = new QuestTrackers({
     el: (sel) => this.el(sel),
-    onOpenQuests: (slot) => this.openJournalTab(slot === 'side' ? 'side' : 'main'),
+    onOpenQuests: () => this.openJournalTab('main'),
+    onChangeSeason: () => this.setClockPop(true),
     onMainAdvance: (vm) => this.showTrackAdvance({ name: vm.name, objective: vm.objective, portraitUrl: vm.portrait, label: vm.line || '主線' }),
   });
 
-  setTracker(vm: TrackerVM | null): void {
-    this.trackers.setLegacy(vm);
+  /** r6-p1 U2: the one next-step card (null = no card) with its extra rows */
+  setTracker(vm: TrackerVM | null, extra?: TrackerExtra): void {
+    this.trackers.setCard(vm, extra);
   }
 
-  /** S2 3.2: set both main-line and side-quest trackers independently */
-  setTrackers(vms: { main: TrackerVM | null; side: TrackerVM | null }): void {
-    this.trackers.setBoth(vms);
+  /** the journal just picked a side quest: only the 「進行中支線」 row follows, the card quest stays */
+  setSideTracker(vm: { name: string } | null): void {
+    this.trackers.setSideName(vm ? vm.name : null);
   }
 
-  /** S2 3.2: update a single tracker slot ('main' or 'side') */
-  setMainTracker(vm: TrackerVM | null): void {
-    this.trackers.setSlot('main', vm);
+  setTrackerCollapsed(collapsed: boolean): void {
+    this.trackers.setCollapsed(collapsed);
   }
 
-  setSideTracker(vm: TrackerVM | null): void {
-    this.trackers.setSlot('side', vm);
-  }
-
-  setTrackerHidden(slot: TrackerSlot, hidden: boolean): void {
-    this.trackers.setHidden(slot, hidden);
-  }
-
-  isTrackerHidden(slot: TrackerSlot): boolean {
-    return this.trackers.isHidden(slot);
+  isTrackerCollapsed(): boolean {
+    return this.trackers.isCollapsed();
   }
 
   /** S2 5.6: show 「等待」 + night/day/season text label on the tracker (null clears explicit override) */
-  setTrackerWaiting(reason: string | null, slot?: TrackerSlot): void {
-    this.trackers.setWaiting(reason, slot);
+  setTrackerWaiting(reason: string | null): void {
+    this.trackers.setWaiting(reason);
   }
 
   showContinue(meta: string | null): void {

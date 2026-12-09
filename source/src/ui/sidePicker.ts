@@ -316,7 +316,7 @@ export function buildSideQuestPage(inp: SidePickerInput): NbGridPage {
       art: resolvePortrait(giverPortraitKey(gv, q.status === 'locked')),
       artStyle: q.status === 'locked' ? 'silhouette' : 'portrait',
       tracked: isPicked,
-      badge: q.status === 'active' && q.wait ? q.wait : !isPicked && q.status === 'active' ? (q.gatesMain ? '主線需要' : '可接') : undefined,
+      badge: q.isNew ? '新' : q.status === 'active' && q.wait ? q.wait : !isPicked && q.status === 'active' ? (q.gatesMain ? '主線需要' : '可接') : undefined,
       dim: q.status === 'active' && !!q.wait,
       data: { qid: q.id, line: 'side', giver: gv.id, picked: isPicked ? '1' : '0' },
       render: (box) => inp.renderDetail(box, q, isPicked, !!activeId && !isPicked),

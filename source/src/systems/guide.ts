@@ -42,9 +42,10 @@ export function guidePoint(g: Game): { x: number; z: number } | null {
   waiting = null;
   guideFor = null;
   const me = g.party.controlled;
-  // the arrow follows what the player is working on: the picked / tracked side quest first, else the main quest
+  // r6-p1: the arrow follows the one 下一步 quest (the HUD card); a picked side quest does not take it over, but it is
+  // what the arrow follows when there is no 下一步 at all
   const side = E.currentSide();
-  const q = side && E.phase(side) === 'started' ? side : E.current();
+  const q = g.focus().quest ?? (side && E.phase(side) === 'started' ? side : null);
   if (q) guideFor = { id: q.id, name: shortName(q.name.zh), full: taskName(q.name.zh) };
   // party split: the controlled member follows their own errand (their part of a `tasks` step, or the step they can
   // do); the regroup point is only for a member who has nothing left to do apart
@@ -64,6 +65,11 @@ export function guidePoint(g: Game): { x: number; z: number } | null {
   const pick = steps.find(({ st }) => (st.actor ?? q.roles).includes(me)) ?? steps[0];
   if (!pick) return null;
   return stepPoint(g, q, pick.st);
+}
+
+/** where a quest's step is (NPC / spot / gather point); used to rank 「現在可以做」 by distance */
+export function guideStepPoint(g: Game, q: import('../quests/types').QuestDef, st: QuestStep): { x: number; z: number } | null {
+  return stepPoint(g, q, st);
 }
 
 function stepPoint(g: Game, q: import('../quests/types').QuestDef, st: QuestStep): { x: number; z: number } | null {
@@ -111,7 +117,7 @@ function gatherPoint(g: Game, until: QuestStep['until']): { x: number; z: number
 }
 
 /** HUD blocks the guide arrow / pin must not sit under: tracker, chip bar + party, minimap, 選單 / 互動, stick, journal buttons */
-const AVOID_SEL = ['#quest-tracker', '.chipbar', '.party-bar', '#minimap', '#cam-btns', '#vpad', '.hud-right'];
+const AVOID_SEL = ['#quest-tracker', '#clock-wrap', '.party-bar', '#minimap', '#cam-btns', '#vpad', '.hud-right'];
 let avoidRects: DOMRect[] = [];
 
 /** keep the guide arrow (and its distance line) clear of every HUD block: pushed out through the nearest free edge */

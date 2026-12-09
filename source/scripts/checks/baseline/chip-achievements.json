@@ -44,32 +44,33 @@
     "text": "⇄ 切換時段／季節",
     "title": "切換時段／季節",
     "aria": "切換時段／季節",
-    "visible": true
+    "visible": true,
+    "popLabels": "時段/季節"
   },
   "sizes": {
     "desk": {
       "inside": true,
       "overlaps": [],
-      "w": 645,
-      "h": 33
+      "w": 112,
+      "h": 34
     },
     "mob": {
       "inside": true,
       "overlaps": [],
-      "w": 279,
-      "h": 74
+      "w": 112,
+      "h": 30
     },
     "land": {
       "inside": true,
       "overlaps": [],
-      "w": 636,
-      "h": 59
+      "w": 112,
+      "h": 34
     },
     "w420": {
       "inside": true,
       "overlaps": [],
-      "w": 279,
-      "h": 74
+      "w": 112,
+      "h": 30
     }
   },
   "pass": true

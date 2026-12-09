@@ -16,7 +16,7 @@ import { Recipes } from './recipes';
 export function followRank(g: Game, q: QuestDef): number | null {
   const side = g.quests.currentSide();
   if (q === side) return 0;
-  if (q !== g.quests.current()) return null;
+  if (q !== g.focus().quest) return null;
   return side && !g.quests.tracked ? 0.5 : 0;
 }
 
