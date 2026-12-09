@@ -29,6 +29,10 @@ for (const q of db.quests) {
   if (!sl && q.seasons?.length && q.seasons.length < 3) fails.push(`${q.id}: seasons ${JSON.stringify(q.seasons)} but no season label`);
   if (tl && !(q.periods?.length || (q.time && q.time !== 'any') || q.tide)) fails.push(`${q.id}: time label "${tl}" without time`);
   if (!tl && (q.periods?.length || (q.time && q.time !== 'any') || q.tide)) fails.push(`${q.id}: time/periods/tide set but no time label`);
+  // a quest and its photo spot encode the same season (the spot is what the engine checks first)
+  if (ps && JSON.stringify(ps.seasons ?? []) !== JSON.stringify(q.seasons ?? [])) fails.push(`${q.id}: quest seasons ${JSON.stringify(q.seasons ?? [])} but photo spot ${JSON.stringify(ps.seasons ?? [])}`);
+  // D10 (Larry, 2026-12-08): snorkel / dive U1-U3 run in summer (夏季 + 終食祭), as their text says
+  if (['U1', 'U2', 'U3'].includes(q.id) && JSON.stringify(q.seasons) !== '["summer"]') fails.push(`${q.id}: D10 says seasons ["summer"], got ${JSON.stringify(q.seasons)}`);
   if (whenLabel(q) !== [sl, tl].filter(Boolean).join('・')) fails.push(`${q.id}: whenLabel is not season + time`);
   for (const season of SEASONS) for (const period of PERIODS) {
     const clock = { season, period };
