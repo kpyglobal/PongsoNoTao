@@ -33,13 +33,13 @@ export class Recipes {
     return out;
   }
 
-  /** ingredients the active recipe quests still need (item → missing count) */
+  /** items any active quest (recipe or not) still needs at its current step (item → missing count) */
   needed(c: RecipeCtx): Record<string, number> {
     const out: Record<string, number> = {};
     for (const [qid] of c.active) {
       const q = c.get(qid);
       const st = q ? c.step(q) : null;
-      if (!q?.recipe || !st?.until) continue;
+      if (!q || !st?.until) continue;
       for (const r of Recipes.itemReqs(st.until)) {
         const miss = r.min - c.count(r.item);
         if (miss > 0) out[r.item] = Math.max(out[r.item] ?? 0, miss);

@@ -124,6 +124,7 @@
     return `<button type="button" class="q-node" data-qid="${q.id}" aria-expanded="false">
       <span class="qid">${q.id}</span>
       <span class="qname">${decorateTao(q.name)}</span>
+      ${q.tag ? `<span class="qtag" title="${q.tagEn || ""}">${q.tag}</span>` : ""}
     </button>`;
   }
 
@@ -131,9 +132,11 @@
     const coop = q.coop
       ? `<dt>同行</dt><dd>${decorateTao(q.coop)}</dd>`
       : "";
+    const needs = q.needs ? `<dt>要先完成</dt><dd>${decorateTao(q.needs)}</dd>` : "";
     return `<div class="q-detail" data-for="${q.id}" hidden>
       <dl>
         <dt>要做的事</dt><dd>${decorateTao(q.goal)}</dd>
+        ${needs}
         <dt>誰去</dt><dd>${decorateTao(q.who)}</dd>
         <dt>時節</dt><dd>${decorateTao(q.season)}</dd>
         ${coop}
@@ -179,7 +182,9 @@
 
   function setupTabs(root) {
     const tabs = $$(".tab", root);
-    const panels = $$(".panel", root);
+    // panels sit beside the toolbar, not inside it: look in the shared container
+    const scope = root.closest(".spoiler-body") || document;
+    const panels = $$(".panel", scope);
     tabs.forEach((tab) => {
       tab.addEventListener("click", () => {
         const id = tab.dataset.panel;

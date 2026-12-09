@@ -1,0 +1,98 @@
+{
+  "checked": 777,
+  "failed": 0,
+  "failedQuests": [],
+  "skipped": 40,
+  "skippedList": [
+    "W2:1 not-standable",
+    "W3:1 blocked:還需要族男一起到場。",
+    "H1:0 blocked:還需要旅人一起到場。",
+    "H3:0 blocked:還需要旅人一起到場。",
+    "M5:0 blocked:還需要族女一起到場。",
+    "M8:1 blocked:還需要族男或族女一起到場。",
+    "F1:1 blocked:還需要族女一起到場。",
+    "G4:1 blocked:還需要族女一起到場。",
+    "G4:2 blocked:還需要族男一起到場。",
+    "Z1:0 blocked:還需要族女、旅人一起到場。",
+    "J4:1 not-standable",
+    "A3:1 not-standable",
+    "A4:2 not-standable",
+    "E2:1 blocked:還需要族女一起到場。",
+    "E3:1 blocked:還需要旅人一起到場。",
+    "NT1:0 blocked:還需要族女、旅人一起到場。",
+    "NT4:0 blocked:還需要族女、旅人一起到場。",
+    "Q07:2 blocked:還需要族女、旅人一起到場。",
+    "Q07:3 blocked:還需要族女、旅人一起到場。",
+    "OF2:2 not-standable",
+    "OF3:3 not-standable",
+    "OF3:3 blocked:還需要旅人一起到場。",
+    "MS1:2 blocked:還需要族女、旅人一起到場。",
+    "A1:2 blocked:還需要旅人一起到場。",
+    "A1:2 blocked:還需要旅人一起到場。",
+    "R1:1 not-standable",
+    "R2:1 not-standable",
+    "R3:1 not-standable",
+    "R4:1 not-standable",
+    "R5:1 not-standable",
+    "G1:1 not-standable",
+    "IR-F1:1 not-standable",
+    "IR-F3:3 npc-not-loaded",
+    "IR-F3:3 npc-not-loaded",
+    "IT-F1:1 not-standable",
+    "IT-M1:2 blocked:還需要族女、旅人一起到場。",
+    "IT-V1:1 not-standable",
+    "V2:1 not-standable",
+    "V5:0 blocked:還需要族男、族女一起到場。",
+    "V6:1 blocked:還需要族男一起到場。"
+  ],
+  "fish": [
+    {
+      "quest": "FD2",
+      "crowd": false,
+      "positions": 101,
+      "fishPrompt": 101,
+      "share": 1,
+      "guideAtFish": true
+    },
+    {
+      "quest": "FD2",
+      "crowd": true,
+      "positions": 101,
+      "fishPrompt": 101,
+      "share": 1,
+      "guideAtFish": true
+    },
+    {
+      "quest": "FD2",
+      "crowd": "t2",
+      "positions": 101,
+      "fishPrompt": 101,
+      "share": 1,
+      "guideAtFish": true
+    },
+    {
+      "quest": "FD3",
+      "crowd": false,
+      "positions": 101,
+      "fishPrompt": 101,
+      "share": 1,
+      "guideAtFish": true
+    },
+    {
+      "quest": "FD3",
+      "crowd": true,
+      "positions": 101,
+      "fishPrompt": 101,
+      "share": 1,
+      "guideAtFish": true
+    },
+    {
+      "quest": "FD3",
+      "crowd": "t2",
+      "positions": 101,
+      "fishPrompt": 101,
+      "share": 1,
+      "guideAtFish": true
+    }
+  ]
+}

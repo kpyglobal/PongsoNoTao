@@ -49,13 +49,8 @@
           "lines": [
             {
               "who": "文化聲明",
-              "zh": "遊戲中呈現的男女分工、禁忌與飲食規範，以達悟族傳統文化中的一般性做法為設計起點，不代表所有家庭、部落或時代都完全如此。",
-              "en": "The roles of men and women, taboos and food customs in this game are based on general practice in traditional Tao culture. They don't mean every family, village or era is exactly the same."
-            },
-            {
-              "who": "文化聲明",
-              "zh": "各部落在祭儀時程、禁忌細節與飲食習慣上各有差異，現代家庭的分工也已有許多變化。遊戲中不模擬祭儀本身，只呈現族人同意公開的飲食與生活面向。",
-              "en": "Villages differ in ceremony timing, taboo details and food habits, and modern families share work in many new ways. The game doesn't simulate ceremonies; it only shows the food and daily life the Tao people agree to share."
+              "zh": "遊戲中呈現的男女分工、禁忌與飲食規範，以達悟族傳統文化中的一般性做法為設計起點，不代表所有家庭、部落或時代都完全如此。各部落在祭儀時程、禁忌細節與飲食習慣上各有差異，現代家庭的分工也已有許多變化。遊戲中不模擬祭儀本身，只呈現族人同意公開的飲食與生活面向。",
+              "en": "The roles of men and women, taboos and food customs in this game are based on general practice in traditional Tao culture. They don't mean every family, village or era is exactly the same. Villages differ in ceremony timing, taboo details and food habits, and modern families share work in many new ways. The game doesn't simulate ceremonies; it only shows the food and daily life the Tao people agree to share."
             },
             {
               "who": "@m",
@@ -173,6 +168,24 @@
             "toastEn": [
               "Scooter rented",
               "The whole party can ride. Tap \"Scooter\" or press M to switch."
+            ]
+          }
+        },
+        {
+          "kind": "auto",
+          "text": "打開選單，切換成機車",
+          "textEn": "Open the menu and switch to the scooter",
+          "until": {
+            "flag": "scooter_ridden"
+          },
+          "gives": {
+            "toast": [
+              "現在騎上機車",
+              "出發吧。按 M 或「步行｜機車」可以隨時切換。"
+            ],
+            "toastEn": [
+              "You're on the scooter now",
+              "Off you go. Press M or tap \"Walk | Scooter\" to switch any time."
             ]
           }
         }
@@ -610,8 +623,8 @@
         "whoEn": "Anyone",
         "coop": "單人",
         "coopEn": "Solo",
-        "season": "受傷時觸發",
-        "seasonEn": "Triggered by an injury",
+        "season": "完成潮間帶之後",
+        "seasonEn": "After the tide-flats quest",
         "pre": "任一採集、下水或出海活動",
         "preEn": "Any gathering, swimming or sea activity",
         "unlock": "營養與健康卡、醫師與營養師人物頁、Y1、Y2",
@@ -938,8 +951,8 @@
       "arc": "open",
       "village": "imorod",
       "name": {
-        "zh": "拜訪紅頭的關鍵人物",
-        "en": "Visit the key person in Imorod"
+        "zh": "紅頭的關鍵人物",
+        "en": "Key person in Imorod"
       },
       "time": "any",
       "seasons": [],
@@ -1016,8 +1029,8 @@
       "arc": "open",
       "village": "iratay",
       "name": {
-        "zh": "拜訪漁人的關鍵人物",
-        "en": "Visit the key person in Iratay"
+        "zh": "漁人的關鍵人物",
+        "en": "Key person in Iratay"
       },
       "time": "any",
       "seasons": [],
@@ -1094,8 +1107,8 @@
       "arc": "open",
       "village": "yayo",
       "name": {
-        "zh": "拜訪椰油的關鍵人物",
-        "en": "Visit the key person in Yayo"
+        "zh": "椰油的關鍵人物",
+        "en": "Key person in Yayo"
       },
       "time": "any",
       "seasons": [],
@@ -1172,8 +1185,8 @@
       "arc": "open",
       "village": "iraraley",
       "name": {
-        "zh": "拜訪朗島的關鍵人物",
-        "en": "Visit the key person in Iraraley"
+        "zh": "朗島的關鍵人物",
+        "en": "Key person in Iraraley"
       },
       "time": "any",
       "seasons": [],
@@ -1250,8 +1263,8 @@
       "arc": "open",
       "village": "iranmeylek",
       "name": {
-        "zh": "拜訪東清的關鍵人物",
-        "en": "Visit the key person in Iranmeylek"
+        "zh": "東清的關鍵人物",
+        "en": "Key person in Iranmeylek"
       },
       "time": "any",
       "seasons": [],
@@ -1328,8 +1341,8 @@
       "arc": "open",
       "village": "ivalino",
       "name": {
-        "zh": "拜訪野銀的關鍵人物",
-        "en": "Visit someone important in Ivalino"
+        "zh": "野銀的關鍵人物",
+        "en": "Key person in Ivalino"
       },
       "time": "any",
       "seasons": [],

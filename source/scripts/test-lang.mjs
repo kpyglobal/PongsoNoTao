@@ -86,7 +86,7 @@ try {
       return {
         open: box.classList.contains('open'),
         hasToggle: !!toggle,
-        mentionsLang: /雙語|僅繁中|僅族語/.test(labels),
+        mentionsLang: /族語＋譯文|只看譯文|只看族語/.test(labels),
         zhHidden: document.getElementById('dlg-zh').classList.contains('hidden'),
         taoHidden: document.getElementById('dlg-tao').classList.contains('hidden'),
         lang: window.__TAO_RPG__.saveState().lang,
@@ -210,7 +210,7 @@ try {
         sound: [...(bar?.querySelectorAll('button[data-ch]') ?? [])].map((b) => b.textContent),
       };
     });
-    check(`${T}: English start bar: Language 中文/English + Dialogue Tao + English / English only / Tao only`, enStart.ui === 'en' && enStart.modes.join('|') === 'Tao + English|English only|Tao only' && enStart.uiOn.join() === 'English' && enStart.labels.join('|') === 'Language|Dialogue' && enStart.sound.every((t) => /^(♪ )?(Music|Sound effects): (On|Off)$/.test(t)), enStart);
+    check(`${T}: English start bar: Language 中文/English + Dialogue Tao + English / English only / Tao only`, enStart.ui === 'en' && enStart.modes.join('|') === 'Tao + translation|Translation only|Tao only' && enStart.uiOn.join() === 'English' && enStart.labels.join('|') === 'Language|Dialogue' && enStart.sound.every((t) => /^(♪ )?(Music|Sound effects): (On|Off)$/.test(t)), enStart);
     await page.select('#sel-origin-m', 'yayo'); await page.select('#sel-origin-f', 'yayo');
     await page.click('#btn-gender-f');
     await page.click('#origin-go');

@@ -1,7 +1,7 @@
 import type { Game } from '../core/game';
 import type { QuestStep } from '../quests/types';
 import { Recipes } from './recipes';
-import { trackedNpcIds } from './interact';
+import { trackedNpcIds, FISH_ITEM } from './interact';
 import { guideRoute, pointAlong } from './roadRoute';
 import { walkAim } from './walkRoute';
 import { getTrailMode, TrailAuto } from './trailMode';
@@ -100,6 +100,12 @@ function gatherPoint(g: Game, until: QuestStep['until']): { x: number; z: number
     if (!want.has(n.item)) continue;
     const d = Math.hypot(n.x - pl.x, n.z - pl.z) + (n.blocked ? 1000 : 0);
     if (!best || d < best.d) best = { x: n.x, z: n.z, d };
+  }
+  // r6 I2: flying fish come from the harbour fishing spot, which is a world interactable, not a gather node
+  const fish = want.has(FISH_ITEM) ? g.decor.interactables.find((it) => it.kind === 'fish') : null;
+  if (fish) {
+    const d = Math.hypot(fish.x - pl.x, fish.z - pl.z);
+    if (!best || d < best.d) best = { x: fish.x, z: fish.z, d };
   }
   return best ? { x: best.x, z: best.z } : null;
 }
@@ -259,9 +265,9 @@ export function updateGuideArrow(g: Game, w: number, h: number, dt = 0): void {
   const v = g.gv.set(aim.x, ty, aim.z).project(g.camera);
   const sx = (v.x * 0.5 + 0.5) * w;
   const sy = (-v.y * 0.5 + 0.5) * h;
-  const mx = 46, myTop = 96, myBot = 120;
+  const mx = w < 500 ? 62 : 46, myTop = 96, myBot = 120; // narrow screens: room for a 2-line label either side of the arrow
   // 2.3: for a moment after coming near, the name pops next to the distance
-  const qn = guideQuestName();
+  const qn = guideQuestName(true); // the whole name: the label wraps (2 lines) instead of a 9-character cut that the English UI cannot translate
   const label = `${focus.name || qn ? `${focus.name || qn} · ` : ''}${Math.round(dist)} m`;
   if (!far && inFront && sx > mx && sx < w - mx && sy > myTop && sy < h - myBot) {
     // on screen: a small arrow just above the place, pointing down at it (bounces when near)

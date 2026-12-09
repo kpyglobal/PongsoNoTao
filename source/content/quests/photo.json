@@ -64,8 +64,8 @@
         "tier": "vague",
         "from": "村民",
         "fromEn": "Villager",
-        "zh": "開元港往北一點，路會穿過一個岩洞，黃昏時岩壁會變紅。",
-        "en": "A little north of Kaiyuan Harbour, the road goes through a rock tunnel. At dusk the rock walls turn red."
+        "zh": "開元港往北一點，路會穿過一個岩洞，黃昏時岩壁會變紅（拍照要在清晨或白天）。",
+        "en": "A little north of Kaiyuan Harbour, the road goes through a rock tunnel. At dusk the rock walls turn red (take the photo at dawn or in the daytime)."
       },
       "playable": true
     },
@@ -2193,7 +2193,7 @@
       },
       "time": "day",
       "seasons": [
-        "winter"
+        "summer"
       ],
       "periods": [
         "day"
@@ -2277,7 +2277,7 @@
       },
       "time": "day",
       "seasons": [
-        "winter"
+        "summer"
       ],
       "periods": [
         "day"

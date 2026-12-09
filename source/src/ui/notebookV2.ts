@@ -17,6 +17,8 @@ export interface NbCell {
   /** single-line cell label (clamped to 1 line in CSS) */
   title: string;
   mark: NbMark;
+  /** label shown instead of ？？？ while the cell is locked (e.g. the song group is named from the start) */
+  lockedLabel?: string;
   /** image URL for the cell tile (when absent, renders crestText or ？) */
   art?: string;
   artStyle?: CellArtStyle;
@@ -24,6 +26,8 @@ export interface NbCell {
   crestText?: string;
   /** optional tiny corner pill (count / chapter tag; non-text or 1-3 chars) */
   badge?: string;
+  /** greyed: cannot be done right now (the badge says when to come back) */
+  dim?: boolean;
   /** extra data-* attributes on the cell button (e.g. data-qid, data-spot) */
   data?: Record<string, string>;
   tracked?: boolean;
@@ -282,7 +286,7 @@ export class NotebookV2 {
     for (const c of slice) {
       const b = h(
         'button',
-        `nb-cell nb-item st-${c.mark}${c.key === key ? ' on' : ''}${c.tracked ? ' tracked' : ''}`,
+        `nb-cell nb-item st-${c.mark}${c.key === key ? ' on' : ''}${c.tracked ? ' tracked' : ''}${c.dim ? ' is-wait' : ''}`,
       ) as HTMLButtonElement;
       b.type = 'button';
       b.dataset.key = c.key;
@@ -317,7 +321,7 @@ export class NotebookV2 {
       b.append(artBox);
 
       // Strictly ONE line of text per cell
-      const label = h('span', 'nb-cell-t nb-t', c.mark === 'locked' ? '？？？' : c.title);
+      const label = h('span', 'nb-cell-t nb-t', c.mark === 'locked' ? (c.lockedLabel ?? '？？？') : c.title);
       b.append(label);
 
       b.addEventListener('click', () => {

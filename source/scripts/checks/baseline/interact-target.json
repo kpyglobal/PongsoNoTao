@@ -1103,6 +1103,19 @@
       "questWins": true
     },
     {
+      "quest": "C1",
+      "step": 0,
+      "photos": [
+        "P30"
+      ],
+      "pick": {
+        "kind": "spot",
+        "quest": "C1",
+        "step": "spot"
+      },
+      "questWins": true
+    },
+    {
       "quest": "C2",
       "step": 0,
       "photos": [

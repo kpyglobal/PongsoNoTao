@@ -36,5 +36,47 @@ await withMobileGame(Number(process.env.PORT || 8923), DESKTOP, async ({ page, e
   const hit = await info();
   t.ok('a press at the moment the needle is in the green wins', !hit.open, JSON.stringify(hit));
   await sleep(100);
+
+  // r6-p0 I20: after 2 misses in a row the panel offers 「這個時機太難？關閉時機綠區」, which flips the setting and finishes the game
+  await ev(() => { localStorage.removeItem('tao-timing-window'); const g = window.__TAO_RPG__; g.closeAll(); g.pauseSim(true); g.minigameStart('taro'); });
+  await ev(() => window.__TAO_RPG__.pauseSim(false));
+  await armed();
+  await ev(() => window.__TAO_RPG__.pauseSim(true));
+  // press now, but only at a moment the needle is clearly outside the green
+  const missNow = () => ev(async () => {
+    const g = window.__TAO_RPG__;
+    for (let i = 0; i < 400; i++) {
+      const now = performance.now(); const m = g.minigameInfo();
+      const u = (0.08 + ((now - m.t0) / 1000) * m.speed) % 2; const pos = u <= 1 ? u : 2 - u;
+      if (pos < m.s0 - 0.05 || pos > m.s1 + 0.05) { g.minigameHit(now); return; }
+      await new Promise((r) => setTimeout(r, 25));
+    }
+  });
+  await missNow();
+  const m1 = await info();
+  t.ok('one miss does not show the ease link', m1.frozen && m1.ease === false && m1.misses === 1, JSON.stringify(m1));
+  await ev(() => window.__TAO_RPG__.minigameHit(performance.now() + 5)); // 再試一次
+  await ev(() => window.__TAO_RPG__.pauseSim(false));
+  await armed();
+  await ev(() => window.__TAO_RPG__.pauseSim(true));
+  await missNow();
+  const m2 = await info();
+  t.ok('two misses in a row show the ease link', m2.frozen && m2.ease === true && m2.misses === 2, JSON.stringify(m2));
+  const linkText = await ev(() => document.querySelector('#mg-ease')?.textContent ?? '');
+  t.ok('the link reads 這個時機太難？關閉時機綠區', linkText === '這個時機太難？關閉時機綠區', linkText);
+  const soliBefore = await ev(() => window.__TAO_RPG__.itemCount('soli'));
+  await ev(() => document.querySelector('#mg-ease').click());
+  const after = await ev(() => ({ open: window.__TAO_RPG__.minigameInfo().open, key: localStorage.getItem('tao-timing-window'), soli: window.__TAO_RPG__.itemCount('soli') }));
+  t.ok('clicking it turns the timing window off (same switch as settings) and the game succeeds', !after.open && after.key === 'off' && after.soli === soliBefore + 1, JSON.stringify(after));
+  // the fish mini-game explains the green zone like the others, and no title carries a Tao word
+  const texts = await ev(() => {
+    const g = window.__TAO_RPG__; localStorage.removeItem('tao-timing-window'); g.closeAll();
+    const out = {};
+    for (const k of ['taro', 'fish', 'reef', 'clear', 'plant', 'mend']) { g.minigameStart(k); out[k] = { title: document.querySelector('#mg-title').textContent, desc: document.querySelector('#mg-desc').textContent }; g.closeAll(); }
+    return out;
+  });
+  t.ok('every mini-game desc explains the green zone', Object.values(texts).every((x) => /綠色區間/.test(x.desc)), JSON.stringify(texts));
+  t.ok('no mini-game title carries a Tao word', Object.values(texts).every((x) => !/[A-Za-z]/.test(x.title)), JSON.stringify(texts));
+  await ev(() => localStorage.removeItem('tao-timing-window'));
   t.done();
 });

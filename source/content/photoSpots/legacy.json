@@ -762,7 +762,7 @@
       "r": 10,
       "time": "day",
       "seasons": [
-        "winter"
+        "summer"
       ],
       "periods": [
         "day"
@@ -781,7 +781,7 @@
       "r": 10,
       "time": "day",
       "seasons": [
-        "winter"
+        "summer"
       ],
       "periods": [
         "day"
@@ -800,7 +800,7 @@
       "r": 10,
       "time": "day",
       "seasons": [
-        "winter"
+        "summer"
       ],
       "periods": [
         "day"

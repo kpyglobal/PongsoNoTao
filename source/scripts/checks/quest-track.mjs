@@ -86,7 +86,34 @@ await withGame('quest-track', 8891, async (_page, ev) => {
       fresh();
       return out;
     });
-    const bad = Object.entries(hudCase).filter(([k, v]) => (typeof v === 'boolean' ? !v : false)).map(([k]) => k);
+    // r6 I4: after the rental owner's talk the first quest does not sit on the same goal: the tracker says to switch to
+    // the scooter, and switching (menu / M) finishes it
+    const scooterCase = await ev(() => {
+      const g = window.__TAO_RPG__;
+      const E = g.questEngine;
+      const out = {};
+      E.done = new Set(); E.active = new Map(); E.sideStarted = null; E.tracked = null; E.trackedSide = null;
+      E.flags.delete('has_scooter'); E.flags.delete('scooter_ridden');
+      g.setScooter(false);
+      g.startQuest('Q02', 0);
+      E.track('Q02');
+      g.refreshQuestUi();
+      out.beforeTalk = g.tracker().includes('租機車');
+      g.runStep('Q02');
+      g.closeAll();
+      g.refreshQuestUi();
+      out.stepAfterTalk = E.active.get('Q02') === 1;
+      out.trackerChanged = g.tracker().includes('切換成機車') && !g.tracker().includes('到開元港旁的租車行租機車');
+      out.pulse = document.querySelector('#btn-cam-toggle')?.classList.contains('pulse-once') === true;
+      g.toggleScooter();
+      out.completedOnSwitch = E.done.has('Q02') && !E.active.has('Q02');
+      out.rodeFlag = E.flags.has('scooter_ridden');
+      g.setScooter(false);
+      E.done = new Set(); E.active = new Map(); E.tracked = null;
+      return out;
+    });
+    for (const [k, v] of Object.entries(scooterCase)) hudCase[`scooter_${k}`] = v;
+    const bad = Object.entries(hudCase).filter(([, v]) => (typeof v === 'boolean' ? !v : false)).map(([k]) => k);
     if (bad.length) { console.error('FAIL quest-track: HUD state:', bad.join(', ')); process.exitCode = 1; }
     return { ...base, hudCase };
   });

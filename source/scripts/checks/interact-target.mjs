@@ -66,6 +66,8 @@ await withGame('interact-target', 8883, async (_page, ev) => {
           g.setSeason(tag === 'spring' ? 'rayon' : tag === 'summer' ? 'teyteyka' : 'off');
           g.setTime(q.time === 'night' ? 'night' : q.tide === 'low' ? 'dusk' : 'day');
           g.switchMember((st.actor ?? q.roles)[0]);
+          // r6-p0: the item gate now holds on every step (V4 life jacket, G3 …): stage the item like season / time / member
+          if (q.needsItem && !(E.items[q.needsItem.item] > 0)) E.items[q.needsItem.item] = 1;
           const overlapping = [];
           for (const p of photos) {
             E.active.set(p.id, 0);

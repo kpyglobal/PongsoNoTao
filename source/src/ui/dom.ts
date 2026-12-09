@@ -84,6 +84,8 @@ export interface UiHooks {
   onDialogueNext: () => void;
   onMinigameHit: (at?: number) => void;
   onMinigameClose: () => void;
+  /** the 「這個時機太難？」 link on the mini-game panel */
+  onMinigameEase: () => void;
   onPad: (x: number, z: number, active: boolean) => void;
   onCamBtn: (dir: -1 | 1 | 0) => void;
   onCamReset: () => void;
@@ -156,8 +158,14 @@ export interface QuestCardVM {
   isCollectionItem?: boolean;
   /** locked main quest that waits only on a side quest / flag: what is missing, in player words (no quest codes) */
   needs?: string[];
+  /** r6-p0 C4: season / time label generated from the quest's seasons / time ('' = all year, any time) */
+  when?: string;
+  /** r6-p0 C4: badge when the quest cannot run right now ("夜晚再來", "冬季再來"); '' = doable now */
+  wait?: string;
   /** side quest that the next main chapter waits for (the picker marks it) */
   gatesMain?: boolean;
+  /** an extra now: the quest it fed (Q05, any four of K1–K6) is already done → greyed in the journal */
+  optional?: boolean;
 }
 
 
@@ -397,7 +405,7 @@ export class UI {
         <div class="help-sheet" role="dialog" aria-modal="true" aria-labelledby="help-title">
           <header>
             <h3 id="help-title">操作說明</h3>
-            <div class="help-head-btns"><button type="button" class="help-settings" id="help-settings">設定</button>${closeButton('help-close')}</div>
+            <div class="help-head-btns"><a class="help-settings guide-link" id="help-guide" href="guide.html" target="_blank" rel="noopener">攻略</a><button type="button" class="help-settings" id="help-settings">設定</button>${closeButton('help-close')}</div>
           </header>
           <div class="help-rows" id="help-rows"></div>
           <div class="text-size" id="text-size" role="radiogroup" aria-label="文字大小">
@@ -505,6 +513,7 @@ export class UI {
         </div>
         <p class="mg-msg" id="mg-msg" role="status" aria-live="polite" hidden></p>
         <button type="button" class="btn-primary go" id="mg-hit">把握時機</button>
+        <button type="button" class="mg-ease" id="mg-ease" hidden>這個時機太難？關閉時機綠區</button>
       </div>
       <div class="confirm-backdrop" id="confirm-backdrop" hidden>
         <div class="confirm-dialog" id="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-msg">
@@ -765,6 +774,7 @@ export class UI {
     window.visualViewport?.addEventListener('resize', () => this.fitTravelMap());
     this.el('#mg-hit').addEventListener('click', (e) => this.hooks.onMinigameHit(e.timeStamp));
     this.el('#mg-close').addEventListener('click', () => this.hooks.onMinigameClose());
+    this.el('#mg-ease').addEventListener('click', () => this.hooks.onMinigameEase());
     this.setupPad();
   }
 
@@ -2146,11 +2156,11 @@ export class UI {
         key: q.id,
         title: q.name,
         mark: q.phase === 'available' ? 'none' : q.status,
-        badge: q.phase === 'available' ? '可接' : undefined,
+        badge: q.optional ? '選填' : q.phase === 'available' ? '可接' : undefined,
         art: resolvePortrait(portraitKey),
         artStyle: q.status === 'locked' ? 'silhouette' : 'portrait',
         tracked: q.tracked,
-        data: { qid: q.id, line: q.line, chapter: ch.id },
+        data: { qid: q.id, line: q.line, chapter: ch.id, ...(q.optional ? { optional: '1' } : {}) },
         render: (box) => this.questDetail(box, q, lineZh[q.line] ?? '主線'),
       };
     });
@@ -2235,6 +2245,7 @@ export class UI {
     const chips = h('div', 'nd-chips');
     for (const r of q.roles) chips.append(h('span', 'qc-role', r));
     if (q.coop) chips.append(h('span', 'qc-coop', q.coop));
+    if (q.status === 'active' && q.when) chips.append(h('span', `qc-when${q.wait ? ' is-wait' : ''}`, q.wait || q.when));
     if (q.ground) chips.append(h('span', `qc-ground g-${q.ground.startsWith('漁場') ? 'fish' : 'dive'}`, q.ground));
     if (q.giver) chips.append(h('span', `qc-giver g-${/^女|woman/i.test(q.giver) ? 'f' : 'm'}`, q.giver));
     box.append(chips);
@@ -2394,6 +2405,7 @@ export class UI {
     this.el('#minigame').classList.add('open');
     this.el('#mg-title').textContent = title;
     this.el('#mg-desc').textContent = desc;
+    this.showMinigameEase(false);
     if (!this.overlay) {
       this.rememberFocus();
       this.focusIn('#mg-hit');
@@ -2411,6 +2423,10 @@ export class UI {
     m.hidden = !msg;
     m.textContent = msg ?? '';
     this.el('#mg-hit').textContent = label;
+  }
+  /** the 「這個時機太難？關閉時機綠區」 link (after two misses in a row) */
+  showMinigameEase(on: boolean): void {
+    this.el('#mg-ease').hidden = !on;
   }
   setNeedle(t: number, sweet0: number, sweet1: number): void {
     this.el('#mg-needle').style.left = `${t * 100}%`;

@@ -270,7 +270,16 @@ export function renderSaveTab(pages: HTMLElement, h: SaveTabHooks): void {
     yeRow.append(el('span', 'nb-set-label', '回顧'), yb);
     yeRows.push(yeRow);
   }
-  box.append(uiRow, langRow, guideRow, trailRow, snapRow, timingRow, ...yeRows, soundControls('nb-ap'), el('p', 'muted nb-ver', `版本 ${__APP_VERSION__}`));
+  // r6-p0 I38: link to the guide page (guide.html sits next to index.html), in a new tab
+  const guideLinkRow = el('div', 'nb-set-row nb-set-guidelink');
+  const gl = document.createElement('a');
+  gl.className = 'btn-ghost guide-link';
+  gl.href = 'guide.html';
+  gl.target = '_blank';
+  gl.rel = 'noopener';
+  gl.textContent = '攻略';
+  guideLinkRow.append(el('span', 'nb-set-label', '攻略'), gl);
+  box.append(uiRow, langRow, guideRow, trailRow, snapRow, timingRow, ...yeRows, guideLinkRow, soundControls('nb-ap'), el('p', 'muted nb-ver', `版本 ${__APP_VERSION__}`));
   st.append(box);
   root.append(st);
 
