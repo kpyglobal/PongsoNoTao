@@ -3,23 +3,33 @@ import type { QuestDef, QuestStep } from '../quests/types';
 import type { NpcActor } from '../entities/npcs';
 import type { LiveNode } from './gathering';
 import type { WorldDecor } from '../world/populate';
+import { Recipes } from './recipes';
 
 /**
  * Interact priority rank (lower wins): 0 the tracked quest's target, 1 anyone / any spot with an open quest step,
  * 2 other named people, 3 passers-by. Distance only breaks ties inside a rank.
  */
+/**
+ * How the HUD trackers follow a quest: 0 the player's own pick (the picked side quest, or the tracked main quest),
+ * 0.5 the main quest the HUD falls back to while a side quest is picked (the side pick wins a tie with it), null: not followed.
+ */
+export function followRank(g: Game, q: QuestDef): number | null {
+  const side = g.quests.currentSide();
+  if (q === side) return 0;
+  if (q !== g.quests.current()) return null;
+  return side && !g.quests.tracked ? 0.5 : 0;
+}
+
 function npcRanks(g: Game): Map<string, number> {
   const out = new Map<string, number>();
   const me = g.party.controlled;
-  const cur = g.quests.current();
-  const side = g.quests.currentSide();
   for (const [qid] of g.quests.active) {
     const q = g.quests.get(qid);
     if (!q) continue;
     for (const { st } of g.quests.openSteps(q)) {
       if (st.kind !== 'talk' || !(st.actor ?? q.roles).includes(me)) continue;
       const id = g.npcFor(st.npc, q);
-      const r = q === cur || q === side ? 0 : 1;
+      const r = followRank(g, q) ?? 1;
       out.set(id, Math.min(out.get(id) ?? 9, r));
     }
   }
@@ -44,6 +54,39 @@ const TRACKED_NPC_REACH = 4.4;
 const PHOTO_SPOT_PENALTY = 40;
 /** photo spots outrank unrelated people (rank 2) but never a quest person (rank 0 / 1) */
 const PHOTO_RANK = 1.5;
+
+/** the item the harbour fishing spot (decor kind 'fish') hands out */
+export const FISH_ITEM = 'alibangbang';
+/** r6 I1: a quest spot of a quest the player does not follow always loses to one they do (spot radii are 12 m at most) */
+const UNTRACKED_SPOT_PENALTY = 26;
+/** the main quest the HUD falls back to (not picked by the player) while a side quest is picked: the side pick beats it */
+const FALLBACK_SPOT_PENALTY = 13;
+
+/**
+ * Items an open `auto` step still waits for (recipe ingredients, flying fish), with the best rank of the quests that
+ * wait: 0 the tracked quest, 1 any other active quest. Quests closed by their season / time window do not count.
+ */
+export function awaitedItems(g: Game): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const [qid] of g.quests.active) {
+    const q = g.quests.get(qid);
+    if (!q || !q.playable || q.silent || !g.questWindow(q).ok) continue;
+    for (const { st } of g.quests.openSteps(q)) {
+      if (st.kind !== 'auto') continue;
+      for (const r of Recipes.itemReqs(st.until)) {
+        if (g.inv.count(r.item) >= r.min) continue;
+        out.set(r.item, Math.min(out.get(r.item) ?? 9, followRank(g, q) ?? 1));
+      }
+    }
+  }
+  return out;
+}
+
+/** the harbour fishing spot while a quest step waits for flying fish (null: nothing waits for it) */
+export function fishSpot(g: Game): WorldDecor['interactables'][number] | null {
+  if (!awaitedItems(g).has(FISH_ITEM)) return null;
+  return g.decor.interactables.find((it) => it.kind === 'fish') ?? null;
+}
 
 /** NPCs the tracked quest wants the controlled member to talk to now (rank 0): guide focus, 4.3 hold, 2.3 near marker */
 export function trackedNpcIds(g: Game): string[] {
@@ -78,7 +121,16 @@ export function nearestTarget(g: Game): { npc: NpcActor } | { spot: { q: QuestDe
   // a passer-by wandering over a gather node must not block it (they only have small talk)
   const spot = g.nearestQuestSpot(px, pz);
   // a spot whose step can run now (rank 0 tracked, 1 other) beats a person who has nothing to do with any quest
-  const spotRank = spot?.ready ? (spot.st.kind === 'photo' ? PHOTO_RANK : spot.q === g.quests.current() || spot.q === g.quests.currentSide() ? 0 : 1) : 9;
+  const spotRank = spot?.ready ? (spot.st.kind === 'photo' ? PHOTO_RANK : followRank(g, spot.q) ?? 1) : 9;
+  // r6 I1 / I2: what the followed quest waits for (a gather node, the fishing spot) outranks scenery, passers-by and
+  // people with nothing open; never the tracked person or spot itself
+  const want = awaitedItems(g);
+  const outranks = (r: number): boolean => r < (pick?.rank ?? 9) && r < spotRank;
+  if (want.size) {
+    const fish = g.decor.interactables.find((it) => it.kind === 'fish' && Math.hypot(it.x - px, it.z - pz) <= it.r);
+    if (fish && outranks(want.get(FISH_ITEM) ?? 9)) return { it: fish };
+    if (gn && !gn.blocked && outranks(want.get(gn.item) ?? 9)) return { gather: gn };
+  }
   if (npc && pick && spotRank < pick.rank) npc = null;
   if (npc && !(gn && npc.def.role === 'passerby')) return { npc };
   // quest spots have wide radii (8–12 m) and would swallow the small gather nodes inside them:
@@ -139,7 +191,9 @@ export function nearestQuestSpot(g: Game, px: number, pz: number): { q: QuestDef
       // photo steps belong to the traveller; a step that would only show a "not now" toast loses to one that can run
       const me = g.party.controlled;
       const can = st.kind === 'photo' ? g.travellerHere() : g.quests.canAct(st, q, me);
-      const score = d + (st.kind === 'photo' ? PHOTO_SPOT_PENALTY : 0) + (can ? 0 : 1000) + (can && g.stepBlock(q, st, st.kind === 'photo' ? 't' : undefined) ? 500 : 0);
+      // r6 I1: a spot shared by several quests (開元港: T2, M3, M4, A2 …) serves the one the player follows
+      const follow = followRank(g, q);
+      const score = d + (st.kind === 'photo' ? PHOTO_SPOT_PENALTY : follow === null ? UNTRACKED_SPOT_PENALTY : follow > 0 ? FALLBACK_SPOT_PENALTY : 0) + (can ? 0 : 1000) + (can && g.stepBlock(q, st, st.kind === 'photo' ? 't' : undefined) ? 500 : 0);
       if (score < bd) {
         bd = score;
         best = { q, st, sub, d, ready: score < 500 };

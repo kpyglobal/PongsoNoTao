@@ -569,4 +569,6 @@ export const EN: Record<string, string> = {
   '已收錄 {0} / {1} 篇': 'Collected {0} / {1} stories',
   // --- playfix r4
   '採集時機綠區': 'Gathering timing window',
+  // --- r6 p0 interact
+  '釣': 'Fish',
 };
