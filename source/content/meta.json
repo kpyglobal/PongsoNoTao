@@ -130,6 +130,7 @@
   },
   "externalFlags": {
     "party_created": "建立隊伍（角色選擇後）",
+    "scooter_ridden": "第一次切換成機車（選單或 M 鍵）",
     "injured": "受傷事件",
     "crab_season": "陸蟹季（季節事件）",
     "met_coconut_crab": "遇到椰子蟹",

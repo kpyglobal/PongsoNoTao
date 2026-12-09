@@ -175,6 +175,24 @@
               "The whole party can ride. Tap \"Scooter\" or press M to switch."
             ]
           }
+        },
+        {
+          "kind": "auto",
+          "text": "打開選單，切換成機車",
+          "textEn": "Open the menu and switch to the scooter",
+          "until": {
+            "flag": "scooter_ridden"
+          },
+          "gives": {
+            "toast": [
+              "現在騎上機車",
+              "出發吧。按 M 或「步行｜機車」可以隨時切換。"
+            ],
+            "toastEn": [
+              "You're on the scooter now",
+              "Off you go. Press M or tap \"Walk | Scooter\" to switch any time."
+            ]
+          }
         }
       ],
       "hint": {
