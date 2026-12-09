@@ -2189,8 +2189,8 @@ html[data-ui="en"] #journal-tabs button { font-size: calc(12px * var(--ts, 1)); 
   .nb-filter-btn { padding: 15px 11px; margin: -15px 0 0 auto; }
   .nb-filter-btn::after { display: none; }
   .nb-pager { min-height: 44px; }
-  /* neighbours sit 6px apart: the two round icon buttons get a real 44px size instead of an overlapping pad */
-  #btn-help, #btn-bgm { width: 44px; height: 44px; }
+  /* the round icon buttons are 30-34px: 10px between neighbours leaves room for the 44px hit squares without overlapping */
+  .hud-right { gap: 14px; }
   /* the pills sit right under the big close button: pad them downwards only */
   .nb-gear::after, .nb-stories-btn::after { top: calc(50% + 5px); }
 }
