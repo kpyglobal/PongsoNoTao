@@ -8,12 +8,12 @@
       "codex"
     ],
     "hasGear": true,
-    "mainCellsOnPage": 9,
+    "mainCellsOnPage": 6,
     "mainInRange": true,
     "mainSingleLine": true,
     "detailFilled": true,
     "selectedMainKey": "Q07",
-    "lockedCellCount": 9,
+    "lockedCellCount": 6,
     "lockedUseSilhouette": true,
     "lockedNonePortrait": true,
     "codex": {

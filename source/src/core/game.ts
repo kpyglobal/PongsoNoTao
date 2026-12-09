@@ -396,6 +396,7 @@ export class Game {
       onJournalTab: () => {
         if (this.overlay === 'journal') this.refreshJournal();
       },
+      onQuestsSeen: (ids) => this.quests.markSeen(ids),
       onInteract: () => this.tryInteract(),
       onDialogueNext: () => this.advanceDialogue(),
       onMinigameHit: (at) => this.hitMinigame(at),
@@ -2557,19 +2558,16 @@ export class Game {
     // r6-p1: the single 下一步 quest (a gated main quest still shows its blocking side quest / flag need)
     const f = this.focus();
     const main = f.quest && f.kind !== 'gate' ? this.trackerVM(f.quest) : this.gateTracker();
-    const sq = E.currentSide();
-    const picked = sq && E.phase(sq) === 'started' ? sq : null;
-    // one card: the main quest, else the gate hint, else the picked side quest. The picked side quest never replaces the main one: it is a row
-    const card = main ? { ...main, lineKind: 'main' as const } : picked ? this.trackerVM(picked) : null;
-    const mq = f.quest && f.kind !== 'gate' ? f.quest : null;
-    const waiting = !!mq && !this.questWindow(mq).ok;
-    const doable = this.doableQuests(mq ?? (main ? null : picked));
+    // one card: the focus quest, else the gate hint, else the picked side quest. The picked side quest never replaces it: it is a row
+    const picked = f.side && E.phase(f.side) === 'started' ? f.side : null;
+    const card = main ? { ...main, lineKind: 'main' as const, waiting: f.kind !== 'gate' ? f.wait : null } : picked ? this.trackerVM(picked) : null;
+    const doable = this.doableQuests(f.kind !== 'gate' ? f.quest : null);
     this.ui.setTracker(card, {
       side: main && picked ? plainQuestText(picked.name.zh) : null,
-      alt: waiting && doable[0] ? plainQuestText(doable[0].name.zh) : null,
+      alt: f.wait && f.alt ? plainQuestText(f.alt.name.zh) : null,
       more: doable.length,
     });
-    if (cards && this.overlay === 'journal') this.ui.setQuests(this.questCards());
+    if (cards && this.overlay === 'journal') this.ui.setQuests(this.questCards(), E.unreleasedCount());
   }
 
   /** quests the player can progress right now (open step, window open), the picked side quest first, then main, then side; `except` left out */
@@ -2711,6 +2709,7 @@ export class Game {
         hint,
         placeholder: !q.playable && q.id !== 'Q01',
         tracked: cur?.id === q.id,
+        isNew: this.quests.isNew(q.id),
         where: status === 'active' && st ? this.stepWhere(q, st) : undefined,
         ground: q.ground === 'fishing' ? '漁場（依傳統由族男出海）' : q.ground === 'dive' ? '潛點（觀光休閒，誰都能去）' : undefined,
         giver: q.giver ? `${this.db.meta.giverLabels?.[q.giver] ?? (q.giver === 'f' ? '女性長輩交辦、驗收' : '男性長輩交辦、驗收')}（${this.npcs.byId(this.giverId(q))?.def.name.zh ?? ''}）` : undefined,
@@ -3004,7 +3003,7 @@ export class Game {
   }
 
   private refreshJournal(): void {
-    if (this.quests) this.ui.setQuests(this.questCards());
+    if (this.quests) this.ui.setQuests(this.questCards(), this.quests.unreleasedCount());
     this.ui.renderJournal(this.state, {
       glossary: this.db.glossary,
       ingredients: [...this.db.items.values()].filter((i) => i.category === 'ingredient'),

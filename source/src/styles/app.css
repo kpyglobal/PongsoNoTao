@@ -1636,6 +1636,21 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   position: absolute; left: 4px; bottom: 3px; padding: 0 5px; border-radius: 999px;
   background: rgba(47, 36, 27, 0.82); color: #fffaf0; font: 700 10.5px/16px var(--latin);
 }
+/* r6-p1: 新 mark, the 下一步 strip, the K1–K6 group row and the later-count line in the quest journal */
+.nb-nextwrap { display: flex; flex-direction: column; gap: 5px; margin: 0 0 6px; }
+.nb-next { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 9px; border-radius: 10px; background: rgba(179, 58, 50, 0.08); border: 1px solid rgba(179, 58, 50, 0.28); }
+.nb-next .qt-line { flex: none; font: 700 calc(10.5px * var(--ts, 1)) var(--font); color: var(--foam); background: var(--red); border-radius: 4px; padding: 0 5px; }
+.nb-next-name { font: 700 calc(13px * var(--ts, 1)) var(--serif); min-width: 0; }
+.nb-next-obj { flex: 1 1 100%; font-size: calc(11.5px * var(--ts, 1)); color: var(--ink-soft); line-height: 1.4; }
+.nb-kgroup {
+  appearance: none; cursor: pointer; display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 0 10px; text-align: left;
+  border-radius: 10px; background: rgba(250, 243, 226, 0.9); border: 1px solid rgba(44, 33, 24, 0.3); color: var(--ink); font: 700 calc(12.5px * var(--ts, 1)) var(--font);
+}
+.nb-kg-name { flex: 1 1 auto; min-width: 0; }
+.nb-kg-new { position: static; background: var(--red); }
+.nb-kg-car { flex: none; font-size: 11px; opacity: 0.65; transition: transform 0.12s; }
+.nb-kgroup.open .nb-kg-car { transform: rotate(180deg); }
+.nb-future { margin: 6px 0 0; font-size: calc(11.5px * var(--ts, 1)); color: var(--ink-soft); }
 
 /* Strictly <= 1 line of text per cell */
 .nb-cell-t {

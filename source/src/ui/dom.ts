@@ -80,6 +80,8 @@ export interface UiHooks {
   onOverlay: (kind: Overlay, open: boolean) => void;
   /** the journal tab changed: Game re-renders the pages */
   onJournalTab: () => void;
+  /** r6-p1: the journal page showed these (new) quests: they count as seen */
+  onQuestsSeen?: (ids: string[]) => void;
   onInteract: () => void;
   onDialogueNext: () => void;
   onMinigameHit: (at?: number) => void;
@@ -166,6 +168,8 @@ export interface QuestCardVM {
   gatesMain?: boolean;
   /** an extra now: the quest it fed (Q05, any four of K1–K6) is already done → greyed in the journal */
   optional?: boolean;
+  /** r6-p1: unlocked but the player has not looked at it yet (engine isNew): a 新 mark until the journal page was viewed */
+  isNew?: boolean;
 }
 
 
@@ -1328,6 +1332,8 @@ export class UI {
       this.nbInst?.resetFlip(); // reopen on the list, not on the card that was last read (the tab is kept)
       void zoomButton(jr, nbBtn, 'open', 900);
     } else if (prev === 'journal') {
+      this.newSession.clear();
+      this.kOpen = false;
       const tok = ++this.nbAnim;
       bd.classList.remove('open');
       bd.classList.add('closing');
@@ -2097,8 +2103,24 @@ export class UI {
     return q.line === 'photo' && /^P\d+/i.test(q.id);
   }
 
-  setQuests(list: QuestCardVM[]): void {
+  /** quests that were new when the journal page showed them: the 新 mark stays while the journal is open, gone next time */
+  private newSession = new Set<string>();
+  /** 「之後還會出現 N 件」: quests the tiers still hold back (count only, never names) */
+  private futureCount = 0;
+  /** the K1–K6 key-person group row is expanded */
+  private kOpen = false;
+
+  /** these quests were drawn on a journal page: the new ones are remembered for this session and reported as seen */
+  private noteSeen(cards: QuestCardVM[]): void {
+    const fresh = cards.filter((q) => q.isNew).map((q) => q.id);
+    if (!fresh.length) return;
+    fresh.forEach((id) => this.newSession.add(id));
+    this.hooks.onQuestsSeen?.(fresh);
+  }
+
+  setQuests(list: QuestCardVM[], future = 0): void {
     const visible = list.filter((q) => !this.isCollectionQuestCard(q));
+    this.futureCount = future;
     this.lastQuests = visible;
     if (this.overlay === 'journal' && this.journalTab === 'main') this.renderMainQuests(visible);
     else if (this.overlay === 'journal' && this.journalTab === 'side') this.renderSideQuests(visible);
@@ -2175,8 +2197,13 @@ export class UI {
       tools.append(seg);
     }
 
-    const cur = shown.find((q) => q.tracked) ?? shown.find((q) => q.status === 'active');
-    const cells: NbCell[] = shown.map((q) => {
+    // r6-p1: K1–K6 (key people) sit under ONE row (Q05's name + n/6) that expands; the rest of the list stays short
+    const isK = (q: QuestCardVM): boolean => /^K[1-6]$/.test(q.id);
+    const kAll = mainOnly.filter(isK);
+    const listed = shown.filter((q) => !isK(q) || this.kOpen);
+    this.noteSeen(listed);
+    const cur = listed.find((q) => q.tracked) ?? listed.find((q) => q.status === 'active');
+    const cells: NbCell[] = listed.map((q) => {
       const ch = chapterForQuest(q);
       const gv = giverForQuest(q);
       const portraitKey = q.status === 'locked' ? (q.line === 'main' ? ch.portrait : gv.portrait) : giverPortraitKey(gv, false);
@@ -2184,7 +2211,7 @@ export class UI {
         key: q.id,
         title: q.name,
         mark: q.phase === 'available' ? 'none' : q.status,
-        badge: q.optional ? '選填' : q.phase === 'available' ? '可接' : undefined,
+        badge: this.newSession.has(q.id) ? '新' : q.optional ? '選填' : q.phase === 'available' ? '可接' : undefined,
         art: resolvePortrait(portraitKey),
         artStyle: q.status === 'locked' ? 'silhouette' : 'portrait',
         tracked: q.tracked,
@@ -2193,12 +2220,43 @@ export class UI {
       };
     });
 
+    if (this.futureCount > 0) tools.append(h('p', 'nb-future', `之後還會出現 ${this.futureCount} 件`));
+
+    // banner: the 下一步 strip (the same quest as the HUD card) and the key-person group row
+    const banner = h('div', 'nb-nextwrap');
+    const next = mainOnly.find((q) => q.tracked) ?? this.lastQuests.find((q) => q.tracked);
+    if (next) {
+      const strip = h('div', 'nb-next');
+      strip.dataset.qid = next.id;
+      strip.append(h('span', 'qt-line', '下一步'), h('span', 'nb-next-name', next.name));
+      const why = next.wait || next.blocks[0];
+      strip.append(h('span', 'nb-next-obj', why ? why.replace(/^現在不行：/, '') : next.objective));
+      banner.append(strip);
+    }
+    if (kAll.length) {
+      const kName = mainOnly.find((q) => q.id === 'Q05')?.name ?? '各部落關鍵人物';
+      const kDone = kAll.filter((q) => q.status === 'done').length;
+      const row = h('button', `nb-kgroup${this.kOpen ? ' open' : ''}`) as HTMLButtonElement;
+      row.type = 'button';
+      row.setAttribute('aria-expanded', String(this.kOpen));
+      row.append(h('span', 'nb-kg-name', `${kName}（${kDone}/6）`));
+      if (!this.kOpen && kAll.some((q) => q.isNew || this.newSession.has(q.id))) row.append(h('span', 'nb-cell-badge nb-kg-new', '新'));
+      row.append(h('span', 'nb-kg-car', '▾'));
+      row.addEventListener('click', () => {
+        this.kOpen = !this.kOpen;
+        this.nb.resetPage('main');
+        this.renderMainQuests(this.lastQuests);
+      });
+      banner.append(row);
+    }
+
     this.nb.showGrid('main', {
       heading: '主線章節',
       sub: `進行中 ${counts.active}・完成 ${counts.done}・未解鎖 ${counts.locked}`,
       chips,
       chipsStyle: 'pills',
       cells,
+      banner: banner.childElementCount ? banner : null,
       tools,
       preferKey: cur?.id,
       empty: this.questFilter === 'done' ? '還沒有完成的任務。' : this.questFilter === 'locked' ? '沒有未解鎖的任務。' : '目前沒有任務。',
@@ -2207,6 +2265,8 @@ export class UI {
 
   /** S3 3.1 + 3.4 Tab 2: Single-active side-quest picker grouped by giver portraits */
   private renderSideQuests(list: QuestCardVM[]): void {
+    this.noteSeen(list.filter((q) => q.line === 'side' && q.status === 'active'));
+    list = list.map((q) => (this.newSession.has(q.id) ? { ...q, isNew: true } : q));
     this.nb.showGrid(
       'side',
       buildSideQuestPage({
