@@ -3456,8 +3456,23 @@ export class Game {
     this.syncQuestCtx();
     this.handleQuestEvents(this.quests.refresh());
     this.questDirty = true;
-    if (!stepToasts) this.ui.toast(this.content.text.scooterOnTitle, this.content.text.scooterOnBody);
+    const firstHint = this.hintOnce('scooter-on'); // the first ride counts as the ride hint even when Q02 shows its own toast
+    if (!stepToasts && firstHint) this.ui.toast(this.content.text.scooterOnTitle, this.content.text.scooterOnBody);
   }
+
+  /** r6-toast: a how-to hint shows one time ever (localStorage, like the other seen flags); true = show it now */
+  private hintOnce(id: string): boolean {
+    const k = `tao-hint-seen-${id}`;
+    try {
+      if (localStorage.getItem(k) === '1') return false;
+      localStorage.setItem(k, '1');
+    } catch { /* private mode: falls back to once per page load */
+      if (this.hintsShown.has(id)) return false;
+    }
+    this.hintsShown.add(id);
+    return true;
+  }
+  private hintsShown = new Set<string>();
 
   private toggleScooter(): void {
     if (!this.state.started || this.player.mode === 'canoe') return;
@@ -3471,8 +3486,8 @@ export class Game {
     if (this.player.scooter) {
       // r6 I4: the first ride finishes Q02's "switch to the scooter" step (its own toast says so)
       if (!this.quests.flags.has('scooter_ridden')) this.markScooterRidden();
-      else this.ui.toast(T.scooterOnTitle, T.scooterOnBody);
-    } else this.ui.toast(T.scooterOffTitle, T.scooterOffBody);
+      else if (this.hintOnce('scooter-on')) this.ui.toast(T.scooterOnTitle, T.scooterOnBody);
+    } else if (this.hintOnce('scooter-off')) this.ui.toast(T.scooterOffTitle, T.scooterOffBody);
   }
 
   private fastTravel(id: string): void {

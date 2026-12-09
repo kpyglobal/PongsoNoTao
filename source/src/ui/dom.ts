@@ -244,7 +244,6 @@ export class UI {
   private helpTimer: number | null = null;
   private helpUnbind: (() => void) | null = null;
   private camDrawerOpen = false;
-  private toastTimer: number | null = null;
   private promptText: string | null | undefined = undefined;
   private mmLast = { x: NaN, z: NaN, yaw: NaN };
   private elCache = new Map<string, HTMLElement>();
@@ -1599,7 +1598,6 @@ export class UI {
     this.dlg.close();
   }
 
-  private toastQ: ToastItem[] = [];
   private lastAdvance = { sig: '', at: 0 };
   private loots: { el: HTMLElement; x: number; z: number; y: number; t: number }[] = [];
 
@@ -1694,19 +1692,12 @@ export class UI {
     }));
   }
 
+  /**
+   * r6-toast: every notice lands in ONE stack (#unlock-toast, upper right under the top-right buttons). An identical
+   * title+body refreshes the card already there; a repeat of a "coalescing" title (新任務 …) rewrites that card in place;
+   * the stack keeps at most `toastMax()` cards (oldest out, a finished quest outlasts plain notices).
+   */
   private enqueueToast(item: ToastItem): void {
-    if (this.toastTimer !== null) {
-      // a finished quest is never dropped for lack of room: it jumps the queue and pushes out an older plain notice
-      if (item.title === '任務完成') {
-        if (this.toastQ.length >= 4) {
-          const drop = this.toastQ.findIndex((t) => t.title !== '任務完成');
-          if (drop >= 0) this.toastQ.splice(drop, 1);
-        }
-        const first = this.toastQ.findIndex((t) => t.title !== '任務完成');
-        this.toastQ.splice(first < 0 ? this.toastQ.length : first, 0, item);
-      } else if (this.toastQ.length < 4) this.toastQ.push(item);
-      return;
-    }
     this.showToast(item);
   }
 
@@ -1719,12 +1710,33 @@ export class UI {
     window.setTimeout(() => f.remove(), 420);
   }
 
-  private showToast(item: ToastItem): void {
-    const el = this.el('#unlock-toast');
+  private static readonly TOAST_COALESCE = new Set(['新任務', '隱藏任務', '族語詞卡']);
+  private toastCards: { key: string; title: string; el: HTMLElement; timer: number }[] = [];
+
+  private toastMax(): number {
+    return window.innerHeight < 460 ? 1 : 3;
+  }
+
+  /** the stack sits right under the top-right buttons (圖鑑手札, ♪, ?), wherever the layout puts them */
+  private placeToastStack(): void {
+    const box = this.el('#unlock-toast');
+    const r = this.root.querySelector<HTMLElement>('.hud-right')?.getBoundingClientRect();
+    if (r && r.height > 0) box.style.top = `${Math.round(r.bottom + 6)}px`;
+  }
+
+  private buildToastCard(card: HTMLElement, item: ToastItem): boolean {
     const src = resolvePortraitUrl(item.portraitUrl);
     const hasRich = !!src || !!item.label;
-    el.classList.toggle('has-portrait', !!src);
-    el.classList.toggle('is-advance', hasRich);
+    card.classList.toggle('has-portrait', !!src);
+    card.classList.toggle('is-advance', hasRich);
+    const en = isBi() ? [english(item.title), english(item.body)].filter(Boolean).join(' · ') : '';
+    const enNode = (): HTMLElement => {
+      const s = document.createElement('small');
+      s.className = 'toast-en';
+      s.lang = 'en';
+      s.textContent = en;
+      return s;
+    };
     if (hasRich) {
       const nodes: HTMLElement[] = [];
       if (src) {
@@ -1737,7 +1749,7 @@ export class UI {
         img.src = src;
         img.onerror = () => {
           fig.remove();
-          el.classList.remove('has-portrait');
+          card.classList.remove('has-portrait');
         };
         fig.append(img);
         nodes.push(fig);
@@ -1749,42 +1761,60 @@ export class UI {
       b.textContent = item.title;
       box.append(b);
       if (item.body) box.append(span('ut-text', item.body));
-      if (isBi()) {
-        const en = [english(item.title), english(item.body)].filter(Boolean).join(' · ');
-        if (en) {
-          const s = document.createElement('small');
-          s.className = 'toast-en';
-          s.lang = 'en';
-          s.textContent = en;
-          box.append(s);
-        }
-      }
+      if (en) box.append(enNode());
       nodes.push(box);
-      el.replaceChildren(...nodes);
+      card.replaceChildren(...nodes);
     } else {
       const b = document.createElement('b');
       b.textContent = item.title;
-      el.replaceChildren(b, item.body);
-      // 0.1.5 中文 + English: the notice in English too, in a small line
-      if (isBi()) {
-        const en = [english(item.title), english(item.body)].filter(Boolean).join(' · ');
-        if (en) {
-          const s = document.createElement('small');
-          s.className = 'toast-en';
-          s.lang = 'en';
-          s.textContent = en;
-          el.append(s);
-        }
+      card.replaceChildren(b, item.body);
+      if (en) card.append(enNode());
+    }
+    return hasRich;
+  }
+
+  private dropToastCard(c: { el: HTMLElement; timer: number }): void {
+    window.clearTimeout(c.timer);
+    c.el.remove();
+    this.toastCards = this.toastCards.filter((x) => x !== c);
+    if (!this.toastCards.length) this.syncToastBox();
+  }
+
+  private syncToastBox(): void {
+    const box = this.el('#unlock-toast');
+    const top = this.toastCards[0];
+    box.classList.toggle('show', this.toastCards.length > 0);
+    box.classList.toggle('has-portrait', !!top?.el.classList.contains('has-portrait'));
+    box.classList.toggle('is-advance', !!top?.el.classList.contains('is-advance'));
+  }
+
+  private showToast(item: ToastItem): void {
+    const box = this.el('#unlock-toast');
+    const key = `${item.title}|${item.body}`;
+    let c = this.toastCards.find((x) => x.key === key)
+      ?? (UI.TOAST_COALESCE.has(item.title) ? this.toastCards.find((x) => x.title === item.title) : undefined);
+    if (c) {
+      window.clearTimeout(c.timer);
+      c.key = key;
+      c.el.classList.remove('bump');
+      void c.el.offsetWidth;
+      c.el.classList.add('bump');
+    } else {
+      const el = document.createElement('div');
+      el.className = 'toast-card';
+      c = { key, title: item.title, el, timer: 0 };
+      this.toastCards.unshift(c);
+      box.prepend(el);
+      while (this.toastCards.length > this.toastMax()) {
+        const old = [...this.toastCards].reverse();
+        this.dropToastCard(old.find((x) => x !== c && x.title !== '任務完成') ?? old.find((x) => x !== c) ?? old[0]);
       }
     }
-    el.classList.add('show');
-    if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => {
-      this.toastTimer = null;
-      el.classList.remove('show', 'has-portrait', 'is-advance');
-      const next = this.toastQ.shift();
-      if (next) window.setTimeout(() => this.showToast(next), 160);
-    }, this.toastQ.length ? 2400 : (hasRich ? 3400 : 3000));
+    const hasRich = this.buildToastCard(c.el, item);
+    this.placeToastStack();
+    this.syncToastBox();
+    const card = c;
+    card.timer = window.setTimeout(() => this.dropToastCard(card), hasRich ? 3400 : 3000);
   }
 
   private nbAnim = 0;

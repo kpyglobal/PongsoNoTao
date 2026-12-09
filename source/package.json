@@ -64,7 +64,8 @@
     "check:onboarding-reach": "node scripts/checks/onboarding-reach.mjs",
     "check:tracker-spine": "node scripts/checks/tracker-spine.mjs",
     "check:tracker-single": "node scripts/checks/tracker-single.mjs",
-    "check:wait-tap": "node scripts/checks/wait-tap.mjs"
+    "check:wait-tap": "node scripts/checks/wait-tap.mjs",
+    "check:toast-layout": "node scripts/checks/toast-layout.mjs"
   },
   "dependencies": {
     "three": "^0.170.0"

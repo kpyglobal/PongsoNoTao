@@ -32,8 +32,8 @@
     "f3Open": {
       "paper": true,
       "song": false,
-      "toast": "unlock-toast show",
-      "toastText": "族語詞卡學會新詞：piavehan 月（約國曆七月）",
+      "toast": "unlock-toast",
+      "toastText": "",
       "pending": 2
     },
     "f3DoneNow": true,
@@ -41,7 +41,7 @@
       "paper": false,
       "song": false,
       "toast": "unlock-toast show",
-      "toastText": "族語詞卡學會新詞：piavehan 月（約國曆七月）",
+      "toastText": "任務完成朗島的女性長輩：好月節的分享好月的分享送到了你把一包分享送到了朗島族人手上。",
       "pending": 0
     },
     "reopen": {
