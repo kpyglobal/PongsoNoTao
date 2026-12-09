@@ -216,6 +216,18 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   }
 }
 .chipbar { border-radius: 14px; padding: 4px 5px; display: flex; align-items: center; gap: 4px; max-width: 100%; }
+.clock-wrap { position: relative; display: flex; flex-direction: column; align-items: flex-start; max-width: 100%; }
+.clock-chip {
+  appearance: none; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 10px 0 9px; border-radius: 999px; cursor: pointer;
+  background: rgba(250, 243, 226, 0.94); border: 1px solid rgba(44,33,24,0.45); box-shadow: 0 4px 14px rgba(20, 30, 36, 0.16);
+  font: 700 calc(12.5px * var(--ts, 1)) var(--font); color: var(--ink); touch-action: manipulation; white-space: nowrap;
+}
+.clock-chip:hover { background: #fffaf0; }
+.clock-chip .cc-ico { font-style: normal; color: var(--teal-deep); }
+.clock-chip .cc-sea { color: #fff; background: var(--red); border-radius: 999px; padding: 1px 7px; font-size: calc(11.5px * var(--ts, 1)); }
+.clock-chip .cc-car { font-size: 10px; opacity: 0.7; }
+.clock-pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 8; flex-direction: column; align-items: flex-start; gap: 4px; padding: 6px; border-radius: 12px; width: max-content; max-width: min(340px, calc(100vw - 16px)); background: rgba(250, 243, 226, 0.97); }
+.clock-pop[hidden] { display: none; }
 .chip-cue { font-size: calc(11px * var(--ts, 1)); color: var(--teal-deep); font-weight: 700; padding: 0 2px 0 4px; user-select: none; white-space: nowrap; }
 .chip-row { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
 .chip-sep { width: 1px; height: 18px; background: rgba(44,33,24,0.28); margin: 0 2px; flex: none; }
@@ -644,9 +656,7 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   .hud-brand { min-height: 30px; align-items: center; max-width: calc(100% - 172px); }
   .hud-brand b { font-size: calc(13px * var(--ts, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hud-brand span { display: none; }
-  .chipbar { flex-direction: column; align-items: stretch; border-radius: 12px; padding: 4px; gap: 3px; max-width: 100%; }
-  .chip-cue { display: block; font-size: calc(10.5px * var(--ts, 1)); padding: 0 4px 1px; line-height: 1.1; }
-  .chip-sep { width: auto; height: 1px; margin: 1px 4px; }
+  .clock-chip { min-height: 30px; }
   .chip { font-size: calc(11px * var(--ts, 1)); padding: 3px 7px; }
   .journal-btn { padding: 5px 9px; font-size: calc(12px * var(--ts, 1)); }
   .icon-btn { width: 30px; height: 30px; }
@@ -2189,13 +2199,14 @@ html[data-ui="en"] #journal-tabs button { font-size: calc(12px * var(--ts, 1)); 
 
 /* r6-p0 I27: phone tap targets. The visible size stays; an invisible ::after grows the hit box to 44x44 (tap-targets check) */
 @media (max-width: 640px), (pointer: coarse) {
-  #btn-journal, #btn-help, #btn-bgm, .party-bar .pm, #dlg-next, .dlg-lang-toggle button, .nb-filter-btn, .nb-pg, .nb-chip, .nb-giver-chip, .nb-gear, .nb-stories-btn { position: relative; z-index: 3; }
+  #btn-journal, #btn-help, #btn-bgm, #clock-chip, .party-bar .pm, #dlg-next, .dlg-lang-toggle button, .nb-filter-btn, .nb-pg, .nb-chip, .nb-giver-chip, .nb-gear, .nb-stories-btn { position: relative; z-index: 3; }
   .nb-chip-row, .nb-pager { position: relative; z-index: 3; }
   .nb-tools { position: relative; z-index: 4; }
   .dlg-lang-toggle button { min-width: 44px; justify-content: center; } /* neighbours 3px apart: the width is real, only the height is padded */
-  #btn-journal::after, #btn-help::after, #btn-bgm::after, .party-bar .pm::after, #dlg-next::after, .dlg-lang-toggle button::after, .nb-filter-btn::after, .nb-pg::after, .nb-chip::after, .nb-giver-chip::after, .nb-gear::after, .nb-stories-btn::after {
+  #btn-journal::after, #btn-help::after, #btn-bgm::after, #clock-chip::after, .party-bar .pm::after, #dlg-next::after, .dlg-lang-toggle button::after, .nb-filter-btn::after, .nb-pg::after, .nb-chip::after, .nb-giver-chip::after, .nb-gear::after, .nb-stories-btn::after {
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }
+  #clock-chip::after { top: calc(50% - 9px); height: 48px; } /* the party row sits right below: the hit square grows upward only */
   /* the scrolling chip strips clip anything outside their box: give the hit squares room and take it back with a negative margin */
   .nb-giver-strip { padding-top: 8px; padding-bottom: 17px; margin-top: -7px; margin-bottom: -9px; }
   /* the first chip row has no room above it (the list clips): the hit square hangs below the chip, in padding taken back by the margin */

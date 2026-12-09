@@ -234,7 +234,7 @@ export class Input {
   private blocked(el: EventTarget | null): boolean {
     const node = el as HTMLElement | null;
     if (!node) return false;
-    return Boolean(node.closest?.('button, input, textarea, .journal, .dialogue, .minigame, .origin-card, .overlay-screen, .vpad, .cam-btns, .chipbar, .minimap, .travel-sheet, .hud-top, .interact-prompt, .help-toast, .help-sheet-wrap, .help-sheet'));
+    return Boolean(node.closest?.('button, input, textarea, .journal, .dialogue, .minigame, .origin-card, .overlay-screen, .vpad, .cam-btns, .clock-wrap, .minimap, .travel-sheet, .hud-top, .interact-prompt, .help-toast, .help-sheet-wrap, .help-sheet'));
   }
 
   beginFrame(): void {

@@ -359,11 +359,16 @@ export class UI {
       <div class="hud-top" id="hud" style="display:none">
         <div class="hud-left">
           <div class="hud-brand" aria-hidden="true"><b>Pongso no Tao</b><span>蘭嶼文化島</span></div>
-          <div class="chipbar" role="group" aria-label="切換時段／季節" title="切換時段／季節">
-            <span class="chip-cue" id="chip-label"><span aria-hidden="true">⇄ </span>切換時段／季節</span>
-            <div class="chip-row" id="time-chips" role="group" aria-label="切換時段"></div>
-            <div class="chip-sep"></div>
-            <div class="chip-row" id="season-chips" role="group" aria-label="切換歲時"></div>
+          <div class="clock-wrap" id="clock-wrap">
+            <button type="button" class="clock-chip" id="clock-chip" aria-haspopup="true" aria-expanded="false" aria-controls="clock-pop" aria-label="切換時段／季節" title="切換時段／季節">
+              <i class="cc-ico" id="cc-ico" aria-hidden="true"></i><span class="cc-per" id="cc-per"></span><span class="cc-sea" id="cc-sea"></span><span class="cc-car" aria-hidden="true">▾</span>
+            </button>
+            <div class="chipbar clock-pop" id="clock-pop" role="group" aria-label="切換時段／季節" hidden>
+              <span class="chip-cue">時段</span>
+              <div class="chip-row" id="time-chips" role="group" aria-label="切換時段"></div>
+              <span class="chip-cue">季節</span>
+              <div class="chip-row" id="season-chips" role="group" aria-label="切換歲時"></div>
+            </div>
           </div>
           <div class="party-row">
             <div class="party-bar" id="party-bar" role="group" aria-label="隊伍：點頭像切換操控的隊員"></div>
@@ -613,7 +618,7 @@ export class UI {
       b.append(icon, p.zh);
       b.title = `切換時段：${p.zh}`;
       b.setAttribute('aria-pressed', 'false');
-      b.addEventListener('click', () => this.hooks.onPeriod(p.id));
+      b.addEventListener('click', () => { this.hooks.onPeriod(p.id); this.setClockPop(false); });
       times.appendChild(b);
     }
     const seas = this.el('#season-chips');
@@ -627,9 +632,10 @@ export class UI {
       b.append(dot, s.zh);
       b.title = s.tao ? `切換歲時：${s.zh} ${s.tao}` : `切換歲時：${s.zh}`;
       b.setAttribute('aria-pressed', 'false');
-      b.addEventListener('click', () => this.hooks.onSeason(s.id));
+      b.addEventListener('click', () => { this.hooks.onSeason(s.id); this.setClockPop(false); });
       seas.appendChild(b);
     }
+    this.bindClockPop();
     this.el('#btn-journal').addEventListener('click', () => this.hooks.onOverlay('journal', true));
     this.el('#journal-close').addEventListener('click', () => this.hooks.onOverlay('journal', false));
     onBackdropTap(this.el('#journal-backdrop'), (t) => t === this.el('#journal-backdrop'), () => this.hooks.onOverlay('journal', false));
@@ -1489,16 +1495,44 @@ export class UI {
     this.el('#help-toast').style.display = 'none';
   }
 
+  /** one small clock chip opens the time / season popover (desktop and mobile alike) */
+  setClockPop(open: boolean, focusBack = false): void {
+    const pop = this.el('#clock-pop');
+    const chip = this.el('#clock-chip');
+    pop.hidden = !open;
+    chip.setAttribute('aria-expanded', String(open));
+    if (!open && focusBack) chip.focus();
+  }
+
+  private bindClockPop(): void {
+    const chip = this.el('#clock-chip');
+    chip.addEventListener('click', () => this.setClockPop(this.el('#clock-pop').hidden));
+    document.addEventListener('pointerdown', (e) => {
+      if (this.el('#clock-pop').hidden) return;
+      if ((e.target as HTMLElement | null)?.closest?.('#clock-wrap')) return;
+      this.setClockPop(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || this.el('#clock-pop').hidden) return;
+      this.setClockPop(false, true);
+    });
+  }
+
   syncChips(period: Period, season: Season, lang: LangMode): void {
     PERIODS.forEach((p) => {
       const b = this.el(`#time-${p.id}`);
       const on = p.id === period;
+      if (on) {
+        this.el('#cc-ico').textContent = p.icon;
+        this.el('#cc-per').textContent = p.zh;
+      }
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
     SEASONS.forEach((s) => {
       const b = this.el(`#season-${s.id}`);
       const on = s.id === season;
+      if (on) this.el('#cc-sea').textContent = s.zh;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });

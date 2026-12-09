@@ -111,7 +111,7 @@ function gatherPoint(g: Game, until: QuestStep['until']): { x: number; z: number
 }
 
 /** HUD blocks the guide arrow / pin must not sit under: tracker, chip bar + party, minimap, 選單 / 互動, stick, journal buttons */
-const AVOID_SEL = ['#quest-tracker', '.chipbar', '.party-bar', '#minimap', '#cam-btns', '#vpad', '.hud-right'];
+const AVOID_SEL = ['#quest-tracker', '#clock-wrap', '.party-bar', '#minimap', '#cam-btns', '#vpad', '.hud-right'];
 let avoidRects: DOMRect[] = [];
 
 /** keep the guide arrow (and its distance line) clear of every HUD block: pushed out through the nearest free edge */

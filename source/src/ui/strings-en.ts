@@ -590,4 +590,5 @@ export const EN: Record<string, string> = {
   '還差 {0} 位': '{0} more to visit',
   '選填': 'Optional',
   '攻略': 'Guide',
+  '季節': 'Season',
 };

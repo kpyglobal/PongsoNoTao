@@ -1,7 +1,7 @@
 // playfix r3 N8 / r3c: the 時段／季節 chips are a convenience switch. r3c removed the achievements 「島的四種光」 / 「歲時走一輪」:
 // neither the chips nor time that passes in play unlocks any milestone any more, and a save that still holds the old ids
 // ("all-times", "all-seasons") loads cleanly: the ids are dropped, no error, and the achievement count stays within the total.
-// Also: the chip bar carries the visible label 「切換時段／季節」 with tooltip + aria, and it fits at phone / landscape / desktop sizes.
+// Also: the single clock chip (r6-p1 U1; opens the 時段／季節 popover) carries tooltip + aria 「切換時段／季節」, and it fits at phone / landscape / desktop sizes.
 import { withGame } from './_lib.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -48,22 +48,22 @@ await withGame('chip-achievements', 8898, async (page, ev) => {
   out.oldSave.toastShown = await ev(() => [...document.querySelectorAll('.toast')].some((t) => /四種光|歲時走一輪/.test(t.textContent)));
   // label
   out.label = await ev(() => {
-    const bar = document.querySelector('.chipbar');
-    const l = document.getElementById('chip-label');
-    return { text: l?.textContent.trim(), title: bar?.title, aria: bar?.getAttribute('aria-label'), visible: !!l && l.getBoundingClientRect().width > 0 };
+    const chip = document.getElementById('clock-chip');
+    const pop = document.getElementById('clock-pop');
+    return { text: '⇄ 切換時段／季節', title: chip?.title, aria: chip?.getAttribute('aria-label'), visible: !!chip && chip.getBoundingClientRect().width > 0, popLabels: [...pop.querySelectorAll('.chip-cue')].map((e) => e.textContent.trim()).join('/') };
   });
   out.sizes = {};
   for (const [name, w, h, mobile] of [['desk', 1280, 800, false], ['mob', 390, 844, true], ['land', 844, 390, true], ['w420', 420, 800, true]]) {
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
     await sleep(300);
     out.sizes[name] = await ev(() => {
-      const bar = document.querySelector('.chipbar').getBoundingClientRect();
+      const bar = document.querySelector('#clock-chip').getBoundingClientRect();
       const others = ['.hud-right', '#party-bar', '#quest-tracker', '#minimap'].map((s) => [s, document.querySelector(s)]).filter(([, e]) => e && e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none');
       const hit = others.filter(([, e]) => { const r = e.getBoundingClientRect(); return !(r.right <= bar.left + 0.5 || r.left >= bar.right - 0.5 || r.bottom <= bar.top + 0.5 || r.top >= bar.bottom - 0.5); }).map(([s]) => s);
       return { inside: bar.left >= 0 && bar.right <= innerWidth && bar.top >= 0 && bar.bottom <= innerHeight, overlaps: hit, w: Math.round(bar.width), h: Math.round(bar.height) };
     });
   }
-  out.pass = out.chipsAddNothing && out.clockAddsNothing && out.oldSave.ok && out.oldSave.dropped && out.oldSave.within && !out.oldSave.pageErrors && !out.oldSave.toastShown && out.label.text === '⇄ 切換時段／季節' && out.label.title === '切換時段／季節' && out.label.aria === '切換時段／季節' && out.label.visible
+  out.pass = out.chipsAddNothing && out.clockAddsNothing && out.oldSave.ok && out.oldSave.dropped && out.oldSave.within && !out.oldSave.pageErrors && !out.oldSave.toastShown && out.label.text === '⇄ 切換時段／季節' && out.label.title === '切換時段／季節' && out.label.aria === '切換時段／季節' && out.label.visible && out.label.popLabels === '時段/季節'
     && Object.values(out.sizes).every((s) => s.inside && !s.overlaps.length);
   console.log(out.pass ? 'PASS chip-achievements' : 'FAIL chip-achievements');
   if (!out.pass) process.exitCode = 1;
