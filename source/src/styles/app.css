@@ -565,19 +565,27 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 .lang-toggle button.on { background: var(--teal-deep); color: var(--foam); border-color: transparent; }
 .dialogue .next { background: var(--teal-deep); color: var(--foam); border: 0; padding: 6px 14px; font-weight: 600; }
 
+/* r6-toast: ONE container for every notice: upper right, just under the top-right buttons (top is set from their bottom edge by ui/dom.ts).
+   Newest card nearest the buttons, older ones below; never takes a tap. */
 .unlock-toast {
   position: absolute;
   top: calc(52px + var(--safe-t));
   right: calc(14px + var(--safe-r));
-  transform: none;
-  background: rgba(244,235,212,0.96); border-radius: 12px; padding: 8px 12px;
-  box-shadow: var(--shadow); font-size: calc(13px * var(--ts, 1)); display: none;
-  max-width: min(220px, calc(100vw - 28px - var(--safe-l) - var(--safe-r)));
+  width: min(250px, calc(100vw - 16px - var(--safe-l) - var(--safe-r)));
+  display: none; flex-direction: column; align-items: flex-end; gap: 6px;
   pointer-events: none; z-index: 8; line-height: 1.4;
 }
-.unlock-toast.show { display: block; }
-.unlock-toast.show.has-portrait { display: flex; align-items: center; gap: 9px; max-width: min(290px, calc(100vw - 28px - var(--safe-l) - var(--safe-r))); }
-.unlock-toast b { font-family: var(--serif); display: block; margin-bottom: 1px; }
+.unlock-toast.show { display: flex; }
+.unlock-toast .toast-card {
+  box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere;
+  background: rgba(244,235,212,0.96); border-radius: 12px; padding: 8px 12px;
+  box-shadow: var(--shadow); font-size: calc(13px * var(--ts, 1)); pointer-events: none;
+}
+.unlock-toast .toast-card.has-portrait { display: flex; align-items: center; gap: 9px; width: 100%; }
+.unlock-toast .toast-card.bump { animation: toast-bump 0.28s ease; }
+@keyframes toast-bump { 50% { transform: scale(1.04); } }
+.unlock-toast .toast-card > b { font-family: var(--serif); display: block; margin-bottom: 1px; }
+.unlock-toast .ut-body b { font-family: var(--serif); display: block; margin-bottom: 1px; }
 .unlock-toast .ut-portrait { flex: none; margin: 0; width: 44px; height: 44px; border-radius: 10px; overflow: hidden; border: 1px solid rgba(44,33,24,0.28); background: var(--paper-2); }
 .unlock-toast .ut-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .unlock-toast .ut-body { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -677,8 +685,9 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   .dialogue-bar { flex-wrap: wrap; gap: 6px; }
   .lang-toggle button { padding: 4px 8px; }
   .interact-prompt { bottom: calc(150px + var(--safe-b)); }
-  .unlock-toast { top: calc(52px + var(--safe-t)); right: calc(8px + var(--safe-r)); max-width: min(200px, calc(100vw - 16px - var(--safe-l) - var(--safe-r))); font-size: calc(12.5px * var(--ts, 1)); padding: 7px 10px; }
-  .unlock-toast.show.has-portrait { max-width: min(244px, calc(100vw - 16px - var(--safe-l) - var(--safe-r))); gap: 7px; }
+  .unlock-toast { right: calc(8px + var(--safe-r)); width: min(212px, calc(100vw - 16px - var(--safe-l) - var(--safe-r))); }
+  .unlock-toast .toast-card { font-size: calc(12.5px * var(--ts, 1)); padding: 7px 10px; }
+  .unlock-toast .toast-card.has-portrait { gap: 7px; }
   .unlock-toast .ut-portrait { width: 38px; height: 38px; }
   .loot-pop { font-size: calc(15px * var(--ts, 1)); }
 
@@ -690,6 +699,10 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
   .cam-btns .mode-toggle { padding: 3px; }
   .mode-toggle .seg { padding: 0 9px; font-size: calc(12px * var(--ts, 1)); }
   .vpad { width: 118px; height: 118px; }
+}
+/* r6-toast: on 360-wide phones the left HUD (clock chip, party portraits) reaches further right, so the stack is slimmer */
+@media (max-width: 380px) {
+  .unlock-toast { width: min(180px, calc(100vw - 16px - var(--safe-l) - var(--safe-r))); }
 }
 
 /* motion-sensitive players: no idle breathing / entrance bounce, near-instant UI transitions */
@@ -2148,13 +2161,9 @@ html:not([data-started]) .world-label.is-landmark { display: none; }
 /* playfix r2b F16: the card grid scrolls inside its own area, so cards never paint over the legend / 篩選 / footer row (short landscape) */
 .nb-grid { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
 
-/* playfix r2b F14: notices never cover the time / season chips: phones show them above the prompt, landscape beside the minimap */
-@media (max-width: 640px) {
-  .unlock-toast { top: auto; right: 50%; bottom: calc(214px + var(--safe-b)); transform: translateX(50%); max-width: min(300px, calc(100vw - 24px - var(--safe-l) - var(--safe-r))); }
-  .unlock-toast.show.has-portrait { max-width: min(300px, calc(100vw - 24px - var(--safe-l) - var(--safe-r))); }
-}
+/* r6-toast: short landscape phones park the minimap under the top-right buttons: the notices sit left of it */
 @media (max-height: 460px) and (orientation: landscape) {
-  .unlock-toast { top: calc(58px + var(--safe-t)); right: calc(108px + var(--safe-r)); bottom: auto; transform: none; }
+  .unlock-toast { right: calc(108px + var(--safe-r)); width: min(230px, calc(100vw - 130px - var(--safe-l) - var(--safe-r))); }
 }
 
 .switch-offer { appearance: none; cursor: pointer; border: 1.5px solid var(--teal); background: var(--teal-deep); color: var(--foam); border-radius: 999px; padding: 6px 14px; min-height: 34px; font: 700 calc(13px * var(--ts, 1)) var(--font); box-shadow: var(--shadow); align-self: flex-start; }

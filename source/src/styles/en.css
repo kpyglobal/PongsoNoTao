@@ -17,10 +17,10 @@ html[data-ui="en"] .nb-ribbons button { text-orientation: mixed; letter-spacing:
 .dialogue .line-en { display: block; color: var(--ink); font-size: calc(15px * var(--ts, 1)); line-height: 1.7; margin-top: 0; letter-spacing: 0.01em; }
 .dialogue .line-en.hidden { display: none; }
 .unlock-toast .toast-en { display: block; margin-top: 3px; color: var(--ink-soft); font-size: calc(11px * var(--ts, 1)); line-height: 1.35; }
-html[data-ui="zhen"] .unlock-toast { font-size: calc(12.5px * var(--ts, 1)); }
+html[data-ui="zhen"] .unlock-toast .toast-card { font-size: calc(12.5px * var(--ts, 1)); }
 @media (max-width: 640px) {
   .dialogue .line-en { font-size: calc(14px * var(--ts, 1)); line-height: 1.65; }
-  html[data-ui="zhen"] .unlock-toast { font-size: calc(12px * var(--ts, 1)); }
+  html[data-ui="zhen"] .unlock-toast .toast-card { font-size: calc(12px * var(--ts, 1)); }
   .unlock-toast .toast-en { font-size: calc(10px * var(--ts, 1)); }
 }
 /* the language picker: 中文 / English / 中文＋English */

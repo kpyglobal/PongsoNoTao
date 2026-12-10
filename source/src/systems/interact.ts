@@ -153,7 +153,7 @@ export function nearestTarget(g: Game): { npc: NpcActor } | { spot: { q: QuestDe
 export function tryInteract(g: Game): void {
   if (!g.state.started || g.isModalOpen()) return;
   const near = g.shownTarget();
-  if (near && ('npc' in near || 'spot' in near)) g.dismountForInteract();
+  if (near) g.dismountForInteract();
   if (near && 'npc' in near) {
     g.talkToNpc(near.npc);
     return;

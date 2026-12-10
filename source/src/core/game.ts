@@ -422,11 +422,7 @@ export class Game {
     this.ui.setGuideButton(this.guideOn);
     onWarmProgress((done, total) => this.ui.setBgLoad(done, total));
     this.input.onTap = (x, y) => this.tapAt(x, y);
-    this.ui.onTrack = (id) => {
-      this.quests.tracked = id;
-      this.questDirty = true;
-      this.refreshQuestUi(true);
-    };
+    this.ui.onTrack = (id) => this.pinQuest(id);
     // batch 1b: 手札 pages drawn by src/ui/phase1b.ts
     this.ui.tabRenderers.album = (pages) => renderAlbum(pages, this.albumVM());
     this.ui.tabRenderers.save = (pages) => {
@@ -1264,6 +1260,13 @@ export class Game {
     this.ui.toast('先下車', '下了機車再和對方說話。');
   }
 
+  /** the tracker's manual pin: the 下一步 card follows this quest (also used when a key person is talked to untracked) */
+  pinQuest(id: string): void {
+    this.quests.tracked = id;
+    this.questDirty = true;
+    this.refreshQuestUi(true);
+  }
+
   private tryInteract(): void {
     tryInteract(this);
   }
@@ -2030,6 +2033,7 @@ export class Game {
 
   /** quest-aware talk: a runnable step wins; otherwise explain what is missing; otherwise the NPC's usual lines */
   talkToNpc(npc: NpcActor, prefer?: string): void {
+    this.dismountForInteract();
     const id = npc.def.id;
     // batch 1b: 第一次見到某人 (U2 needs the dive coach) — refresh so a quest unlocked by meeting is runnable now
     if (!this.quests.flags.has(`met_npc_${id}`)) {
@@ -2054,7 +2058,20 @@ export class Game {
         }
       }
     }
-    if (held && !cands.length) this.ui.toast(held.name.zh, '想完成這件事，請先在任務追蹤器選它。');
+    if (held && !cands.length) {
+      // r6-toast B: talking to the key person of an untracked quest pins that quest (replacing any other manual pin) and
+      // the dialog runs as usual; the old "pick it in the tracker" notice fired on every talk. Fallback (cannot pin): once per quest.
+      this.pinQuest(held.id);
+      if (this.quests.current() === held) {
+        this.talkToNpc(npc, prefer);
+        return;
+      }
+      const nk = `keyperson_note_${held.id}`;
+      if (!this.quests.flags.has(nk) && this.mode === 'explore') {
+        this.quests.flags.add(nk);
+        this.ui.toast(held.name.zh, '想完成這件事，請先在任務追蹤器選它。');
+      }
+    }
     // the quest the player is following (picked side, tracked main) answers first; only then the other main quests
     const pickedSide = this.quests.currentSide();
     const trackedMain = this.quests.currentMain();
@@ -2156,6 +2173,7 @@ export class Game {
   }
 
   useQuestSpot(q: QuestDef, st: QuestStep, sub = -1): void {
+    this.dismountForInteract();
     this.audioSceneQuest = q.id; // 0.1.4 audio: also cover a mini-game before its dialogue
     if (st.kind === 'photo') {
       this.takePhoto(q, st, sub);
@@ -2417,6 +2435,7 @@ export class Game {
   }
 
   useGatherNode(n: LiveNode): void {
+    this.dismountForInteract();
     if (n.blocked) {
       this.ui.toast(n.label, n.blocked);
       return;
@@ -3456,8 +3475,23 @@ export class Game {
     this.syncQuestCtx();
     this.handleQuestEvents(this.quests.refresh());
     this.questDirty = true;
-    if (!stepToasts) this.ui.toast(this.content.text.scooterOnTitle, this.content.text.scooterOnBody);
+    const firstHint = this.hintOnce('scooter-on'); // the first ride counts as the ride hint even when Q02 shows its own toast
+    if (!stepToasts && firstHint) this.ui.toast(this.content.text.scooterOnTitle, this.content.text.scooterOnBody);
   }
+
+  /** r6-toast: a how-to hint shows one time ever (localStorage, like the other seen flags); true = show it now */
+  private hintOnce(id: string): boolean {
+    const k = `tao-hint-seen-${id}`;
+    try {
+      if (localStorage.getItem(k) === '1') return false;
+      localStorage.setItem(k, '1');
+    } catch { /* private mode: falls back to once per page load */
+      if (this.hintsShown.has(id)) return false;
+    }
+    this.hintsShown.add(id);
+    return true;
+  }
+  private hintsShown = new Set<string>();
 
   private toggleScooter(): void {
     if (!this.state.started || this.player.mode === 'canoe') return;
@@ -3471,8 +3505,8 @@ export class Game {
     if (this.player.scooter) {
       // r6 I4: the first ride finishes Q02's "switch to the scooter" step (its own toast says so)
       if (!this.quests.flags.has('scooter_ridden')) this.markScooterRidden();
-      else this.ui.toast(T.scooterOnTitle, T.scooterOnBody);
-    } else this.ui.toast(T.scooterOffTitle, T.scooterOffBody);
+      else if (this.hintOnce('scooter-on')) this.ui.toast(T.scooterOnTitle, T.scooterOnBody);
+    } else if (this.hintOnce('scooter-off')) this.ui.toast(T.scooterOffTitle, T.scooterOffBody);
   }
 
   private fastTravel(id: string): void {
@@ -3921,6 +3955,9 @@ export class Game {
         unreleasedCount: () => this.quests.unreleasedCount(),
       },
       /** where a quest's current spot / NPC is (verify staging) */
+      /** checks: who a quest's talk step names for this save, and the party's own home elders */
+      npcFor: (id: string, q: QuestDef) => this.npcFor(id, q),
+      ownElders: () => this.ownElders(),
       questTarget: (id: string) => {
         const q = this.quests.get(id);
         const st = q ? this.quests.step(q) : null;
