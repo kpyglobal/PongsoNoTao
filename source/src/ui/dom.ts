@@ -1713,6 +1713,11 @@ export class UI {
   private static readonly TOAST_COALESCE = new Set(['新任務', '隱藏任務', '族語詞卡']);
   private toastCards: { key: string; title: string; el: HTMLElement; timer: number }[] = [];
 
+  /** is a notice with this title still on screen (the stack evicts old cards when newer ones arrive) */
+  hasToast(title: string): boolean {
+    return this.toastCards.some((x) => x.title === title);
+  }
+
   private toastMax(): number {
     return window.innerHeight < 460 ? 1 : 3;
   }

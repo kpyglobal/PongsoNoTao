@@ -771,7 +771,7 @@ export class Game {
         if (!g.toast && !this.cardsAuto) this.ui.toast('解鎖服裝', g.outfits.map((o) => this.outfits.byId.get(o)?.name.zh ?? o).join('、'));
         this.discover(g.outfits.map((o) => `o:${o}`));
       }
-      if (g.toast) this.ui.toast(g.toast[0], g.toast[1]);
+      if (g.toast) { this.ui.toast(g.toast[0], g.toast[1]); this.lastGiveToast = g.toast[0]; }
     };
     this.quests.onParty = () => this.applyPartyState();
     this.scene.add(this.markerRoot);
@@ -1252,12 +1252,13 @@ export class Game {
     return nearestTarget(this);
   }
 
-  /** talking / using a spot gets off the scooter first (walking pace, no engine in the dialogue); a short toast says so */
+  /** talking / using a spot gets off the scooter first (walking pace, no engine in the dialogue); a short toast says so, one time ever
+   * (it stays for spots / gather nodes, where no dialogue opens to show why the scooter is gone) */
   dismountForInteract(): void {
     if (!this.player.scooter) return;
     this.player.setScooter(false);
     this.ui.setScooter(false);
-    this.ui.toast('先下車', '下了機車再和對方說話。');
+    if (this.hintOnce('scooter-dismount')) this.ui.toast('先下車', '下了機車再和對方說話。');
   }
 
   /** the tracker's manual pin: the 下一步 card follows this quest (also used when a key person is talked to untracked) */
@@ -3469,15 +3470,20 @@ export class Game {
   }
 
   private markScooterRidden(): void {
-    // Q02's last step shows its own toast; any other first ride (older save, debug) keeps the usual hint
+    // Q02's last step shows its own toast; any other first ride (older save, debug) keeps the usual hint.
+    // r6-toast2: that step toast is followed by 任務完成 / 新任務 / 主線 cards and the 3-card stack evicts the oldest plain notice,
+    // so it can be gone before it is read. The generic hint then shows after all of them (it is the newest card, so it stays).
     const stepToasts = this.quests.active.get('Q02') === 1;
+    this.lastGiveToast = '';
     this.quests.flags.add('scooter_ridden');
     this.syncQuestCtx();
     this.handleQuestEvents(this.quests.refresh());
     this.questDirty = true;
     const firstHint = this.hintOnce('scooter-on'); // the first ride counts as the ride hint even when Q02 shows its own toast
-    if (!stepToasts && firstHint) this.ui.toast(this.content.text.scooterOnTitle, this.content.text.scooterOnBody);
+    const ownShown = stepToasts && !!this.lastGiveToast && this.ui.hasToast(this.lastGiveToast);
+    if (firstHint && !ownShown) this.ui.toast(this.content.text.scooterOnTitle, this.content.text.scooterOnBody);
   }
+  private lastGiveToast = '';
 
   /** r6-toast: a how-to hint shows one time ever (localStorage, like the other seen flags); true = show it now */
   private hintOnce(id: string): boolean {
