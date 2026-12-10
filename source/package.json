@@ -60,6 +60,7 @@
     "check:npc-gazebo": "node scripts/checks/npc-gazebo.mjs",
     "check:scooter-talk": "node scripts/checks/scooter-talk.mjs",
     "check:scooter-tap": "node scripts/checks/scooter-tap.mjs",
+    "check:camera-zoom-max": "node scripts/checks/camera-zoom-max.mjs",
     "check:keyperson-pin": "node scripts/checks/keyperson-pin.mjs",
     "check:interact-owner": "node scripts/checks/interact-owner.mjs",
     "check:camera-occlusion": "node scripts/checks/camera-occlusion.mjs",

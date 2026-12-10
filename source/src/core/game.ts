@@ -120,10 +120,11 @@ function readGuidePref(): boolean {
   try { return localStorage.getItem(GUIDE_KEY) !== '0'; } catch { return true; }
 }
 const CAM_MIN_DIST = 16;
-const CAM_MAX_DIST = 46;
-/** gentle sprite size compensation vs zoom: ~0.93x at the closest, 1x at default, ~1.25x at the farthest */
+/** farthest zoom-out (was 46; x1.5 = 69). Fog / shadow span / NPC streaming all scale with the camera distance. */
+const CAM_MAX_DIST = 69;
+/** gentle sprite size compensation vs zoom: ~0.93x at the closest, 1x at default, ~1.36x at the farthest */
 function charZoomScale(dist: number): number {
-  return clamp(Math.pow(dist / CAM_DEFAULT.dist, 0.3), 0.9, 1.3);
+  return clamp(Math.pow(dist / CAM_DEFAULT.dist, 0.3), 0.9, 1.4);
 }
 
 
