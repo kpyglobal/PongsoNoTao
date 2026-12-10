@@ -3480,8 +3480,12 @@ export class Game {
     this.handleQuestEvents(this.quests.refresh());
     this.questDirty = true;
     const firstHint = this.hintOnce('scooter-on'); // the first ride counts as the ride hint even when Q02 shows its own toast
-    const ownShown = stepToasts && !!this.lastGiveToast && this.ui.hasToast(this.lastGiveToast);
-    if (firstHint && !ownShown) this.ui.toast(this.content.text.scooterOnTitle, this.content.text.scooterOnBody);
+    if (!firstHint) return;
+    const T = this.content.text;
+    const own = stepToasts ? this.lastGiveToast : '';
+    if (!own) { this.ui.toast(T.scooterOnTitle, T.scooterOnBody); return; }
+    // the quest cards that evict it (主線 next step) land a frame or two later: look again once they have
+    window.setTimeout(() => { if (!this.ui.hasToast(own)) this.ui.toast(T.scooterOnTitle, T.scooterOnBody); }, 700);
   }
   private lastGiveToast = '';
 

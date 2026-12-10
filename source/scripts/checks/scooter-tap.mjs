@@ -43,7 +43,7 @@ await withMobileGame(8962, IPHONE, async ({ page, ev }) => {
   });
   await settle();
   const step = await ev(() => window.__TAO_RPG__.questEngine.active.get('Q02'));
-  await ev(() => window.__TAO_RPG__.toggleScooter()); await sleep(300);
+  await ev(() => window.__TAO_RPG__.toggleScooter()); await sleep(1200);
   const b1 = await cards(); await settle();
   await ev(() => window.__TAO_RPG__.toggleScooter()); await sleep(200); await settle(); // off
   await ev(() => window.__TAO_RPG__.toggleScooter()); await sleep(300);
@@ -58,12 +58,18 @@ await withMobileGame(8962, IPHONE, async ({ page, ev }) => {
   await clearSeen();
   await ev(() => {
     const g = window.__TAO_RPG__; const E = g.questEngine;
-    E.done = new Set(); E.active = new Map(); E.tracked = null;
+    // keep the quest state as it is (resetting it re-opens Q01's arrival dialogue in the middle of the tap)
     E.flags.add('has_scooter'); E.flags.add('scooter_ridden');
     g.setScooter(false); g.closeAll();
   });
   await settle();
   const tapOnce = async (label) => {
+    // a quest opening line can still be queued from the earlier steps: clear every layer first
+    for (let i = 0; i < 20; i++) {
+      const m = await ev(() => { const g = window.__TAO_RPG__; g.closeAll(); return g.mode(); });
+      if (m === 'explore') break;
+      await sleep(300);
+    }
     const prep = await ev(() => {
       const g = window.__TAO_RPG__; g.closeAll();
       const npc = g.npcSys.actors.find((a) => a.def.role !== 'passerby' && a.def.id);
