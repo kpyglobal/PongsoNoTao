@@ -35,6 +35,10 @@ export interface VfData {
   parallax: Record<LayerName, number>;
   yFactor: number;
   scale: number;
+  /** how far the player offset may go on each axis (offset units; targets and starts stay inside +-1) */
+  range: { yaw: number; pitch: number };
+  /** view zoom limits (1 = widest view, the whole layer width) */
+  zoom: { min: number; max: number };
   frame: { cx: number; cy: number; w: number; aspect: number };
   tolerance: number;
   tolerRelease: number;
@@ -42,11 +46,15 @@ export interface VfData {
 }
 
 export const VF = RAW as unknown as VfData;
+/** the look range as x (yaw, left / right) and y (pitch, up / down) offset limits */
+export const RANGE = { x: VF.range.yaw, y: VF.range.pitch };
 
 /** crop parameters saved with a photo: spot, alignment offsets and day/night (never pixels) */
 export interface VfShot {
   o: [number, number];
   m: VfMode;
+  /** zoom of the shot; left out when the view was at the widest setting (1) */
+  z?: number;
 }
 
 export function hasViewfinder(spot: string): boolean {
@@ -109,15 +117,24 @@ export function targetOffset(spot: string): [number, number] {
 
 export const clamp = (v: number, lo = -1, hi = 1): number => Math.min(hi, Math.max(lo, v));
 
+/** keep a player offset inside the look range (wider than the +-1 of the targets, so the view can really roam) */
+export function clampOffset(o: [number, number]): [number, number] {
+  return [clamp(o[0], -RANGE.x, RANGE.x), clamp(o[1], -RANGE.y, RANGE.y)];
+}
+
+export function clampZoom(z: number): number {
+  return clamp(Number.isFinite(z) ? z : 1, VF.zoom.min, VF.zoom.max);
+}
+
 /** layer shift in layer pixels for a player offset p in [-1, 1] (x, y) */
 export function layerShift(layer: LayerName, o: [number, number]): [number, number] {
   const k = VF.parallax[layer] ?? 0;
   return [-o[0] * k * VF.layer.w, -o[1] * k * VF.layer.h * VF.yFactor];
 }
 
-/** biggest shift (px) a layer can reach, and the margin its zoom leaves on each side: margin >= shift means no edge shows */
+/** biggest shift (px) a layer can reach (at the look range limits), and the margin its zoom leaves on each side: margin >= shift means no edge shows */
 export function edgeMargin(layer: LayerName): { shiftX: number; shiftY: number; marginX: number; marginY: number } {
-  const [sx, sy] = layerShift(layer, [1, 1]);
+  const [sx, sy] = layerShift(layer, [RANGE.x, RANGE.y]);
   return {
     shiftX: Math.abs(sx),
     shiftY: Math.abs(sy),
@@ -153,5 +170,7 @@ export function parseShot(v: unknown): VfShot | null {
   const o = r.o;
   if (!Array.isArray(o) || o.length !== 2 || !o.every((n) => typeof n === 'number' && Number.isFinite(n))) return null;
   if (r.m !== 'day' && r.m !== 'night') return null;
-  return { o: [clamp(o[0] as number), clamp(o[1] as number)], m: r.m };
+  const [ox, oy] = clampOffset([o[0] as number, o[1] as number]);
+  const z = typeof r.z === 'number' && Number.isFinite(r.z) ? clampZoom(r.z) : 1;
+  return z > 1 ? { o: [ox, oy], m: r.m, z } : { o: [ox, oy], m: r.m };
 }

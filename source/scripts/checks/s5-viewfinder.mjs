@@ -93,14 +93,14 @@ const S = VF.scale;
 const edge = {};
 for (const l of LAYERS) {
   const k = VF.parallax[l] ?? 0;
-  const shiftX = k * VF.layer.w;
-  const shiftY = k * VF.layer.h * VF.yFactor;
+  const shiftX = k * VF.layer.w * VF.range.yaw; // at the look-range limit (r6-vf: range is wider than +-1)
+  const shiftY = k * VF.layer.h * VF.yFactor * VF.range.pitch;
   const marginX = ((S - 1) / 2) * VF.layer.w;
   const marginY = ((S - 1) / 2) * VF.layer.h;
-  edge[l] = { shiftPctX: +(k * 100).toFixed(2), okX: marginX >= shiftX, okY: marginY >= shiftY };
-  must(marginX >= shiftX && marginY >= shiftY, `${l}: shift ${shiftX.toFixed(1)}x${shiftY.toFixed(1)}px exceeds the zoom margin ${marginX.toFixed(1)}x${marginY.toFixed(1)}px`);
+  edge[l] = { shiftPctX: +(k * 100).toFixed(2), okX: marginX >= shiftX - 1e-6, okY: marginY >= shiftY - 1e-6 };
+  must(marginX >= shiftX - 1e-6 && marginY >= shiftY - 1e-6,  `${l}: shift ${shiftX.toFixed(1)}x${shiftY.toFixed(1)}px exceeds the zoom margin ${marginX.toFixed(1)}x${marginY.toFixed(1)}px`);
   if (k > 0) must(S >= 1.06, `scale ${S} < 1.06 for the moving layer ${l}`);
-  must(k * 100 <= 3 * (S - 1) / 0.06 + 1e-9, `${l}: shift ${k * 100}% is more than the painter's 3% per side at 1.06 scaled up`);
+  must(k * 100 * VF.range.yaw <= 3 * (S - 1) / 0.06 + 1e-9, `${l}: shift ${k * 100 * VF.range.yaw}% at the range limit is more than the painter's 3% per side at 1.06 scaled up`);
 }
 // the frame fits inside the layer (its crop never leaves the painting), also at the biggest shift of a layer
 const fw = VF.frame.w * VF.layer.w;

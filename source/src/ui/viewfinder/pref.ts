@@ -22,6 +22,25 @@ export function writeSnapMode(m: SnapMode): void {
   window.dispatchEvent(new CustomEvent('tao:snap-mode', { detail: m }));
 }
 
+/** viewfinder gyro (phone tilt) on / off. Default on; saved in localStorage['tao-vf-gyro']. */
+export const GYRO_KEY = 'tao-vf-gyro';
+
+export function readGyroPref(): boolean {
+  try {
+    return localStorage.getItem(GYRO_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function writeGyroPref(on: boolean): void {
+  try {
+    localStorage.setItem(GYRO_KEY, on ? 'on' : 'off');
+  } catch {
+    /* private browsing */
+  }
+}
+
 const OPTS: { id: SnapMode; label: string }[] = [
   { id: 'viewfinder', label: '取景器' },
   { id: 'quick', label: '一鍵快拍' },

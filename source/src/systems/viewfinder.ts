@@ -5,6 +5,7 @@
 import type { Game } from '../core/game';
 import { hasViewfinder, resolveMode, type VfMode, type VfShot } from '../ui/viewfinder/data';
 import { readSnapMode } from '../ui/viewfinder/pref';
+import { askGyroPermission } from '../ui/viewfinder/gyro';
 
 /** the viewfinder is used for this spot (art exists + the player did not choose the one-tap snap) */
 export function viewfinderWanted(spot: string | null): spot is string {
@@ -37,6 +38,8 @@ export async function openViewfinderFor(
   want?: VfMode,
 ): Promise<'opened' | 'busy' | 'failed'> {
   if (g.vf || opening) return 'busy';
+  // iOS: the motion-sensor permission must be asked inside the tap that opened the viewfinder (before any await)
+  void askGyroPermission();
   opening = true;
   let mod: typeof import('../ui/viewfinder/overlay');
   try {
@@ -85,6 +88,7 @@ export function debugViewfinderApi(g: Game) {
     },
     state: () => g.vf?.state() ?? null,
     setOffset: (o: [number, number]) => g.vf?.setOffset(o),
+    setZoom: (z: number) => g.vf?.setZoom(z),
     shutter: () => g.vf?.shutter(),
     close: () => g.vf?.close(),
     isOpen: () => !!g.vf,
