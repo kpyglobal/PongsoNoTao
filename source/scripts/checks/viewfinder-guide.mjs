@@ -70,7 +70,8 @@ for (const [name, dev, port] of [['desktop', DESKTOP, 8974], ['phone', IPHONE, 8
     t.ok(`${name}: at target pan + zoom the dashed frame coincides with the window edges`, g.rect && near(g.rect.x, 0) && near(g.rect.y, 0) && near(g.rect.w, g.win.w) && near(g.rect.h, g.win.h), JSON.stringify(g.rect));
     t.ok(`${name}: the frame is dashed with a dark twin underneath, no text, no pointer events`, g.rect.dash !== 'none' && g.under !== null && g.under !== g.rect.stroke && g.svgText === '' && g.svgBox.pe === 'none', JSON.stringify([g.rect.dash, g.under, g.svgText]));
     t.ok(`${name}: the frame has an aria label`, !!g.svgAria);
-    t.ok(`${name}: aligned frame turns gold`, g.gold === true && g.bracket.stroke !== 'rgb(255, 255, 255)', g.bracket.stroke);
+    t.ok(`${name}: no zoom-out icon at the aligned framing`, g.hint === 'hidden', String(g.hint));
+    t.ok(`${name}: aligned frame turns gold`,g.gold === true && g.bracket.stroke !== 'rgb(255, 255, 255)', g.bracket.stroke);
     t.ok(`${name}: 4 corner brackets, just inside the window corners when the frame sits on the edges`, g.bracket.moves === 4 && g.bracket.x >= 0 && g.bracket.x < 12 && g.bracket.y >= 0 && g.bracket.y < 12 && near(g.bracket.w, g.win.w - 2 * g.bracket.x) && near(g.bracket.h, g.win.h - 2 * g.bracket.y), JSON.stringify(g.bracket));
     // thirds: on the window (not the frame), 4 dashed lines, no text
     const [v1, v2, h1, h2] = g.thirds;

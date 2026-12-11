@@ -340,7 +340,8 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
     }
     tfBrUnder.setAttribute('d', d);
     tfBr.setAttribute('d', d);
-    tfHint.setAttribute('visibility', enclosed ? 'visible' : 'hidden');
+    // the zoom-out icon only while the frame is clearly bigger than the window (not at the aligned framing)
+    tfHint.setAttribute('visibility', enclosed && guide.ratio > 1.1 ? 'visible' : 'hidden');
     tfHint.setAttribute('transform', `translate(${r1(W / 2)} ${r1(H / 2)})`);
     tf.classList.toggle('is-enclosed', enclosed);
     tf.classList.toggle('is-aligned', aligned);
