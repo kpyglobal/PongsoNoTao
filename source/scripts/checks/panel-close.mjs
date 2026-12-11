@@ -1,6 +1,6 @@
 // Regression check: every notebook tab / sheet has a visible close control (>= 44 px), and Esc, a tap on the dim backdrop
-// and the browser back gesture all close it, on a desktop and an iPhone-sized viewport. Closing by button must leave no
-// extra history entry. Run `npm run build` first, then `node scripts/checks/panel-close.mjs`.
+// closes it (the browser back gesture deliberately does NOT: r6-swipe decoupled UI from history), on a desktop and an iPhone-sized viewport.
+// Opening / closing must leave no extra history entry. Run `npm run build` first, then `node scripts/checks/panel-close.mjs`.
 import { withMobileGame, IPHONE, DESKTOP, sleep, makeChecker } from './_mobile.mjs';
 
 const t = makeChecker('panel-close');
@@ -83,7 +83,7 @@ const run = (label, device, port) =>
       const label_ = await ev((s) => (document.querySelector(s)?.getAttribute('aria-label') ?? '') + '|' + (document.querySelector(s)?.textContent ?? ''), p.close);
       t.ok(`${tag}: close has aria-label + words`, /回到遊戲/.test(label_) && label_.includes('✕'), label_);
       const hOpen = await ev(() => history.state);
-      t.ok(`${tag}: back-gesture entry pushed`, !!hOpen?.taoOverlay, JSON.stringify(hOpen));
+      t.ok(`${tag}: no history entry pushed (UI decoupled from history)`, !hOpen?.taoOverlay, JSON.stringify(hOpen));
 
       // button
       await ev((s) => document.querySelector(s).click(), p.close);
@@ -103,8 +103,10 @@ const run = (label, device, port) =>
       let continue_ = false;
       if (p.backdrop) {
         await p.open(); await waitMode(p.mode); await sleep(900);
-        const pt = await outsidePoint();
-        if (!pt && mobile && p.mode === 'journal') {
+        let pt = await outsidePoint();
+        // r6-swipe: a touch starting in the 24 px edge strip is swallowed on purpose (it is the iOS back swipe), so a dim spot there is no tap target
+        if (pt && mobile && (pt.x < 24 || pt.x > 390 - 24)) pt = null;
+        if (!pt && mobile) {
           // the iPhone notebook fills the screen (8 px margin): there is no practical backdrop to tap, the ✕ button / Esc / back cover it
           console.log(`SKIP panel-close: ${tag}: backdrop tap (book fills the phone screen)`);
           await ev(() => window.__TAO_RPG__.closeAll());
@@ -122,8 +124,10 @@ const run = (label, device, port) =>
 
       // back gesture
       await p.open(); await waitMode(p.mode); await sleep(900);
-      await ev(() => history.back());
-      t.ok(`${tag}: back gesture closes`, await waitClosed(p.mode));
+      await ev(() => window.dispatchEvent(new PopStateEvent('popstate', { state: null })));
+      await sleep(500);
+      t.ok(`${tag}: popstate does not close or change the panel`, !(await waitClosed(p.mode, 600)));
+      await ev(() => window.__TAO_RPG__.closeAll());
       await sleep(300);
       const onPage = await ev(() => location.href.includes('?debug') || location.pathname.includes('Tao-rpg'));
       t.ok(`${tag}: still on the game page after back`, onPage);
@@ -143,11 +147,13 @@ const run = (label, device, port) =>
       t.ok(`${label} story paper: Esc closes only the paper`, !(await sp()) && (await mode()) === 'journal');
       await ev(() => window.__TAO_RPG__.stories.open('story:island-rules'));
       await sleep(500);
-      await ev(() => history.back());
+      await ev(() => window.dispatchEvent(new PopStateEvent('popstate', { state: null })));
       await sleep(500);
-      t.ok(`${label} story paper: back closes only the paper`, !(await sp()) && (await mode()) === 'journal');
-      await ev(() => history.back());
-      t.ok(`${label} story paper: second back closes the notebook`, await waitClosed('journal'));
+      t.ok(`${label} story paper: popstate leaves paper and notebook as they were`, (await sp()) && (await mode()) === 'journal');
+      await page.keyboard.press('Escape');
+      await sleep(400);
+      await page.keyboard.press('Escape');
+      t.ok(`${label} story paper: Esc twice closes paper then notebook`, await waitClosed('journal'));
     } else {
       t.ok(`${label} story paper: could be opened for the layering test`, false);
     }

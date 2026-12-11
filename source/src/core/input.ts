@@ -19,6 +19,9 @@ const ACTION_KEYS: Record<string, InputAction> = {
  * - Canvas pointers: one finger / left mouse orbits, two fingers pinch-zoom.
  * - Movement on touch comes only from the DOM virtual stick (#vpad) via `setPad()`.
  */
+/** r6-swipe: touches starting this close to the left / right screen edge on the canvas are the browser back / forward swipe */
+const EDGE_GUARD_PX = 24;
+
 export class Input {
   keys = new Set<string>();
   moveX = 0;
@@ -52,6 +55,7 @@ export class Input {
   private onPointerDown: (e: PointerEvent) => void;
   private onPointerMove: (e: PointerEvent) => void;
   private onPointerUp: (e: PointerEvent) => void;
+  private onTouchStart: (e: TouchEvent) => void;
   private onWheel: (e: WheelEvent) => void;
   private onContext: (e: Event) => void;
   private onSelect: (e: Event) => void;
@@ -153,6 +157,14 @@ export class Input {
         this.lastY = p.y;
       }
     };
+    this.onTouchStart = (e: TouchEvent): void => {
+      // r6-swipe: a touch that starts in the 24 px strip at the left / right screen edge is the browser's back / forward swipe: swallow it.
+      // Only the canvas listens, so HUD buttons, the joystick and panels near the edge are unaffected; touches that start inside are untouched.
+      const w = window.innerWidth;
+      for (const t of Array.from(e.changedTouches)) {
+        if (t.clientX < EDGE_GUARD_PX || t.clientX > w - EDGE_GUARD_PX) { if (e.cancelable) e.preventDefault(); return; }
+      }
+    };
     this.onWheel = (e: WheelEvent): void => {
       e.preventDefault();
       this.wheel += e.deltaY;
@@ -177,6 +189,7 @@ export class Input {
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
     window.addEventListener('pointercancel', this.onPointerUp);
+    canvas.addEventListener('touchstart', this.onTouchStart, { passive: false });
     canvas.addEventListener('wheel', this.onWheel, { passive: false });
     canvas.addEventListener('contextmenu', this.onContext);
     document.addEventListener('selectstart', this.onSelect);
@@ -192,6 +205,7 @@ export class Input {
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
     window.removeEventListener('pointercancel', this.onPointerUp);
+    this.canvas.removeEventListener('touchstart', this.onTouchStart);
     this.canvas.removeEventListener('wheel', this.onWheel);
     this.canvas.removeEventListener('contextmenu', this.onContext);
     document.removeEventListener('selectstart', this.onSelect);
