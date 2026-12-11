@@ -163,8 +163,20 @@ for (const [name, dev, port] of [['desktop1280', DESKTOP, 8977], ['desktop1024',
       await page.evaluate(OPEN, spot);
       await ready(page);
       const tz = (await page.evaluate(ST)).guide.targetZoom;
+      const tp = JSON.parse(read('src/ui/viewfinder/spots.json')).spots[spot].target ?? [0, 0];
+      if (spot === 'ps_p04') {
+        const VFJ = JSON.parse(read('src/ui/viewfinder/spots.json'));
+        t.ok(`${name} ps_p04: has its own target pan inside the look range (margin kept)`, Array.isArray(tp) && Math.abs(tp[0]) <= 1.8 && Math.abs(tp[1]) <= VFJ.range.pitch - 0.3 && (tp[0] !== 0 || tp[1] !== 0), JSON.stringify(tp));
+        await page.evaluate(VFAPI, [tz, tp]);
+        await sleep(150);
+        const sa = await page.evaluate(ST);
+        t.ok(`${name} ps_p04: aligned at the target pan, blur 0 at the target zoom`, sa.aligned === true && sa.guide.blur === 0, JSON.stringify([sa.aligned, sa.guide.blur]));
+        await page.evaluate(VFAPI, [tz, [0, 0]]);
+        await sleep(150);
+        t.ok(`${name} ps_p04: not aligned at pan [0,0]`, (await page.evaluate(ST)).aligned === false);
+      }
       for (const z of [1, tz, 2.5]) {
-        await page.evaluate(VFAPI, [z, [0, 0]]);
+        await page.evaluate(VFAPI, [z, tp]);
         await sleep(150);
         const g = await page.evaluate(geom);
         const s = await page.evaluate(ST);

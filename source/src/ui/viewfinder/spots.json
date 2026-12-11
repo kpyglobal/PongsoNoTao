@@ -73,7 +73,11 @@
   "ps_p04": {
    "kind": "parallax",
    "defaultMode": "day",
-   "targetZoom": 1.5,
+   "target": [
+    -1.8,
+    -1.5
+   ],
+   "targetZoom": 1.1,
    "day": {
     "far": "ps_p04/layer_far.webp",
     "mid": "ps_p04/layer_mid.webp",
