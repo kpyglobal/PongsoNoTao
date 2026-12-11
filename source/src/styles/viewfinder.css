@@ -12,10 +12,11 @@
 }
 .vf-stage { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 0; }
 .vf-window {
-  position: relative; overflow: hidden; border-radius: 4px; background: #1b1712; cursor: grab;
+  position: relative; overflow: hidden; border-radius: 4px; background: #1b1712; cursor: crosshair;
   box-shadow: 0 0 0 1px rgba(244, 235, 212, 0.25), 0 10px 40px rgba(0, 0, 0, 0.55); touch-action: none;
 }
-.vf-window:active { cursor: grabbing; }
+.vf-root[data-pointer="touch"] .vf-window { cursor: grab; }
+.vf-root[data-pointer="touch"] .vf-window:active { cursor: grabbing; }
 .vf-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .vf-frame {
   position: absolute; pointer-events: none; box-sizing: border-box;
@@ -38,19 +39,36 @@
 @keyframes vf-flash { from { opacity: 0.9; } to { opacity: 0; } }
 .vf-bar { width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 6px 18px calc(10px + env(safe-area-inset-bottom)); }
 .vf-status { flex: 1 1 auto; text-align: center; font-size: 15px; line-height: 1.5; color: #e9dfc4; min-height: 44px; display: flex; align-items: center; justify-content: center; }
-.vf-pad { display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 46px); gap: 4px; flex: 0 0 auto; }
-.vf-pad-btn { border-radius: 10px; border: 1px solid rgba(244, 235, 212, 0.35); background: rgba(255, 255, 255, 0.1); color: #f4ebd4; font-size: 20px; cursor: pointer; touch-action: none; }
-.vf-pad-btn:active { background: rgba(255, 255, 255, 0.28); }
-.vf-pad-up { grid-column: 2; grid-row: 1; }
-.vf-pad-left { grid-column: 1; grid-row: 2; }
-.vf-pad-down { grid-column: 2; grid-row: 2; }
-.vf-pad-right { grid-column: 3; grid-row: 2; }
+.vf-top-btns { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.vf-gyro {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(244, 235, 212, 0.4); padding: 0;
+  background: rgba(0, 0, 0, 0.35); color: rgba(244, 235, 212, 0.7); cursor: pointer; display: grid; place-items: center;
+}
+.vf-gyro[hidden] { display: none; }
+.vf-gyro.on { color: #e8c15a; border-color: #e8c15a; background: rgba(232, 193, 90, 0.16); }
+/* dashed guide: rule of thirds inside the photo frame + a marker for the aligned composition.
+   White dashes with a dark under-glow so they read on bright and dark paintings alike. */
+.vf-thirds { position: absolute; inset: 0; pointer-events: none; filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.75)); }
+.vf-third { position: absolute; display: block; opacity: 0.5; }
+.vf-t-v1, .vf-t-v2 { top: 0; bottom: 0; width: 0; border-left: 1.5px dashed #fff; }
+.vf-t-h1, .vf-t-h2 { left: 0; right: 0; height: 0; border-top: 1.5px dashed #fff; }
+.vf-t-v1 { left: 33.333%; }
+.vf-t-v2 { left: 66.666%; }
+.vf-t-h1 { top: 33.333%; }
+.vf-t-h2 { top: 66.666%; }
+.vf-marker {
+  position: absolute; left: 0; top: 0; box-sizing: border-box; pointer-events: none; border: 2px dashed rgba(255, 255, 255, 0.9);
+  border-radius: 12px; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8)); will-change: transform;
+}
+.vf-marker[hidden] { display: none; }
+.vf-marker.is-edge { border-radius: 50%; opacity: 0.85; }
+.vf-marker.is-aligned { border-color: #e8c15a; }
 .vf-shutter { flex: 0 0 auto; width: 72px; height: 72px; border-radius: 50%; border: 3px solid #f4ebd4; background: rgba(0, 0, 0, 0.3); cursor: pointer; padding: 0; display: grid; place-items: center; }
 .vf-shutter-ring { width: 54px; height: 54px; border-radius: 50%; background: #f4ebd4; transition: transform 0.08s; }
 .vf-shutter:active .vf-shutter-ring { transform: scale(0.88); }
-.vf-shutter:focus-visible, .vf-close:focus-visible, .vf-pad-btn:focus-visible { outline: 3px solid #e8c15a; outline-offset: 2px; }
+.vf-shutter:focus-visible, .vf-close:focus-visible, .vf-gyro:focus-visible { outline: 3px solid #e8c15a; outline-offset: 2px; }
 @media (max-width: 640px), (orientation: portrait) {
-  .vf-bar { flex-wrap: wrap; justify-content: space-between; }
+  .vf-bar { flex-wrap: wrap; justify-content: center; }
   .vf-status { order: -1; flex: 1 1 100%; min-height: 40px; font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
