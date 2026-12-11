@@ -21,6 +21,7 @@
   "min": 1,
   "max": 3
  },
+ "defaultTargetZoom": 1.4,
  "frame": {
   "cx": 0.5,
   "cy": 0.5,
@@ -33,6 +34,7 @@
   "ps_nt3": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.8,
    "day": {
     "far": "ps_nt3/layer_far.webp",
     "mid": "ps_nt3/layer_mid.webp",
@@ -42,6 +44,7 @@
   "ps_p01": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.5,
    "day": {
     "far": "ps_p01/layer_far.webp",
     "mid": "ps_p01/layer_mid.webp",
@@ -51,6 +54,7 @@
   "ps_p02": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.6,
    "day": {
     "far": "ps_p02/layer_far.webp",
     "mid": "ps_p02/layer_mid.webp"
@@ -59,6 +63,7 @@
   "ps_p03": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.5,
    "day": {
     "far": "ps_p03/layer_far.webp",
     "mid": "ps_p03/layer_mid.webp",
@@ -68,6 +73,7 @@
   "ps_p04": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.3,
    "day": {
     "far": "ps_p04/layer_far.webp",
     "mid": "ps_p04/layer_mid.webp",
@@ -77,6 +83,7 @@
   "ps_p05": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.4,
    "day": {
     "far": "ps_p05/layer_far.webp",
     "mid": "ps_p05/layer_mid.webp",
@@ -86,6 +93,7 @@
   "ps_p06": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.6,
    "day": {
     "far": "ps_p06/layer_far.webp",
     "mid": "ps_p06/layer_mid.webp",
@@ -95,6 +103,7 @@
   "ps_p07": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.3,
    "day": {
     "far": "ps_p07/layer_far.webp",
     "mid": "ps_p07/layer_mid.webp",
@@ -104,6 +113,7 @@
   "ps_p08": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.7,
    "day": {
     "far": "ps_p08/layer_far.webp",
     "mid": "ps_p08/layer_mid.webp"
@@ -112,6 +122,7 @@
   "ps_p09": {
    "kind": "parallax",
    "defaultMode": "night",
+   "targetZoom": 1.3,
    "night": {
     "far": "ps_p09/layer_far.webp",
     "mid": "shuangshi/layer_mid.webp",
@@ -126,6 +137,7 @@
   "ps_p10": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.4,
    "day": {
     "far": "ps_p10/layer_far.webp",
     "mid": "ps_p10/layer_mid.webp",
@@ -135,6 +147,7 @@
   "ps_p11": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.6,
    "day": {
     "far": "ps_p11/layer_far.webp",
     "mid": "ps_p11/layer_mid.webp",
@@ -144,6 +157,7 @@
   "ps_p12": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.5,
    "day": {
     "far": "ps_p12/layer_far.webp",
     "mid": "ps_p12/layer_mid.webp",
@@ -153,6 +167,7 @@
   "ps_p13": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.3,
    "day": {
     "far": "ps_p13/layer_far.webp",
     "mid": "ps_p13/layer_mid.webp",
@@ -162,6 +177,7 @@
   "ps_p14": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.6,
    "day": {
     "far": "ps_p14/layer_far.webp",
     "mid": "ps_p14/layer_mid.webp",
@@ -171,6 +187,7 @@
   "ps_p15": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.6,
    "day": {
     "far": "ps_p15/layer_far.webp",
     "mid": "ps_p15/layer_mid.webp",
@@ -180,6 +197,7 @@
   "ps_p16": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.5,
    "day": {
     "far": "ps_p16/layer_far.webp",
     "mid": "ps_p16/layer_mid.webp",
@@ -189,6 +207,7 @@
   "ps_p17": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.6,
    "day": {
     "far": "ps_p17/layer_far.webp",
     "mid": "ps_p17/layer_mid.webp",
@@ -198,6 +217,7 @@
   "ps_p18": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.3,
    "day": {
     "far": "ps_p18/layer_far.webp",
     "mid": "ps_p18/layer_mid.webp",
@@ -207,6 +227,7 @@
   "ps_p19": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.7,
    "day": {
     "far": "ps_p19/layer_far.webp",
     "mid": "ps_p19/layer_mid.webp"
@@ -215,6 +236,7 @@
   "ps_p20": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.3,
    "day": {
     "far": "ps_p20/layer_far.webp",
     "mid": "ps_p20/layer_mid.webp",
@@ -224,6 +246,7 @@
   "ps_p21": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.3,
    "day": {
     "far": "ps_p21/layer_far.webp",
     "mid": "ps_p21/layer_mid.webp",
@@ -233,6 +256,7 @@
   "ps_p22": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.6,
    "day": {
     "far": "ps_p22/layer_far.webp",
     "mid": "ps_p22/layer_mid.webp",
@@ -242,6 +266,7 @@
   "ps_p23": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.3,
    "day": {
     "far": "ps_p23/layer_far.webp",
     "mid": "ps_p23/layer_mid.webp",
@@ -251,6 +276,7 @@
   "ps_p24": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.3,
    "day": {
     "far": "ps_p24/layer_far.webp",
     "mid": "ps_p24/layer_mid.webp",
@@ -260,6 +286,7 @@
   "ps_p25": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.3,
    "day": {
     "far": "ps_p25/layer_far.webp",
     "mid": "ps_p25/layer_mid.webp",
@@ -269,6 +296,7 @@
   "ps_p26": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.5,
    "day": {
     "far": "ps_p26/layer_far.webp",
     "mid": "ps_p26/layer_mid.webp",
@@ -278,6 +306,7 @@
   "ps_p27": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.5,
    "day": {
     "far": "ps_p27/layer_far.webp",
     "mid": "ps_p27/layer_mid.webp",
@@ -287,6 +316,7 @@
   "ps_p28": {
    "kind": "parallax",
    "defaultMode": "night",
+   "targetZoom": 1.3,
    "night": {
     "far": "ps_p28/layer_far.webp",
     "mid": "ps_p23/layer_mid.webp",
@@ -301,6 +331,7 @@
   "ps_p29": {
    "kind": "parallax",
    "defaultMode": "night",
+   "targetZoom": 1.3,
    "night": {
     "far": "ps_p29/layer_far.webp",
     "mid": "ps_p13/layer_mid.webp",
@@ -315,6 +346,7 @@
   "ps_p30": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.4,
    "day": {
     "far": "ps_p30/layer_far.webp",
     "mid": "ps_p30/layer_mid.webp",
@@ -324,6 +356,7 @@
   "ps_u1": {
    "kind": "single",
    "defaultMode": "day",
+   "targetZoom": 1.3,
    "day": {
     "single": "ps_u1/layer_single.webp"
    }
@@ -331,6 +364,7 @@
   "ps_u2": {
    "kind": "single",
    "defaultMode": "day",
+   "targetZoom": 1.3,
    "day": {
     "single": "ps_u2/layer_single.webp"
    }
@@ -338,6 +372,7 @@
   "ps_u3": {
    "kind": "single",
    "defaultMode": "day",
+   "targetZoom": 1.3,
    "day": {
     "single": "ps_u3/layer_single.webp"
    }
@@ -345,6 +380,7 @@
   "shuangshi": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.5,
    "day": {
     "far": "shuangshi/layer_far.webp",
     "mid": "shuangshi/layer_mid.webp",
@@ -364,6 +400,7 @@
   "iraraley_good_month": {
    "kind": "parallax",
    "defaultMode": "day",
+   "targetZoom": 1.4,
    "day": {
     "far": "iraraley_good_month/layer_far.webp",
     "mid": "iraraley_good_month/layer_mid.webp",

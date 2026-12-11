@@ -4,7 +4,9 @@
  *  - phone: drag a finger, pinch to zoom, tilt / pan the phone (gyro, on by default, falls back to drag);
  *  - desktop: move the mouse (the cursor position eases the view), wheel zooms, a click takes the photo;
  *  - keys (arrows / WASD, + / -) stay as an accessible fallback. No on-screen arrow buttons.
- * A dashed guide shows the aligned composition (marker + rule of thirds). When aligned the four corners turn gold AND
+ * A dashed frame shows the EXPECTED SHOT FRAMING (target pan + target zoom) in the window's own coordinates: making the
+ * window edges coincide with it is the shot. A zoom far from the target also blurs the painting a little (focus).
+ * Faint rule-of-thirds lines sit on the window. When aligned the four corners turn gold AND
  * change shape (longer, solid frame, a tick badge); a short vibration is added where the device has one.
  * No time limit, no score: the shutter always works.
  */
@@ -17,11 +19,12 @@ import {
   clampZoom,
   frameRegion,
   isAligned,
-  layerShift,
+  focusBlur,
   resolveMode,
   spotDef,
   startOffset,
-  targetOffset,
+  targetFrame,
+  targetZoom,
   type LayerName,
   type VfMode,
   type VfShot,
@@ -59,8 +62,12 @@ export interface VfState {
   /** look range limits and zoom limits in force */
   range: { x: number; y: number };
   zoomRange: { min: number; max: number };
-  /** the dashed alignment guide: marker centre in window px, shown / clamped to the window edge, plus the thirds */
-  guide: { marker: boolean; edge: boolean; x: number; y: number; thirds: boolean };
+  /**
+   * the dashed expected framing in window px (may be bigger than the window); ratio = zoom / target zoom;
+   * enclosed = it covers the whole window (corner brackets sit just inside the window corners, zoom-out hint shown);
+   * blur = the focus blur on the painting, CSS px
+   */
+  guide: { frame: boolean; x: number; y: number; w: number; h: number; ratio: number; targetZoom: number; enclosed: boolean; thirds: boolean; blur: number };
   /** how the view is steered: touch or mouse, and the gyro */
   pointer: 'touch' | 'mouse';
   gyro: { available: boolean; on: boolean; live: boolean };
@@ -81,7 +88,10 @@ export interface VfHandle {
 const SPEED = 1.4; // offset units per second while a key is held
 const FINE = 0.25;
 const MOUSE_TAU = 0.1; // seconds: how fast the view follows the cursor
-const GUIDE_PAD = 16; // px kept between a clamped marker and the window edge
+const GUIDE_PAD = 7; // px kept between a corner bracket and the window edge
+const BRACKET = 22; // corner bracket arm length (px)
+const EXT = 14; // px of extra painting around the window (hidden by overflow) so the blur never shows a dark edge
+const SVGNS = 'http://www.w3.org/2000/svg';
 const ZOOM_STEP = 1.18; // one + / - key press
 
 const coarsePointer = (): boolean => {
@@ -168,16 +178,36 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
   }
   const badge = el('span', 'vf-badge', '✓');
   frame.append(badge);
-  // the dashed guide: rule-of-thirds lines inside the photo frame + a marker for the aligned composition
+  // faint rule-of-thirds lines on the window (the screen, not the target frame)
   const thirds = el('div', 'vf-thirds');
   thirds.setAttribute('aria-hidden', 'true');
   for (const c of ['v1', 'v2', 'h1', 'h2']) thirds.append(el('i', `vf-third vf-t-${c}`));
-  frame.append(thirds);
-  const marker = el('div', 'vf-marker');
-  marker.setAttribute('aria-hidden', 'true');
-  marker.hidden = kind === 'single';
+  // the expected shot framing: a dashed rectangle (+ corner brackets) in window coordinates, drawn as SVG so a frame bigger
+  // than the window is simply clipped by it. Each stroke has a dark twin underneath so it reads on bright and dark art.
+  const tf = document.createElementNS(SVGNS, 'svg');
+  tf.setAttribute('class', 'vf-tf');
+  tf.setAttribute('role', 'img');
+  tf.setAttribute('aria-label', '預期取景的虛線框');
+  tf.style.display = kind === 'single' ? 'none' : '';
+  const svgEl = (tag: string, cls: string, parent: Element = tf): SVGElement => {
+    const n = document.createElementNS(SVGNS, tag) as SVGElement;
+    n.setAttribute('class', cls);
+    parent.append(n);
+    return n;
+  };
+  const tfRectUnder = svgEl('rect', 'vf-tf-under vf-tf-dash');
+  const tfRect = svgEl('rect', 'vf-tf-line vf-tf-dash');
+  const tfBrUnder = svgEl('path', 'vf-tf-under vf-tf-br');
+  const tfBr = svgEl('path', 'vf-tf-line vf-tf-br');
+  // zoom-out hint (a magnifier with a minus, no lettering): only while the frame swallows the whole window
+  const tfHint = svgEl('g', 'vf-tf-hint');
+  tfHint.setAttribute('visibility', 'hidden');
+  svgEl('circle', 'vf-tf-under vf-tf-icon', tfHint).setAttribute('r', '9');
+  svgEl('circle', 'vf-tf-line vf-tf-icon', tfHint).setAttribute('r', '9');
+  svgEl('path', 'vf-tf-under vf-tf-icon', tfHint).setAttribute('d', 'M6.5 6.5L13 13M-5 0H5');
+  svgEl('path', 'vf-tf-line vf-tf-icon', tfHint).setAttribute('d', 'M6.5 6.5L13 13M-5 0H5');
   const flash = el('div', 'vf-flash');
-  win.append(canvas, frame, marker, flash);
+  win.append(canvas, thirds, tf, frame, flash);
   stage.append(win);
 
   const status = el('div', 'vf-status');
@@ -217,8 +247,15 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
     geo.dpr = Math.min(2, window.devicePixelRatio || 1);
     win.style.width = `${geo.winW}px`;
     win.style.height = `${geo.winH}px`;
-    canvas.width = Math.round(geo.winW * geo.dpr);
-    canvas.height = Math.round(geo.winH * geo.dpr);
+    // the canvas reaches EXT px past the window on every side (the window clips it)
+    canvas.style.left = `${-EXT}px`;
+    canvas.style.top = `${-EXT}px`;
+    canvas.style.width = `${geo.winW + 2 * EXT}px`;
+    canvas.style.height = `${geo.winH + 2 * EXT}px`;
+    canvas.width = Math.round((geo.winW + 2 * EXT) * geo.dpr);
+    canvas.height = Math.round((geo.winH + 2 * EXT) * geo.dpr);
+    tf.setAttribute('width', String(geo.winW));
+    tf.setAttribute('height', String(geo.winH));
     frame.style.left = `${geo.frameX}px`;
     frame.style.top = `${geo.frameY}px`;
     frame.style.width = `${geo.frameW}px`;
@@ -251,44 +288,69 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
     const fr = frameRegion();
     // the window shows the layer around the frame centre; zoomed in, the view narrows around that centre.
     // Pre-scaled copies only fit the unzoomed view, so a zoomed view draws the full-size layers.
-    drawScene(ctx, z > 1.001 ? set : (drawSet ?? set), o, { cx: fr.cx, cy: fr.cy, w: geo.winW / geo.s / z }, { x: 0, y: 0, w: canvas.width, h: canvas.height });
+    drawScene(ctx, z > 1.001 ? set : (drawSet ?? set), o, { cx: fr.cx, cy: fr.cy, w: (geo.winW + 2 * EXT) / geo.s / z },{ x: 0, y: 0, w: canvas.width, h: canvas.height });
     bubbles?.draw(ctx, canvas.width, canvas.height, t);
   }
 
-  /** the dashed marker sits where the aligned composition is on the painting right now (moves with the painting) */
-  const guide = { marker: false, edge: false, x: 0, y: 0 };
+  /**
+   * the dashed frame = the expected shot framing (target pan + target zoom) in the window's own px; a zoom far from the
+   * target also blurs the painting (focus). Corner brackets are clamped inside the window so a frame that is bigger than
+   * the window (zoomed in too far) stays readable.
+   */
+  const guide = { frame: false, x: 0, y: 0, w: 0, h: 0, ratio: 1, targetZoom: 1, enclosed: false, blur: 0 };
+  const r1 = (n: number): number => Math.round(n * 10) / 10;
   function placeGuide(): void {
     if (kind === 'single' || !set) {
-      guide.marker = false;
-      marker.hidden = true;
+      guide.frame = false;
       return;
     }
-    const [ax, ay] = layerShift('near', o);
-    const [bx, by] = layerShift('near', targetOffset(opts.spot));
-    const k = geo.s * z;
-    const cx = geo.winW / 2 + (ax - bx) * k;
-    const cy = geo.winH / 2 + (ay - by) * k;
-    let w = geo.frameW * 0.46;
-    let h = geo.frameH * 0.46;
-    const inside = cx >= w / 2 && cx <= geo.winW - w / 2 && cy >= h / 2 && cy <= geo.winH - h / 2;
-    let x = cx;
-    let y = cy;
-    if (!inside) {
-      // off screen: a small dashed ring pinned to the window edge, on the side where the aligned view lies
-      w = 26;
-      h = 26;
-      x = Math.min(geo.winW - GUIDE_PAD - w / 2, Math.max(GUIDE_PAD + w / 2, cx));
-      y = Math.min(geo.winH - GUIDE_PAD - h / 2, Math.max(GUIDE_PAD + h / 2, cy));
+    const W = geo.winW;
+    const H = geo.winH;
+    const tz = targetZoom(opts.spot);
+    const f = targetFrame(opts.spot, o, z, W, H, geo.s);
+    const enclosed = f.x <= 0 && f.y <= 0 && f.x + f.w >= W && f.y + f.h >= H;
+    guide.frame = true;
+    guide.x = r1(f.x);
+    guide.y = r1(f.y);
+    guide.w = r1(f.w);
+    guide.h = r1(f.h);
+    guide.ratio = Math.round((z / tz) * 1000) / 1000;
+    guide.targetZoom = tz;
+    guide.enclosed = enclosed;
+    for (const n of [tfRectUnder, tfRect]) {
+      n.setAttribute('x', String(guide.x));
+      n.setAttribute('y', String(guide.y));
+      n.setAttribute('width', String(guide.w));
+      n.setAttribute('height', String(guide.h));
     }
-    guide.marker = true;
-    guide.edge = !inside;
-    guide.x = Math.round(x * 10) / 10;
-    guide.y = Math.round(y * 10) / 10;
-    marker.hidden = false;
-    marker.classList.toggle('is-edge', !inside);
-    marker.style.width = `${w}px`;
-    marker.style.height = `${h}px`;
-    marker.style.transform = `translate(${x - w / 2}px, ${y - h / 2}px)`;
+    // corner brackets: each frame corner, clamped into the window (just inside it when the corner is off screen)
+    const arm = Math.max(8, Math.min(BRACKET, f.w / 3, f.h / 3));
+    const cl = (v: number, hi: number): number => Math.min(hi - GUIDE_PAD, Math.max(GUIDE_PAD, v));
+    const corners: Array<[number, number, number, number]> = [
+      [f.x, f.y, 1, 1],
+      [f.x + f.w, f.y, -1, 1],
+      [f.x, f.y + f.h, 1, -1],
+      [f.x + f.w, f.y + f.h, -1, -1],
+    ];
+    let d = '';
+    for (const [x, y, dx, dy] of corners) {
+      const px = cl(x, W);
+      const py = cl(y, H);
+      d += `M${r1(px + dx * arm)} ${r1(py)}L${r1(px)} ${r1(py)}L${r1(px)} ${r1(py + dy * arm)}`;
+    }
+    tfBrUnder.setAttribute('d', d);
+    tfBr.setAttribute('d', d);
+    tfHint.setAttribute('visibility', enclosed ? 'visible' : 'hidden');
+    tfHint.setAttribute('transform', `translate(${r1(W / 2)} ${r1(H / 2)})`);
+    tf.classList.toggle('is-enclosed', enclosed);
+    tf.classList.toggle('is-aligned', aligned);
+    // focus blur on the painting only (never the HUD / guide / shutter); the css value changes in coarse steps
+    const b = focusBlur(z, tz);
+    if (b !== guide.blur) {
+      guide.blur = b;
+      canvas.style.filter = b > 0 ? `blur(${b}px)` : '';
+      root.dataset.blur = String(b);
+    }
   }
 
   const gyroState = { available: false, on: false, live: false };
@@ -296,17 +358,16 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
   function hint(): string {
     if (kind === 'single') return '水下一景，慢慢移動，喜歡就按快門。';
     if (aligned) return '對齊了！隨時可以按快門。';
-    if (!touchDevice) return '移動滑鼠看四周，滾輪縮放，點一下拍照，讓遠景、中景、近景對齊。';
+    if (!touchDevice) return '移動滑鼠看四周，滾輪縮放，點一下拍照，讓畫面邊緣對上虛線框。';
     return gyroState.on
-      ? '拖曳畫面或傾斜手機移動，雙指縮放，讓遠景、中景、近景對齊。'
-      : '拖曳畫面移動，雙指縮放，讓遠景、中景、近景對齊。';
+      ? '拖曳畫面或傾斜手機移動，雙指縮放，讓畫面邊緣對上虛線框。'
+      : '拖曳畫面移動，雙指縮放，讓畫面邊緣對上虛線框。';
   }
 
   function refreshCue(): void {
     const was = aligned;
     aligned = isAligned(opts.spot, o, was);
     frame.classList.toggle('is-aligned', aligned && kind !== 'single');
-    marker.classList.toggle('is-aligned', aligned);
     root.dataset.aligned = aligned ? '1' : '0';
     placeGuide();
     status.textContent = set ? hint() : '畫面載入中…';
@@ -649,7 +710,7 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
       zoom: Math.round(z * 1000) / 1000,
       range: { ...RANGE },
       zoomRange: { ...VF.zoom },
-      guide: { marker: guide.marker, edge: guide.edge, x: guide.x, y: guide.y, thirds: true },
+      guide: { frame: guide.frame, x: guide.x, y: guide.y, w: guide.w, h: guide.h, ratio: guide.ratio, targetZoom: guide.targetZoom, enclosed: guide.enclosed, thirds: true, blur: guide.blur },
       pointer: touchDevice ? 'touch' : 'mouse',
       gyro: { available: gyroState.available, on: gyroState.on, live: gyroState.live },
       bubbles: bubbles?.count ?? 0,

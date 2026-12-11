@@ -1,99 +1,171 @@
-// r6-vf: viewfinder alignment guide. A dashed marker shows where the aligned composition sits on the painting
-// (centred in the photo frame when aligned, pinned to the window edge as a small dashed ring when it is off screen),
-// plus dashed rule-of-thirds lines inside the frame. No text in either, readable (dark under-glow), no marker for the
-// free underwater views, reduced motion respected. Photo scoring (alignment, shots) is untouched. PASS / FAIL, no baseline.
+// r6-vf2: viewfinder guide. The dashed frame is the EXPECTED SHOT FRAMING (target pan + target zoom) drawn in the window's
+// own coordinates: its size is window * (zoom / target zoom) (zoomed in more than the target = bigger than the window,
+// zoomed out = smaller and inside), its centre follows (current pan - target pan). Corner brackets stay inside the window
+// (just inside its 4 corners when the frame swallows it, plus a zoom-out icon). Faint rule-of-thirds lines sit on the
+// window. No text anywhere, a dark twin under every stroke so it reads on any art, no frame for the free underwater views,
+// reduced motion respected. Photo scoring is untouched. PASS / FAIL, no baseline.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { withMobileGame, IPHONE, DESKTOP, sleep, makeChecker } from './_mobile.mjs';
 
 const t = makeChecker('viewfinder-guide');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+t.ok('static: the old marker / edge ring is gone (overlay, css)', !/vf-marker|is-edge/.test(read('src/ui/viewfinder/overlay.ts') + read('src/styles/viewfinder.css')));
+
 const OPEN = (spot) => window.__TAO_RPG__.viewfinder.open(spot);
 const ST = () => window.__TAO_RPG__.viewfinder.state();
+const VFAPI = ([z, o]) => {
+  const v = window.__TAO_RPG__.viewfinder;
+  if (z != null) v.setZoom(z);
+  if (o) v.setOffset(o);
+};
 const geom = () => {
-  const r = (s) => document.querySelector(s)?.getBoundingClientRect();
-  const w = r('.vf-window');
-  const m = document.querySelector('.vf-marker');
-  const mr = m?.getBoundingClientRect();
-  const f = r('.vf-frame');
-  const cs = m ? getComputedStyle(m) : null;
-  const lines = [...document.querySelectorAll('.vf-third')].map((e) => {
+  const w = document.querySelector('.vf-window').getBoundingClientRect();
+  const svg = document.querySelector('.vf-tf');
+  const rect = svg?.querySelector('rect.vf-tf-line');
+  const num = (n) => parseFloat(rect?.getAttribute(n) ?? 'NaN');
+  const br = svg?.querySelector('path.vf-tf-br.vf-tf-line');
+  const bb = br ? br.getBBox() : null;
+  const cs = (e) => (e ? getComputedStyle(e) : null);
+  const hint = svg?.querySelector('.vf-tf-hint');
+  const thirds = [...document.querySelectorAll('.vf-third')].map((e) => {
     const c = getComputedStyle(e);
-    return { dashed: c.borderLeftStyle === 'dashed' || c.borderTopStyle === 'dashed', text: e.textContent };
+    const b = e.getBoundingClientRect();
+    return { dashed: c.borderLeftStyle === 'dashed' || c.borderTopStyle === 'dashed', text: e.textContent, x: Math.round(b.left - w.left), y: Math.round(b.top - w.top) };
   });
   return {
-    win: { l: w.left, t: w.top, w: w.width, h: w.height },
-    frame: { l: f.left, t: f.top, w: f.width, h: f.height },
-    marker: mr ? { cx: mr.left + mr.width / 2, cy: mr.top + mr.height / 2, w: mr.width, h: mr.height, hidden: m.hidden, border: cs.borderTopStyle, edge: m.classList.contains('is-edge'), text: m.textContent, kids: m.children.length, trans: cs.transitionDuration, filter: cs.filter } : null,
-    lines,
-    thirds: document.querySelector('.vf-thirds') ? { kids: document.querySelectorAll('.vf-third').length, text: document.querySelector('.vf-thirds').textContent, pe: getComputedStyle(document.querySelector('.vf-thirds')).pointerEvents } : null,
-    lineBoxes: [...document.querySelectorAll('.vf-third')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.left - f.left), Math.round(b.top - f.top), Math.round(b.width), Math.round(b.height)]; }),
+    win: { w: w.width, h: w.height },
+    svgBox: svg ? { display: getComputedStyle(svg).display, pe: getComputedStyle(svg).pointerEvents } : null,
+    rect: rect ? { x: num('x'), y: num('y'), w: num('width'), h: num('height'), dash: cs(rect).strokeDasharray, stroke: cs(rect).stroke } : null,
+    under: svg?.querySelector('rect.vf-tf-under') ? cs(svg.querySelector('rect.vf-tf-under')).stroke : null,
+    bracket: bb ? { x: bb.x, y: bb.y, w: bb.width, h: bb.height, moves: ((br.getAttribute('d') || '').match(/M/g) || []).length, stroke: cs(br).stroke } : null,
+    hint: hint ? hint.getAttribute('visibility') : null,
+    svgText: svg ? svg.textContent : null,
+    svgAria: svg?.getAttribute('aria-label'),
+    thirds,
+    thirdsParent: document.querySelector('.vf-thirds')?.parentElement?.className,
+    thirdsPe: document.querySelector('.vf-thirds') ? getComputedStyle(document.querySelector('.vf-thirds')).pointerEvents : null,
+    thirdsText: document.querySelector('.vf-thirds')?.textContent,
+    gold: svg?.classList.contains('is-aligned'),
   };
 };
+const ready = (page) => page.waitForFunction(() => window.__TAO_RPG__.viewfinder.state().loaded, { timeout: 30000, polling: 100 }).then(() => sleep(120));
+const near = (a, b, e = 1.5) => Math.abs(a - b) <= e;
+const inWin = (b, win) => b.x >= 0 && b.y >= 0 && b.x + b.w <= win.w + 0.5 && b.y + b.h <= win.h + 0.5;
 
 for (const [name, dev, port] of [['desktop', DESKTOP, 8974], ['phone', IPHONE, 8975]]) {
   await withMobileGame(port, dev, async ({ page }) => {
     await page.evaluate(OPEN, 'ps_p01');
-    await sleep(500);
-    const s = await page.evaluate(ST);
-    // aligned: marker centred in the frame
-    await page.evaluate(() => { const g = window.__TAO_RPG__.viewfinder; g.setOffset([0, 0]); });
+    await ready(page);
+    let s = await page.evaluate(ST);
+    const tz = s.guide.targetZoom;
+    t.ok(`${name}: ps_p01 has its own target zoom inside the zoom range`, tz >= s.zoomRange.min && tz <= s.zoomRange.max && tz > 1, String(tz));
+
+    // aligned pan + target zoom: the frame IS the window
+    await page.evaluate(VFAPI, [tz, [0, 0]]);
     await sleep(150);
-    const tgt = await page.evaluate(() => window.__TAO_RPG__.viewfinder.state().offset);
     let g = await page.evaluate(geom);
-    const fcx = g.frame.l + g.frame.w / 2;
-    const fcy = g.frame.t + g.frame.h / 2;
-    t.ok(`${name}: marker exists, dashed, no text, no children`, !!g.marker && g.marker.border === 'dashed' && g.marker.text === '' && g.marker.kids === 0, JSON.stringify(g.marker));
-    t.ok(`${name}: marker readable (dark under-glow)`, /drop-shadow/.test(g.marker.filter));
-    t.ok(`${name}: thirds are 4 dashed lines with no text and no pointer events`, g.thirds.kids === 4 && g.lines.every((l) => l.dashed && l.text === '') && g.thirds.text === '' && g.thirds.pe === 'none', JSON.stringify(g.lines));
-    // the lines sit at 1/3 and 2/3 of the frame
-    const [v1, v2, h1, h2] = g.lineBoxes;
-    const near = (a, b) => Math.abs(a - b) <= 2;
-    t.ok(`${name}: thirds at 1/3 and 2/3 of the frame`, near(v1[0], g.frame.w / 3) && near(v2[0], (g.frame.w * 2) / 3) && near(h1[1], g.frame.h / 3) && near(h2[1], (g.frame.h * 2) / 3), JSON.stringify(g.lineBoxes));
-    t.ok(`${name}: at the target the marker sits in the middle of the frame`, !g.marker.edge && Math.abs(g.marker.cx - fcx) < 2 && Math.abs(g.marker.cy - fcy) < 2, `${g.marker.cx},${g.marker.cy} vs ${fcx},${fcy} ${JSON.stringify(tgt)}`);
-    t.ok(`${name}: marker is aligned-coloured when aligned`, await page.evaluate(() => document.querySelector('.vf-marker').classList.contains('is-aligned')));
-    // a little off: the marker moves with the painting (look right -> painting moves left -> marker moves left)
-    await page.evaluate(() => window.__TAO_RPG__.viewfinder.setOffset([0.5, 0]));
+    t.ok(`${name}: at target pan + zoom the dashed frame coincides with the window edges`, g.rect && near(g.rect.x, 0) && near(g.rect.y, 0) && near(g.rect.w, g.win.w) && near(g.rect.h, g.win.h), JSON.stringify(g.rect));
+    t.ok(`${name}: the frame is dashed with a dark twin underneath, no text, no pointer events`, g.rect.dash !== 'none' && g.under !== null && g.under !== g.rect.stroke && g.svgText === '' && g.svgBox.pe === 'none', JSON.stringify([g.rect.dash, g.under, g.svgText]));
+    t.ok(`${name}: the frame has an aria label`, !!g.svgAria);
+    t.ok(`${name}: aligned frame turns gold`, g.gold === true && g.bracket.stroke !== 'rgb(255, 255, 255)', g.bracket.stroke);
+    t.ok(`${name}: 4 corner brackets, just inside the window corners when the frame sits on the edges`, g.bracket.moves === 4 && g.bracket.x >= 0 && g.bracket.x < 12 && g.bracket.y >= 0 && g.bracket.y < 12 && near(g.bracket.w, g.win.w - 2 * g.bracket.x) && near(g.bracket.h, g.win.h - 2 * g.bracket.y), JSON.stringify(g.bracket));
+    // thirds: on the window (not the frame), 4 dashed lines, no text
+    const [v1, v2, h1, h2] = g.thirds;
+    t.ok(`${name}: thirds are 4 dashed lines with no text, on the window, no pointer events`, g.thirds.length === 4 && g.thirds.every((l) => l.dashed && l.text === '') && g.thirdsText === '' && g.thirdsPe === 'none' && /vf-window/.test(g.thirdsParent), g.thirdsParent);
+    t.ok(`${name}: thirds at 1/3 and 2/3 of the WINDOW`, near(v1.x, g.win.w / 3, 2) && near(v2.x, (g.win.w * 2) / 3, 2) && near(h1.y, g.win.h / 3, 2) && near(h2.y, (g.win.h * 2) / 3, 2), JSON.stringify(g.thirds));
+    s = await page.evaluate(ST);
+    t.ok(`${name}: state frame matches the drawing`, s.guide.frame && near(s.guide.w, g.rect.w, 0.2) && near(s.guide.x, g.rect.x, 0.2), JSON.stringify(s.guide));
+
+    // frame size scales with zoom / target zoom
+    const sizes = [];
+    for (const z of [1, 1.25, 2, 3]) {
+      await page.evaluate(VFAPI, [z, [0, 0]]);
+      const gg = await page.evaluate(geom);
+      sizes.push([z, gg.rect.w / gg.win.w, gg.rect.h / gg.win.h]);
+    }
+    t.ok(`${name}: frame size / window = zoom / target zoom (zoomed in more => bigger)`, sizes.every(([z, rw, rh]) => near(rw, z / tz, 0.01) && near(rh, z / tz, 0.01)), JSON.stringify(sizes));
+    t.ok(`${name}: doubling the zoom doubles the frame`, near(sizes[3][1] / sizes[1][1], 3 / 1.25, 0.02) && near(sizes[2][1] / sizes[0][1], 2, 0.02), JSON.stringify(sizes));
+    // zoomed out: smaller frame fully inside the window
+    await page.evaluate(VFAPI, [1, [0, 0]]);
     g = await page.evaluate(geom);
-    t.ok(`${name}: looking right moves the marker left (it is on the painting)`, g.marker.cx < fcx - 3 && !g.marker.edge && Math.abs(g.marker.cy - fcy) < 2, `${g.marker.cx} vs ${fcx}`);
-    await page.evaluate(() => window.__TAO_RPG__.viewfinder.setOffset([0, -0.5]));
+    t.ok(`${name}: zoomed out the frame is smaller and sits inside the window, no zoom-out icon`, g.rect.x > 4 && g.rect.y > 4 && g.rect.x + g.rect.w < g.win.w - 4 && g.rect.y + g.rect.h < g.win.h - 4 && g.hint === 'hidden', JSON.stringify(g.rect));
+    // zoomed in too far: frame bigger than the window, brackets stay inside the window, icon shown while it swallows the window
+    await page.evaluate(VFAPI, [3, [0, 0]]);
     g = await page.evaluate(geom);
-    t.ok(`${name}: looking up moves the marker down`, g.marker.cy > fcy + 1 && Math.abs(g.marker.cx - fcx) < 2, `${g.marker.cy} vs ${fcy}`);
-    // zoomed in and looking far away: the marker is either inside the window, or (small windows, phone) a small dashed
-    // ring pinned inside the window edge; it never leaves the window
-    await page.evaluate(() => { const v = window.__TAO_RPG__.viewfinder; v.setZoom(3); v.setOffset([-2, 3]); });
+    t.ok(`${name}: zoomed in too far the frame is bigger than the window`, g.rect.w > g.win.w * 1.5 && g.rect.h > g.win.h * 1.5, JSON.stringify(g.rect));
+    t.ok(`${name}: brackets sit just inside the 4 window corners and the zoom-out icon shows`, g.bracket.moves === 4 && inWin(g.bracket, g.win) && near(g.bracket.w, g.win.w - 2 * g.bracket.x) && g.hint === 'visible' && (await page.evaluate(ST)).guide.enclosed === true, JSON.stringify([g.bracket, g.hint]));
+
+    // pan moves the frame: looking right moves the painting (and the frame) left; looking up moves it down
+    await page.evaluate(VFAPI, [tz, [0, 0]]);
     g = await page.evaluate(geom);
-    const inWin = g.marker.cx >= g.win.l && g.marker.cx <= g.win.l + g.win.w && g.marker.cy >= g.win.t && g.marker.cy <= g.win.t + g.win.h;
-    t.ok(`${name}: at the range limits and max zoom the marker stays inside the window`, inWin && g.marker.border === 'dashed', JSON.stringify(g.marker));
-    if (name === 'phone') {
-      t.ok('phone: the marker is pinned to the edge as a small dashed ring', g.marker.edge && g.marker.w < 40 && (g.marker.cx > g.win.l + g.win.w - 40 || g.marker.cx < g.win.l + 40 || g.marker.cy > g.win.t + g.win.h - 40 || g.marker.cy < g.win.t + 40), JSON.stringify(g.marker));
-      t.ok('phone: state reports an edge marker', (await page.evaluate(ST)).guide.edge === true);
-    } else t.ok('desktop: the wide window keeps the marker on screen (no edge ring needed)', !g.marker.edge && (await page.evaluate(ST)).guide.marker === true);
-    await page.evaluate(() => { const v = window.__TAO_RPG__.viewfinder; v.setZoom(1); v.setOffset([0, 0]); });
+    const c0 = [g.rect.x + g.rect.w / 2, g.rect.y + g.rect.h / 2];
+    await page.evaluate(VFAPI, [tz, [0.5, 0]]);
+    g = await page.evaluate(geom);
+    s = await page.evaluate(ST);
+    const c1 = [g.rect.x + g.rect.w / 2, g.rect.y + g.rect.h / 2];
+    const expX = -0.5 * 0.05 * 2048 * s.scale * s.zoom;
+    t.ok(`${name}: looking right moves the frame left by the pan, scaled with the zoom`, c1[0] < c0[0] - 3 && near(c1[0] - c0[0], expX) && near(c1[1], c0[1]), `${c1[0] - c0[0]} vs ${expX}`);
+    t.ok(`${name}: the size does not change with the pan`, near(g.rect.w, g.win.w));
+    await page.evaluate(VFAPI, [tz, [0, -0.5]]);
+    g = await page.evaluate(geom);
+    t.ok(`${name}: looking up moves the frame down`, g.rect.y + g.rect.h / 2 > c0[1] + 1 && near(g.rect.x + g.rect.w / 2, c0[0]));
+    t.ok(`${name}: an off-target pan is not gold`, g.gold === false);
+    // the pan shift scales with the zoom: same pan, double zoom => double screen shift
+    await page.evaluate(VFAPI, [1, [0.5, 0]]);
+    const ga = await page.evaluate(geom);
+    await page.evaluate(VFAPI, [2, [0.5, 0]]);
+    const gb = await page.evaluate(geom);
+    const da = ga.rect.x + ga.rect.w / 2 - ga.win.w / 2;
+    const db = gb.rect.x + gb.rect.w / 2 - gb.win.w / 2;
+    t.ok(`${name}: the pan shift in px scales with the zoom (2x zoom = 2x shift)`, da < 0 && near(db / da, 2, 0.05), `${da} ${db}`);
+    // scoring untouched: aligned is decided by the pan alone (zoom does not matter)
+    await page.evaluate(VFAPI, [3, [0, 0]]);
+    t.ok(`${name}: scoring unchanged (aligned at the target pan whatever the zoom)`, (await page.evaluate(ST)).aligned === true);
+    // extreme pan + zoom: still readable, brackets inside the window
+    await page.evaluate(VFAPI, [3, [-2, 3]]);
+    g = await page.evaluate(geom);
+    t.ok(`${name}: at the range limits and max zoom the brackets stay inside the window`, inWin(g.bracket, g.win), JSON.stringify(g.bracket));
     await page.evaluate(() => window.__TAO_RPG__.viewfinder.close());
 
-    // free underwater view: thirds yes, marker no
-    await page.evaluate(OPEN, 'ps_u1');
-    await sleep(400);
+    // a detail spot: its own, larger target zoom
+    await page.evaluate(OPEN, 'ps_nt3');
+    await ready(page);
+    s = await page.evaluate(ST);
+    await page.evaluate(VFAPI, [1, [0, 0]]);
     g = await page.evaluate(geom);
-    t.ok(`${name}: underwater view has the thirds but no target marker`, g.thirds?.kids === 4 && (!g.marker || g.marker.hidden), JSON.stringify(g.marker));
+    t.ok(`${name}: ps_nt3 (detail spot) at zoom 1 has a frame of 1 / targetZoom of the window`, s.guide.targetZoom > 1.5 && near(g.rect.w / g.win.w, 1 / s.guide.targetZoom, 0.01), JSON.stringify([s.guide.targetZoom, g.rect]));
     await page.evaluate(() => window.__TAO_RPG__.viewfinder.close());
-    void s;
+
+    // free underwater view: thirds yes, frame no
+    await page.evaluate(OPEN, 'ps_u1');
+    await ready(page);
+    g = await page.evaluate(geom);
+    s = await page.evaluate(ST);
+    t.ok(`${name}: underwater view has the thirds but no target frame`, g.thirds.length === 4 && g.svgBox.display === 'none' && s.guide.frame === false, JSON.stringify(s.guide));
+    await page.evaluate(() => window.__TAO_RPG__.viewfinder.close());
   });
 }
 
-// reduced motion: the marker and frame do not animate (no transitions)
+// reduced motion: nothing animates (the app's global reduced-motion rule makes every transition ~0)
 await withMobileGame(8976, DESKTOP, async ({ page }) => {
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   await page.evaluate(OPEN, 'ps_p01');
   await sleep(400);
-  // the app's global reduced-motion rule makes every transition ~0 (0.00001s)
   const tiny = (d) => d.split(',').every((x) => parseFloat(x) <= 0.001);
   const m = await page.evaluate(() => {
-    const c = getComputedStyle(document.querySelector('.vf-marker'));
+    const c = getComputedStyle(document.querySelector('.vf-tf'));
     const f = getComputedStyle(document.querySelector('.vf-frame'));
-    return { marker: c.transitionDuration, frame: f.transitionDuration, anim: c.animationName };
+    const v = getComputedStyle(document.querySelector('.vf-canvas'));
+    return { tf: c.transitionDuration, frame: f.transitionDuration, canvas: v.transitionDuration, anim: c.animationName };
   });
-  t.ok('reduced motion: marker has no transition or animation, frame transition off', tiny(m.marker) && m.anim === 'none' && tiny(m.frame), JSON.stringify(m));
-  // the view still follows the cursor, snapping instead of easing
-  const r = await page.evaluate(() => { const b = document.querySelector('.vf-window').getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height }; });
+  t.ok('reduced motion: the guide has no transition or animation, frame and canvas transitions off', tiny(m.tf) && m.anim === 'none' && tiny(m.frame) && tiny(m.canvas), JSON.stringify(m));
+  const r = await page.evaluate(() => {
+    const b = document.querySelector('.vf-window').getBoundingClientRect();
+    return { l: b.left, t: b.top, w: b.width, h: b.height };
+  });
   await page.mouse.move(r.l + r.w * 0.9, r.t + r.h / 2);
   await sleep(150);
   t.ok('reduced motion: the cursor still steers the view (no easing)', (await page.evaluate(ST)).offset[0] > 1.4);
