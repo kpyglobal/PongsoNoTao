@@ -155,7 +155,7 @@ try {
       g.closeAll();
     });
     const limits = await ev(() => window.__TAO_RPG__.camLimits());
-    check(`${T}: default camera is ${NEW_DIST} (was ${OLD_DIST})`, limits.def === NEW_DIST && limits.min === 16 && limits.max === 46, limits);
+    check(`${T}: default camera is ${NEW_DIST} (was ${OLD_DIST})`, limits.def === NEW_DIST && limits.min === 16 && limits.max === 69, limits);
 
     await ev((d) => { const g = window.__TAO_RPG__; g.resetView(); g.setCamera({ dist: d, snap: true }); }, OLD_DIST);
     await sleep(200);
@@ -183,8 +183,8 @@ try {
 
     await ev((d) => window.__TAO_RPG__.zoomTo(d), 16);
     check(`${T}: pinch/zoom can still reach the closest view`, (await ev(() => window.__TAO_RPG__.cam().dist)) === 16);
-    await ev((d) => window.__TAO_RPG__.zoomTo(d), 46);
-    check(`${T}: pinch/zoom can still reach the farthest view`, (await ev(() => window.__TAO_RPG__.cam().dist)) === 46);
+    await ev((d) => window.__TAO_RPG__.zoomTo(d), 69);
+    check(`${T}: pinch/zoom can still reach the farthest view`, (await ev(() => window.__TAO_RPG__.cam().dist)) === 69);
     await ev(() => window.__TAO_RPG__.resetView());
     check(`${T}: reset-view after a zoom returns to ${NEW_DIST}`, Math.abs((await ev(() => window.__TAO_RPG__.cam().dist)) - NEW_DIST) < 0.05);
 
