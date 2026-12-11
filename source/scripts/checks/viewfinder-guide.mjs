@@ -1,6 +1,7 @@
-// r6-vf2: viewfinder guide. The dashed frame is the EXPECTED SHOT FRAMING (target pan + target zoom) drawn in the window's
-// own coordinates: its size is window * (zoom / target zoom) (zoomed in more than the target = bigger than the window,
-// zoomed out = smaller and inside), its centre follows (current pan - target pan). Corner brackets stay inside the window
+// r6-vf2 / r6-vf4: viewfinder guide. The dashed frame is the EXPECTED SHOT FRAMING (target pan + target zoom) drawn in the
+// painted window's coordinates but derived from the PHOTO WINDOW (.vf-frame): its size is photo window * (zoom / target
+// zoom) (zoomed in more than the target = bigger than the photo window, zoomed out = smaller and inside), its centre
+// follows (current pan - target pan) from the photo window centre. Corner brackets stay inside the window
 // (just inside its 4 corners when the frame swallows it, plus a zoom-out icon). Faint rule-of-thirds lines sit on the
 // window. No text anywhere, a dark twin under every stroke so it reads on any art, no frame for the free underwater views,
 // reduced motion respected. Photo scoring is untouched. PASS / FAIL, no baseline.
@@ -23,6 +24,7 @@ const VFAPI = ([z, o]) => {
 };
 const geom = () => {
   const w = document.querySelector('.vf-window').getBoundingClientRect();
+  const pf = document.querySelector('.vf-frame').getBoundingClientRect();
   const svg = document.querySelector('.vf-tf');
   const rect = svg?.querySelector('rect.vf-tf-line');
   const num = (n) => parseFloat(rect?.getAttribute(n) ?? 'NaN');
@@ -37,6 +39,8 @@ const geom = () => {
   });
   return {
     win: { w: w.width, h: w.height },
+    // the photo window (.vf-frame) in .vf-window px
+    pw: { x: pf.left - w.left, y: pf.top - w.top, w: pf.width, h: pf.height },
     svgBox: svg ? { display: getComputedStyle(svg).display, pe: getComputedStyle(svg).pointerEvents } : null,
     rect: rect ? { x: num('x'), y: num('y'), w: num('width'), h: num('height'), dash: cs(rect).strokeDasharray, stroke: cs(rect).stroke } : null,
     under: svg?.querySelector('rect.vf-tf-under') ? cs(svg.querySelector('rect.vf-tf-under')).stroke : null,
@@ -67,12 +71,12 @@ for (const [name, dev, port] of [['desktop', DESKTOP, 8974], ['phone', IPHONE, 8
     await page.evaluate(VFAPI, [tz, [0, 0]]);
     await sleep(150);
     let g = await page.evaluate(geom);
-    t.ok(`${name}: at target pan + zoom the dashed frame coincides with the window edges`, g.rect && near(g.rect.x, 0) && near(g.rect.y, 0) && near(g.rect.w, g.win.w) && near(g.rect.h, g.win.h), JSON.stringify(g.rect));
+    t.ok(`${name}: at target pan + zoom the dashed frame coincides with the PHOTO WINDOW edges`, g.rect && near(g.rect.x, g.pw.x) && near(g.rect.y, g.pw.y) && near(g.rect.w, g.pw.w) && near(g.rect.h, g.pw.h), JSON.stringify([g.rect, g.pw]));
     t.ok(`${name}: the frame is dashed with a dark twin underneath, no text, no pointer events`, g.rect.dash !== 'none' && g.under !== null && g.under !== g.rect.stroke && g.svgText === '' && g.svgBox.pe === 'none', JSON.stringify([g.rect.dash, g.under, g.svgText]));
     t.ok(`${name}: the frame has an aria label`, !!g.svgAria);
     t.ok(`${name}: no zoom-out icon at the aligned framing`, g.hint === 'hidden', String(g.hint));
     t.ok(`${name}: aligned frame turns gold`,g.gold === true && g.bracket.stroke !== 'rgb(255, 255, 255)', g.bracket.stroke);
-    t.ok(`${name}: 4 corner brackets, just inside the window corners when the frame sits on the edges`, g.bracket.moves === 4 && g.bracket.x >= 0 && g.bracket.x < 12 && g.bracket.y >= 0 && g.bracket.y < 12 && near(g.bracket.w, g.win.w - 2 * g.bracket.x) && near(g.bracket.h, g.win.h - 2 * g.bracket.y), JSON.stringify(g.bracket));
+    t.ok(`${name}: 4 corner brackets at the photo window corners when the frame sits on it`, g.bracket.moves === 4 && near(g.bracket.x, g.pw.x) && near(g.bracket.y, g.pw.y) && near(g.bracket.w, g.pw.w) && near(g.bracket.h, g.pw.h), JSON.stringify([g.bracket, g.pw]));
     // thirds: on the window (not the frame), 4 dashed lines, no text
     const [v1, v2, h1, h2] = g.thirds;
     t.ok(`${name}: thirds are 4 dashed lines with no text, on the window, no pointer events`, g.thirds.length === 4 && g.thirds.every((l) => l.dashed && l.text === '') && g.thirdsText === '' && g.thirdsPe === 'none' && /vf-window/.test(g.thirdsParent), g.thirdsParent);
@@ -85,18 +89,18 @@ for (const [name, dev, port] of [['desktop', DESKTOP, 8974], ['phone', IPHONE, 8
     for (const z of [1, 1.25, 2, 3]) {
       await page.evaluate(VFAPI, [z, [0, 0]]);
       const gg = await page.evaluate(geom);
-      sizes.push([z, gg.rect.w / gg.win.w, gg.rect.h / gg.win.h]);
+      sizes.push([z, gg.rect.w / gg.pw.w, gg.rect.h / gg.pw.h]);
     }
-    t.ok(`${name}: frame size / window = zoom / target zoom (zoomed in more => bigger)`, sizes.every(([z, rw, rh]) => near(rw, z / tz, 0.01) && near(rh, z / tz, 0.01)), JSON.stringify(sizes));
+    t.ok(`${name}: frame size / photo window = zoom / target zoom (zoomed in more => bigger)`, sizes.every(([z, rw, rh]) => near(rw, z / tz, 0.01) && near(rh, z / tz, 0.01)), JSON.stringify(sizes));
     t.ok(`${name}: doubling the zoom doubles the frame`, near(sizes[3][1] / sizes[1][1], 3 / 1.25, 0.02) && near(sizes[2][1] / sizes[0][1], 2, 0.02), JSON.stringify(sizes));
     // zoomed out: smaller frame fully inside the window
     await page.evaluate(VFAPI, [1, [0, 0]]);
     g = await page.evaluate(geom);
-    t.ok(`${name}: zoomed out the frame is smaller and sits inside the window, no zoom-out icon`, g.rect.x > 4 && g.rect.y > 4 && g.rect.x + g.rect.w < g.win.w - 4 && g.rect.y + g.rect.h < g.win.h - 4 && g.hint === 'hidden', JSON.stringify(g.rect));
+    t.ok(`${name}: zoomed out the frame is smaller and sits inside the photo window, no zoom-out icon`, g.rect.x > g.pw.x + 4 && g.rect.y > g.pw.y + 4 && g.rect.x + g.rect.w < g.pw.x + g.pw.w - 4 && g.rect.y + g.rect.h < g.pw.y + g.pw.h - 4 && g.hint === 'hidden', JSON.stringify([g.rect, g.pw]));
     // zoomed in too far: frame bigger than the window, brackets stay inside the window, icon shown while it swallows the window
     await page.evaluate(VFAPI, [3, [0, 0]]);
     g = await page.evaluate(geom);
-    t.ok(`${name}: zoomed in too far the frame is bigger than the window`, g.rect.w > g.win.w * 1.5 && g.rect.h > g.win.h * 1.5, JSON.stringify(g.rect));
+    t.ok(`${name}: zoomed in too far the frame is bigger than the photo window`, g.rect.w > g.pw.w * 1.5 && g.rect.h > g.pw.h * 1.5, JSON.stringify([g.rect, g.pw]));
     t.ok(`${name}: brackets sit just inside the 4 window corners and the zoom-out icon shows`, g.bracket.moves === 4 && inWin(g.bracket, g.win) && near(g.bracket.w, g.win.w - 2 * g.bracket.x) && g.hint === 'visible' && (await page.evaluate(ST)).guide.enclosed === true, JSON.stringify([g.bracket, g.hint]));
 
     // pan moves the frame: looking right moves the painting (and the frame) left; looking up moves it down
@@ -109,7 +113,7 @@ for (const [name, dev, port] of [['desktop', DESKTOP, 8974], ['phone', IPHONE, 8
     const c1 = [g.rect.x + g.rect.w / 2, g.rect.y + g.rect.h / 2];
     const expX = -0.5 * 0.05 * 2048 * s.scale * s.zoom;
     t.ok(`${name}: looking right moves the frame left by the pan, scaled with the zoom`, c1[0] < c0[0] - 3 && near(c1[0] - c0[0], expX) && near(c1[1], c0[1]), `${c1[0] - c0[0]} vs ${expX}`);
-    t.ok(`${name}: the size does not change with the pan`, near(g.rect.w, g.win.w));
+    t.ok(`${name}: the size does not change with the pan`, near(g.rect.w, g.pw.w));
     await page.evaluate(VFAPI, [tz, [0, -0.5]]);
     g = await page.evaluate(geom);
     t.ok(`${name}: looking up moves the frame down`, g.rect.y + g.rect.h / 2 > c0[1] + 1 && near(g.rect.x + g.rect.w / 2, c0[0]));
@@ -119,8 +123,8 @@ for (const [name, dev, port] of [['desktop', DESKTOP, 8974], ['phone', IPHONE, 8
     const ga = await page.evaluate(geom);
     await page.evaluate(VFAPI, [2, [0.5, 0]]);
     const gb = await page.evaluate(geom);
-    const da = ga.rect.x + ga.rect.w / 2 - ga.win.w / 2;
-    const db = gb.rect.x + gb.rect.w / 2 - gb.win.w / 2;
+    const da = ga.rect.x + ga.rect.w / 2 - (ga.pw.x + ga.pw.w / 2);
+    const db = gb.rect.x + gb.rect.w / 2 - (gb.pw.x + gb.pw.w / 2);
     t.ok(`${name}: the pan shift in px scales with the zoom (2x zoom = 2x shift)`, da < 0 && near(db / da, 2, 0.05), `${da} ${db}`);
     // scoring untouched: aligned is decided by the pan alone (zoom does not matter)
     await page.evaluate(VFAPI, [3, [0, 0]]);
@@ -137,7 +141,7 @@ for (const [name, dev, port] of [['desktop', DESKTOP, 8974], ['phone', IPHONE, 8
     s = await page.evaluate(ST);
     await page.evaluate(VFAPI, [1, [0, 0]]);
     g = await page.evaluate(geom);
-    t.ok(`${name}: ps_nt3 (detail spot) at zoom 1 has a frame of 1 / targetZoom of the window`, s.guide.targetZoom > 1.5 && near(g.rect.w / g.win.w, 1 / s.guide.targetZoom, 0.01), JSON.stringify([s.guide.targetZoom, g.rect]));
+    t.ok(`${name}: ps_nt3 (detail spot) at zoom 1 has a frame of 1 / targetZoom of the photo window`, s.guide.targetZoom > 1.5 && near(g.rect.w / g.pw.w, 1 / s.guide.targetZoom, 0.01), JSON.stringify([s.guide.targetZoom, g.rect, g.pw]));
     await page.evaluate(() => window.__TAO_RPG__.viewfinder.close());
 
     // free underwater view: thirds yes, frame no
@@ -147,6 +151,39 @@ for (const [name, dev, port] of [['desktop', DESKTOP, 8974], ['phone', IPHONE, 8
     s = await page.evaluate(ST);
     t.ok(`${name}: underwater view has the thirds but no target frame`, g.thirds.length === 4 && g.svgBox.display === 'none' && s.guide.frame === false, JSON.stringify(s.guide));
     await page.evaluate(() => window.__TAO_RPG__.viewfinder.close());
+  });
+}
+
+// r6-vf4: the dashed frame follows the PHOTO WINDOW (.vf-frame): same aspect, size = photo window * zoom / target zoom,
+// equal to it at the target zoom, inside it below, bigger (brackets + zoom-out icon) above. Three viewports, two spots.
+const DESKTOP_1024 = { viewport: { width: 1024, height: 640, deviceScaleFactor: 1 } };
+for (const [name, dev, port] of [['desktop1280', DESKTOP, 8977], ['desktop1024', DESKTOP_1024, 8978], ['mobile390', IPHONE, 8979]]) {
+  await withMobileGame(port, dev, async ({ page }) => {
+    for (const spot of ['ps_p04', 'ps_nt3']) {
+      await page.evaluate(OPEN, spot);
+      await ready(page);
+      const tz = (await page.evaluate(ST)).guide.targetZoom;
+      for (const z of [1, tz, 2.5]) {
+        await page.evaluate(VFAPI, [z, [0, 0]]);
+        await sleep(150);
+        const g = await page.evaluate(geom);
+        const s = await page.evaluate(ST);
+        const tag = `${name} ${spot} z=${z}`;
+        const asp = g.rect.w / g.rect.h / (g.pw.w / g.pw.h);
+        t.ok(`${tag}: dashed aspect = photo window aspect (2%)`, near(asp, 1, 0.02), String(asp));
+        t.ok(`${tag}: dashed size / photo window = zoom / target zoom (1%)`, near(g.rect.w / g.pw.w, z / tz, 0.01) && near(g.rect.h / g.pw.h, z / tz, 0.01), JSON.stringify([g.rect, g.pw, tz]));
+        t.ok(`${tag}: state guide rect = drawn rect`, s.guide.frame && near(s.guide.x, g.rect.x, 0.2) && near(s.guide.y, g.rect.y, 0.2) && near(s.guide.w, g.rect.w, 0.2) && near(s.guide.h, g.rect.h, 0.2), JSON.stringify(s.guide));
+        if (z === tz) {
+          t.ok(`${tag}: at target zoom the dashed frame equals the photo window (1.5px)`, near(g.rect.x, g.pw.x) && near(g.rect.y, g.pw.y) && near(g.rect.w, g.pw.w) && near(g.rect.h, g.pw.h), JSON.stringify([g.rect, g.pw]));
+          t.ok(`${tag}: no zoom-out icon at target zoom`, g.hint === 'hidden', String(g.hint));
+        } else if (z < tz) {
+          t.ok(`${tag}: below target zoom the dashed frame is inside the photo window, no icon`, g.rect.x >= g.pw.x && g.rect.y >= g.pw.y && g.rect.x + g.rect.w <= g.pw.x + g.pw.w + 0.5 && g.rect.y + g.rect.h <= g.pw.y + g.pw.h + 0.5 && g.rect.w < g.pw.w && g.hint === 'hidden', JSON.stringify([g.rect, g.pw]));
+        } else {
+          t.ok(`${tag}: above target zoom the dashed frame is bigger than the photo window, brackets inside the window, icon visible`, g.rect.w > g.pw.w && g.rect.h > g.pw.h && g.bracket.moves === 4 && inWin(g.bracket, g.win) && g.hint === 'visible' && s.guide.enclosed === true, JSON.stringify([g.rect, g.pw, g.bracket, g.hint]));
+        }
+      }
+      await page.evaluate(() => window.__TAO_RPG__.viewfinder.close());
+    }
   });
 }
 

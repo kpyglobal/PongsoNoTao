@@ -293,9 +293,10 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
   }
 
   /**
-   * the dashed frame = the expected shot framing (target pan + target zoom) in the window's own px; a zoom far from the
-   * target also blurs the painting (focus). Corner brackets are clamped inside the window so a frame that is bigger than
-   * the window (zoomed in too far) stays readable.
+   * the dashed frame = the expected shot framing (target pan + target zoom), sized and centred from the PHOTO WINDOW
+   * (.vf-frame) but drawn in the painted window's own px (the SVG still covers .vf-window); a zoom far from the
+   * target also blurs the painting (focus). Corner brackets are clamped inside the painted window so a frame that is
+   * bigger than it (zoomed in too far) stays readable.
    */
   const guide = { frame: false, x: 0, y: 0, w: 0, h: 0, ratio: 1, targetZoom: 1, enclosed: false, blur: 0 };
   const r1 = (n: number): number => Math.round(n * 10) / 10;
@@ -307,8 +308,11 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
     const W = geo.winW;
     const H = geo.winH;
     const tz = targetZoom(opts.spot);
-    const f = targetFrame(opts.spot, o, z, W, H, geo.s);
-    const enclosed = f.x <= 0 && f.y <= 0 && f.x + f.w >= W && f.y + f.h >= H;
+    const pw = { x: geo.frameX, y: geo.frameY, w: geo.frameW, h: geo.frameH };
+    const f = targetFrame(opts.spot, o, z, pw, geo.s);
+    // enclosed: the dashed frame swallows the whole photo window
+    const e = 0.5;
+    const enclosed = f.x <= pw.x + e && f.y <= pw.y + e && f.x + f.w >= pw.x + pw.w - e && f.y + f.h >= pw.y + pw.h - e;
     guide.frame = true;
     guide.x = r1(f.x);
     guide.y = r1(f.y);
@@ -340,9 +344,9 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
     }
     tfBrUnder.setAttribute('d', d);
     tfBr.setAttribute('d', d);
-    // the zoom-out icon only while the frame is clearly bigger than the window (not at the aligned framing)
+    // the zoom-out icon only while the frame is clearly bigger than the photo window (not at the aligned framing)
     tfHint.setAttribute('visibility', enclosed && guide.ratio > 1.1 ? 'visible' : 'hidden');
-    tfHint.setAttribute('transform', `translate(${r1(W / 2)} ${r1(H / 2)})`);
+    tfHint.setAttribute('transform', `translate(${r1(pw.x + pw.w / 2)} ${r1(pw.y + pw.h / 2)})`);
     tf.classList.toggle('is-enclosed', enclosed);
     tf.classList.toggle('is-aligned', aligned);
     // focus blur on the painting only (never the HUD / guide / shutter); the css value changes in coarse steps

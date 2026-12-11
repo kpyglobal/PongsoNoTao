@@ -128,25 +128,26 @@ export function targetZoom(spot: string): number {
 }
 
 /**
- * The expected shot framing drawn in CURRENT window coordinates (px, origin = window top-left).
- * Size = window * (z / targetZoom): zoomed in more than the target, the frame is bigger than the window.
- * Centre = window centre + (current pan - target pan) as painted shift, scaled by s * z (layer px -> window px).
+ * The expected shot framing drawn in CURRENT window coordinates (px, origin = painted window top-left), derived from the
+ * PHOTO WINDOW `win` (the bright capture rectangle, same px), not from the painted window.
+ * Size = photo window * (z / targetZoom): same aspect as the photo window; smaller below the target zoom, equal at it,
+ * bigger above it.
+ * Centre = photo window centre + (current pan - target pan) as painted shift, scaled by s * z (layer px -> window px).
  */
 export function targetFrame(
   spot: string,
   o: [number, number],
   z: number,
-  winW: number,
-  winH: number,
+  win: { x: number; y: number; w: number; h: number },
   s: number,
 ): { x: number; y: number; w: number; h: number; cx: number; cy: number } {
   const r = z / targetZoom(spot);
   const [ax, ay] = layerShift('near', o);
   const [bx, by] = layerShift('near', targetOffset(spot));
-  const cx = winW / 2 + (ax - bx) * s * z;
-  const cy = winH / 2 + (ay - by) * s * z;
-  const w = winW * r;
-  const h = winH * r;
+  const cx = win.x + win.w / 2 + (ax - bx) * s * z;
+  const cy = win.y + win.h / 2 + (ay - by) * s * z;
+  const w = win.w * r;
+  const h = win.h * r;
   return { x: cx - w / 2, y: cy - h / 2, w, h, cx, cy };
 }
 
