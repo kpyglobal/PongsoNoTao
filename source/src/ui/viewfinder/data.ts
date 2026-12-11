@@ -27,6 +27,8 @@ export interface VfSpotDef {
   start?: [number, number];
   /** optional per-spot reference offset (the "aligned" composition); default [0, 0] */
   target?: [number, number];
+  /** the zoom of the expected shot framing (1 = widest); omitted = VF.defaultTargetZoom */
+  targetZoom?: number;
 }
 
 export interface VfData {
@@ -39,6 +41,8 @@ export interface VfData {
   range: { yaw: number; pitch: number };
   /** view zoom limits (1 = widest view, the whole layer width) */
   zoom: { min: number; max: number };
+  /** target zoom used by a spot that omits its own */
+  defaultTargetZoom: number;
   frame: { cx: number; cy: number; w: number; aspect: number };
   tolerance: number;
   tolerRelease: number;
@@ -116,6 +120,57 @@ export function targetOffset(spot: string): [number, number] {
 }
 
 export const clamp = (v: number, lo = -1, hi = 1): number => Math.min(hi, Math.max(lo, v));
+
+/** zoom of the expected shot framing for a spot (inside the zoom limits) */
+export function targetZoom(spot: string): number {
+  const z = VF.spots[spot]?.targetZoom ?? VF.defaultTargetZoom ?? 1.4;
+  return clamp(Number.isFinite(z) ? z : 1.4, VF.zoom.min, VF.zoom.max);
+}
+
+/**
+ * The expected shot framing drawn in CURRENT window coordinates (px, origin = window top-left).
+ * Size = window * (z / targetZoom): zoomed in more than the target, the frame is bigger than the window.
+ * Centre = window centre + (current pan - target pan) as painted shift, scaled by s * z (layer px -> window px).
+ */
+export function targetFrame(
+  spot: string,
+  o: [number, number],
+  z: number,
+  winW: number,
+  winH: number,
+  s: number,
+): { x: number; y: number; w: number; h: number; cx: number; cy: number } {
+  const r = z / targetZoom(spot);
+  const [ax, ay] = layerShift('near', o);
+  const [bx, by] = layerShift('near', targetOffset(spot));
+  const cx = winW / 2 + (ax - bx) * s * z;
+  const cy = winH / 2 + (ay - by) * s * z;
+  const w = winW * r;
+  const h = winH * r;
+  return { x: cx - w / 2, y: cy - h / 2, w, h, cx, cy };
+}
+
+/** focus blur model: sharp inside the tolerance (ratio either way), then a smooth ramp to a capped max */
+export const FOCUS = {
+  /** sharp while z / targetZoom is within [1 / tolerance, tolerance] (log-ratio band, +-25 %) */
+  tolerance: 1.25,
+  /** log-ratio distance beyond the tolerance at which the blur is at its max */
+  span: 0.55,
+  /** max blur in CSS px (1x device px scale) */
+  maxPx: 3.5,
+  /** the CSS value only changes in steps of this many px (cheap: few style updates while pinching) */
+  step: 0.25,
+};
+
+/** blur in CSS px for a zoom against its target: exactly 0 inside the tolerance, monotonic in |ln(z/target)|, capped */
+export function focusBlur(z: number, target: number): number {
+  if (!(z > 0) || !(target > 0)) return 0;
+  const d = Math.abs(Math.log(z / target)) - Math.log(FOCUS.tolerance);
+  if (d <= 0) return 0;
+  const t = Math.min(1, d / FOCUS.span);
+  const sm = t * t * (3 - 2 * t); // smoothstep
+  return Math.min(FOCUS.maxPx, Math.round((sm * FOCUS.maxPx) / FOCUS.step) * FOCUS.step);
+}
 
 /** keep a player offset inside the look range (wider than the +-1 of the targets, so the view can really roam) */
 export function clampOffset(o: [number, number]): [number, number] {

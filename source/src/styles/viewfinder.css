@@ -20,8 +20,8 @@
 .vf-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .vf-frame {
   position: absolute; pointer-events: none; box-sizing: border-box;
-  border: 1.5px dashed rgba(255, 255, 255, 0.55);
-  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.12);
   transition: border-color 0.2s;
 }
 .vf-corner { position: absolute; width: 22px; height: 22px; border: 0 solid rgba(255, 255, 255, 0.9); transition: width 0.18s, height 0.18s, border-color 0.18s; }
@@ -46,23 +46,30 @@
 }
 .vf-gyro[hidden] { display: none; }
 .vf-gyro.on { color: #e8c15a; border-color: #e8c15a; background: rgba(232, 193, 90, 0.16); }
-/* dashed guide: rule of thirds inside the photo frame + a marker for the aligned composition.
-   White dashes with a dark under-glow so they read on bright and dark paintings alike. */
+/* faint rule-of-thirds lines on the window (the screen) */
 .vf-thirds { position: absolute; inset: 0; pointer-events: none; filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.75)); }
-.vf-third { position: absolute; display: block; opacity: 0.5; }
+.vf-third { position: absolute; display: block; opacity: 0.4; }
 .vf-t-v1, .vf-t-v2 { top: 0; bottom: 0; width: 0; border-left: 1.5px dashed #fff; }
 .vf-t-h1, .vf-t-h2 { left: 0; right: 0; height: 0; border-top: 1.5px dashed #fff; }
 .vf-t-v1 { left: 33.333%; }
 .vf-t-v2 { left: 66.666%; }
 .vf-t-h1 { top: 33.333%; }
 .vf-t-h2 { top: 66.666%; }
-.vf-marker {
-  position: absolute; left: 0; top: 0; box-sizing: border-box; pointer-events: none; border: 2px dashed rgba(255, 255, 255, 0.9);
-  border-radius: 12px; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8)); will-change: transform;
-}
-.vf-marker[hidden] { display: none; }
-.vf-marker.is-edge { border-radius: 50%; opacity: 0.85; }
-.vf-marker.is-aligned { border-color: #e8c15a; }
+/* the expected shot framing: dashed frame + corner brackets in window coordinates (clipped by the window). Each stroke has a
+   dark twin underneath, so it reads on bright and dark paintings alike. Gold when the pan is aligned. */
+.vf-tf { position: absolute; left: 0; top: 0; pointer-events: none; overflow: hidden; }
+.vf-tf-under, .vf-tf-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.vf-tf-under { stroke: rgba(0, 0, 0, 0.5); stroke-width: 5; }
+.vf-tf-line { stroke: rgba(255, 255, 255, 0.95); stroke-width: 2.2; }
+.vf-tf-dash.vf-tf-under { stroke-width: 4; }
+.vf-tf-dash { stroke-dasharray: 9 7; stroke-linecap: butt; }
+.vf-tf-dash.vf-tf-line { stroke-width: 2; opacity: 0.9; }
+.vf-tf-br.vf-tf-line { stroke-width: 3.2; }
+.vf-tf-br.vf-tf-under { stroke-width: 6; }
+.vf-tf-hint { opacity: 0.7; }
+.vf-tf.is-aligned .vf-tf-line { stroke: #e8c15a; }
+/* focus blur on the painting only; modest transition, set by the script only when the quantised value changes */
+.vf-canvas { will-change: filter; transition: filter 0.14s linear; }
 .vf-shutter { flex: 0 0 auto; width: 72px; height: 72px; border-radius: 50%; border: 3px solid #f4ebd4; background: rgba(0, 0, 0, 0.3); cursor: pointer; padding: 0; display: grid; place-items: center; }
 .vf-shutter-ring { width: 54px; height: 54px; border-radius: 50%; background: #f4ebd4; transition: transform 0.08s; }
 .vf-shutter:active .vf-shutter-ring { transform: scale(0.88); }
@@ -73,7 +80,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .vf-flash.go { animation-duration: 0.01s; }
-  .vf-corner, .vf-frame, .vf-badge { transition: none; }
+  .vf-corner, .vf-frame, .vf-badge, .vf-canvas { transition: none; }
 }
 /* polaroid rebuilt from saved crop params (album / card) */
 .vf-shot-canvas { display: block; width: 100%; height: auto; }
