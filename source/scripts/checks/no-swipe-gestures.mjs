@@ -1,5 +1,6 @@
-// r6-swipe: a horizontal finger swipe on the game view must NOT open the 手札 (journal) and must NOT change the camera zoom.
-// A one-finger drag only turns the view (yaw). The 圖鑑手札 button, two-finger pinch and the mouse wheel still work.
+// r6-swipe (edge): the iOS edge back / forward swipe must NOT open the 手札 (journal) and must NOT change the camera zoom.
+// Edge-start touches (left and right, both directions) are swallowed on the canvas; history back / forward / popstate do nothing to the game;
+// opening a panel pushes no history entry. A drag that starts inside still turns the view. The 圖鑑手札 button, pinch and wheel still work.
 import { withMobileGame, IPHONE, sleep, makeChecker } from './_mobile.mjs';
 
 const t = makeChecker('no-swipe-gestures');
@@ -8,6 +9,10 @@ await withMobileGame(8964, IPHONE, async ({ page, ev, client }) => {
   const cam = () => ev(() => window.__TAO_RPG__.cam());
   const journalOpen = () => ev(() => document.getElementById('journal-backdrop').classList.contains('open'));
   const touch = (type, pts) => client.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+  await ev(() => {
+    window.__edge = [];
+    window.addEventListener('touchstart', (e) => window.__edge.push({ x: Math.round(e.touches[0].clientX), prevented: e.defaultPrevented }), { passive: true });
+  });
   const swipe = async (x0, x1, y) => {
     await touch('touchStart', [[x0, y]]);
     const n = 14;
@@ -44,6 +49,30 @@ await withMobileGame(8964, IPHONE, async ({ page, ev, client }) => {
     const c = await cam();
     t.ok(`swipe ${label}: camera distance unchanged`, c.dist === base.dist, `${base.dist} -> ${c.dist}`);
   }
+  // the guard really swallowed the edge starts, and left the inner starts alone
+  const log = await ev(() => window.__edge);
+  const edgeLog = log.filter((l) => l.x < 24 || l.x > 390 - 24), innerLog = log.filter((l) => l.x >= 24 && l.x <= 390 - 24);
+  t.ok('edge-start touches (left and right) are preventDefault-ed', edgeLog.length >= 2 && edgeLog.every((l) => l.prevented), JSON.stringify(edgeLog));
+  t.ok('inner-start touches are not prevented', innerLog.length >= 2 && innerLog.every((l) => !l.prevented), JSON.stringify(innerLog));
+
+  // browser history back / forward / popstate / pageshow must not touch the game
+  await ev(() => { history.pushState({ x: 1 }, ''); history.pushState({ x: 2 }, ''); });
+  await ev(() => history.back());
+  await sleep(500);
+  await ev(() => history.forward());
+  await sleep(500);
+  await ev(() => {
+    window.dispatchEvent(new PopStateEvent('popstate', { state: { taoOverlay: 1 } }));
+    window.dispatchEvent(new Event('hashchange'));
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  await sleep(800);
+  t.ok('history back/forward/popstate: journal stays closed', !(await journalOpen()));
+  const mh = await ev(() => window.__TAO_RPG__.mode());
+  t.ok('history back/forward/popstate: mode stays explore', mh === 'explore', String(mh));
+  t.ok('history back/forward/popstate: camera distance unchanged', (await cam()).dist === base.dist, `${base.dist} -> ${(await cam()).dist}`);
+  const histA = await ev(() => history.length);
+
   // the one-finger drag still turns the view
   const yaw0 = (await cam()).yaw;
   await swipe(330, 90, 300);
@@ -56,6 +85,8 @@ await withMobileGame(8964, IPHONE, async ({ page, ev, client }) => {
   await page.tap('#btn-journal');
   await sleep(700);
   t.ok('圖鑑手札 button opens the journal', await journalOpen());
+  const histB = await ev(() => history.length);
+  t.ok('opening the journal pushes no history entry', histB === histA, `${histA} -> ${histB}`);
   await ev(() => window.__TAO_RPG__.closeJournal?.());
   await sleep(1200);
   t.ok('journal closed again', !(await journalOpen()));
