@@ -85,12 +85,31 @@ for (const [name, dev, port] of [['desktop', DESKTOP, 8977], ['phone', IPHONE, 8
     await page.evaluate(OPEN, 'ps_p04');
     await ready(page);
     const land = (await page.evaluate(ST)).guide.targetZoom;
-    t.ok(`${name}: ps_p04 (landscape) target zoom is 1.2..1.4`, land >= 1.2 && land <= 1.4, String(land));
+    t.ok(`${name}: ps_p04 (landscape) target zoom is 1.4..1.6 (zoom-out blurs too)`, land >= 1.4 && land <= 1.6, String(land));
     await page.evaluate(SETZ, land);
     t.ok(`${name}: at the target zoom the blur is 0`, (await page.evaluate(ST)).guide.blur === 0 && px((await page.evaluate(probe)).filter) === 0);
     await page.evaluate(SETZ, 3);
     t.ok(`${name}: zoomed far in on the landscape: blurred`, (await page.evaluate(ST)).guide.blur > 2);
     await page.evaluate(() => window.__TAO_RPG__.viewfinder.close());
+
+    // r6-vf3: every framed spot blurs at BOTH zoom limits (free / underwater single-layer views excluded)
+    if (name === 'desktop') {
+      const framed = spots.filter(([id, d]) => d.kind !== 'single' && !/^ps_u/.test(id)).map(([id]) => id);
+      const bad = [];
+      for (const id of framed) {
+        await page.evaluate(OPEN, id);
+        await ready(page);
+        const out = [];
+        for (const z of [VF.zoom.min, VF.zoom.max]) {
+          await page.evaluate(SETZ, z);
+          out.push((await page.evaluate(ST)).guide.blur);
+        }
+        const tzi = (await page.evaluate(ST)).guide.targetZoom;
+        if (!(out[0] > 0 && out[1] > 0 && tzi >= VF.zoom.min && tzi <= VF.zoom.max)) bad.push(`${id}:${out.join('/')}@${tzi}`);
+        await page.evaluate(() => window.__TAO_RPG__.viewfinder.close());
+      }
+      t.ok(`every framed spot (${framed.length}) blurs at zoom.min and zoom.max, targetZoom in range`, framed.length >= 30 && bad.length === 0, bad.join());
+    }
 
     // underwater free views have no target: never blurred
     await page.evaluate(OPEN, 'ps_u1');
