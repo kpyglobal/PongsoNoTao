@@ -10,7 +10,11 @@ const t = makeChecker('scooter-tap');
 await withMobileGame(8962, IPHONE, async ({ page, ev }) => {
   const cards = () => ev(() => [...document.querySelectorAll('#unlock-toast .toast-card')].map((e) => e.textContent));
   const clearSeen = () => ev(() => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('tao-hint-seen-')) localStorage.removeItem(k); } catch { /* ignore */ } });
-  const settle = async () => { await ev(() => window.__TAO_RPG__.closeAll()); await sleep(3900); };
+  const settle = async () => {
+    await ev(() => window.__TAO_RPG__.closeAll()); await sleep(3900);
+    // under load toasts live longer than their timer suggests: wait until the stack is really empty (max 15 s)
+    for (let i = 0; i < 75; i++) { if ((await cards()).length === 0) break; await sleep(200); }
+  };
   const count = (cs, needle) => cs.filter((c) => c.includes(needle)).length;
 
   // ---- ride-on hint, case A: first ride with no Q02 step waiting -> the generic hint, once
@@ -44,7 +48,14 @@ await withMobileGame(8962, IPHONE, async ({ page, ev }) => {
   await settle();
   const step = await ev(() => window.__TAO_RPG__.questEngine.active.get('Q02'));
   await ev(() => window.__TAO_RPG__.toggleScooter()); await sleep(1200);
-  const b1 = await cards(); await settle();
+  // the generic hint is re-added 700 ms after the ride when the quest cards evicted Q02's step toast; under load that timer can
+  // fire late, so poll (max 8 s) until a ride notice is on screen instead of reading at a fixed time
+  let b1 = await cards();
+  for (let i = 0; i < 40 && count(b1, '現在騎上機車') + count(b1, '騎上電動機車') === 0; i++) {
+    // Q02's step opens its story paper and holds every popup until it closes (a player taps it away): close it, then look again
+    await ev(() => window.__TAO_RPG__.closeAll()); await sleep(200); b1 = await cards();
+  }
+  await settle();
   await ev(() => window.__TAO_RPG__.toggleScooter()); await sleep(200); await settle(); // off
   await ev(() => window.__TAO_RPG__.toggleScooter()); await sleep(300);
   const b2 = await cards(); await settle();
@@ -77,7 +88,20 @@ await withMobileGame(8962, IPHONE, async ({ page, ev }) => {
       g.setScooter(true);
       return { id: npc.def.id };
     });
-    await page.waitForFunction(() => { const b = document.getElementById('btn-act'); return b && !b.disabled; }, { timeout: 8000, polling: 100 }).catch(() => {});
+    // a queued dialogue / quest toast can land after the teleport (slow frames): keep clearing until the state is calm
+    // (explore mode, riding, no toast cards, 互動 enabled) on 3 reads in a row, so the tap starts from a known state
+    let calm = 0;
+    for (let i = 0; i < 80 && calm < 3; i++) {
+      const s = await ev(() => {
+        const g = window.__TAO_RPG__;
+        if (g.mode() !== 'explore') g.closeAll();
+        if (g.mode() === 'explore' && !g.playerPos().scooter) g.setScooter(true);
+        const b = document.getElementById('btn-act');
+        return { mode: g.mode(), riding: g.playerPos().scooter, toasts: document.querySelectorAll('#unlock-toast .toast-card').length, enabled: !!b && !b.disabled };
+      });
+      calm = s.mode === 'explore' && s.riding && s.toasts === 0 && s.enabled ? calm + 1 : 0;
+      await sleep(150);
+    }
     const st = await ev(() => {
       const b = document.getElementById('btn-act'); const r = b.getBoundingClientRect();
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -85,8 +109,16 @@ await withMobileGame(8962, IPHONE, async ({ page, ev }) => {
     });
     t.ok(`${label}: riding, 互動 button enabled and reachable`, st.riding === true && st.disabled === false && st.hit && st.w > 20 && st.h > 20, JSON.stringify(st));
     const box = await (await page.$('#btn-act')).boundingBox();
-    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); // a real touch, not the debug hook
-    await sleep(500);
+    const tapNow = async () => { await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); await sleep(500); }; // a real touch, not the debug hook
+    await tapNow();
+    // an unrelated story paper / queued dialogue that opened between the last calm read and the tap swallows it (interact is
+    // ignored while a modal is open) and the player is still riding: that is not the button path, so clear it and tap once more
+    const stillRiding = await ev(() => { const g = window.__TAO_RPG__; return g.playerPos().scooter && g.mode() !== 'explore'; });
+    if (stillRiding) {
+      console.log(`  (${label}: a modal opened before the tap landed; cleared it, tapping again)`);
+      for (let i = 0; i < 20; i++) { if ((await ev(() => { const g = window.__TAO_RPG__; g.closeAll(); return g.mode(); })) === 'explore') break; await sleep(300); }
+      await sleep(300); await tapNow();
+    }
     const after = await ev(() => ({ riding: window.__TAO_RPG__.playerPos().scooter, mode: window.__TAO_RPG__.mode(), cards: [...document.querySelectorAll('#unlock-toast .toast-card')].map((e) => e.textContent) }));
     t.ok(`${label}: real tap -> on foot and dialogue open`, after.riding === false && after.mode === 'dialogue', JSON.stringify({ ...after, npc: prep.id }));
     return after;

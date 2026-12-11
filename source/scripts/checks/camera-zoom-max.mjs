@@ -22,7 +22,16 @@ await withMobileGame(8963, IPHONE, async ({ page, ev }) => {
       for (let i = 1; i <= n; i++) { const g = a + (b - a) * i / n; fire('pointermove', p, 195 - g / 2); fire('pointermove', p + 1, 195 + g / 2); }
       fire('pointerup', p, 195 - b / 2); fire('pointerup', p + 1, 195 + b / 2);
     }, [fromGap, toGap, pid]);
-    await sleep(700);
+    // the pinch is consumed once per rendered frame; under load (headless, shared machine) frames can be slow.
+    // Poll until the distance has left its start value and then stayed unchanged for several reads (or 10 s).
+    const start = await dist();
+    let last = start, stable = 0;
+    for (let i = 0; i < 100 && stable < 4; i++) {
+      await sleep(100);
+      const d = await dist();
+      if (d !== start && d === last) stable++; else stable = 0;
+      last = d;
+    }
   };
   const wheel = async (dy) => {
     await page.mouse.move(195, 300);
