@@ -25,10 +25,17 @@ export interface VfSpotDef {
   night?: VfModePlan;
   /** optional hand-set start offset (otherwise derived from the spot id) */
   start?: [number, number];
+  /** optional hand-set start zoom (otherwise 1, the widest view); used with `start` so the player must search AND zoom */
+  startZoom?: number;
   /** optional per-spot reference offset (the "aligned" composition); default [0, 0] */
   target?: [number, number];
   /** the zoom of the expected shot framing (1 = widest); omitted = VF.defaultTargetZoom */
   targetZoom?: number;
+  /**
+   * where the subject sits in the painting, normalised 0..1 of the layer (x, y); the view centres on it (clamped so the
+   * far layer never shows its edge). Omitted = the frame centre, exactly the unfocused view.
+   */
+  focus?: [number, number];
 }
 
 export interface VfData {
@@ -105,14 +112,23 @@ function hash01(s: string, salt: number): number {
   return (h >>> 0) / 4294967296;
 }
 
-/** the offset the player starts at: random-looking but fixed per spot id; sits clearly outside the tolerance */
+/**
+ * The offset the player starts at: the spot's hand-set `start` (kept exactly, inside the look range), else random-looking
+ * but fixed per spot id (inside +-1), clearly outside the tolerance.
+ */
 export function startOffset(spot: string): [number, number] {
   const d = VF.spots[spot];
-  if (d?.start) return d.start;
+  if (d?.start) return clampOffset([d.start[0], d.start[1]]);
   const tgt = d?.target ?? [0, 0];
   const a = hash01(spot, 1) * Math.PI * 2;
   const r = 0.45 + hash01(spot, 2) * 0.3; // 0.45 .. 0.75 of the full range
   return [clamp(tgt[0] + Math.cos(a) * r), clamp(tgt[1] + Math.sin(a) * r * 0.6)];
+}
+
+/** the zoom the player starts at: the spot's hand-set `startZoom` (inside the zoom limits), else 1 (widest) */
+export function startZoom(spot: string): number {
+  const z = VF.spots[spot]?.startZoom;
+  return typeof z === 'number' && Number.isFinite(z) ? clampZoom(z) : 1;
 }
 
 export function targetOffset(spot: string): [number, number] {
@@ -121,6 +137,36 @@ export function targetOffset(spot: string): [number, number] {
 
 export const clamp = (v: number, lo = -1, hi = 1): number => Math.min(hi, Math.max(lo, v));
 
+/** view units a focused view stays away from the outermost rim of every layer (art at the very edge of a layer is not reliable) */
+const FOCUS_EDGE_PAD = 16;
+
+/**
+ * The view centre (layer px, same units as frameRegion() / layerShift) for a spot at zoom z and player offset o.
+ * Without a focus it is the frame centre. With one it is the focus point as painted (the layers are drawn at VF.scale
+ * about the layer centre), clamped so the visible region stays inside EVERY layer at this offset: layer k spans
+ * (n/2)(1-S) + shift_k .. (n/2)(1+S) + shift_k, and the far layer never shifts. At the target offset the shifts are
+ * small, so the subject can sit well off-centre; at a pan extreme the near layer has moved and the view is pushed back
+ * so no layer edge or cut-out seam shows. The centre therefore glides with the zoom and the pan, continuously. One
+ * place for the live view, the polaroid / album crop and the dashed guide.
+ */
+export function viewCenter(spot: string, z: number, o: [number, number]): [number, number] {
+  const fr = frameRegion();
+  const f = VF.spots[spot]?.focus;
+  if (!f) return [fr.cx, fr.cy];
+  const S = VF.scale;
+  const zz = clampZoom(z);
+  const shifts = (['far', 'mid', 'near'] as LayerName[]).map((k) => layerShift(k, o));
+  const out: [number, number] = [0, 0];
+  [VF.layer.w, VF.layer.h].forEach((n, i) => {
+    const maxS = Math.max(0, ...shifts.map((sh) => sh[i]));
+    const minS = Math.min(0, ...shifts.map((sh) => sh[i]));
+    const lo = (n / 2) * (1 - S) + n / 2 / zz + maxS + FOCUS_EDGE_PAD; // every layer must still reach the view's left / top edge
+    const hi = (n / 2) * (1 + S) - n / 2 / zz + minS - FOCUS_EDGE_PAD;
+    out[i] = lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, f[i] * n * S + (n / 2) * (1 - S)));
+  });
+  return out;
+}
+
 /** zoom of the expected shot framing for a spot (inside the zoom limits) */
 export function targetZoom(spot: string): number {
   const z = VF.spots[spot]?.targetZoom ?? VF.defaultTargetZoom ?? 1.4;
@@ -128,25 +174,30 @@ export function targetZoom(spot: string): number {
 }
 
 /**
- * The expected shot framing drawn in CURRENT window coordinates (px, origin = window top-left).
- * Size = window * (z / targetZoom): zoomed in more than the target, the frame is bigger than the window.
- * Centre = window centre + (current pan - target pan) as painted shift, scaled by s * z (layer px -> window px).
+ * The expected shot framing drawn in CURRENT window coordinates (px, origin = painted window top-left), derived from the
+ * PHOTO WINDOW `win` (the bright capture rectangle, same px), not from the painted window.
+ * Size = photo window * (z / targetZoom): same aspect as the photo window; smaller below the target zoom, equal at it,
+ * bigger above it.
+ * Centre = photo window centre + (target view centre - current view centre + current pan - target pan as painted shift),
+ * scaled by s * z (layer px -> window px).
  */
 export function targetFrame(
   spot: string,
   o: [number, number],
   z: number,
-  winW: number,
-  winH: number,
+  win: { x: number; y: number; w: number; h: number },
   s: number,
 ): { x: number; y: number; w: number; h: number; cx: number; cy: number } {
-  const r = z / targetZoom(spot);
+  const tz = targetZoom(spot);
+  const r = z / tz;
   const [ax, ay] = layerShift('near', o);
   const [bx, by] = layerShift('near', targetOffset(spot));
-  const cx = winW / 2 + (ax - bx) * s * z;
-  const cy = winH / 2 + (ay - by) * s * z;
-  const w = winW * r;
-  const h = winH * r;
+  const [vx, vy] = viewCenter(spot, z, o);
+  const [tx, ty] = viewCenter(spot, tz, targetOffset(spot));
+  const cx = win.x + win.w / 2 + (tx - vx + ax - bx) * s * z;
+  const cy = win.y + win.h / 2 + (ty - vy + ay - by) * s * z;
+  const w = win.w * r;
+  const h = win.h * r;
   return { x: cx - w / 2, y: cy - h / 2, w, h, cx, cy };
 }
 
@@ -204,12 +255,38 @@ export function alignDist(spot: string, o: [number, number]): number {
   return Math.hypot(o[0] - t[0], (o[1] - t[1]) / 0.6);
 }
 
-/** aligned inside the tolerance; once aligned stays aligned until the release radius (no flicker) */
-export function isAligned(spot: string, o: [number, number], was = false): boolean {
+/**
+ * zoom band of "aligned" (ratio of the zoom to the spot's target zoom, either way): enter inside `enter`, once aligned
+ * stay aligned until `release`. `enter` sits inside the focus-blur free zone (FOCUS.tolerance), and `release` is so
+ * close to it that the blur is still 0 there (it is quantised in FOCUS.step), so an aligned view is always sharp.
+ */
+export const ALIGN_ZOOM = { enter: 1.2, release: 1.3 };
+
+/** the direction (pan) part of "aligned": inside the tolerance, or the release radius once aligned (no flicker) */
+export function panAligned(spot: string, o: [number, number], was = false): boolean {
+  return alignDist(spot, o) <= (was ? VF.tolerRelease : VF.tolerance);
+}
+
+/** the zoom part of "aligned": |ln(z / targetZoom)| inside the enter band (the release band once aligned) */
+export function zoomAligned(spot: string, z: number, was = false): boolean {
+  return Math.abs(Math.log(z / targetZoom(spot))) <= Math.log(was ? ALIGN_ZOOM.release : ALIGN_ZOOM.enter);
+}
+
+/** which way the zoom has to go to line up with the target zoom: 'in' (zoom in more), 'out', or null (close enough) */
+export function zoomAdvice(spot: string, z: number): 'in' | 'out' | null {
+  if (zoomAligned(spot, z)) return null;
+  return z < targetZoom(spot) ? 'in' : 'out';
+}
+
+/**
+ * aligned = pan inside the tolerance AND zoom inside the band of the target zoom; once aligned both stay aligned until
+ * their release limits (no flicker). Free single-layer views are always aligned.
+ */
+export function isAligned(spot: string, o: [number, number], z: number, was = false): boolean {
   const d = VF.spots[spot];
   if (!d) return true;
   if (d.kind === 'single') return true; // nothing to line up: a free composition
-  return alignDist(spot, o) <= (was ? VF.tolerRelease : VF.tolerance);
+  return panAligned(spot, o, was) && zoomAligned(spot, z, was);
 }
 
 /** view region (layer px) of the polaroid frame: centre + width; height from the aspect */

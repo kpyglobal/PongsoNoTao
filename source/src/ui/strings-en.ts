@@ -458,6 +458,8 @@ export const EN: Record<string, string> = {
   '畫面載入中…': 'Loading the painting…',
   '這張畫暫時打不開。': 'This painting will not open right now.',
   '對齊了！隨時可以按快門。': 'Lined up! Press the shutter whenever you like.',
+  '方向對了，再拉近一點。': 'Right direction! Zoom in a little more.',
+  '方向對了，再拉遠一點。': 'Right direction! Zoom out a little.',
   '拖曳畫面或傾斜手機移動，雙指縮放，讓畫面邊緣對上虛線框。': 'Drag the painting or tilt your phone to move, pinch to zoom, and line up the screen edges with the dashed frame.',
   '拖曳畫面移動，雙指縮放，讓畫面邊緣對上虛線框。': 'Drag the painting to move, pinch to zoom, and line up the screen edges with the dashed frame.',
   '移動滑鼠看四周，滾輪縮放，點一下拍照，讓畫面邊緣對上虛線框。': 'Move the mouse to look around, scroll to zoom, click to take the photo, and line up the screen edges with the dashed frame.',

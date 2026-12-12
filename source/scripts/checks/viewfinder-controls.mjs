@@ -152,6 +152,7 @@ await withMobileGame(8972, IPHONE, async ({ page, client }) => {
   t.ok('phone: a touch drag never takes a photo', await page.evaluate(() => window.__TAO_RPG__.viewfinder.isOpen()));
 
   // pinch: two fingers spreading
+  await page.evaluate(() => window.__TAO_RPG__.viewfinder.setZoom(1)); // r6-vf4c: spots open at their own start zoom
   const z0 = (await page.evaluate(ST)).zoom;
   await touch('touchStart', [[win.x - 30, win.y], [win.x + 30, win.y]]);
   for (let i = 1; i <= 10; i++) await touch('touchMove', [[win.x - 30 - i * 8, win.y], [win.x + 30 + i * 8, win.y]]);

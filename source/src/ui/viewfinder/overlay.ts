@@ -19,11 +19,15 @@ import {
   clampZoom,
   frameRegion,
   isAligned,
+  panAligned,
+  zoomAdvice,
   focusBlur,
   resolveMode,
   spotDef,
   startOffset,
+  startZoom,
   targetFrame,
+  viewCenter,
   targetZoom,
   type LayerName,
   type VfMode,
@@ -50,6 +54,8 @@ export interface VfState {
   mode: VfMode;
   offset: [number, number];
   start: [number, number];
+  /** the zoom the view opened at */
+  startZoom: number;
   aligned: boolean;
   loaded: boolean;
   layers: LayerName[];
@@ -62,6 +68,8 @@ export interface VfState {
   /** look range limits and zoom limits in force */
   range: { x: number; y: number };
   zoomRange: { min: number; max: number };
+  /** the view centre in layer px (the spot's focus clamped inside the far layer; the frame centre without a focus) */
+  view: { cx: number; cy: number };
   /**
    * the dashed expected framing in window px (may be bigger than the window); ratio = zoom / target zoom;
    * enclosed = it covers the whole window (corner brackets sit just inside the window corners, zoom-out hint shown);
@@ -131,11 +139,11 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
   let o: [number, number] = [ob[0], ob[1]];
   /** mouse mode: the view eases toward this goal */
   let mouseGoal: [number, number] | null = null;
-  let z = 1;
+  let z = kind === 'single' ? 1 : startZoom(opts.spot);
   const combine = (): void => {
     o = clampOffset([ob[0] + gy[0], ob[1] + gy[1]]);
   };
-  let aligned = isAligned(opts.spot, o);
+  let aligned = isAligned(opts.spot, o, z);
   let set: LayerSet | null = null;
   let closed = false;
   let dirty = true;
@@ -285,17 +293,18 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
     ctx.fillStyle = '#1b1712';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (!set) return;
-    const fr = frameRegion();
-    // the window shows the layer around the frame centre; zoomed in, the view narrows around that centre.
+    const vc = viewCenter(opts.spot, z, o);
+    // the window shows the layer around the view centre; zoomed in, the view narrows around that centre.
     // Pre-scaled copies only fit the unzoomed view, so a zoomed view draws the full-size layers.
-    drawScene(ctx, z > 1.001 ? set : (drawSet ?? set), o, { cx: fr.cx, cy: fr.cy, w: (geo.winW + 2 * EXT) / geo.s / z },{ x: 0, y: 0, w: canvas.width, h: canvas.height });
+    drawScene(ctx, z > 1.001 ? set : (drawSet ?? set), o, { cx: vc[0], cy: vc[1], w: (geo.winW + 2 * EXT) / geo.s / z },{ x: 0, y: 0, w: canvas.width, h: canvas.height });
     bubbles?.draw(ctx, canvas.width, canvas.height, t);
   }
 
   /**
-   * the dashed frame = the expected shot framing (target pan + target zoom) in the window's own px; a zoom far from the
-   * target also blurs the painting (focus). Corner brackets are clamped inside the window so a frame that is bigger than
-   * the window (zoomed in too far) stays readable.
+   * the dashed frame = the expected shot framing (target pan + target zoom), sized and centred from the PHOTO WINDOW
+   * (.vf-frame) but drawn in the painted window's own px (the SVG still covers .vf-window); a zoom far from the
+   * target also blurs the painting (focus). Corner brackets are clamped inside the painted window so a frame that is
+   * bigger than it (zoomed in too far) stays readable.
    */
   const guide = { frame: false, x: 0, y: 0, w: 0, h: 0, ratio: 1, targetZoom: 1, enclosed: false, blur: 0 };
   const r1 = (n: number): number => Math.round(n * 10) / 10;
@@ -307,8 +316,11 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
     const W = geo.winW;
     const H = geo.winH;
     const tz = targetZoom(opts.spot);
-    const f = targetFrame(opts.spot, o, z, W, H, geo.s);
-    const enclosed = f.x <= 0 && f.y <= 0 && f.x + f.w >= W && f.y + f.h >= H;
+    const pw = { x: geo.frameX, y: geo.frameY, w: geo.frameW, h: geo.frameH };
+    const f = targetFrame(opts.spot, o, z, pw, geo.s);
+    // enclosed: the dashed frame swallows the whole photo window
+    const e = 0.5;
+    const enclosed = f.x <= pw.x + e && f.y <= pw.y + e && f.x + f.w >= pw.x + pw.w - e && f.y + f.h >= pw.y + pw.h - e;
     guide.frame = true;
     guide.x = r1(f.x);
     guide.y = r1(f.y);
@@ -340,9 +352,9 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
     }
     tfBrUnder.setAttribute('d', d);
     tfBr.setAttribute('d', d);
-    // the zoom-out icon only while the frame is clearly bigger than the window (not at the aligned framing)
+    // the zoom-out icon only while the frame is clearly bigger than the photo window (not at the aligned framing)
     tfHint.setAttribute('visibility', enclosed && guide.ratio > 1.1 ? 'visible' : 'hidden');
-    tfHint.setAttribute('transform', `translate(${r1(W / 2)} ${r1(H / 2)})`);
+    tfHint.setAttribute('transform', `translate(${r1(pw.x + pw.w / 2)} ${r1(pw.y + pw.h / 2)})`);
     tf.classList.toggle('is-enclosed', enclosed);
     tf.classList.toggle('is-aligned', aligned);
     // focus blur on the painting only (never the HUD / guide / shutter); the css value changes in coarse steps
@@ -359,6 +371,9 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
   function hint(): string {
     if (kind === 'single') return '水下一景，慢慢移動，喜歡就按快門。';
     if (aligned) return '對齊了！隨時可以按快門。';
+    // the pan is right but the zoom is not: say which way (never "aligned")
+    const advice = zoomAdvice(opts.spot, z);
+    if (advice && panAligned(opts.spot, o, true)) return advice === 'in' ? '方向對了，再拉近一點。' : '方向對了，再拉遠一點。';
     if (!touchDevice) return '移動滑鼠看四周，滾輪縮放，點一下拍照，讓畫面邊緣對上虛線框。';
     return gyroState.on
       ? '拖曳畫面或傾斜手機移動，雙指縮放，讓畫面邊緣對上虛線框。'
@@ -367,7 +382,7 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
 
   function refreshCue(): void {
     const was = aligned;
-    aligned = isAligned(opts.spot, o, was);
+    aligned = isAligned(opts.spot, o, z, was);
     frame.classList.toggle('is-aligned', aligned && kind !== 'single');
     root.dataset.aligned = aligned ? '1' : '0';
     placeGuide();
@@ -700,6 +715,7 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
       mode,
       offset: [o[0], o[1]],
       start: [start[0], start[1]],
+      startZoom: kind === 'single' ? 1 : startZoom(opts.spot),
       aligned,
       loaded: !!set,
       layers: set ? [...set.order] : [],
@@ -711,6 +727,7 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
       zoom: Math.round(z * 1000) / 1000,
       range: { ...RANGE },
       zoomRange: { ...VF.zoom },
+      view: ((vc) => ({ cx: vc[0], cy: vc[1] }))(viewCenter(opts.spot, z, o)),
       guide: { frame: guide.frame, x: guide.x, y: guide.y, w: guide.w, h: guide.h, ratio: guide.ratio, targetZoom: guide.targetZoom, enclosed: guide.enclosed, thirds: true, blur: guide.blur },
       pointer: touchDevice ? 'touch' : 'mouse',
       gyro: { available: gyroState.available, on: gyroState.on, live: gyroState.live },

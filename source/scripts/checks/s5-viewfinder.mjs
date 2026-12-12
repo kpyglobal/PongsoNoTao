@@ -164,6 +164,7 @@ const out = await withGame('s5-viewfinder', 4205, async (page, ev) => {
     };
     const before = corner();
     const startAligned = s.aligned;
+    g.viewfinder.setZoom(s.guide.targetZoom); // r6-vf4c: aligned needs the target pan AND the target zoom
     g.viewfinder.setOffset([0, 0]);
     return { s0: s, before, startAligned, modals: g.openModals(), isOpen: g.viewfinder.isOpen() };
   });
@@ -250,6 +251,8 @@ const out = await withGame('s5-viewfinder', 4205, async (page, ev) => {
     window.__TAO_RPG__.viewfinder.open('shuangshi', 'night');
   });
   await sleep(700);
+  // r6-vf4c: spots open at their own start zoom; this snap is about the crop params at the widest view
+  await V(() => window.__TAO_RPG__.viewfinder.setZoom(1));
   await V(() => window.__TAO_RPG__.viewfinder.setOffset([0.25, -0.1]));
   await V(() => window.__TAO_RPG__.viewfinder.shutter());
   await sleep(600);
@@ -277,6 +280,7 @@ const out = await withGame('s5-viewfinder', 4205, async (page, ev) => {
     out.p01Open = g.viewfinder.isOpen();
     out.p01State = g.viewfinder.state();
     out.p01AlbumBefore = g.album().includes('ps_p01');
+    g.viewfinder.setZoom(1); // r6-vf4c: the spot opens at its own start zoom; the baseline shot is the widest view
     g.viewfinder.setOffset([0, 0]);
     g.viewfinder.shutter();
     await new Promise((r) => setTimeout(r, 700));

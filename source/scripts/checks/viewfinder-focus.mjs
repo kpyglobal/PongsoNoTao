@@ -16,8 +16,16 @@ const spots = Object.entries(VF.spots);
 // ---- static data
 const badZoom = spots.filter(([, d]) => !(typeof d.targetZoom === 'number' && d.targetZoom >= VF.zoom.min && d.targetZoom <= VF.zoom.max)).map(([id]) => id);
 t.ok(`every spot (${spots.length}) has a targetZoom inside [zoom.min, zoom.max]`, badZoom.length === 0, badZoom.join());
-const lowZoom = spots.filter(([, d]) => d.targetZoom < 1.2).map(([id]) => id);
-t.ok('every targetZoom is >= 1.2 (zoomed out stays reachable)', lowZoom.length === 0, lowZoom.join());
+// r6-vf4b/c: composition forces a wide (low zoom) target for three spots: the ps_p04 lighthouse only fits the photo window
+// inside the look range at a low zoom, the ps_p08 hen rock and the ps_p17 dragon-head rock are as wide as the photo window.
+const LOW_OK = ['ps_p04', 'ps_p08', 'ps_p17'];
+const lowZoom = spots.filter(([id, d]) => d.targetZoom < 1.2 && !LOW_OK.includes(id)).map(([id]) => id);
+t.ok('every targetZoom is >= 1.2 (zoomed out stays reachable), except the wide-composition spots ' + LOW_OK.join(), lowZoom.length === 0, lowZoom.join());
+t.ok('the wide-composition spots keep a targetZoom in 1.0..1.2 (still a real zoom-in target)', LOW_OK.every((id) => VF.spots[id].targetZoom > 1 && VF.spots[id].targetZoom <= 1.2), LOW_OK.map((id) => VF.spots[id].targetZoom).join());
+// a target zoom <= the blur tolerance (1.25) cannot blur at zoom.min (z=1 is inside the sharp band): those spots blur zoomed in only
+const TOLZ = 1.25;
+const NO_MIN_BLUR = spots.filter(([, d]) => d.targetZoom <= TOLZ).map(([id]) => id);
+t.ok('only a handful of spots (target zoom <= 1.25) are sharp when fully zoomed out', NO_MIN_BLUR.length >= 1 && NO_MIN_BLUR.length <= 7, NO_MIN_BLUR.join());
 t.ok('a global default target zoom exists and is in range', VF.defaultTargetZoom >= 1.2 && VF.defaultTargetZoom <= VF.zoom.max, String(VF.defaultTargetZoom));
 const badPan = spots.filter(([, d]) => d.target && !(Math.abs(d.target[0]) <= VF.range.yaw && Math.abs(d.target[1]) <= VF.range.pitch)).map(([id]) => id);
 t.ok('every spot target pan is inside the look range', badPan.length === 0, badPan.join());
@@ -40,7 +48,7 @@ const px = (f) => (f === 'none' || f === '' ? 0 : parseFloat((/blur\(([\d.]+)px\
 
 for (const [name, dev, port] of [['desktop', DESKTOP, 8977], ['phone', IPHONE, 8978]]) {
   await withMobileGame(port, dev, async ({ page }) => {
-    await page.evaluate(OPEN, 'ps_p01');
+    await page.evaluate(OPEN, 'ps_p02');
     await ready(page);
     const tz = (await page.evaluate(ST)).guide.targetZoom;
     const TOL = 1.25;
@@ -75,17 +83,25 @@ for (const [name, dev, port] of [['desktop', DESKTOP, 8977], ['phone', IPHONE, 8
     const p0 = await page.evaluate(probe);
     t.ok(`${name}: modest will-change + transition on the canvas`, /filter/.test(p0.wc) && parseFloat(p0.trans) > 0 && parseFloat(p0.trans) <= 0.3, JSON.stringify(p0));
 
-    // scoring untouched by the blur / zoom
+    // r6-vf4c: aligned needs the zoom too: a blurred, far zoom at the target pan is not aligned; an aligned view is always sharp
     await page.evaluate(() => window.__TAO_RPG__.viewfinder.setOffset([0, 0]));
     await page.evaluate(SETZ, 3);
-    t.ok(`${name}: blurred and zoomed, a target pan still counts as aligned`, (await page.evaluate(ST)).aligned === true);
+    t.ok(`${name}: blurred and zoomed far, the target pan alone is not aligned`, (await page.evaluate(ST)).aligned === false);
+    const sharpBad = [];
+    for (const k of [0.8, 0.85, 0.9, 1, 1.1, 1.2, 1.3]) {
+      await page.evaluate(SETZ, tz * k);
+      const sk = await page.evaluate(ST);
+      if (sk.aligned && sk.guide.blur !== 0) sharpBad.push(`${k}:${sk.guide.blur}`);
+      if (k <= 1.1 && k >= 0.85 && !sk.aligned) sharpBad.push(`${k}:not aligned`);
+    }
+    t.ok(`${name}: wherever the zoom is aligned the painting is sharp (blur 0), and the target pan + zoom band is aligned`, sharpBad.length === 0, sharpBad.join());
     await page.evaluate(() => window.__TAO_RPG__.viewfinder.close());
 
     // a landscape spot has a smaller target zoom than a detail spot
     await page.evaluate(OPEN, 'ps_p04');
     await ready(page);
     const land = (await page.evaluate(ST)).guide.targetZoom;
-    t.ok(`${name}: ps_p04 (landscape) target zoom is 1.4..1.6 (zoom-out blurs too)`, land >= 1.4 && land <= 1.6, String(land));
+    t.ok(`${name}: ps_p04 (lighthouse) target zoom is 1.05..1.2 (the whole lighthouse fits the photo window)`, land >= 1.05 && land <= 1.2, String(land));
     await page.evaluate(SETZ, land);
     t.ok(`${name}: at the target zoom the blur is 0`, (await page.evaluate(ST)).guide.blur === 0 && px((await page.evaluate(probe)).filter) === 0);
     await page.evaluate(SETZ, 3);
@@ -105,7 +121,9 @@ for (const [name, dev, port] of [['desktop', DESKTOP, 8977], ['phone', IPHONE, 8
           out.push((await page.evaluate(ST)).guide.blur);
         }
         const tzi = (await page.evaluate(ST)).guide.targetZoom;
-        if (!(out[0] > 0 && out[1] > 0 && tzi >= VF.zoom.min && tzi <= VF.zoom.max)) bad.push(`${id}:${out.join('/')}@${tzi}`);
+        // a target zoom inside the 25 % tolerance of zoom 1 cannot blur at zoom.min: zoom.max only
+        const minOk = NO_MIN_BLUR.includes(id) ? out[0] === 0 : out[0] > 0;
+        if (!(minOk && out[1] > 0 && tzi >= VF.zoom.min && tzi <= VF.zoom.max)) bad.push(`${id}:${out.join('/')}@${tzi}`);
         await page.evaluate(() => window.__TAO_RPG__.viewfinder.close());
       }
       t.ok(`every framed spot (${framed.length}) blurs at zoom.min and zoom.max, targetZoom in range`, framed.length >= 30 && bad.length === 0, bad.join());
@@ -123,7 +141,7 @@ for (const [name, dev, port] of [['desktop', DESKTOP, 8977], ['phone', IPHONE, 8
 // reduced motion: the transition is skipped, the blur is not
 await withMobileGame(8979, DESKTOP, async ({ page }) => {
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-  await page.evaluate(OPEN, 'ps_p01');
+  await page.evaluate(OPEN, 'ps_p02');
   await ready(page);
   await page.evaluate(SETZ, 1);
   const p = await page.evaluate(probe);
