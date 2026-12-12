@@ -23,6 +23,7 @@ import {
   resolveMode,
   spotDef,
   startOffset,
+  startZoom,
   targetFrame,
   viewCenter,
   targetZoom,
@@ -51,6 +52,8 @@ export interface VfState {
   mode: VfMode;
   offset: [number, number];
   start: [number, number];
+  /** the zoom the view opened at */
+  startZoom: number;
   aligned: boolean;
   loaded: boolean;
   layers: LayerName[];
@@ -134,7 +137,7 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
   let o: [number, number] = [ob[0], ob[1]];
   /** mouse mode: the view eases toward this goal */
   let mouseGoal: [number, number] | null = null;
-  let z = 1;
+  let z = kind === 'single' ? 1 : startZoom(opts.spot);
   const combine = (): void => {
     o = clampOffset([ob[0] + gy[0], ob[1] + gy[1]]);
   };
@@ -707,6 +710,7 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
       mode,
       offset: [o[0], o[1]],
       start: [start[0], start[1]],
+      startZoom: kind === 'single' ? 1 : startZoom(opts.spot),
       aligned,
       loaded: !!set,
       layers: set ? [...set.order] : [],

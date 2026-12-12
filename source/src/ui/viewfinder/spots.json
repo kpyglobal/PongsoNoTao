@@ -39,7 +39,12 @@
     "far": "ps_nt3/layer_far.webp",
     "mid": "ps_nt3/layer_mid.webp",
     "near": "ps_nt3/layer_near.webp"
-   }
+   },
+   "start": [
+    -1.6,
+    1.4
+   ],
+   "startZoom": 2.8
   },
   "ps_p01": {
    "kind": "parallax",
@@ -53,7 +58,12 @@
    "focus": [
     0.53,
     0.581
-   ]
+   ],
+   "start": [
+    1.5,
+    -1.8
+   ],
+   "startZoom": 2.2
   },
   "ps_p02": {
    "kind": "parallax",
@@ -62,7 +72,12 @@
    "day": {
     "far": "ps_p02/layer_far.webp",
     "mid": "ps_p02/layer_mid.webp"
-   }
+   },
+   "start": [
+    0.9,
+    2.2
+   ],
+   "startZoom": 1.1
   },
   "ps_p03": {
    "kind": "parallax",
@@ -72,7 +87,12 @@
     "far": "ps_p03/layer_far.webp",
     "mid": "ps_p03/layer_mid.webp",
     "near": "ps_p03/layer_near.webp"
-   }
+   },
+   "start": [
+    -1.9,
+    -0.6
+   ],
+   "startZoom": 2.5
   },
   "ps_p04": {
    "kind": "parallax",
@@ -86,7 +106,12 @@
     "far": "ps_p04/layer_far.webp",
     "mid": "ps_p04/layer_mid.webp",
     "near": "ps_p04/layer_near.webp"
-   }
+   },
+   "start": [
+    1.4,
+    1.2
+   ],
+   "startZoom": 2.0
   },
   "ps_p05": {
    "kind": "parallax",
@@ -96,7 +121,12 @@
     "far": "ps_p05/layer_far.webp",
     "mid": "ps_p05/layer_mid.webp",
     "near": "ps_p05/layer_near.webp"
-   }
+   },
+   "start": [
+    0.3,
+    -2.4
+   ],
+   "startZoom": 2.4
   },
   "ps_p06": {
    "kind": "parallax",
@@ -106,7 +136,12 @@
     "far": "ps_p06/layer_far.webp",
     "mid": "ps_p06/layer_mid.webp",
     "near": "ps_p06/layer_near.webp"
-   }
+   },
+   "start": [
+    -1.1,
+    2.6
+   ],
+   "startZoom": 1.05
   },
   "ps_p07": {
    "kind": "parallax",
@@ -116,7 +151,12 @@
     "far": "ps_p07/layer_far.webp",
     "mid": "ps_p07/layer_mid.webp",
     "near": "ps_p07/layer_near.webp"
-   }
+   },
+   "start": [
+    1.8,
+    0.7
+   ],
+   "startZoom": 1.0
   },
   "ps_p08": {
    "kind": "parallax",
@@ -129,7 +169,12 @@
    "focus": [
     0.448,
     0.721
-   ]
+   ],
+   "start": [
+    -1.5,
+    0.8
+   ],
+   "startZoom": 2.7
   },
   "ps_p09": {
    "kind": "parallax",
@@ -144,7 +189,12 @@
      0.55,
      0.8
     ]
-   }
+   },
+   "start": [
+    0.6,
+    -1.3
+   ],
+   "startZoom": 2.3
   },
   "ps_p10": {
    "kind": "parallax",
@@ -154,7 +204,12 @@
     "far": "ps_p10/layer_far.webp",
     "mid": "ps_p10/layer_mid.webp",
     "near": "ps_p10/layer_near.webp"
-   }
+   },
+   "start": [
+    -0.8,
+    1.9
+   ],
+   "startZoom": 2.9
   },
   "ps_p11": {
    "kind": "parallax",
@@ -164,7 +219,12 @@
     "far": "ps_p11/layer_far.webp",
     "mid": "ps_p11/layer_mid.webp",
     "near": "ps_p11/layer_near.webp"
-   }
+   },
+   "start": [
+    1.9,
+    2.4
+   ],
+   "startZoom": 1.0
   },
   "ps_p12": {
    "kind": "parallax",
@@ -174,7 +234,12 @@
     "far": "ps_p12/layer_far.webp",
     "mid": "ps_p12/layer_mid.webp",
     "near": "ps_p12/layer_near.webp"
-   }
+   },
+   "start": [
+    -1.4,
+    -2.2
+   ],
+   "startZoom": 1.03
   },
   "ps_p13": {
    "kind": "parallax",
@@ -184,7 +249,12 @@
     "far": "ps_p13/layer_far.webp",
     "mid": "ps_p13/layer_mid.webp",
     "near": "ps_p13/layer_near.webp"
-   }
+   },
+   "start": [
+    0.2,
+    2.8
+   ],
+   "startZoom": 2.6
   },
   "ps_p14": {
    "kind": "parallax",
@@ -194,7 +264,12 @@
     "far": "ps_p14/layer_far.webp",
     "mid": "ps_p14/layer_mid.webp",
     "near": "ps_p14/layer_near.webp"
-   }
+   },
+   "start": [
+    -0.4,
+    -1.1
+   ],
+   "startZoom": 2.4
   },
   "ps_p15": {
    "kind": "parallax",
@@ -204,7 +279,12 @@
     "far": "ps_p15/layer_far.webp",
     "mid": "ps_p15/layer_mid.webp",
     "near": "ps_p15/layer_near.webp"
-   }
+   },
+   "start": [
+    1.2,
+    -2.6
+   ],
+   "startZoom": 1.0
   },
   "ps_p16": {
    "kind": "parallax",
@@ -214,7 +294,12 @@
     "far": "ps_p16/layer_far.webp",
     "mid": "ps_p16/layer_mid.webp",
     "near": "ps_p16/layer_near.webp"
-   }
+   },
+   "start": [
+    -1.9,
+    1.7
+   ],
+   "startZoom": 2.3
   },
   "ps_p17": {
    "kind": "parallax",
@@ -228,7 +313,12 @@
    "focus": [
     0.547,
     0.344
-   ]
+   ],
+   "start": [
+    1.7,
+    -0.9
+   ],
+   "startZoom": 2.4
   },
   "ps_p18": {
    "kind": "parallax",
@@ -238,7 +328,12 @@
     "far": "ps_p18/layer_far.webp",
     "mid": "ps_p18/layer_mid.webp",
     "near": "ps_p18/layer_near.webp"
-   }
+   },
+   "start": [
+    0.8,
+    1.3
+   ],
+   "startZoom": 1.0
   },
   "ps_p19": {
    "kind": "parallax",
@@ -251,7 +346,12 @@
    "focus": [
     0.664,
     0.498
-   ]
+   ],
+   "start": [
+    -1.2,
+    -1.6
+   ],
+   "startZoom": 2.8
   },
   "ps_p20": {
    "kind": "parallax",
@@ -261,7 +361,12 @@
     "far": "ps_p20/layer_far.webp",
     "mid": "ps_p20/layer_mid.webp",
     "near": "ps_p20/layer_near.webp"
-   }
+   },
+   "start": [
+    1.6,
+    2.1
+   ],
+   "startZoom": 2.35
   },
   "ps_p21": {
    "kind": "parallax",
@@ -271,7 +376,12 @@
     "far": "ps_p21/layer_far.webp",
     "mid": "ps_p21/layer_mid.webp",
     "near": "ps_p21/layer_near.webp"
-   }
+   },
+   "start": [
+    -0.6,
+    0.9
+   ],
+   "startZoom": 1.02
   },
   "ps_p22": {
    "kind": "parallax",
@@ -285,7 +395,12 @@
    "focus": [
     0.667,
     0.488
-   ]
+   ],
+   "start": [
+    -1.7,
+    -0.4
+   ],
+   "startZoom": 2.1
   },
   "ps_p23": {
    "kind": "parallax",
@@ -299,7 +414,12 @@
    "focus": [
     0.278,
     0.61
-   ]
+   ],
+   "start": [
+    1.1,
+    -2.0
+   ],
+   "startZoom": 2.5
   },
   "ps_p24": {
    "kind": "parallax",
@@ -313,7 +433,12 @@
    "focus": [
     0.693,
     0.756
-   ]
+   ],
+   "start": [
+    -1.3,
+    2.4
+   ],
+   "startZoom": 1.2
   },
   "ps_p25": {
    "kind": "parallax",
@@ -327,7 +452,12 @@
    "focus": [
     0.71,
     0.744
-   ]
+   ],
+   "start": [
+    1.9,
+    -1.2
+   ],
+   "startZoom": 1.0
   },
   "ps_p26": {
    "kind": "parallax",
@@ -337,7 +467,12 @@
     "far": "ps_p26/layer_far.webp",
     "mid": "ps_p26/layer_mid.webp",
     "near": "ps_p26/layer_near.webp"
-   }
+   },
+   "start": [
+    -1.8,
+    0.2
+   ],
+   "startZoom": 2.7
   },
   "ps_p27": {
    "kind": "parallax",
@@ -351,7 +486,12 @@
    "focus": [
     0.444,
     0.814
-   ]
+   ],
+   "start": [
+    0.7,
+    1.8
+   ],
+   "startZoom": 2.0
   },
   "ps_p28": {
    "kind": "parallax",
@@ -370,7 +510,12 @@
    "focus": [
     0.278,
     0.61
-   ]
+   ],
+   "start": [
+    -0.9,
+    -2.3
+   ],
+   "startZoom": 2.4
   },
   "ps_p29": {
    "kind": "parallax",
@@ -385,7 +530,12 @@
      0.55,
      0.8
     ]
-   }
+   },
+   "start": [
+    1.5,
+    0.4
+   ],
+   "startZoom": 1.0
   },
   "ps_p30": {
    "kind": "parallax",
@@ -395,7 +545,12 @@
     "far": "ps_p30/layer_far.webp",
     "mid": "ps_p30/layer_mid.webp",
     "near": "ps_p30/layer_near.webp"
-   }
+   },
+   "start": [
+    -1.5,
+    1.2
+   ],
+   "startZoom": 2.6
   },
   "ps_u1": {
    "kind": "single",
@@ -439,7 +594,12 @@
      0.55,
      0.8
     ]
-   }
+   },
+   "start": [
+    0.5,
+    2.0
+   ],
+   "startZoom": 2.35
   },
   "iraraley_good_month": {
    "kind": "parallax",
@@ -449,7 +609,12 @@
     "far": "iraraley_good_month/layer_far.webp",
     "mid": "iraraley_good_month/layer_mid.webp",
     "near": "iraraley_good_month/layer_near.webp"
-   }
+   },
+   "start": [
+    -1.0,
+    -0.7
+   ],
+   "startZoom": 2.5
   }
  }
 }

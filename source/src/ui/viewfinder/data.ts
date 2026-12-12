@@ -25,6 +25,8 @@ export interface VfSpotDef {
   night?: VfModePlan;
   /** optional hand-set start offset (otherwise derived from the spot id) */
   start?: [number, number];
+  /** optional hand-set start zoom (otherwise 1, the widest view); used with `start` so the player must search AND zoom */
+  startZoom?: number;
   /** optional per-spot reference offset (the "aligned" composition); default [0, 0] */
   target?: [number, number];
   /** the zoom of the expected shot framing (1 = widest); omitted = VF.defaultTargetZoom */
@@ -110,14 +112,23 @@ function hash01(s: string, salt: number): number {
   return (h >>> 0) / 4294967296;
 }
 
-/** the offset the player starts at: random-looking but fixed per spot id; sits clearly outside the tolerance */
+/**
+ * The offset the player starts at: the spot's hand-set `start` (kept exactly, inside the look range), else random-looking
+ * but fixed per spot id (inside +-1), clearly outside the tolerance.
+ */
 export function startOffset(spot: string): [number, number] {
   const d = VF.spots[spot];
-  if (d?.start) return d.start;
+  if (d?.start) return clampOffset([d.start[0], d.start[1]]);
   const tgt = d?.target ?? [0, 0];
   const a = hash01(spot, 1) * Math.PI * 2;
   const r = 0.45 + hash01(spot, 2) * 0.3; // 0.45 .. 0.75 of the full range
   return [clamp(tgt[0] + Math.cos(a) * r), clamp(tgt[1] + Math.sin(a) * r * 0.6)];
+}
+
+/** the zoom the player starts at: the spot's hand-set `startZoom` (inside the zoom limits), else 1 (widest) */
+export function startZoom(spot: string): number {
+  const z = VF.spots[spot]?.startZoom;
+  return typeof z === 'number' && Number.isFinite(z) ? clampZoom(z) : 1;
 }
 
 export function targetOffset(spot: string): [number, number] {

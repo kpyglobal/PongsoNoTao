@@ -23,6 +23,25 @@ t.ok('static: the old marker / edge ring is gone (overlay, css)', !/vf-marker|is
   t.ok(`static: focus is [x, y] within 0..1 on every spot that has one (${withFocus.length})`, withFocus.length >= 10 && badFocus.length === 0, badFocus.join());
   t.ok('static: the data helpers exist (viewCenter in data / overlay / render)', /export function viewCenter/.test(read('src/ui/viewfinder/data.ts')) && /viewCenter\(/.test(read('src/ui/viewfinder/overlay.ts')) && /viewCenter\(/.test(read('src/ui/viewfinder/render.ts')));
 }
+// r6-vf4c: every framed spot has a hand-set start view (pan + zoom): distinct, inside the limits, never aligned
+{
+  const VFJ = JSON.parse(read('src/ui/viewfinder/spots.json'));
+  const framed = Object.entries(VFJ.spots).filter(([id, d]) => d.kind !== 'single' && !/^ps_u[123]$/.test(id));
+  const miss = framed.filter(([, d]) => !(Array.isArray(d.start) && d.start.length === 2 && typeof d.startZoom === 'number')).map(([id]) => id);
+  t.ok(`static: all ${framed.length} framed spots have start + startZoom`, framed.length >= 33 && miss.length === 0, miss.join());
+  const ok = framed.filter(([, d]) => d.start);
+  const outRange = ok.filter(([, d]) => !(Math.abs(d.start[0]) <= VFJ.range.yaw && Math.abs(d.start[1]) <= VFJ.range.pitch && d.startZoom >= VFJ.zoom.min && d.startZoom <= VFJ.zoom.max)).map(([id]) => id);
+  t.ok('static: every start pan is inside the look range and every startZoom inside the zoom limits', outRange.length === 0, outRange.join());
+  const dist = ([, d]) => { const tp = d.target ?? [0, 0]; return Math.hypot(d.start[0] - tp[0], (d.start[1] - tp[1]) / 0.6); };
+  const near0 = ok.filter((e) => dist(e) < 0.6).map(([id]) => id);
+  t.ok('static: every start pan is >= 0.6 from the target (well outside the 0.07 / 0.1 tolerance)', near0.length === 0, near0.join());
+  const keys = ok.map(([, d]) => `${d.start}|${d.startZoom}`);
+  t.ok('static: no two spots share a start pan + zoom', new Set(keys).size === keys.length);
+  const lowRatio = ok.filter(([, d]) => { const r = d.startZoom / (d.targetZoom ?? VFJ.defaultTargetZoom); return r < 1.45 && r > 1 / 1.45; }).map(([id]) => id);
+  t.ok('static: start zoom / target zoom is clearly outside the aligned zoom band (>= 1.45 either way)', lowRatio.length === 0, lowRatio.join());
+  const zs = ok.map(([, d]) => d.startZoom);
+  t.ok('static: a real mix: some start zoomed out (<= 1.2), some zoomed in (>= 2.2), pans left / right / up / down', zs.filter((z) => z <= 1.2).length >= 5 && zs.filter((z) => z >= 2.2).length >= 5 && ok.some(([, d]) => d.start[0] <= -1.5) && ok.some(([, d]) => d.start[0] >= 1.5) && ok.some(([, d]) => d.start[1] <= -2) && ok.some(([, d]) => d.start[1] >= 2));
+}
 const FOCUS_SPOTS = ['ps_p08', 'ps_p22', 'ps_p24', 'ps_p27'];
 
 const OPEN = (spot) => window.__TAO_RPG__.viewfinder.open(spot);
@@ -241,6 +260,17 @@ await withMobileGame(8980, DESKTOP, async ({ page }) => {
     }
     await page.evaluate(() => window.__TAO_RPG__.viewfinder.close());
   }
+  // every framed spot opens at its own hand-set start pan + zoom, and that view is not aligned
+  const badStart = [];
+  for (const id of framed) {
+    await page.evaluate(OPEN, id);
+    await ready(page);
+    const s = await page.evaluate(ST);
+    const d = VFJ.spots[id];
+    if (!(s.start[0] === d.start[0] && s.start[1] === d.start[1] && s.startZoom === d.startZoom && s.zoom === d.startZoom && Math.abs(s.offset[0] - d.start[0]) < 0.01 && Math.abs(s.offset[1] - d.start[1]) < 0.01 && s.aligned === false)) badStart.push(`${id}:${JSON.stringify([s.start, s.startZoom, s.zoom, s.offset, s.aligned])}`);
+    await page.evaluate(() => window.__TAO_RPG__.viewfinder.close());
+  }
+  t.ok(`every framed spot (${framed.length}) opens at its own start pan + zoom, exactly as set, and is not aligned`, badStart.length === 0, badStart.slice(0, 3).join(' | '));
   t.ok(`far layer edge never shows: ${framed.length} spots x 8 zooms keep the whole window inside the far layer; spots without focus stay on the frame centre`, framed.length >= 30 && bad.length === 0, bad.slice(0, 6).join(' | '));
   t.ok('the view centre moves smoothly across the zoom steps (no jumps)', gaps === 0, String(gaps));
 });
