@@ -246,12 +246,38 @@ export function alignDist(spot: string, o: [number, number]): number {
   return Math.hypot(o[0] - t[0], (o[1] - t[1]) / 0.6);
 }
 
-/** aligned inside the tolerance; once aligned stays aligned until the release radius (no flicker) */
-export function isAligned(spot: string, o: [number, number], was = false): boolean {
+/**
+ * zoom band of "aligned" (ratio of the zoom to the spot's target zoom, either way): enter inside `enter`, once aligned
+ * stay aligned until `release`. `enter` sits inside the focus-blur free zone (FOCUS.tolerance), and `release` is so
+ * close to it that the blur is still 0 there (it is quantised in FOCUS.step), so an aligned view is always sharp.
+ */
+export const ALIGN_ZOOM = { enter: 1.2, release: 1.3 };
+
+/** the direction (pan) part of "aligned": inside the tolerance, or the release radius once aligned (no flicker) */
+export function panAligned(spot: string, o: [number, number], was = false): boolean {
+  return alignDist(spot, o) <= (was ? VF.tolerRelease : VF.tolerance);
+}
+
+/** the zoom part of "aligned": |ln(z / targetZoom)| inside the enter band (the release band once aligned) */
+export function zoomAligned(spot: string, z: number, was = false): boolean {
+  return Math.abs(Math.log(z / targetZoom(spot))) <= Math.log(was ? ALIGN_ZOOM.release : ALIGN_ZOOM.enter);
+}
+
+/** which way the zoom has to go to line up with the target zoom: 'in' (zoom in more), 'out', or null (close enough) */
+export function zoomAdvice(spot: string, z: number): 'in' | 'out' | null {
+  if (zoomAligned(spot, z)) return null;
+  return z < targetZoom(spot) ? 'in' : 'out';
+}
+
+/**
+ * aligned = pan inside the tolerance AND zoom inside the band of the target zoom; once aligned both stay aligned until
+ * their release limits (no flicker). Free single-layer views are always aligned.
+ */
+export function isAligned(spot: string, o: [number, number], z: number, was = false): boolean {
   const d = VF.spots[spot];
   if (!d) return true;
   if (d.kind === 'single') return true; // nothing to line up: a free composition
-  return alignDist(spot, o) <= (was ? VF.tolerRelease : VF.tolerance);
+  return panAligned(spot, o, was) && zoomAligned(spot, z, was);
 }
 
 /** view region (layer px) of the polaroid frame: centre + width; height from the aspect */

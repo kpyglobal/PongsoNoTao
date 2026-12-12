@@ -164,6 +164,7 @@ const out = await withGame('s5-viewfinder', 4205, async (page, ev) => {
     };
     const before = corner();
     const startAligned = s.aligned;
+    g.viewfinder.setZoom(s.guide.targetZoom); // r6-vf4c: aligned needs the target pan AND the target zoom
     g.viewfinder.setOffset([0, 0]);
     return { s0: s, before, startAligned, modals: g.openModals(), isOpen: g.viewfinder.isOpen() };
   });

@@ -19,6 +19,8 @@ import {
   clampZoom,
   frameRegion,
   isAligned,
+  panAligned,
+  zoomAdvice,
   focusBlur,
   resolveMode,
   spotDef,
@@ -141,7 +143,7 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
   const combine = (): void => {
     o = clampOffset([ob[0] + gy[0], ob[1] + gy[1]]);
   };
-  let aligned = isAligned(opts.spot, o);
+  let aligned = isAligned(opts.spot, o, z);
   let set: LayerSet | null = null;
   let closed = false;
   let dirty = true;
@@ -369,6 +371,9 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
   function hint(): string {
     if (kind === 'single') return '水下一景，慢慢移動，喜歡就按快門。';
     if (aligned) return '對齊了！隨時可以按快門。';
+    // the pan is right but the zoom is not: say which way (never "aligned")
+    const advice = zoomAdvice(opts.spot, z);
+    if (advice && panAligned(opts.spot, o, true)) return advice === 'in' ? '方向對了，再拉近一點。' : '方向對了，再拉遠一點。';
     if (!touchDevice) return '移動滑鼠看四周，滾輪縮放，點一下拍照，讓畫面邊緣對上虛線框。';
     return gyroState.on
       ? '拖曳畫面或傾斜手機移動，雙指縮放，讓畫面邊緣對上虛線框。'
@@ -377,7 +382,7 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
 
   function refreshCue(): void {
     const was = aligned;
-    aligned = isAligned(opts.spot, o, was);
+    aligned = isAligned(opts.spot, o, z, was);
     frame.classList.toggle('is-aligned', aligned && kind !== 'single');
     root.dataset.aligned = aligned ? '1' : '0';
     placeGuide();

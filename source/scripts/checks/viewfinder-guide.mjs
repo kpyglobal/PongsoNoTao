@@ -155,9 +155,32 @@ for (const [name, dev, port] of [['desktop', DESKTOP, 8974], ['phone', IPHONE, 8
     const da = ga.rect.x + ga.rect.w / 2 - (ga.pw.x + ga.pw.w / 2);
     const db = gb.rect.x + gb.rect.w / 2 - (gb.pw.x + gb.pw.w / 2);
     t.ok(`${name}: the pan shift in px scales with the zoom (2x zoom = 2x shift)`, da < 0 && near(db / da, 2, 0.05), `${da} ${db}`);
-    // scoring untouched: aligned is decided by the pan alone (zoom does not matter)
+    // r6-vf4c: aligned = target pan AND a zoom near the target zoom (enter |ln(z/target)| <= ln 1.2, release > ln 1.3)
+    const al = async (z, o) => {
+      await page.evaluate(VFAPI, [z, o]);
+      return (await page.evaluate(ST)).aligned;
+    };
+    const cue = () => page.evaluate(() => document.querySelector('.vf-status').textContent);
+    const zmin = s.zoomRange.min, zmax = s.zoomRange.max;
+    t.ok(`${name}: aligned at the target pan + target zoom`, (await al(tz, [0, 0])) === true);
+    t.ok(`${name}: NOT aligned at the target pan with the zoom far from the target (min and max zoom)`, (await al(zmin, [0, 0])) === false && (await al(zmax, [0, 0])) === false);
+    t.ok(`${name}: not aligned at a wrong pan even with the right zoom`, (await al(tz, [1, 0])) === false && (await al(tz, [0, 1])) === false && (await al(tz, [0.2, 0])) === false);
+    // hysteresis on the zoom: enter inside 1.2x, between 1.2x and 1.3x only stays aligned if it already was, release beyond 1.3x
+    await al(tz, [0, 0]);
+    const keep = (await al(tz * 1.25, [0, 0])) === true && (await al(tz / 1.25, [0, 0])) === true;
+    const drop = (await al(tz * 1.35, [0, 0])) === false;
+    const stay = (await al(tz * 1.25, [0, 0])) === false; // came from outside: the enter band applies
+    const back = (await al(tz * 1.15, [0, 0])) === true && (await al(tz / 1.15, [0, 0])) === true;
+    t.ok(`${name}: zoom hysteresis: aligned stays to 1.3x, leaves beyond it, re-enters only inside 1.2x`, keep && drop && stay && back, JSON.stringify({ keep, drop, stay, back }));
+    // the cue: never "aligned" when the zoom is off; it says which way to zoom
+    await al(zmin, [0, 0]);
+    const cIn = await cue();
+    await al(zmax, [0, 0]);
+    const cOut = await cue();
+    await al(tz, [0, 0]);
+    const cOk = await cue();
+    t.ok(`${name}: pan right, zoom off: the cue asks to zoom in / out (not "aligned"); aligned says so`, /拉近/.test(cIn) && /拉遠/.test(cOut) && !/對齊了/.test(cIn + cOut) && /對齊了/.test(cOk), JSON.stringify([cIn, cOut, cOk]));
     await page.evaluate(VFAPI, [3, [0, 0]]);
-    t.ok(`${name}: scoring unchanged (aligned at the target pan whatever the zoom)`, (await page.evaluate(ST)).aligned === true);
     // extreme pan + zoom: still readable, brackets inside the window
     await page.evaluate(VFAPI, [3, [-2, 3]]);
     g = await page.evaluate(geom);

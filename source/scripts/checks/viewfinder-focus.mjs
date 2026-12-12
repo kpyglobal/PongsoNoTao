@@ -83,10 +83,18 @@ for (const [name, dev, port] of [['desktop', DESKTOP, 8977], ['phone', IPHONE, 8
     const p0 = await page.evaluate(probe);
     t.ok(`${name}: modest will-change + transition on the canvas`, /filter/.test(p0.wc) && parseFloat(p0.trans) > 0 && parseFloat(p0.trans) <= 0.3, JSON.stringify(p0));
 
-    // scoring untouched by the blur / zoom
+    // r6-vf4c: aligned needs the zoom too: a blurred, far zoom at the target pan is not aligned; an aligned view is always sharp
     await page.evaluate(() => window.__TAO_RPG__.viewfinder.setOffset([0, 0]));
     await page.evaluate(SETZ, 3);
-    t.ok(`${name}: blurred and zoomed, a target pan still counts as aligned`, (await page.evaluate(ST)).aligned === true);
+    t.ok(`${name}: blurred and zoomed far, the target pan alone is not aligned`, (await page.evaluate(ST)).aligned === false);
+    const sharpBad = [];
+    for (const k of [0.8, 0.85, 0.9, 1, 1.1, 1.2, 1.3]) {
+      await page.evaluate(SETZ, tz * k);
+      const sk = await page.evaluate(ST);
+      if (sk.aligned && sk.guide.blur !== 0) sharpBad.push(`${k}:${sk.guide.blur}`);
+      if (k <= 1.1 && k >= 0.85 && !sk.aligned) sharpBad.push(`${k}:not aligned`);
+    }
+    t.ok(`${name}: wherever the zoom is aligned the painting is sharp (blur 0), and the target pan + zoom band is aligned`, sharpBad.length === 0, sharpBad.join());
     await page.evaluate(() => window.__TAO_RPG__.viewfinder.close());
 
     // a landscape spot has a smaller target zoom than a detail spot
