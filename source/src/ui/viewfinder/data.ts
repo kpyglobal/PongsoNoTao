@@ -29,6 +29,11 @@ export interface VfSpotDef {
   target?: [number, number];
   /** the zoom of the expected shot framing (1 = widest); omitted = VF.defaultTargetZoom */
   targetZoom?: number;
+  /**
+   * where the subject sits in the painting, normalised 0..1 of the layer (x, y); the view centres on it (clamped so the
+   * far layer never shows its edge). Omitted = the frame centre, exactly the unfocused view.
+   */
+  focus?: [number, number];
 }
 
 export interface VfData {
@@ -121,6 +126,27 @@ export function targetOffset(spot: string): [number, number] {
 
 export const clamp = (v: number, lo = -1, hi = 1): number => Math.min(hi, Math.max(lo, v));
 
+/**
+ * The view centre (layer px, same units as frameRegion() / layerShift) for a spot at zoom z. Without a focus it is the
+ * frame centre. With one it is the focus point as painted (the layers are drawn at VF.scale about the layer centre),
+ * clamped so the visible region stays inside the far layer (the far layer never shifts), which makes the centre glide
+ * as the zoom changes. One place for the live view, the polaroid / album crop and the dashed guide.
+ */
+export function viewCenter(spot: string, z: number): [number, number] {
+  const fr = frameRegion();
+  const f = VF.spots[spot]?.focus;
+  if (!f) return [fr.cx, fr.cy];
+  const S = VF.scale;
+  const zz = clampZoom(z);
+  const out: [number, number] = [0, 0];
+  [VF.layer.w, VF.layer.h].forEach((n, i) => {
+    const lo = (n / 2) * (1 - S) + n / 2 / zz; // the far layer spans (n/2)(1-S) .. (n/2)(1+S)
+    const hi = (n / 2) * (1 + S) - n / 2 / zz;
+    out[i] = Math.min(hi, Math.max(lo, f[i] * n * S + (n / 2) * (1 - S)));
+  });
+  return out;
+}
+
 /** zoom of the expected shot framing for a spot (inside the zoom limits) */
 export function targetZoom(spot: string): number {
   const z = VF.spots[spot]?.targetZoom ?? VF.defaultTargetZoom ?? 1.4;
@@ -132,7 +158,8 @@ export function targetZoom(spot: string): number {
  * PHOTO WINDOW `win` (the bright capture rectangle, same px), not from the painted window.
  * Size = photo window * (z / targetZoom): same aspect as the photo window; smaller below the target zoom, equal at it,
  * bigger above it.
- * Centre = photo window centre + (current pan - target pan) as painted shift, scaled by s * z (layer px -> window px).
+ * Centre = photo window centre + (target view centre - current view centre + current pan - target pan as painted shift),
+ * scaled by s * z (layer px -> window px).
  */
 export function targetFrame(
   spot: string,
@@ -141,11 +168,14 @@ export function targetFrame(
   win: { x: number; y: number; w: number; h: number },
   s: number,
 ): { x: number; y: number; w: number; h: number; cx: number; cy: number } {
-  const r = z / targetZoom(spot);
+  const tz = targetZoom(spot);
+  const r = z / tz;
   const [ax, ay] = layerShift('near', o);
   const [bx, by] = layerShift('near', targetOffset(spot));
-  const cx = win.x + win.w / 2 + (ax - bx) * s * z;
-  const cy = win.y + win.h / 2 + (ay - by) * s * z;
+  const [vx, vy] = viewCenter(spot, z);
+  const [tx, ty] = viewCenter(spot, tz);
+  const cx = win.x + win.w / 2 + (tx - vx + ax - bx) * s * z;
+  const cy = win.y + win.h / 2 + (ty - vy + ay - by) * s * z;
   const w = win.w * r;
   const h = win.h * r;
   return { x: cx - w / 2, y: cy - h / 2, w, h, cx, cy };

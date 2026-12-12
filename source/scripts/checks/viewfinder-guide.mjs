@@ -15,6 +15,16 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 t.ok('static: the old marker / edge ring is gone (overlay, css)', !/vf-marker|is-edge/.test(read('src/ui/viewfinder/overlay.ts') + read('src/styles/viewfinder.css')));
 
+// r6-vf4c: per-spot focus (the subject's place in the painting, normalised 0..1)
+{
+  const VFJ = JSON.parse(read('src/ui/viewfinder/spots.json'));
+  const withFocus = Object.entries(VFJ.spots).filter(([, d]) => d.focus);
+  const badFocus = withFocus.filter(([, d]) => !(Array.isArray(d.focus) && d.focus.length === 2 && d.focus.every((n) => typeof n === 'number' && n >= 0 && n <= 1))).map(([id]) => id);
+  t.ok(`static: focus is [x, y] within 0..1 on every spot that has one (${withFocus.length})`, withFocus.length >= 10 && badFocus.length === 0, badFocus.join());
+  t.ok('static: the data helpers exist (viewCenter in data / overlay / render)', /export function viewCenter/.test(read('src/ui/viewfinder/data.ts')) && /viewCenter\(/.test(read('src/ui/viewfinder/overlay.ts')) && /viewCenter\(/.test(read('src/ui/viewfinder/render.ts')));
+}
+const FOCUS_SPOTS = ['ps_p08', 'ps_p22', 'ps_p24', 'ps_p27'];
+
 const OPEN = (spot) => window.__TAO_RPG__.viewfinder.open(spot);
 const ST = () => window.__TAO_RPG__.viewfinder.state();
 const VFAPI = ([z, o]) => {
@@ -61,11 +71,11 @@ const inWin = (b, win) => b.x >= 0 && b.y >= 0 && b.x + b.w <= win.w + 0.5 && b.
 
 for (const [name, dev, port] of [['desktop', DESKTOP, 8974], ['phone', IPHONE, 8975]]) {
   await withMobileGame(port, dev, async ({ page }) => {
-    await page.evaluate(OPEN, 'ps_p01');
+    await page.evaluate(OPEN, 'ps_p02');
     await ready(page);
     let s = await page.evaluate(ST);
     const tz = s.guide.targetZoom;
-    t.ok(`${name}: ps_p01 has its own target zoom inside the zoom range`, tz >= s.zoomRange.min && tz <= s.zoomRange.max && tz > 1, String(tz));
+    t.ok(`${name}: ps_p02 has its own target zoom inside the zoom range`, tz >= s.zoomRange.min && tz <= s.zoomRange.max && tz > 1, String(tz));
 
     // aligned pan + target zoom: the frame IS the window
     await page.evaluate(VFAPI, [tz, [0, 0]]);
@@ -159,7 +169,9 @@ for (const [name, dev, port] of [['desktop', DESKTOP, 8974], ['phone', IPHONE, 8
 const DESKTOP_1024 = { viewport: { width: 1024, height: 640, deviceScaleFactor: 1 } };
 for (const [name, dev, port] of [['desktop1280', DESKTOP, 8977], ['desktop1024', DESKTOP_1024, 8978], ['mobile390', IPHONE, 8979]]) {
   await withMobileGame(port, dev, async ({ page }) => {
-    for (const spot of ['ps_p04', 'ps_nt3']) {
+    // the focus spots only on desktop 1280x800 and mobile 390x844 (their view centre glides with the zoom: only the size and the target equality are exact)
+    for (const spot of ['ps_p04', 'ps_nt3', ...(name === 'desktop1024' ? [] : FOCUS_SPOTS)]) {
+      const hasFocus = FOCUS_SPOTS.includes(spot);
       await page.evaluate(OPEN, spot);
       await ready(page);
       const tz = (await page.evaluate(ST)).guide.targetZoom;
@@ -188,6 +200,8 @@ for (const [name, dev, port] of [['desktop1280', DESKTOP, 8977], ['desktop1024',
         if (z === tz) {
           t.ok(`${tag}: at target zoom the dashed frame equals the photo window (1.5px)`, near(g.rect.x, g.pw.x) && near(g.rect.y, g.pw.y) && near(g.rect.w, g.pw.w) && near(g.rect.h, g.pw.h), JSON.stringify([g.rect, g.pw]));
           t.ok(`${tag}: no zoom-out icon at target zoom`, g.hint === 'hidden', String(g.hint));
+        } else if (hasFocus) {
+          // the view centre glides while zooming (by design): the frame is not forced inside / around the photo window here
         } else if (z < tz) {
           t.ok(`${tag}: below target zoom the dashed frame is inside the photo window, no icon`, g.rect.x >= g.pw.x && g.rect.y >= g.pw.y && g.rect.x + g.rect.w <= g.pw.x + g.pw.w + 0.5 && g.rect.y + g.rect.h <= g.pw.y + g.pw.h + 0.5 && g.rect.w < g.pw.w && g.hint === 'hidden', JSON.stringify([g.rect, g.pw]));
         } else {
@@ -198,6 +212,38 @@ for (const [name, dev, port] of [['desktop1280', DESKTOP, 8977], ['desktop1024',
     }
   });
 }
+
+// r6-vf4c: the focus never lets the far layer's edge into the window (any zoom, any pan), and the view centre glides
+// continuously with the zoom. mid / near layers are alpha cut-outs shifted by parallax (<= the scale margin, as before):
+// their edge is not part of this guarantee, only the far (full-bleed) layer is.
+await withMobileGame(8980, DESKTOP, async ({ page }) => {
+  const VFJ = JSON.parse(read('src/ui/viewfinder/spots.json'));
+  const framed = Object.entries(VFJ.spots).filter(([id, d]) => d.kind !== 'single' && !/^ps_u[123]$/.test(id)).map(([id]) => id);
+  const W = VFJ.layer.w, H = VFJ.layer.h, S = VFJ.scale;
+  const bad = [];
+  let gaps = 0;
+  for (const id of framed) {
+    await page.evaluate(OPEN, id);
+    await ready(page);
+    let prev = null;
+    for (const z of [1, 1.1, 1.25, 1.5, 1.8, 2.2, 2.6, 3]) {
+      await page.evaluate(VFAPI, [z, null]);
+      const s = await page.evaluate(ST);
+      // visible half size in layer px (the painted window shows winW / s / z wide, winH / s / z tall)
+      const hw = s.win.w / s.scale / s.zoom / 2;
+      const hh = s.win.h / s.scale / s.zoom / 2;
+      const x0 = s.view.cx - hw, x1 = s.view.cx + hw, y0 = s.view.cy - hh, y1 = s.view.cy + hh;
+      const fx0 = (W / 2) * (1 - S), fx1 = (W / 2) * (1 + S), fy0 = (H / 2) * (1 - S), fy1 = (H / 2) * (1 + S);
+      if (x0 < fx0 - 0.5 || x1 > fx1 + 0.5 || y0 < fy0 - 0.5 || y1 > fy1 + 0.5) bad.push(`${id}@${z}:${[x0, x1, y0, y1].map(Math.round)}`);
+      if (prev && Math.hypot(s.view.cx - prev[0], s.view.cy - prev[1]) > 330) gaps++;
+      prev = [s.view.cx, s.view.cy];
+      if (!VFJ.spots[id].focus && (Math.abs(s.view.cx - W * VFJ.frame.cx) > 0.01 || Math.abs(s.view.cy - H * VFJ.frame.cy) > 0.01)) bad.push(`${id}: no focus but centre moved`);
+    }
+    await page.evaluate(() => window.__TAO_RPG__.viewfinder.close());
+  }
+  t.ok(`far layer edge never shows: ${framed.length} spots x 8 zooms keep the whole window inside the far layer; spots without focus stay on the frame centre`, framed.length >= 30 && bad.length === 0, bad.slice(0, 6).join(' | '));
+  t.ok('the view centre moves smoothly across the zoom steps (no jumps)', gaps === 0, String(gaps));
+});
 
 // reduced motion: nothing animates (the app's global reduced-motion rule makes every transition ~0)
 await withMobileGame(8976, DESKTOP, async ({ page }) => {
