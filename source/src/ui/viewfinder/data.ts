@@ -137,23 +137,32 @@ export function targetOffset(spot: string): [number, number] {
 
 export const clamp = (v: number, lo = -1, hi = 1): number => Math.min(hi, Math.max(lo, v));
 
+/** view units a focused view stays away from the outermost rim of every layer (art at the very edge of a layer is not reliable) */
+const FOCUS_EDGE_PAD = 16;
+
 /**
- * The view centre (layer px, same units as frameRegion() / layerShift) for a spot at zoom z. Without a focus it is the
- * frame centre. With one it is the focus point as painted (the layers are drawn at VF.scale about the layer centre),
- * clamped so the visible region stays inside the far layer (the far layer never shifts), which makes the centre glide
- * as the zoom changes. One place for the live view, the polaroid / album crop and the dashed guide.
+ * The view centre (layer px, same units as frameRegion() / layerShift) for a spot at zoom z and player offset o.
+ * Without a focus it is the frame centre. With one it is the focus point as painted (the layers are drawn at VF.scale
+ * about the layer centre), clamped so the visible region stays inside EVERY layer at this offset: layer k spans
+ * (n/2)(1-S) + shift_k .. (n/2)(1+S) + shift_k, and the far layer never shifts. At the target offset the shifts are
+ * small, so the subject can sit well off-centre; at a pan extreme the near layer has moved and the view is pushed back
+ * so no layer edge or cut-out seam shows. The centre therefore glides with the zoom and the pan, continuously. One
+ * place for the live view, the polaroid / album crop and the dashed guide.
  */
-export function viewCenter(spot: string, z: number): [number, number] {
+export function viewCenter(spot: string, z: number, o: [number, number]): [number, number] {
   const fr = frameRegion();
   const f = VF.spots[spot]?.focus;
   if (!f) return [fr.cx, fr.cy];
   const S = VF.scale;
   const zz = clampZoom(z);
+  const shifts = (['far', 'mid', 'near'] as LayerName[]).map((k) => layerShift(k, o));
   const out: [number, number] = [0, 0];
   [VF.layer.w, VF.layer.h].forEach((n, i) => {
-    const lo = (n / 2) * (1 - S) + n / 2 / zz; // the far layer spans (n/2)(1-S) .. (n/2)(1+S)
-    const hi = (n / 2) * (1 + S) - n / 2 / zz;
-    out[i] = Math.min(hi, Math.max(lo, f[i] * n * S + (n / 2) * (1 - S)));
+    const maxS = Math.max(0, ...shifts.map((sh) => sh[i]));
+    const minS = Math.min(0, ...shifts.map((sh) => sh[i]));
+    const lo = (n / 2) * (1 - S) + n / 2 / zz + maxS + FOCUS_EDGE_PAD; // every layer must still reach the view's left / top edge
+    const hi = (n / 2) * (1 + S) - n / 2 / zz + minS - FOCUS_EDGE_PAD;
+    out[i] = lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, f[i] * n * S + (n / 2) * (1 - S)));
   });
   return out;
 }
@@ -183,8 +192,8 @@ export function targetFrame(
   const r = z / tz;
   const [ax, ay] = layerShift('near', o);
   const [bx, by] = layerShift('near', targetOffset(spot));
-  const [vx, vy] = viewCenter(spot, z);
-  const [tx, ty] = viewCenter(spot, tz);
+  const [vx, vy] = viewCenter(spot, z, o);
+  const [tx, ty] = viewCenter(spot, tz, targetOffset(spot));
   const cx = win.x + win.w / 2 + (tx - vx + ax - bx) * s * z;
   const cy = win.y + win.h / 2 + (ty - vy + ay - by) * s * z;
   const w = win.w * r;

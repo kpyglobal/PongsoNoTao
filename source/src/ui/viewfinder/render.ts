@@ -169,7 +169,7 @@ export function drawShot(canvas: HTMLCanvasElement, spot: string, shot: VfShot):
     const ctx = canvas.getContext('2d');
     if (!set || !ctx) return false;
     const f = frameRegion();
-    const vc = viewCenter(spot, shot.z ?? 1);
+    const vc = viewCenter(spot, shot.z ?? 1, shot.o);
     drawScene(ctx, set, shot.o, { cx: vc[0], cy: vc[1], w: f.w / (shot.z ?? 1) }, { x: 0, y: 0, w: canvas.width, h: canvas.height });
     return true;
   });

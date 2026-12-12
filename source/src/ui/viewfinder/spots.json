@@ -424,7 +424,7 @@
   "ps_p24": {
    "kind": "parallax",
    "defaultMode": "day",
-   "targetZoom": 1.8,
+   "targetZoom": 2.0,
    "day": {
     "far": "ps_p24/layer_far.webp",
     "mid": "ps_p24/layer_mid.webp",
@@ -432,7 +432,7 @@
    },
    "focus": [
     0.693,
-    0.756
+    0.684
    ],
    "start": [
     -1.3,
@@ -443,7 +443,7 @@
   "ps_p25": {
    "kind": "parallax",
    "defaultMode": "day",
-   "targetZoom": 1.5,
+   "targetZoom": 1.35,
    "day": {
     "far": "ps_p25/layer_far.webp",
     "mid": "ps_p25/layer_mid.webp",
@@ -451,13 +451,13 @@
    },
    "focus": [
     0.71,
-    0.744
+    0.691
    ],
    "start": [
     1.9,
     -1.2
    ],
-   "startZoom": 1.0
+   "startZoom": 2.6
   },
   "ps_p26": {
    "kind": "parallax",

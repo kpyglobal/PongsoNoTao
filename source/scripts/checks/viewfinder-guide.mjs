@@ -255,9 +255,8 @@ for (const [name, dev, port] of [['desktop1280', DESKTOP, 8977], ['desktop1024',
   });
 }
 
-// r6-vf4c: the focus never lets the far layer's edge into the window (any zoom, any pan), and the view centre glides
-// continuously with the zoom. mid / near layers are alpha cut-outs shifted by parallax (<= the scale margin, as before):
-// their edge is not part of this guarantee, only the far (full-bleed) layer is.
+// r6-vf4c: the focus never lets ANY layer's edge (far, mid or near, each shifted by its parallax at the current pan) into
+// the window, at any zoom and at the pan extremes, and the view centre glides continuously with the zoom.
 await withMobileGame(8980, DESKTOP, async ({ page }) => {
   const VFJ = JSON.parse(read('src/ui/viewfinder/spots.json'));
   const framed = Object.entries(VFJ.spots).filter(([id, d]) => d.kind !== 'single' && !/^ps_u[123]$/.test(id)).map(([id]) => id);
@@ -268,18 +267,28 @@ await withMobileGame(8980, DESKTOP, async ({ page }) => {
     await page.evaluate(OPEN, id);
     await ready(page);
     let prev = null;
+    const startPan = (await page.evaluate(ST)).start;
     for (const z of [1, 1.1, 1.25, 1.5, 1.8, 2.2, 2.6, 3]) {
-      await page.evaluate(VFAPI, [z, null]);
-      const s = await page.evaluate(ST);
-      // visible half size in layer px (the painted window shows winW / s / z wide, winH / s / z tall)
-      const hw = s.win.w / s.scale / s.zoom / 2;
-      const hh = s.win.h / s.scale / s.zoom / 2;
-      const x0 = s.view.cx - hw, x1 = s.view.cx + hw, y0 = s.view.cy - hh, y1 = s.view.cy + hh;
-      const fx0 = (W / 2) * (1 - S), fx1 = (W / 2) * (1 + S), fy0 = (H / 2) * (1 - S), fy1 = (H / 2) * (1 + S);
-      if (x0 < fx0 - 0.5 || x1 > fx1 + 0.5 || y0 < fy0 - 0.5 || y1 > fy1 + 0.5) bad.push(`${id}@${z}:${[x0, x1, y0, y1].map(Math.round)}`);
-      if (prev && Math.hypot(s.view.cx - prev[0], s.view.cy - prev[1]) > 330) gaps++;
-      prev = [s.view.cx, s.view.cy];
-      if (!VFJ.spots[id].focus && (Math.abs(s.view.cx - W * VFJ.frame.cx) > 0.01 || Math.abs(s.view.cy - H * VFJ.frame.cy) > 0.01)) bad.push(`${id}: no focus but centre moved`);
+      // the start pan (unchanged) and the four pan extremes of the look range: no layer (far, mid, near) may show an edge
+      for (const pan of [startPan, [-VFJ.range.yaw, -VFJ.range.pitch], [VFJ.range.yaw, -VFJ.range.pitch], [-VFJ.range.yaw, VFJ.range.pitch], [VFJ.range.yaw, VFJ.range.pitch]]) {
+        await page.evaluate(VFAPI, [z, pan]);
+        const s = await page.evaluate(ST);
+        // visible half size in layer px (the painted window shows winW / s / z wide, winH / s / z tall)
+        const hw = s.win.w / s.scale / s.zoom / 2;
+        const hh = s.win.h / s.scale / s.zoom / 2;
+        const x0 = s.view.cx - hw, x1 = s.view.cx + hw, y0 = s.view.cy - hh, y1 = s.view.cy + hh;
+        const fx0 = (W / 2) * (1 - S), fx1 = (W / 2) * (1 + S), fy0 = (H / 2) * (1 - S), fy1 = (H / 2) * (1 + S);
+        for (const layer of ['far', 'mid', 'near']) {
+          const k = VFJ.parallax[layer] ?? 0;
+          const sx = -s.offset[0] * k * W, sy = -s.offset[1] * k * H * VFJ.yFactor;
+          if (x0 < fx0 + sx - 0.5 || x1 > fx1 + sx + 0.5 || y0 < fy0 + sy - 0.5 || y1 > fy1 + sy + 0.5) bad.push(`${id}@${z}/${pan === startPan ? 'start' : pan.join(',')}/${layer}:${[x0, x1, y0, y1].map(Math.round)}`);
+        }
+        if (pan === startPan) {
+          if (prev && Math.hypot(s.view.cx - prev[0], s.view.cy - prev[1]) > 330) gaps++;
+          prev = [s.view.cx, s.view.cy];
+        }
+        if (!VFJ.spots[id].focus && (Math.abs(s.view.cx - W * VFJ.frame.cx) > 0.01 || Math.abs(s.view.cy - H * VFJ.frame.cy) > 0.01)) bad.push(`${id}: no focus but centre moved`);
+      }
     }
     await page.evaluate(() => window.__TAO_RPG__.viewfinder.close());
   }
@@ -294,7 +303,7 @@ await withMobileGame(8980, DESKTOP, async ({ page }) => {
     await page.evaluate(() => window.__TAO_RPG__.viewfinder.close());
   }
   t.ok(`every framed spot (${framed.length}) opens at its own start pan + zoom, exactly as set, and is not aligned`, badStart.length === 0, badStart.slice(0, 3).join(' | '));
-  t.ok(`far layer edge never shows: ${framed.length} spots x 8 zooms keep the whole window inside the far layer; spots without focus stay on the frame centre`, framed.length >= 30 && bad.length === 0, bad.slice(0, 6).join(' | '));
+  t.ok(`no layer edge ever shows: ${framed.length} spots x 8 zooms x 5 pans keep the whole window inside the far, mid and near layers; spots without focus stay on the frame centre`, framed.length >= 30 && bad.length === 0, bad.slice(0, 6).join(' | '));
   t.ok('the view centre moves smoothly across the zoom steps (no jumps)', gaps === 0, String(gaps));
 });
 

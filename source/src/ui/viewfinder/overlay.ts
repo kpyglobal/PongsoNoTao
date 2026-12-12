@@ -293,7 +293,7 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
     ctx.fillStyle = '#1b1712';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (!set) return;
-    const vc = viewCenter(opts.spot, z);
+    const vc = viewCenter(opts.spot, z, o);
     // the window shows the layer around the view centre; zoomed in, the view narrows around that centre.
     // Pre-scaled copies only fit the unzoomed view, so a zoomed view draws the full-size layers.
     drawScene(ctx, z > 1.001 ? set : (drawSet ?? set), o, { cx: vc[0], cy: vc[1], w: (geo.winW + 2 * EXT) / geo.s / z },{ x: 0, y: 0, w: canvas.width, h: canvas.height });
@@ -727,7 +727,7 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
       zoom: Math.round(z * 1000) / 1000,
       range: { ...RANGE },
       zoomRange: { ...VF.zoom },
-      view: ((vc) => ({ cx: vc[0], cy: vc[1] }))(viewCenter(opts.spot, z)),
+      view: ((vc) => ({ cx: vc[0], cy: vc[1] }))(viewCenter(opts.spot, z, o)),
       guide: { frame: guide.frame, x: guide.x, y: guide.y, w: guide.w, h: guide.h, ratio: guide.ratio, targetZoom: guide.targetZoom, enclosed: guide.enclosed, thirds: true, blur: guide.blur },
       pointer: touchDevice ? 'touch' : 'mouse',
       gyro: { available: gyroState.available, on: gyroState.on, live: gyroState.live },
