@@ -1,4 +1,4 @@
-/* Interactive guide for 《Pongso no Tao｜蘭嶼文化島》 */
+/* Interactive guide for 《Pongso no Tao｜蘭嶼食物島》 */
 (() => {
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

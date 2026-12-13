@@ -1,5 +1,5 @@
 /**
- * Deterministic sculpted volcanic heightfield for Pongso no Tao｜蘭嶼文化島.
+ * Deterministic sculpted volcanic heightfield for Pongso no Tao｜蘭嶼食物島.
  * +X east, +Z south, sea level = 0.
  *
  * The raw function is fairly expensive (ridges, warped ridged-multifractal

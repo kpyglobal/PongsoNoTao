@@ -1,5 +1,5 @@
 /**
- * Shared settlement + terrace layout for Pongso no Tao｜蘭嶼文化島.
+ * Shared settlement + terrace layout for Pongso no Tao｜蘭嶼食物島.
  * Used by the heightfield (to carve sunken 地下屋 pits, flatten plazas and
  * cut 水芋田 terraces) and by the decor builder (to place the actual props).
  * World axes: +X east, +Z south, sea level = 0.

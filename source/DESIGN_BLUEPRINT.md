@@ -1,4 +1,4 @@
-# Pongso no Tao｜蘭嶼文化島 — 設計藍圖 / Design Blueprint
+# Pongso no Tao｜蘭嶼食物島 — 設計藍圖 / Design Blueprint
 
 > Interactive web RPG about Lanyu (Orchid Island) and Tao / Yami culture.
 > 本文件以**臺灣繁體中文**撰寫，並保留英文技術名詞。達悟語羅馬拼音以公開文獻常見寫法為準，**完整語句須與族語協作者校訂**後才視為正式文本。
@@ -10,7 +10,7 @@
 
 | 題目 | 決策 |
 | --- | --- |
-| 主題 | 蘭嶼、達悟族（Tao；Yami 為他稱）。正式地名：**Pongso no Tao**（直譯「人之島」）。遊戲標題：**《Pongso no Tao｜蘭嶼文化島》**。 |
+| 主題 | 蘭嶼、達悟族（Tao；Yami 為他稱）。正式地名：**Pongso no Tao**（直譯「人之島」）。遊戲標題：**《Pongso no Tao｜蘭嶼食物島》**。 |
 | 地理 | 依真實方位配置六大部落＋共享設施＋南方小蘭嶼 Jimagaod。 |
 | 美術 | **A＋B 混合**：日常如清新繪本細緻像素（明亮好讀）；同時具備 HD-2D 的 3D 水面反光與日夜／黃昏光影。**不要** C（微縮模型／假感）。 |
 | 相機 | 可 3D 旋轉視角（滑鼠拖曳、Q／R、縮放），角色精靈依相機做四方向朝向。 |
