@@ -262,7 +262,7 @@ export class UI {
         <div class="cover-card boot-card">
           <div class="masthead">
             <div class="kicker">蘭嶼達悟 · 島嶼文化探索 RPG</div>
-            <h1 class="game-title"><span class="t-tao">Pongso no Tao</span><span class="t-bar">｜</span><span class="t-zh">蘭嶼文化島</span></h1>
+            <h1 class="game-title"><span class="t-tao">Pongso no Tao</span><span class="t-bar">｜</span><span class="t-zh">蘭嶼食物島</span></h1>
           </div>
           <p class="lede">正在把島嶼、海色與手札準備好……</p>
           <div class="loading-bar"><i id="load-fill"></i></div>
@@ -273,7 +273,7 @@ export class UI {
         <div class="title-block">
           <div class="masthead">
             <div class="kicker">蘭嶼達悟 · 島嶼文化探索 RPG</div>
-            <h1 class="game-title"><span class="t-tao">Pongso no Tao</span><span class="t-bar">｜</span><span class="t-zh">蘭嶼文化島</span></h1>
+            <h1 class="game-title"><span class="t-tao">Pongso no Tao</span><span class="t-bar">｜</span><span class="t-zh">蘭嶼食物島</span></h1>
           </div>
           <button type="button" class="btn-primary title-start" id="btn-title-start">點一下開始</button>
           <div class="title-continue" id="title-continue" hidden>
@@ -288,7 +288,7 @@ export class UI {
         <div class="cover-card arrival-card">
           <div class="masthead">
             <div class="kicker">出發</div>
-            <h1 class="game-title"><span class="t-tao">Pongso no Tao</span><span class="t-bar">｜</span><span class="t-zh">蘭嶼文化島</span></h1>
+            <h1 class="game-title"><span class="t-tao">Pongso no Tao</span><span class="t-bar">｜</span><span class="t-zh">蘭嶼食物島</span></h1>
             <p class="subtitle" id="arrival-q">要怎麼前往蘭嶼？</p>
           </div>
           <div class="arrival-grid" role="group" aria-labelledby="arrival-q">
@@ -313,7 +313,7 @@ export class UI {
         <div class="ai-wash" id="ai-wash"></div>
         <div class="ai-bar ai-top"></div>
         <div class="ai-bar ai-bottom"></div>
-        <div class="ai-logo" aria-hidden="true"><b>Pongso no Tao</b><span>蘭嶼文化島</span></div>
+        <div class="ai-logo" aria-hidden="true"><b>Pongso no Tao</b><span>蘭嶼食物島</span></div>
         <p class="ai-caption" id="ai-caption"></p>
         <button type="button" class="ai-skip" id="btn-arrival-skip">點一下或按任意鍵略過 ›</button>
         <div class="ai-progress" aria-hidden="true"><i id="ai-progress"></i></div>
@@ -323,7 +323,7 @@ export class UI {
         <div class="cover-card">
           <div class="masthead">
             <div class="kicker">手繪田野手札 · 圖鑑</div>
-            <h1 class="game-title"><span class="t-tao">Pongso no Tao</span><span class="t-bar">｜</span><span class="t-zh">蘭嶼文化島</span></h1>
+            <h1 class="game-title"><span class="t-tao">Pongso no Tao</span><span class="t-bar">｜</span><span class="t-zh">蘭嶼食物島</span></h1>
             <p class="subtitle">兩位族人同學放假回島，帶著一位朋友一起來。</p>
           </div>
           <div class="origin-continue" id="origin-continue" hidden>
@@ -363,7 +363,7 @@ export class UI {
       </div>
       <div class="hud-top" id="hud" style="display:none">
         <div class="hud-left">
-          <div class="hud-brand" aria-hidden="true"><b>Pongso no Tao</b><span>蘭嶼文化島</span></div>
+          <div class="hud-brand" aria-hidden="true"><b>Pongso no Tao</b><span>蘭嶼食物島</span></div>
           <div class="clock-wrap" id="clock-wrap">
             <button type="button" class="clock-chip" id="clock-chip" aria-haspopup="true" aria-expanded="false" aria-controls="clock-pop" aria-label="切換時段／季節" title="切換時段／季節">
               <i class="cc-ico" id="cc-ico" aria-hidden="true"></i><span class="cc-per" id="cc-per"></span><span class="cc-sea" id="cc-sea"></span><span class="cc-car" aria-hidden="true">▾</span>

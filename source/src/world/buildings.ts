@@ -1,5 +1,5 @@
 /**
- * Hand-built architectural props for Pongso no Tao｜蘭嶼文化島.
+ * Hand-built architectural props for Pongso no Tao｜蘭嶼食物島.
  * Everything is accumulated into a shared ArchBuilder and merged per material,
  * so 6 villages + landmarks render in a handful of draw calls.
  *

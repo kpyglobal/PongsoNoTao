@@ -1,4 +1,4 @@
-# Pongso no Tao｜蘭嶼文化島 0.1.6
+# Pongso no Tao｜蘭嶼食物島 0.1.6
 
 > 這一版主要是讓遊戲在手機上更快打開，也讓操作更順手。
 > This version is mostly about opening faster on phones and making the controls easier.

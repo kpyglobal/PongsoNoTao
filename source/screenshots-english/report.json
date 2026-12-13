@@ -1,0 +1,1532 @@
+{
+ "errors": [],
+ "fails": [
+  "desktop: notebook settings has the 中文 / English switch",
+  "desktop: language picker labels stay 中文 / English / 中文＋English in English",
+  "iphone dialogue: English fits (nothing clipped or off screen)",
+  "iphone island HUD: English fits (nothing clipped or off screen)",
+  "iphone notice: English fits (nothing clipped or off screen)",
+  "iphone notebook quests: English fits (nothing clipped or off screen)",
+  "iphone notebook main: English fits (nothing clipped or off screen)",
+  "iphone notebook main detail: English fits (nothing clipped or off screen)",
+  "iphone notebook side: English fits (nothing clipped or off screen)",
+  "iphone notebook side detail: English fits (nothing clipped or off screen)",
+  "iphone notebook album: English fits (nothing clipped or off screen)",
+  "iphone notebook album detail: English fits (nothing clipped or off screen)",
+  "iphone notebook codex: English fits (nothing clipped or off screen)",
+  "iphone notebook codex detail: English fits (nothing clipped or off screen)",
+  "iphone help sheet: English fits (nothing clipped or off screen)",
+  "iphone after fast travel: English fits (nothing clipped or off screen)",
+  "iphone: notebook settings has the 中文 / English switch",
+  "iphone: language picker labels stay 中文 / English / 中文＋English in English",
+  "iphone-land dialogue: English fits (nothing clipped or off screen)",
+  "iphone-land island HUD: English fits (nothing clipped or off screen)",
+  "iphone-land notice: English fits (nothing clipped or off screen)",
+  "iphone-land notebook quests: English fits (nothing clipped or off screen)",
+  "iphone-land notebook main: English fits (nothing clipped or off screen)",
+  "iphone-land notebook main detail: English fits (nothing clipped or off screen)",
+  "iphone-land notebook side: English fits (nothing clipped or off screen)",
+  "iphone-land notebook side detail: English fits (nothing clipped or off screen)",
+  "iphone-land notebook album: English fits (nothing clipped or off screen)",
+  "iphone-land notebook album detail: English fits (nothing clipped or off screen)",
+  "iphone-land notebook codex: English fits (nothing clipped or off screen)",
+  "iphone-land notebook codex detail: English fits (nothing clipped or off screen)",
+  "iphone-land help sheet: English fits (nothing clipped or off screen)",
+  "iphone-land after fast travel: English fits (nothing clipped or off screen)",
+  "iphone-land: notebook settings has the 中文 / English switch",
+  "iphone-land: language picker labels stay 中文 / English / 中文＋English in English"
+ ],
+ "leftovers": [],
+ "overflow": [
+  {
+   "where": "iphone dialogue",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone dialogue",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone dialogue",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone dialogue",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone dialogue",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone island HUD",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone island HUD",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone island HUD",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone island HUD",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone island HUD",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notice",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notice",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notice",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notice",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notice",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook quests",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook quests",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook quests",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook quests",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook quests",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook quests",
+   "el": "button.nb-chip",
+   "text": "Tatala canoe",
+   "w": 81,
+   "sw": 81,
+   "h": 21,
+   "sh": 44,
+   "off": true
+  },
+  {
+   "where": "iphone notebook main",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook main",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook main",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook main",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook main",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook main",
+   "el": "button.nb-chip",
+   "text": "Tatala canoe",
+   "w": 81,
+   "sw": 81,
+   "h": 21,
+   "sh": 44,
+   "off": true
+  },
+  {
+   "where": "iphone notebook main detail",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook main detail",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook main detail",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook main detail",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook main detail",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook side",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook side",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook side",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook side",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook side",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook side detail",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook side detail",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook side detail",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook side detail",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook side detail",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook album",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook album",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook album",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook album",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook album",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook album",
+   "el": "button.nb-chip",
+   "text": "West coast and harbour0/3",
+   "w": 152,
+   "sw": 152,
+   "h": 21,
+   "sh": 44,
+   "off": true
+  },
+  {
+   "where": "iphone notebook album detail",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook album detail",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook album detail",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook album detail",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook album detail",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook codex",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook codex",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook codex",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook codex",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook codex",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook codex",
+   "el": "button.nb-chip.on",
+   "text": "All",
+   "w": 35,
+   "sw": 40,
+   "h": 21,
+   "sh": 44,
+   "off": false
+  },
+  {
+   "where": "iphone notebook codex",
+   "el": "button.nb-chip",
+   "text": "Tao",
+   "w": 38,
+   "sw": 41,
+   "h": 21,
+   "sh": 44,
+   "off": false
+  },
+  {
+   "where": "iphone notebook codex",
+   "el": "button.nb-chip",
+   "text": "Milestones",
+   "w": 72,
+   "sw": 72,
+   "h": 21,
+   "sh": 44,
+   "off": true
+  },
+  {
+   "where": "iphone notebook codex detail",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook codex detail",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook codex detail",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone notebook codex detail",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone notebook codex detail",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone help sheet",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone help sheet",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone help sheet",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone help sheet",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone help sheet",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone after fast travel",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone after fast travel",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone after fast travel",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone after fast travel",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone after fast travel",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 28,
+   "sw": 36,
+   "h": 28,
+   "sh": 36,
+   "off": false
+  },
+  {
+   "where": "iphone-land dialogue",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land dialogue",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land dialogue",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land dialogue",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land dialogue",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land island HUD",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land island HUD",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land island HUD",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land island HUD",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land island HUD",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notice",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notice",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notice",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notice",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notice",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook quests",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook quests",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook quests",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook quests",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook quests",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook main",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook main",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook main",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook main",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook main",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook main detail",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook main detail",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook main detail",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook main detail",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook main detail",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook side",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook side",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook side",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook side",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook side",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook side detail",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook side detail",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook side detail",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook side detail",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook side detail",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook album",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook album",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook album",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook album",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook album",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook album",
+   "el": "button.nb-chip",
+   "text": "Night scenes0/4",
+   "w": 99,
+   "sw": 99,
+   "h": 21,
+   "sh": 44,
+   "off": true
+  },
+  {
+   "where": "iphone-land notebook album detail",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook album detail",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook album detail",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook album detail",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook album detail",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook codex",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook codex",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook codex",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook codex",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook codex",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook codex",
+   "el": "button.nb-chip.on",
+   "text": "All",
+   "w": 35,
+   "sw": 40,
+   "h": 21,
+   "sh": 44,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook codex",
+   "el": "button.nb-chip",
+   "text": "Tao",
+   "w": 38,
+   "sw": 41,
+   "h": 21,
+   "sh": 44,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook codex detail",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook codex detail",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook codex detail",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook codex detail",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land notebook codex detail",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land help sheet",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land help sheet",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land help sheet",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land help sheet",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land help sheet",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land after fast travel",
+   "el": "button.pm.on",
+   "text": "Tao man",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land after fast travel",
+   "el": "button.pm",
+   "text": "Tao woman",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land after fast travel",
+   "el": "button.pm",
+   "text": "Traveller",
+   "w": 38,
+   "sw": 41,
+   "h": 38,
+   "sh": 41,
+   "off": false
+  },
+  {
+   "where": "iphone-land after fast travel",
+   "el": "button#btn-bgm.icon-btn.bgm-btn",
+   "text": "♪",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  },
+  {
+   "where": "iphone-land after fast travel",
+   "el": "button#btn-help.icon-btn",
+   "text": "?",
+   "w": 32,
+   "sw": 38,
+   "h": 32,
+   "sh": 38,
+   "off": false
+  }
+ ]
+}

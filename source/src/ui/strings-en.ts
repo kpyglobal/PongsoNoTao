@@ -20,8 +20,8 @@ export const EN: Record<string, string> = {
   '機車沿路走': 'Scooter follows the road',
   '機車貼著公路騎，往旁邊推就能離開。': 'The scooter follows the road. Push sideways to turn off it.',
   // --- page / boot
-  'Pongso no Tao｜蘭嶼文化島': 'Pongso no Tao | Orchid Island',
-  'Pongso no Tao｜蘭嶼文化島：以 HD-2D 立體透視探索蘭嶼六大部落、水芋田與拼板舟 tatala 的達悟文化 RPG。': 'Pongso no Tao | Orchid Island: an HD-2D RPG about Tao culture — explore the six villages of Lanyu, the taro fields and the tatala plank boats.',
+  'Pongso no Tao｜蘭嶼食物島': 'Pongso no Tao | Orchid Island',
+  'Pongso no Tao｜蘭嶼食物島：以 HD-2D 立體透視探索蘭嶼六大部落、水芋田與拼板舟 tatala 的達悟文化 RPG。': 'Pongso no Tao | Orchid Island: an HD-2D RPG about Tao culture — explore the six villages of Lanyu, the taro fields and the tatala plank boats.',
   '這個瀏覽器無法啟動 3D 畫面，請改用 Safari 或 Chrome 再試一次。': "This browser can't start the 3D view. Please try again in Safari or Chrome.",
   '繪圖環境被系統回收，請稍候或重新整理頁面。': 'The graphics were reset by the system. Please wait a moment or refresh the page.',
   '開始新旅程會覆蓋現有存檔：\n{0}\n\n確定要重新開始嗎？（想保留可以先到手札「存檔」匯出）': 'Starting a new journey will replace your save:\n{0}\n\nStart over? (To keep it, export it first from "Save" in the notebook.)',
@@ -44,7 +44,7 @@ export const EN: Record<string, string> = {
   '旁白': 'Narrator', '文化聲明': 'Cultural note', '男生': 'Boy', '女生': 'Girl',
   // --- title / start screens
   '蘭嶼達悟 · 島嶼文化探索 RPG': 'Tao of Lanyu · an island culture RPG',
-  '蘭嶼文化島': 'Orchid Island',
+  '蘭嶼食物島': 'Orchid Island',
   '點一下開始': 'Tap to start',
   '會播放音樂，可以在遊戲裡按 ♪ 調整音量。': 'Music will play. You can change the volume with ♪ in the game.',
   '族語拼寫採教育部原住民族語言書寫系統；文化內容為教學原型，待部落審閱。': "Tao spelling follows the Ministry of Education's Indigenous writing system. The culture content is a teaching prototype, still to be reviewed by the community.",
