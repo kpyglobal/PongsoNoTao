@@ -7,6 +7,7 @@
 import { outfitBaseSheet } from '../systems/outfits';
 import * as THREE from 'three';
 import type { Assets } from '../core/assets';
+import { partyBlank } from '../core/partyStream';
 import { BlobShadow, CHAR_WORLD_H, makeCharacter, SpriteBillboard } from './billboard';
 import { canStand, findSafeStand, slideMove, NPC_RADIUS, PLAYER_RADIUS } from '../world/collision';
 import type { Player } from './player';
@@ -35,9 +36,10 @@ export class Follower {
     this.role = role;
     this.side = side;
     this.sprite = makeCharacter(assets, outfit, CHAR_WORLD_H);
-    this.ride = new SpriteBillboard(assets.sheetClone(`characters/ride_${assets.textures.has(`characters/ride_${outfit}_sheet.png`) ? outfit : outfitBaseSheet(outfit)}_sheet.png`), { cols: 4, rows: 4, worldH: CHAR_WORLD_H, kind: 'ride' });
+    this.ride = new SpriteBillboard(assets.partyStream ? partyBlank('ride') : assets.sheetClone(`characters/ride_${assets.textures.has(`characters/ride_${outfit}_sheet.png`) ? outfit : outfitBaseSheet(outfit)}_sheet.png`), { cols: 4, rows: 4, worldH: CHAR_WORLD_H, kind: 'ride' });
     this.ride.mesh.visible = false;
     this.outfit = outfit;
+    if (assets.partyStream) this.ride.streamBlank(partyBlank('ride'));
   }
 
   get parts(): THREE.Object3D[] {
@@ -52,6 +54,7 @@ export class Follower {
     this.role = role;
     if (outfit === this.outfit) return;
     this.outfit = outfit;
+    if (assets.partyStream) { assets.partyStream.request(); return; }
     this.sprite.swapSheet(assets.sheetClone(`characters/${outfit}_sheet.png`));
     const ride = assets.textures.has(`characters/ride_${outfit}_sheet.png`) ? outfit : outfitBaseSheet(outfit);
     this.ride.swapSheet(assets.sheetClone(`characters/ride_${ride}_sheet.png`));
@@ -93,6 +96,7 @@ export class Party {
   constructor(assets: Assets) {
     this.followers = [new Follower(assets, 'm', 'player', -0.45), new Follower(assets, 'f', 'player_f', 0.45)];
     for (const f of this.followers) for (const p of f.parts) this.group.add(p);
+    assets.partyStream?.attachParty(this);
   }
 
   follower(role: Role): Follower | undefined {
@@ -113,6 +117,7 @@ export class Party {
       f.place(p?.x ?? bx, p?.z ?? bz, leader.yaw);
       f.setVis(false, false);
     });
+    assets.partyStream?.request();
     this.resetTrail(leader);
   }
 
