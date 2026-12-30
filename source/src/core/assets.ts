@@ -37,6 +37,13 @@ export function eightDirRel(rel: string): string | null {
 /** `?dir8=0` keeps the 4-direction sheets (A/B check) */
 const USE_8DIR = typeof location === 'undefined' || new URLSearchParams(location.search).get('dir8') !== '0';
 
+/**
+ * HD-2D prototype: ?hd2d=1 swaps the walk, ride and canoe sheets of the 8 party looks for 96x144-frame sheets
+ * (characters/[ride_|canoe_|canoe_modern_]<key>_8dir_hd_sheet.webp, same layout as the 8dir sheets).
+ */
+export const HD2D = typeof location !== 'undefined' && new URLSearchParams(location.search).get('hd2d') === '1';
+const HD_KEYS = new Set(['player', 'player_f', 'player_visitor', 'player_visitor_f', 'player_trad', 'player_f_trad', 'player_visitor_acc', 'player_visitor_f_acc']);
+
 export class Assets {
   textures = new Map<string, THREE.Texture>();
   private loader = new THREE.TextureLoader();
@@ -166,6 +173,13 @@ export class Assets {
   private loadSheetTex(rel: string): Promise<THREE.Texture> {
     const base = (): Promise<THREE.Texture> => this.loadTex(assetUrl(`assets/sprites/${rel.replace(/\.png$/, '.webp')}`), true);
     const e8 = USE_8DIR ? eightDirRel(rel) : null;
+    const hm = /^characters\/((?:ride_|canoe_|canoe_modern_)?)([a-z_]+)_sheet\.png$/.exec(rel);
+    const key = hm?.[2];
+    if (HD2D && e8 && hm && key && HD_KEYS.has(key)) {
+      return this.loadTex(assetUrl(`assets/sprites/characters/${hm[1]}${key}_8dir_hd_sheet.webp`), true)
+        .catch(() => this.loadTex(assetUrl(`assets/sprites/${e8.replace(/\.png$/, '.webp')}`), true))
+        .catch(base);
+    }
     return e8 ? this.loadTex(assetUrl(`assets/sprites/${e8.replace(/\.png$/, '.webp')}`), true).catch(base) : base();
   }
 

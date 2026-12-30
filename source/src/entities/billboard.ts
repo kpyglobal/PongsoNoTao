@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { uCharGlow, uCharGlowShape } from '../render/spriteGlow';
-import type { Assets } from '../core/assets';
+import { uCharGlow, uCharGlowShape, uCharLight, uCharRim } from '../render/spriteGlow';
+import { HD2D, type Assets } from '../core/assets';
 import { surfaceHeight, FEET_BIAS } from '../world/collision';
 
 const DIRS = ['s', 'w', 'n', 'e'] as const;
@@ -43,14 +43,18 @@ const FRAME_PX = 96;
 
 /** Unlit sprites: cap luminance just under the bloom threshold (0.82) so white coats / rim pixels never glow like a specular hit. */
 const NO_SHINE_CAP = 0.78;
-function noShine(mat: THREE.MeshBasicMaterial): void {
+function noShine(mat: THREE.MeshBasicMaterial, hdChar = false): void {
+  const uHdChar = { value: hdChar ? 1 : 0 };
   mat.onBeforeCompile = (sh) => {
     // night halo (render/spriteGlow.ts, CHARACTER_GLOW in styleConfig.ts): transparent texels next to the
     // silhouette are kept and painted with a faint warm glow instead of being discarded
     sh.uniforms.uCharGlow = uCharGlow;
     sh.uniforms.uCharGlowShape = uCharGlowShape;
+    sh.uniforms.uCharLight = uCharLight;
+    sh.uniforms.uCharRim = uCharRim;
+    sh.uniforms.uHdChar = uHdChar;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec4 uCharGlow;\nuniform vec2 uCharGlowShape;')
+      .replace('#include <common>', '#include <common>\nuniform vec4 uCharGlow;\nuniform vec2 uCharGlowShape;\nuniform vec4 uCharLight;\nuniform vec3 uCharRim;\nuniform float uHdChar;')
       .replace('#include <alphatest_fragment>', `float tHalo = 0.0;
        #if defined( USE_ALPHATEST ) && defined( USE_MAP )
        if (diffuseColor.a < alphaTest) {
@@ -71,12 +75,23 @@ function noShine(mat: THREE.MeshBasicMaterial): void {
       '#include <opaque_fragment>',
       `outgoingLight += outgoingLight * uCharGlowShape.y + uCharGlow.rgb * uCharGlowShape.y * 0.15;
        if (tHalo > 0.0) { outgoingLight = uCharGlow.rgb; diffuseColor.a = tHalo * uCharGlow.a; }
+       // HD-2D (?hd2d=1): scene light tint + a thin rim on the upper-left silhouette edge for party and NPCs
+       if (tHalo <= 0.0 && uHdChar > 0.5) {
+         outgoingLight *= uCharLight.rgb;
+         if (uCharLight.a > 0.0) {
+           vec2 rt = 1.5 / vec2(textureSize(map, 0));
+           float up = texture2D(map, vMapUv + vec2(-rt.x, rt.y)).a;
+           float up2 = texture2D(map, vMapUv + vec2(0.0, rt.y * 1.5)).a;
+           float rim = 1.0 - smoothstep(0.2, 0.8, min(up, up2));
+           outgoingLight = mix(outgoingLight, uCharRim, rim * uCharLight.a * 0.6);
+         }
+       }
        { float lum = dot(outgoingLight, vec3(0.299, 0.587, 0.114));
          if (lum > ${NO_SHINE_CAP.toFixed(2)}) outgoingLight *= ${NO_SHINE_CAP.toFixed(2)} / lum; }
        #include <opaque_fragment>`,
     );
   };
-  mat.customProgramCacheKey = () => 'tao-sprite-noshine';
+  mat.customProgramCacheKey = () => 'tao-sprite-noshine-hd' + (hdChar ? '-char' : '');
 }
 
 /** tint targets: shade zones dim to ~0.75, the farther of two overlapping characters to ~0.85 */
@@ -177,7 +192,7 @@ export class SpriteBillboard {
       side: THREE.DoubleSide,
       reflectivity: 0,
     });
-    noShine(mat);
+    noShine(mat, HD2D && opts.rows >= 4);
     const geo = new THREE.PlaneGeometry(this.worldW, this.worldH);
     const feet = opts.anchor === 'feet' || opts.rows >= 4;
     // Character sheets (and scooters) put the pivot at the feet so the sprite
@@ -230,7 +245,13 @@ export class SpriteBillboard {
   /** an `*_8dir` sheet (twice the base height) doubles the rows and turns on the diagonals */
   private detectEight(tex: THREE.Texture): void {
     const ih = (tex.image as { height?: number } | undefined)?.height;
-    this.eight = this.baseRows >= 4 && ih === this.baseRows * FRAME_PX * 2;
+    // HD-2D prototype: an 8dir walk sheet may use larger frames (96x144), so compare the sheet aspect instead of
+    // absolute pixels: 8dir = twice the 4-direction height. Walk sheets: 4-dir h/w = 3, 8dir = 6.
+    // Pose sheets (ride / canoe): 8dir h/w = 2 or 1.5, 4-dir = 1 or 0.75.
+    const iw = (tex.image as { width?: number } | undefined)?.width ?? 0;
+    const ratio = iw && ih ? ih / iw : 0;
+    this.eight = this.baseRows >= 4 && ih !== undefined && (this.baseRows >= 8 ? ratio > 4.5 : ratio > 1.25);
+    void FRAME_PX;
     this.rows = this.eight ? this.baseRows * 2 : this.baseRows;
   }
 
@@ -404,6 +425,28 @@ export function makeProp(
   return new SpriteBillboard(tex, { cols, rows, worldH, kind: file });
 }
 
+let softBlob: THREE.Texture | null = null;
+/** 64x64 radial alpha: opaque centre fading smoothly to 0 at the edge */
+function softBlobTexture(): THREE.Texture {
+  if (softBlob) return softBlob;
+  const n = 64;
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const dx = ((x + 0.5) / n) * 2 - 1;
+      const dy = ((y + 0.5) / n) * 2 - 1;
+      const d = Math.min(1, Math.hypot(dx, dy));
+      const a = Math.pow(1 - d, 1.6);
+      const i = (y * n + x) * 4;
+      data[i + 3] = Math.round(255 * Math.max(0, a));
+    }
+  }
+  const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+  t.needsUpdate = true;
+  softBlob = t;
+  return t;
+}
+
 export class BlobShadow {
   mesh: THREE.Mesh;
   constructor(rx = 0.4, rz = 0.28) {
@@ -413,7 +456,14 @@ export class BlobShadow {
       opacity: 0.18, // 0.1.5: contact shade only; the directional shadow comes from the sun (shadow-caster plane)
       depthWrite: false,
     });
-    this.mesh = new THREE.Mesh(new THREE.CircleGeometry(1, 16), mat);
+    if (HD2D) {
+      // HD-2D prototype: soft contact blob (radial falloff) instead of a flat disc, a bit larger and darker
+      mat.map = softBlobTexture();
+      mat.opacity = 0.42;
+      rx *= 1.25;
+      rz *= 1.25;
+    }
+    this.mesh = new THREE.Mesh(HD2D ? new THREE.PlaneGeometry(2, 2) : new THREE.CircleGeometry(1, 16), mat);
     this.mesh.rotation.x = -Math.PI / 2;
     this.mesh.scale.set(rx, rz, 1);
     this.mesh.renderOrder = 1;
