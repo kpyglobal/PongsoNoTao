@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { uCharGlow, uCharGlowShape } from '../render/spriteGlow';
-import type { Assets } from '../core/assets';
+import { uCharGlow, uCharGlowShape, uCharLight, uCharRim } from '../render/spriteGlow';
+import { HD2D, type Assets } from '../core/assets';
 import { surfaceHeight, FEET_BIAS } from '../world/collision';
 
 const DIRS = ['s', 'w', 'n', 'e'] as const;
@@ -43,14 +43,18 @@ const FRAME_PX = 96;
 
 /** Unlit sprites: cap luminance just under the bloom threshold (0.82) so white coats / rim pixels never glow like a specular hit. */
 const NO_SHINE_CAP = 0.78;
-function noShine(mat: THREE.MeshBasicMaterial): void {
+function noShine(mat: THREE.MeshBasicMaterial, hdChar = false): void {
+  const uHdChar = { value: hdChar ? 1 : 0 };
   mat.onBeforeCompile = (sh) => {
     // night halo (render/spriteGlow.ts, CHARACTER_GLOW in styleConfig.ts): transparent texels next to the
     // silhouette are kept and painted with a faint warm glow instead of being discarded
     sh.uniforms.uCharGlow = uCharGlow;
     sh.uniforms.uCharGlowShape = uCharGlowShape;
+    sh.uniforms.uCharLight = uCharLight;
+    sh.uniforms.uCharRim = uCharRim;
+    sh.uniforms.uHdChar = uHdChar;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec4 uCharGlow;\nuniform vec2 uCharGlowShape;')
+      .replace('#include <common>', '#include <common>\nuniform vec4 uCharGlow;\nuniform vec2 uCharGlowShape;\nuniform vec4 uCharLight;\nuniform vec3 uCharRim;\nuniform float uHdChar;')
       .replace('#include <alphatest_fragment>', `float tHalo = 0.0;
        #if defined( USE_ALPHATEST ) && defined( USE_MAP )
        if (diffuseColor.a < alphaTest) {
@@ -71,12 +75,23 @@ function noShine(mat: THREE.MeshBasicMaterial): void {
       '#include <opaque_fragment>',
       `outgoingLight += outgoingLight * uCharGlowShape.y + uCharGlow.rgb * uCharGlowShape.y * 0.15;
        if (tHalo > 0.0) { outgoingLight = uCharGlow.rgb; diffuseColor.a = tHalo * uCharGlow.a; }
+       // HD-2D (?hd2d=1): scene light tint + a thin rim on the upper-left silhouette edge for party and NPCs
+       if (tHalo <= 0.0 && uHdChar > 0.5) {
+         outgoingLight *= uCharLight.rgb;
+         if (uCharLight.a > 0.0) {
+           vec2 rt = 1.5 / vec2(textureSize(map, 0));
+           float up = texture2D(map, vMapUv + vec2(-rt.x, rt.y)).a;
+           float up2 = texture2D(map, vMapUv + vec2(0.0, rt.y * 1.5)).a;
+           float rim = 1.0 - smoothstep(0.2, 0.8, min(up, up2));
+           outgoingLight = mix(outgoingLight, uCharRim, rim * uCharLight.a * 0.6);
+         }
+       }
        { float lum = dot(outgoingLight, vec3(0.299, 0.587, 0.114));
          if (lum > ${NO_SHINE_CAP.toFixed(2)}) outgoingLight *= ${NO_SHINE_CAP.toFixed(2)} / lum; }
        #include <opaque_fragment>`,
     );
   };
-  mat.customProgramCacheKey = () => 'tao-sprite-noshine';
+  mat.customProgramCacheKey = () => 'tao-sprite-noshine-hd' + (hdChar ? '-char' : '');
 }
 
 /** tint targets: shade zones dim to ~0.75, the farther of two overlapping characters to ~0.85 */
@@ -140,13 +155,15 @@ export class SpriteBillboard {
   behind = false;
   private tint = 1;
   private fade = 1;
+  private packed?: { frames: number[][]; atlasW: number; atlasH: number };
+  private packedIndex = -1;
 
   constructor(
     tex: THREE.Texture,
     opts: {
       cols: number; rows: number; worldH: number; kind?: string; anchor?: 'feet' | 'center';
       /** the sheet is a sub-rectangle of an atlas texture: pixel rect (top-left origin) + atlas size */
-      region?: { x: number; y: number; w: number; h: number; atlasW: number; atlasH: number };
+      region?: { x: number; y: number; w: number; h: number; atlasW: number; atlasH: number; frames?: number[][] };
     },
   ) {
     this.tex = tex;
@@ -157,6 +174,7 @@ export class SpriteBillboard {
     this.worldH = opts.worldH;
     const r = opts.region;
     if (!r) this.detectEight(tex);
+    if (r?.frames) this.packed = { frames: r.frames, atlasW: r.atlasW, atlasH: r.atlasH };
     // UV window of the sheet (flipY texture: v grows upward, so the sheet's bottom edge is 1 - (y + h) / H)
     this.uv = r ? { u0: r.x / r.atlasW, v0: 1 - (r.y + r.h) / r.atlasH, uw: r.w / r.atlasW, vh: r.h / r.atlasH } : { u0: 0, v0: 0, uw: 1, vh: 1 };
     const sw = r ? r.w : tex.image?.width ?? 64;
@@ -177,7 +195,7 @@ export class SpriteBillboard {
       side: THREE.DoubleSide,
       reflectivity: 0,
     });
-    noShine(mat);
+    noShine(mat, HD2D && opts.rows >= 4);
     const geo = new THREE.PlaneGeometry(this.worldW, this.worldH);
     const feet = opts.anchor === 'feet' || opts.rows >= 4;
     // Character sheets (and scooters) put the pivot at the feet so the sprite
@@ -193,6 +211,7 @@ export class SpriteBillboard {
     this.mesh.frustumCulled = true;
     if (feet) this.mesh.renderOrder = 2;
     if (feet && opts.rows >= 4) this.addCaster(geo);
+    if (this.packed) this.setFrame(0, 0);
   }
 
   /** shadow-only plane: writes no colour / depth in the camera passes, only its alpha-tested silhouette into the shadow map */
@@ -230,13 +249,17 @@ export class SpriteBillboard {
   /** an `*_8dir` sheet (twice the base height) doubles the rows and turns on the diagonals */
   private detectEight(tex: THREE.Texture): void {
     const ih = (tex.image as { height?: number } | undefined)?.height;
-    this.eight = this.baseRows >= 4 && ih === this.baseRows * FRAME_PX * 2;
+    const iw = (tex.image as { width?: number } | undefined)?.width ?? 0;
+    const ratio = iw && ih ? ih / iw : 0;
+    this.eight = this.baseRows >= 4 && ih !== undefined && (this.baseRows >= 8 ? ratio > 4.5 : ratio > 1.25);
+    void FRAME_PX;
     this.rows = this.eight ? this.baseRows * 2 : this.baseRows;
   }
 
   /** swap to another sheet with the same grid (e.g. protagonist outfit); 4- or 8-direction */
   swapSheet(tex: THREE.Texture): void {
     // swapped sheets are always whole single sheets (player outfits)
+    this.packed = undefined;
     this.uv = { u0: 0, v0: 0, uw: 1, vh: 1 };
     this.detectEight(tex);
     tex.repeat.set(1 / this.cols, 1 / this.rows);
@@ -291,6 +314,35 @@ export class SpriteBillboard {
   private uv: { u0: number; v0: number; uw: number; vh: number };
 
   setFrame(col: number, row: number): void {
+    if (this.packed) {
+      const i = row * this.cols + col;
+      const f = this.packed.frames[i];
+      if (!f || !this.mesh || i === this.packedIndex) return;
+      this.packedIndex = i;
+      const [x, y, w, h, ox, oy] = f;
+      const { atlasW, atlasH } = this.packed;
+      this.tex.repeat.set(w / atlasW, h / atlasH);
+      this.tex.offset.set(x / atlasW, 1 - (y + h) / atlasH);
+      // restore the trimmed frame to its position inside the logical 96x144 frame
+      const fw = this.worldW, fh = this.worldH;
+      const logicalW = 96, logicalH = 144;
+      const left = -fw / 2 + (ox / logicalW) * fw;
+      const right = left + (w / logicalW) * fw;
+      const top = fh - (oy / logicalH) * fh;
+      const bottom = top - (h / logicalH) * fh;
+      const geos = [this.mesh.geometry];
+      if (this.caster) geos.push(this.caster.geometry);
+      for (const g of geos) {
+        const pos = g.attributes.position as THREE.BufferAttribute;
+        const uv = g.attributes.uv as THREE.BufferAttribute;
+        for (let v = 0; v < pos.count; v++) {
+          pos.setXY(v, uv.getX(v) < 0.5 ? left : right, uv.getY(v) < 0.5 ? bottom : top);
+        }
+        pos.needsUpdate = true;
+        g.computeBoundingSphere();
+      }
+      return;
+    }
     const u = this.uv;
     this.tex.offset.set(u.u0 + (col / this.cols) * u.uw, u.v0 + (1 - (row + 1) / this.rows) * u.vh);
   }
@@ -388,7 +440,7 @@ export function makeCharacter(assets: Assets, kind: string, worldH = CHAR_WORLD_
 }
 
 /** NPC from a streamed sheet ref (atlas slot or single sheet); the texture must already be acquired */
-export function makeNpcCharacter(assets: Assets, ref: { rel: string; region?: { x: number; y: number; w: number; h: number; atlasW: number; atlasH: number } }, kind: string, worldH = CHAR_WORLD_H): SpriteBillboard {
+export function makeNpcCharacter(assets: Assets, ref: { rel: string; region?: { x: number; y: number; w: number; h: number; atlasW: number; atlasH: number; frames?: number[][] } }, kind: string, worldH = CHAR_WORLD_H): SpriteBillboard {
   const tex = assets.sheetClone(ref.rel);
   return new SpriteBillboard(tex, { cols: 4, rows: 8, worldH, kind, region: ref.region });
 }
@@ -404,6 +456,28 @@ export function makeProp(
   return new SpriteBillboard(tex, { cols, rows, worldH, kind: file });
 }
 
+let softBlob: THREE.Texture | null = null;
+/** 64x64 radial alpha: opaque centre fading smoothly to 0 at the edge */
+function softBlobTexture(): THREE.Texture {
+  if (softBlob) return softBlob;
+  const n = 64;
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const dx = ((x + 0.5) / n) * 2 - 1;
+      const dy = ((y + 0.5) / n) * 2 - 1;
+      const d = Math.min(1, Math.hypot(dx, dy));
+      const a = Math.pow(1 - d, 1.6);
+      const i = (y * n + x) * 4;
+      data[i + 3] = Math.round(255 * Math.max(0, a));
+    }
+  }
+  const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+  t.needsUpdate = true;
+  softBlob = t;
+  return t;
+}
+
 export class BlobShadow {
   mesh: THREE.Mesh;
   constructor(rx = 0.4, rz = 0.28) {
@@ -413,7 +487,13 @@ export class BlobShadow {
       opacity: 0.18, // 0.1.5: contact shade only; the directional shadow comes from the sun (shadow-caster plane)
       depthWrite: false,
     });
-    this.mesh = new THREE.Mesh(new THREE.CircleGeometry(1, 16), mat);
+    if (HD2D) {
+      mat.map = softBlobTexture();
+      mat.opacity = 0.42;
+      rx *= 1.25;
+      rz *= 1.25;
+    }
+    this.mesh = new THREE.Mesh(HD2D ? new THREE.PlaneGeometry(2, 2) : new THREE.CircleGeometry(1, 16), mat);
     this.mesh.rotation.x = -Math.PI / 2;
     this.mesh.scale.set(rx, rz, 1);
     this.mesh.renderOrder = 1;

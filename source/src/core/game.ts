@@ -19,6 +19,9 @@ import { SkyLighting } from '../world/sky';
 import { Ocean, bakeLandFieldAsync } from '../world/water';
 import { reflectHooks } from '../render/reflectHooks';
 import { setSpriteSunYaw } from '../entities/billboard';
+import { setCharacterLight } from '../render/spriteGlow';
+import { HD2D } from './assets';
+import { parseNpcStreamTier, type NpcStreamTier } from './npcStreamQuality';
 import { WorldDecor, type PlaceRec } from '../world/populate';
 import { GoatHerds } from '../world/goats';
 import { addQuestPlaces, hostPlaces } from '../world/places';
@@ -231,6 +234,7 @@ export class Game {
   /** NPC streaming: re-check distances every 0.4 s */
   private streamTick = 0;
   private streamAt = 0;
+  private npcQualitySeen: NpcStreamTier | null = null;
 
   /** load NPC sprites near the camera target, dispose far ones (hysteresis in NpcSystem.stream) */
   private streamNpcs(): void {
@@ -241,6 +245,13 @@ export class Game {
     const c = this.camFocus ?? { x: this.player.x, z: this.player.z };
     // the camera sits at target + (sin yaw, cos yaw) × distance: the visible ground is the other way
     const ahead = this.camDist * NPC_LOAD_AHEAD;
+    if (HD2D) {
+      const requested = parseNpcStreamTier(new URLSearchParams(location.search).get('quality')) ?? parseNpcStreamTier(quality().tier);
+      if (requested && requested !== this.npcQualitySeen) {
+        this.npcQualitySeen = requested;
+        this.npcs.syncStreamTier(requested);
+      }
+    }
     this.npcs.stream(c.x - Math.sin(this.camYaw) * ahead, c.z - Math.cos(this.camYaw) * ahead, this.camDist, charZoomScale(this.camDist));
   }
   private raf = 0;
@@ -1142,6 +1153,7 @@ export class Game {
     this.ocean.apply(pre, p, s);
     // 0.1.5: character / boat sprite shadows face the same sun as the rest of the scene
     setSpriteSunYaw(Math.atan2(pre.sunDir.x, pre.sunDir.z));
+    setCharacterLight(p, HD2D);
     this.island.setSeason(s);
     this.decor.applyTime(p, s);
     this.goats?.setPeriod(p);
@@ -3366,8 +3378,9 @@ export class Game {
   private warmVillageAssets(id: string): void {
     const v = VILLAGE_DEFS.find((d) => d.id === id);
     if (!v) return;
-    // Skip re-fetching the starting/current village's NPC atlas (already loaded by Npcs)
-    const files: string[] = id === this.villageIn ? [] : [`assets/sprites/npc_atlas_${id}.webp`];
+    // Skip re-fetching the starting/current village's NPC atlases (already loaded by Npcs);
+    // other villages warm the HD-2D sub-atlases the NPC line streams.
+    const files: string[] = id === this.villageIn ? [] : this.assets.atlasFilesForVillage(id);
     const track = villageTrackPath(id);
     if (track) files.push(track);
     for (const def of this.db.photoSpots) {
@@ -4312,7 +4325,7 @@ export class Game {
         return { label: p?.text ?? null, target: id, name };
       },
       /** NPC streaming: sprites alive now, sheets held, ids */
-      npcLoaded: () => ({ loaded: this.npcs.loadedIds().length, total: this.npcs.actors.length, ...this.assets.streamStats(), groups: this.npcs.loadedGroups(), ids: this.npcs.loadedIds() }),
+      npcLoaded: () => ({ loaded: this.npcs.loadedIds().length, total: this.npcs.actors.length, tier: this.npcs.streamTier, ...this.assets.streamStats(), groups: this.npcs.loadedGroups(), ids: this.npcs.loadedIds() }),
       renderInfo: () => ({ ...this.renderer.info.render, trees: this.island.treeCount }),
       memory: () => ({ ...this.renderer.info.memory }),
     };

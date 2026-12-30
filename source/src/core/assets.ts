@@ -9,7 +9,7 @@ export type PlayerOutfit = (typeof PLAYER_OUTFITS)[number];
 export interface NpcAtlasFile {
   version: number;
   sheet: { w: number; h: number; cols: number; rows: number };
-  atlases: Record<string, { file: string; w: number; h: number; bytes?: number; sheets: Record<string, { x: number; y: number }> }>;
+  atlases: Record<string, { file: string; w: number; h: number; bytes?: number; village?: string; sheets: Record<string, { x: number; y: number; /** [atlas x, atlas y, width, height, offset x, offset y] per logical frame */ frames?: number[][] }> }>;
   npcs: Record<string, { atlas: string; sheet: string }>;
 }
 
@@ -17,7 +17,7 @@ export interface NpcSheetRef {
   /** texture path under assets/sprites/ */
   rel: string;
   /** slot inside an atlas (absent for a single sheet) */
-  region?: { x: number; y: number; w: number; h: number; atlasW: number; atlasH: number };
+  region?: { x: number; y: number; w: number; h: number; atlasW: number; atlasH: number; frames?: number[][] };
   /** atlas group (village / harbor), null for a single sheet */
   group: string | null;
 }
@@ -36,6 +36,9 @@ export function eightDirRel(rel: string): string | null {
 }
 /** `?dir8=0` keeps the 4-direction sheets (A/B check) */
 const USE_8DIR = typeof location === 'undefined' || new URLSearchParams(location.search).get('dir8') !== '0';
+
+/** HD-2D sprite switch (?hd2d=1): loads 96x144 per-village HD NPC sub-atlases and enables time-of-day light/rim */
+export const HD2D = typeof location !== 'undefined' && new URLSearchParams(location.search).get('hd2d') === '1';
 
 export class Assets {
   textures = new Map<string, THREE.Texture>();
@@ -78,7 +81,9 @@ export class Assets {
     // NPC walk sheets are NOT loaded here any more: NpcSystem streams the per-village atlases in near the player
     // (acquire / release). The manifest says which atlas + slot each NPC's sheet is in (NPC cast rev, 2026-11-14).
     try {
-      const res = await fetch(assetUrl('assets/sprites/npc_atlas.json'));
+      const url = HD2D ? 'assets/sprites/npc_atlas_hd.json' : 'assets/sprites/npc_atlas.json';
+      let res = await fetch(assetUrl(url));
+      if (!res.ok && HD2D) res = await fetch(assetUrl('assets/sprites/npc_atlas.json'));
       if (res.ok) this.atlas = (await res.json()) as NpcAtlasFile;
     } catch {
       this.atlas = null;
@@ -96,7 +101,7 @@ export class Assets {
     if (a && at && slot) {
       return {
         rel: at.file.replace(/^sprites\//, ''),
-        region: { x: slot.x, y: slot.y, w: a.sheet.w, h: a.sheet.h, atlasW: at.w, atlasH: at.h },
+        region: { x: slot.x, y: slot.y, w: a.sheet.w, h: a.sheet.h, atlasW: at.w, atlasH: at.h, frames: slot.frames },
         group: ref!.atlas,
       };
     }
@@ -104,7 +109,7 @@ export class Assets {
     if (a) {
       for (const [g, at2] of Object.entries(a.atlases)) {
         const sl = at2.sheets[sheet];
-        if (sl) return { rel: at2.file.replace(/^sprites\//, ''), region: { x: sl.x, y: sl.y, w: a.sheet.w, h: a.sheet.h, atlasW: at2.w, atlasH: at2.h }, group: g };
+        if (sl) return { rel: at2.file.replace(/^sprites\//, ''), region: { x: sl.x, y: sl.y, w: a.sheet.w, h: a.sheet.h, atlasW: at2.w, atlasH: at2.h, frames: sl.frames }, group: g };
       }
     }
     return { rel: `characters/${sheet}_sheet.png`, group: null };
@@ -157,9 +162,51 @@ export class Assets {
     }
   }
 
+  /** decoded size of any streamed sheet in the manifest, including textures still in flight */
+  streamedSheetBytes(rel: string): number {
+    if (this.atlas) {
+      for (const at of Object.values(this.atlas.atlases)) {
+        if (at.file.replace(/^sprites\//, '') === rel) return at.w * at.h * 4;
+      }
+    }
+    const img = this.textures.get(rel)?.image as { width?: number; height?: number } | undefined;
+    return img?.width && img?.height ? img.width * img.height * 4 : 256 * 768 * 4;
+  }
+
+  /** village prefetch helper: returns the atlas file path(s) belonging to a village */
+  atlasFilesForVillage(villageId: string): string[] {
+    if (this.atlas) {
+      const out: string[] = [];
+      for (const [key, at] of Object.entries(this.atlas.atlases)) {
+        if (at.village === villageId || key === villageId || key.startsWith(villageId + '_')) {
+          out.push('assets/' + at.file.replace(/\.png$/, '.webp'));
+        }
+      }
+      if (out.length) return out;
+    }
+    return [`assets/sprites/npc_atlas_${villageId}.webp`];
+  }
+
+  /** live GPU RGBA bytes of all currently resident (non-pinned) streamed NPC textures */
+  streamedGpuBytes(): number {
+    let bytes = 0;
+    for (const [k, tex] of this.textures) {
+      if (this.pinned.has(k)) continue;
+      const img = tex.image as { width?: number; height?: number } | undefined;
+      if (img?.width && img?.height) bytes += img.width * img.height * 4;
+    }
+    return bytes;
+  }
+
   /** streaming stats (debug / perf scripts) */
-  streamStats(): { sheets: number; held: Record<string, number> } {
-    return { sheets: [...this.textures.keys()].filter((k) => !this.pinned.has(k)).length, held: Object.fromEntries(this.refs) };
+  streamStats(): { sheets: number; held: Record<string, number>; gpuBytes: number; gpuMiB: number } {
+    const gpuBytes = this.streamedGpuBytes();
+    return {
+      sheets: [...this.textures.keys()].filter((k) => !this.pinned.has(k)).length,
+      held: Object.fromEntries(this.refs),
+      gpuBytes,
+      gpuMiB: +(gpuBytes / (1024 * 1024)).toFixed(2),
+    };
   }
 
   /** a sprite sheet: the 8dir version first for the playable characters, the base sheet otherwise / as fallback */
