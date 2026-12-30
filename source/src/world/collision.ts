@@ -17,7 +17,7 @@ import {
   WALK_MAX_SLOPE,
   SLOPE_SPEED_MIN,
   SLOPE_SPEED_ROAD_SHARE,
-  distToPath,
+  distToWalkablePath,
 } from './height';
 
 /** eave height (m above the building's base) of each structure kind; vahey roofs sit in a pit, so they are left out */
@@ -34,6 +34,8 @@ interface Obb {
   hd: number;
   top?: number;
   kind: 'solid' | 'pad';
+  /** invisible safety zone that keeps the player off a roof, not a physical object */
+  keepOut?: boolean;
   /** cached cos/sin of yaw (static colliders, so trig is computed once) */
   c: number;
   s: number;
@@ -91,15 +93,43 @@ export function initCollision(): void {
     const c = Math.cos(s.yaw), sn = Math.sin(s.yaw);
     const strips: [number, number, number, number][] = [
       [f.hw + 0.75, 0, 0.75, f.hd + 1.5], [-f.hw - 0.75, 0, 0.75, f.hd + 1.5],
-      [0, f.hd + 0.75, f.hw + 1.5, 0.75], [0, -f.hd - 0.75, f.hw + 1.5, 0.75],
+      // the side strips already cover the four corners
+      [0, f.hd + 0.75, f.hw, 0.75], [0, -f.hd - 0.75, f.hw, 0.75],
     ];
     for (const [u0, w0, shw, shd] of strips) {
-      let high = false;
-      for (let u = -shw; u <= shw && !high; u += 0.5) for (let w = -shd; w <= shd; w += 0.5) {
-        const x = s.x + (u0 + u) * c + (w0 + w) * sn, z = s.z - (u0 + u) * sn + (w0 + w) * c;
-        if (getHeight(x, z) - base > s.eave - 0.3) { high = true; break; }
+      // block only the parts where the ground itself is near the eaves, not the whole strip
+      const nu = Math.max(1, Math.ceil((shw * 2) / 0.5)), nw = Math.max(1, Math.ceil((shd * 2) / 0.5));
+      const du = (shw * 2) / nu, dw = (shd * 2) / nw;
+      const high: boolean[][] = [];
+      for (let j = 0; j < nw; j++) {
+        high.push([]);
+        for (let i = 0; i < nu; i++) {
+          let hit = false;
+          for (let a = 0; a <= 2 && !hit; a++) for (let b = 0; b <= 2 && !hit; b++) {
+            const u = u0 - shw + (i + a / 2) * du, w = w0 - shd + (j + b / 2) * dw;
+            const x = s.x + u * c + w * sn, z = s.z - u * sn + w * c;
+            if (getHeight(x, z) - base > s.eave - 0.3) hit = true;
+          }
+          high[j].push(hit);
+        }
       }
-      if (high) addSolid(s.x + u0 * c + w0 * sn, s.z - u0 * sn + w0 * c, s.yaw, shw, shd);
+      // merge neighbouring blocked cells into rectangles to keep collision checks cheap
+      for (let j = 0; j < nw; j++) for (let i = 0; i < nu; i++) {
+        if (!high[j][i]) continue;
+        let i1 = i + 1;
+        while (i1 < nu && high[j][i1]) i1++;
+        let j1 = j + 1;
+        while (j1 < nw) {
+          let full = true;
+          for (let k = i; k < i1; k++) if (!high[j1][k]) { full = false; break; }
+          if (!full) break;
+          j1++;
+        }
+        for (let y = j; y < j1; y++) for (let x = i; x < i1; x++) high[y][x] = false;
+        const u = u0 - shw + ((i + i1) / 2) * du, w = w0 - shd + ((j + j1) / 2) * dw;
+        addSolid(s.x + u * c + w * sn, s.z - u * sn + w * c, s.yaw, ((i1 - i) * du) / 2, ((j1 - j) * dw) / 2);
+        solids[solids.length - 1].keepOut = true;
+      }
     }
   }
 
@@ -146,7 +176,10 @@ export function initCollision(): void {
       } else addDisc(k.x, k.z, Math.min(1.6, k.len * 0.32 + 0.4));
     }
     if (l.at && l.build === 'lighthouse') addDisc(l.at.x, l.at.z, 1.3);
-    if (l.at && l.build === 'station') addSolid(l.at.x, l.at.z, 0, 1.5, 1.2);
+    if (l.at && l.build === 'station') {
+      // same orientation as the rendered station (populate.ts): facing the player's spot
+      addSolid(l.at.x, l.at.z, Math.atan2(l.x - l.at.x, l.z - l.at.z), 1.5, 1.2);
+    }
   }
 
   // 0.1.4: the crater lakes are seen from the lookout only
@@ -160,7 +193,7 @@ export function initCollision(): void {
 
 /** static colliders for audits / map overlays (solid boxes, walkable pads, solid discs) */
 export function staticColliders(): {
-  solids: readonly { x: number; z: number; yaw: number; hw: number; hd: number }[];
+  solids: readonly { x: number; z: number; yaw: number; hw: number; hd: number; keepOut?: boolean }[];
   pads: readonly { x: number; z: number; yaw: number; hw: number; hd: number; top?: number }[];
   discs: readonly { x: number; z: number; r: number }[];
 } {
@@ -302,7 +335,7 @@ export function slideMove(x: number, z: number, dx: number, dz: number, radius =
 
 /** on the road bed or a footpath / mountain trail (the steep-ground exemption) */
 export function onRoadOrTrail(x: number, z: number): boolean {
-  return distToRing(x, z) < 2.2 || distToPath(x, z) < 1.1;
+  return distToRing(x, z) < 2.2 || distToWalkablePath(x, z) < 1.1;
 }
 
 /**

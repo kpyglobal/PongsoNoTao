@@ -1,3 +1,4 @@
+import { walkablePaths } from '../../src/world/walkablePaths';
 /**
  * map 1.5 walkability check (bundled and run by map-walkable.mjs; no browser).
  *  - every village, landmark spot, 氣象站 and 大天池 lookout is reachable on foot from the harbour spawn
@@ -7,7 +8,7 @@
  *  - the slope speed factor falls as the slope rises (1.0 flat, 0.35 at 45 degrees)
  */
 import { VILLAGE_DEFS, LANDMARKS, LAKES, FACILITIES, RING_ROAD, CROSS_ROAD } from '../../src/world/layout';
-import { grid, GRID_NX, GRID_NZ, TERRAIN_BOX, getHeight, getSlope, footpaths, WALK_MAX_SLOPE } from '../../src/world/height';
+import { grid, GRID_NX, GRID_NZ, TERRAIN_BOX, getHeight, getSlope, WALK_MAX_SLOPE } from '../../src/world/height';
 import { canStand, findSafeStand, onRoadOrTrail, slopeFactor, slopeSpeedFactor, onWalkablePad, PLAYER_RADIUS } from '../../src/world/collision';
 
 const fails: string[] = [];
@@ -77,7 +78,7 @@ const ws = LANDMARKS.find((l) => l.id === 'weather_station')!;
 console.log(report.join('\n'));
 
 // ---- trails
-const fp = footpaths();
+const fp = walkablePaths();
 const trailLen = (id: string): number => {
   const p = fp.paths.find((q) => q.id === id);
   if (!p) return -1;

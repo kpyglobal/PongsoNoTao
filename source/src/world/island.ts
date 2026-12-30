@@ -31,6 +31,7 @@ import { yieldToUi } from '../core/frame';
 import type { Season } from '../core/timeSeason';
 import { preferredTerrainPaintSize } from '../core/device';
 import { surfaceHeight } from './collision';
+import { walkablePaths } from './walkablePaths';
 import { bilerp } from '../core/math';
 import { quality } from '../core/quality';
 
@@ -126,6 +127,7 @@ function tileNoise(x: number, z: number): number {
 
 async function paintTerrain(width: number, height: number, onProgress?: (p: number) => void): Promise<{ albedo: THREE.CanvasTexture; mask: THREE.DataTexture }> {
   const g = grid();
+  walkablePaths();
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
