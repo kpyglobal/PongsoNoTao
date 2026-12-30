@@ -102,8 +102,12 @@ await withMobileGame(4291, IPHONE, async ({ page, ev, client }) => {
   // (f) safety net: movement claims to be held but nothing touches the pad
   await ev(() => window.__TAO_RPG__.forcePad(1, 0, true));
   await zero('(f) per-frame guard clears a ghost stick');
-  const knob = await ev(() => ({ l: document.getElementById('vpad-knob').style.left, tp: document.getElementById('vpad-knob').style.top }));
-  t.ok('(f) knob back at centre', knob.l === '36px' && knob.tp === '36px', JSON.stringify(knob));
+  const knob = await ev(() => {
+    const pad = document.getElementById('vpad').getBoundingClientRect();
+    const k = document.getElementById('vpad-knob').getBoundingClientRect();
+    return { dx: (k.left + k.width / 2) - (pad.left + pad.width / 2), dy: (k.top + k.height / 2) - (pad.top + pad.height / 2) };
+  });
+  t.ok('(f) knob back at centre', Math.abs(knob.dx) <= 1 && Math.abs(knob.dy) <= 1, JSON.stringify(knob));
 
   // (g) lost touchend: finger lifted but only the window ever heard about it (touch ghost) -> guard
   await hold();

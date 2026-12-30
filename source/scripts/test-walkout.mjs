@@ -5,10 +5,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { startStaticServer, launchBrowser, debugUrl } from './lib/harness.mjs';
+import { controlledTime, facingAnchor, settledFacing, correctFacing } from './lib/controlled-time.mjs';
 
 const OUT = path.resolve(process.env.OUT || 'screenshots-0.1.1');
 fs.mkdirSync(OUT, { recursive: true });
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let clock = null;
+const sleep = (ms) => (clock ? clock.sleep(ms) : new Promise((r) => setTimeout(r, ms)));
+const nowMs = () => (clock ? clock.now() : Date.now());
 // LIVE_URL=https://kpyglobal.github.io/PongsoNoTao/ runs the same test against a deployed site (no local server)
 const srv = process.env.LIVE_URL ? { base: process.env.LIVE_URL, close: async () => {} } : await startStaticServer({ root: path.resolve('dist'), port: Number(process.env.PORT || 8851) });
 const report = { errors: [], http4xx: [], fails: [] };
@@ -32,6 +35,7 @@ try {
     page.on('dialog', (d) => d.accept());
     page.on('console', (m) => { if (m.type() === 'error') report.errors.push(`${T}: ${m.text()}`); });
     page.on('response', (r) => { if (r.status() >= 400) report.http4xx.push(`${r.status()} ${r.url()}`); });
+    clock = await controlledTime(page);
     await page.setViewport(vp.v);
     await page.goto(debugUrl(srv.base), { waitUntil: 'load', timeout: 120000 });
     await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
@@ -53,6 +57,7 @@ try {
     await page.click('#btn-gender-m');
     await page.waitForSelector('#origin-go', { visible: true, timeout: 15000 });
     await page.click('#origin-go');
+    await clock.start();
     await sleep(900);
     await drain();
     await ev(() => window.__TAO_RPG__.setCamera({ dist: 22 }));
@@ -94,13 +99,13 @@ try {
     };
     const trail = [];
     let reached = 0;
-    const t0 = Date.now();
-    // wall-clock budget: headless swiftshader at 1440×900 runs ~10 fps here (≈80–90 s for the route), so 150 s, not 90
-    while (reached < ROUTE.length && Date.now() - t0 < 150000) {
+    const t0 = nowMs();
+    // game-time budget for the route
+    while (reached < ROUTE.length && nowMs() - t0 < 150000) {
       const s = await ev(() => ({ p: window.__TAO_RPG__.playerPos(), c: window.__TAO_RPG__.cam(), m: window.__TAO_RPG__.mode() }));
       // QA H3: a story line can pop up after the arrival (auto lines on the quest tick); like a player, close it first
       if (s.m === 'dialogue') { await release(); await drain(); continue; }
-      trail.push([+s.p.x.toFixed(2), +s.p.z.toFixed(2), Date.now()]);
+      trail.push([+s.p.x.toFixed(2), +s.p.z.toFixed(2), nowMs()]);
       const tgt = ROUTE[reached];
       const dx = tgt.x - s.p.x, dz = tgt.z - s.p.z;
       const d = Math.hypot(dx, dz);
@@ -120,8 +125,8 @@ try {
         await setKeys(want);
       }
       await sleep(90);
-      // stuck = under 0.3 m in the last 12 s of wall clock (software GL under load can drop to a few frames a second)
-      const now = Date.now();
+      // stuck = under 0.3 m in the last 12 s of game time
+      const now = nowMs();
       const old = trail.findLast?.((e) => e[2] <= now - 12000);
       if (old && Math.hypot(old[0] - s.p.x, old[1] - s.p.z) < 0.3) break;
     }
@@ -129,35 +134,26 @@ try {
     await release();
     const p1 = await ev(() => window.__TAO_RPG__.playerPos());
     const rd = await ev((p) => window.__TAO_RPG__.roadDist(p.x, p.z), p1);
-    check(`${T}: walked off the dock onto the road (${T === 'mobile' ? 'joystick' : 'arrow keys'})`, reached === ROUTE.length && rd < 1.5, { reached, p1, roadDist: +rd.toFixed(2), secs: ((Date.now() - t0) / 1000).toFixed(1), steps: trail.length, diag });
+    check(`${T}: walked off the dock onto the road (${T === 'mobile' ? 'joystick' : 'arrow keys'})`, reached === ROUTE.length && rd < 1.5, { reached, p1, roadDist: +rd.toFixed(2), secs: ((nowMs() - t0) / 1000).toFixed(1), steps: trail.length, diag });
     await ev(() => window.__TAO_RPG__.setCamera({ dist: 26 }));
     await shot('02-harbour-exit-on-road', 1200);
 
     if (T === 'desktop') {
-      // facing: hold each arrow, read the sheet row the controlled sprite shows
-      // software WebGL runs a few fps: wait until the character has actually moved under the held key,
-      // then two more rendered frames, before reading the sheet row
-      const frames = (n) => ev((n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
-      const face = async (key) => {
-        const a = await ev(() => window.__TAO_RPG__.playerPos());
-        await page.keyboard.down(key);
-        const t = Date.now();
-        while (Date.now() - t < 15000) {
-          const b = await ev(() => window.__TAO_RPG__.playerPos());
-          if (Math.hypot(b.x - a.x, b.z - a.z) > 0.15) break;
-          await sleep(50);
-        }
-        await frames(2);
-        const f = await ev(() => window.__TAO_RPG__.facing());
-        await page.keyboard.up(key);
-        await frames(2);
-        return f;
-      };
+      // facing: hold each arrow until the turn has settled, then read the sprite's sheet row
       const expect = { ArrowRight: 'e', ArrowLeft: 'w', ArrowUp: 'n', ArrowDown: 's' };
+      let landAnchor = null;
       const run = async (label) => {
         const got = {};
-        for (const k of Object.keys(expect)) got[k] = (await face(k)).dir;
-        check(`${T}: facing ${label}`, Object.keys(expect).every((k) => got[k] === expect[k]), got);
+        const bad = [];
+        const canoe = (await ev(() => window.__TAO_RPG__.playerPos().mode)) === 'canoe';
+        const anchor = canoe ? await facingAnchor(page) : (landAnchor ??= await facingAnchor(page));
+        const cameraYaw = await ev(() => window.__TAO_RPG__.cam().yaw);
+        for (const k of Object.keys(expect)) {
+          const f = await settledFacing(page, clock, [k], anchor, cameraYaw);
+          got[k] = f.dir;
+          if (!correctFacing(f, expect[k])) bad.push({ key: k, facing: f.dir, moved: +f.moved.toFixed(2), movement: Number.isFinite(f.movement) ? +(f.movement - cameraYaw).toFixed(3) : null });
+        }
+        check(`${T}: facing ${label}`, bad.length === 0, bad.length ? { got, bad } : got);
       };
       await ev(() => window.__TAO_RPG__.setCamera({ dist: 9 }));
       await run('walk, default camera');

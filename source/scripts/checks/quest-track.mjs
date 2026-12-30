@@ -104,7 +104,7 @@ await withGame('quest-track', 8891, async (_page, ev) => {
       g.refreshQuestUi();
       out.stepAfterTalk = E.active.get('Q02') === 1;
       out.trackerChanged = g.tracker().includes('切換成機車') && !g.tracker().includes('到開元港旁的租車行租機車');
-      out.pulse = document.querySelector('#btn-cam-toggle')?.classList.contains('pulse-once') === true;
+      out.pulse = document.querySelector(E.flags.has('has_scooter') ? '#btn-ride' : '#btn-cam-toggle')?.classList.contains('pulse-once') === true;
       g.toggleScooter();
       out.completedOnSwitch = E.done.has('Q02') && !E.active.has('Q02');
       out.rodeFlag = E.flags.has('scooter_ridden');

@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startStaticServer, launchBrowser, debugUrl } from '../lib/harness.mjs';
+import { controlledTime } from '../lib/controlled-time.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIST = process.env.DIST_DIR ? path.resolve(process.env.DIST_DIR) : path.resolve(HERE, '../../dist');
@@ -22,6 +23,7 @@ export async function withGame(name, port, fn, opts = {}) {
   try {
     browser = await launchBrowser();
     const page = await browser.newPage();
+    const clock = opts.controlled ? await controlledTime(page) : null;
     // Seed Math.random before any game JS runs (debug / checks only; players are unaffected).
     // NPC_SEED=<n> picks another deterministic sequence; NPC_SEED=none leaves the real Math.random alone (unseeded run)
     const SEED = process.env.NPC_SEED === 'none' ? null : Number(process.env.NPC_SEED ?? 123456789);
@@ -78,7 +80,8 @@ export async function withGame(name, port, fn, opts = {}) {
       g.npcSys.applySchedule(c.period, c.season, true);
       g.closeAll();
     }, SEED);
-    const snapshot = await fn(page, ev);
+    if (clock) await clock.start();
+    const snapshot = await fn(page, ev, clock);
     if (errors.length) snapshot._pageErrors = errors.slice(0, 5);
     return finish(name, snapshot);
   } catch (e) {

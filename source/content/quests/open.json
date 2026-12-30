@@ -153,8 +153,8 @@
             },
             {
               "who": "@npc",
-              "zh": "要騎車：選單 → 移動 → 機車，或按 M 鍵。要下車，選「步行」。",
-              "en": "To ride: Menu → Movement → Scooter, or press M. To get off, choose Walk."
+              "zh": "要騎車：點右下角的「機車」鈕，或按 M 鍵。要下車，點「步行」。",
+              "en": "To ride: tap \"Scooter\" at the bottom right, or press M. To get off, tap \"Walk\"."
             }
           ],
           "gives": {
@@ -173,19 +173,19 @@
         },
         {
           "kind": "auto",
-          "text": "打開選單，切換成機車",
-          "textEn": "Open the menu and switch to the scooter",
+          "text": "點右下角的「機車」鈕，切換成機車",
+          "textEn": "Tap the \"Scooter\" button at the bottom right to switch",
           "until": {
             "flag": "scooter_ridden"
           },
           "gives": {
             "toast": [
               "現在騎上機車",
-              "出發吧。按 M 或「步行｜機車」可以隨時切換。"
+              "出發吧。按 M 或點右下角的按鈕可以隨時切換。"
             ],
             "toastEn": [
               "You're on the scooter now",
-              "Off you go. Press M or tap \"Walk | Scooter\" to switch any time."
+              "Off you go. Press M or tap the button at the bottom right to switch any time."
             ]
           }
         }

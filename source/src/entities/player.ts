@@ -44,6 +44,21 @@ export class Player {
   mode: PlayerMode = 'walk';
   /** distance actually moved by walking, riding or paddling; excludes teleports and loading */
   travel = 0;
+  /** WD-66: current ground speed (m/s) after acceleration / deceleration */
+  private vel = 0;
+  /** WD-66: direction the body actually travels (turns smoothly toward the input) */
+  private travelYaw = 0;
+  private headingX = 0;
+  private headingZ = 1;
+  private movingNow = false;
+  /** accumulated automatic camera rotation: a held stick keeps its world direction while the camera swings behind */
+  autoCameraOffset = 0;
+  private moveBasis: { yaw: number; raw: number; auto: number; angle: number } | null = null;
+
+  /** WD-66 camera follow: is the player really moving, and along which world heading */
+  get motion(): { moving: boolean; hx: number; hz: number; speed: number } {
+    return { moving: this.movingNow, hx: this.headingX, hz: this.headingZ, speed: this.vel };
+  }
   outfit: PlayerOutfit = 'player';
   private bobT = 0;
   /** last dry-land spot (where the player steps back ashore after paddling) */
@@ -140,6 +155,7 @@ export class Player {
   }
 
   private setMode(mode: PlayerMode): void {
+    this.vel = 0;
     this.mode = mode;
     this.sprite.mesh.visible = mode === 'walk';
     this.rideSprite.mesh.visible = mode === 'scooter';
@@ -181,6 +197,7 @@ export class Player {
   }
 
   spawn(x: number, z: number): void {
+    this.vel = 0;
     if (this.mode === 'canoe') {
       this.setMode('walk');
     }
@@ -216,7 +233,28 @@ export class Player {
    * follow screen axes. Rotating the camera therefore rotates the walk basis.
    */
   private planarFromInput(input: Input, camera: THREE.Camera): { mx: number; mz: number } {
-    const camYaw = Math.atan2(camera.position.x - this.x, camera.position.z - this.z);
+    const rawYaw = Math.atan2(camera.position.x - this.x, camera.position.z - this.z);
+    let camYaw = rawYaw;
+    if (Math.hypot(input.moveX, input.moveZ) > 0.15) {
+      const angle = Math.atan2(input.moveX, input.moveZ);
+      const b = this.moveBasis;
+      if (!b) this.moveBasis = { yaw: rawYaw, raw: rawYaw, auto: this.autoCameraOffset, angle };
+      else {
+        const change = rawYaw - b.raw - (this.autoCameraOffset - b.auto);
+        b.yaw += Math.atan2(Math.sin(change), Math.cos(change)); // manual camera turns still steer
+        b.raw = rawYaw;
+        b.auto = this.autoCameraOffset;
+        const turn = angle - b.angle;
+        const da = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
+        // when the player changes the stick direction, bring the controls back in line with the current view
+        if (da > 0.02) {
+          const diff = rawYaw - b.yaw;
+          b.yaw += Math.atan2(Math.sin(diff), Math.cos(diff)) * (1 - Math.exp(-da * 3));
+          b.angle = angle;
+        }
+        camYaw = b.yaw;
+      }
+    } else this.moveBasis = null;
     // Horizontal look (toward the focus, away from the camera position).
     const fwdX = -Math.sin(camYaw);
     const fwdZ = -Math.cos(camYaw);
@@ -226,13 +264,7 @@ export class Player {
     // input.moveX: +1 = D / stick-right
     let ix = input.moveX;
     let iz = input.moveZ;
-    // 0.1.4: with 8-direction art the stick snaps to 45° so the walk matches the facing shown
-    if (this.active.eight && (ix || iz)) {
-      const m = Math.min(1, Math.hypot(ix, iz));
-      const a = Math.round(Math.atan2(ix, iz) / (Math.PI / 4)) * (Math.PI / 4);
-      ix = Math.sin(a) * m;
-      iz = Math.cos(a) * m;
-    }
+    // WD-66: no 45° snap any more: the stick / keys give a stepless direction; only the sprite picks the nearest of its 8 / 4 rows
     return {
       mx: fwdX * -iz + rightX * ix,
       mz: fwdZ * -iz + rightZ * ix,
@@ -264,6 +296,10 @@ export class Player {
       const v = this.planarFromInput(input, camera);
       mx = v.mx;
       mz = v.mz;
+    } else {
+      this.vel = 0;
+      this.movingNow = false;
+      this.moveBasis = null;
     }
     const stick = Math.hypot(mx, mz) > 0.15;
     if (stick && this.autoPath) this.stopAuto('cancelled');
@@ -299,17 +335,93 @@ export class Player {
     }
     const len = Math.hypot(mx, mz);
     const spr = this.active;
-    spr.walking = len > 0.15 || (!!this.autoPath && len > 0.01);
-    if (len > 0.15 || (this.autoPath && len > 0.01)) {
-      const sp = Math.min(1, len);
+    const wants = len > 0.15 || (!!this.autoPath && len > 0.01);
+    spr.walking = wants;
+    if (wants) {
       mx /= len;
       mz /= len;
-      this.yaw = Math.atan2(mx, mz);
-      const step = this.currentSpeed() * dt * (this.autoPath ? sp : 1);
-      const next = canoe ? paddleMove(this.x, this.z, mx * step, mz * step) : slideMove(this.x, this.z, mx * step, mz * step, PLAYER_RADIUS);
-      this.travel += Math.hypot(next.x - this.x, next.z - this.z);
-      this.x = next.x;
-      this.z = next.z;
+    }
+    if (canoe) {
+      // WD-66: both hulls (tatala and modern canoe) paddle with short acceleration and deceleration.
+      // A boat glides a little longer and turns more slowly than the scooter.
+      if (wants) {
+        const wantYaw = Math.atan2(mx, mz);
+        if (this.vel < 0.05) this.travelYaw = this.yaw; // turn away from the heading the boat already has
+        let d = wantYaw - this.travelYaw;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        const maxTurn = 3.4 * dt;
+        this.travelYaw += Math.max(-maxTurn, Math.min(maxTurn, d));
+        d = wantYaw - this.travelYaw;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        // slow down through a sharp turn instead of sliding sideways along the old heading
+        const align = 0.35 + 0.65 * Math.max(0, Math.cos(d));
+        const target = this.currentSpeed() * (this.autoPath ? Math.min(1, len) : 1) * align;
+        const rate = 2.8;
+        this.vel += (target - this.vel) * (1 - Math.exp(-dt * rate * (target < this.vel ? 1.6 : 1)));
+      } else {
+        this.vel *= Math.exp(-dt * 3.6);
+        if (this.vel < 0.04) this.vel = 0;
+      }
+      if (this.vel > 0) {
+        this.headingX = Math.sin(this.travelYaw);
+        this.headingZ = Math.cos(this.travelYaw);
+        const step = this.vel * dt;
+        const bx = this.x;
+        const bz = this.z;
+        const next = paddleMove(this.x, this.z, this.headingX * step, this.headingZ * step);
+        this.travel += Math.hypot(next.x - this.x, next.z - this.z);
+        this.x = next.x;
+        this.z = next.z;
+        const moved = Math.hypot(this.x - bx, this.z - bz);
+        if (moved < step * 0.25) this.vel *= 0.5;
+        this.yaw = this.travelYaw; // already limited to a smooth turning rate
+      }
+      this.headingX = Math.sin(this.yaw);
+      this.headingZ = Math.cos(this.yaw);
+      this.movingNow = this.vel > 0.3;
+    } else {
+      // WD-66: short acceleration / deceleration, and the travel direction turns at a limited rate instead of jumping
+      const scooter = this.mode === 'scooter';
+      const top = this.currentSpeed();
+      if (wants) {
+        const wantYaw = Math.atan2(mx, mz);
+        if (this.vel < 0.05) this.travelYaw = wantYaw;
+        else {
+          let d = wantYaw - this.travelYaw;
+          d = Math.atan2(Math.sin(d), Math.cos(d));
+          const maxTurn = (scooter ? 5.5 : 14) * dt;
+          this.travelYaw += Math.max(-maxTurn, Math.min(maxTurn, d));
+        }
+        const target = top * (this.autoPath ? Math.min(1, len) : 1);
+        const rate = scooter ? 2.4 : 6.5; // 1/s: ~0.35 s to reach scooter speed, ~0.15 s on foot
+        this.vel += (target - this.vel) * (1 - Math.exp(-dt * rate * (target < this.vel ? 1.6 : 1)));
+        this.headingX = Math.sin(this.travelYaw);
+        this.headingZ = Math.cos(this.travelYaw);
+      } else {
+        const rate = scooter ? 5 : 11; // coast to a stop in ~0.2 s (scooter ~0.45 s)
+        this.vel *= Math.exp(-dt * rate);
+        if (this.vel < 0.04) this.vel = 0;
+      }
+      if (this.vel > 0) {
+        const step = this.vel * dt;
+        const bx = this.x;
+        const bz = this.z;
+        const next = slideMove(this.x, this.z, this.headingX * step, this.headingZ * step, PLAYER_RADIUS);
+        this.travel += Math.hypot(next.x - this.x, next.z - this.z);
+        this.x = next.x;
+        this.z = next.z;
+        // pressed against a wall: don't keep a stored speed that would burst out when the stick turns away
+        const moved = Math.hypot(this.x - bx, this.z - bz);
+        if (moved < step * 0.25) this.vel *= 0.5;
+        if (wants || moved > 1e-4) {
+          // the sprite turns toward the travel direction, quickly on foot, a little slower on the scooter
+          let d = this.travelYaw - this.yaw;
+          d = Math.atan2(Math.sin(d), Math.cos(d));
+          const k = 1 - Math.exp(-dt * (scooter ? 12 : 22));
+          this.yaw += d * k;
+        }
+      }
+      this.movingNow = this.vel > 0.3;
     }
     // standing still: sprite / shadow are already where they belong (the canoe keeps bobbing)
     this.sync(false);

@@ -419,6 +419,7 @@ export class Game {
       onMinigameClose: () => this.cancelMinigame(),
       onMinigameEase: () => this.easeMinigame(),
       onPad: (x, z, active) => this.input.setPad(x, z, active),
+      onWorldTap: (x, y) => this.tapAt(x, y),
       onCamBtn: (dir) => {
         this.camBtn = dir;
       },
@@ -2623,10 +2624,10 @@ export class Game {
       if (this.overlay === 'travel') this.ui.refreshTravelQuest();
     }
     const E = this.quests;
-    // r6 I4: Q02 waits for the scooter switch: pulse the 選單 button once so the player sees where to go
+    // r6 I4: Q02 waits for the scooter switch: pulse the on-screen scooter button once so the player sees where to go
     if (E.active.get('Q02') === 1 && !this.menuPulsed) {
       this.menuPulsed = true;
-      const b = this.ui.el('#btn-cam-toggle');
+      const b = this.ui.el(E.flags.has('has_scooter') ? '#btn-ride' : '#btn-cam-toggle');
       b.classList.add('pulse-once');
       window.setTimeout(() => b.classList.remove('pulse-once'), 2400);
     }
@@ -3133,6 +3134,9 @@ export class Game {
     }
     const rawDt = Math.min(this.clock.getDelta(), 0.25);
     const dt = Math.min(rawDt, 0.05);
+    // WD-66: camera smoothing uses the real elapsed time (capped at 0.25 s), not the 50 ms physics step, so the camera
+    // does not trail behind for longer on slow devices
+    const camDt = rawDt;
     // slow devices: the player and party walk the whole elapsed time in 50 ms steps (no wading at 2 fps); the rest of the world keeps the clamp
     const walkSteps = Math.max(1, Math.min(5, Math.round(rawDt / 0.05)));
     const t = this.clock.elapsedTime;
@@ -3198,27 +3202,29 @@ export class Game {
     const drag = this.input.consumeDrag();
     this.camYaw -= drag.dx * 0.005;
     this.camPitch = clamp(this.camPitch - drag.dy * 0.004, 0.2, 1.35);
-    if (this.input.wantLeft || this.camBtn < 0) this.camYaw += dt * 1.2;
-    if (this.input.wantRight || this.camBtn > 0) this.camYaw -= dt * 1.2;
+    if (this.input.wantLeft || this.camBtn < 0) this.camYaw += camDt * 1.2;
+    if (this.input.wantRight || this.camBtn > 0) this.camYaw -= camDt * 1.2;
     const wh = this.input.consumeWheel();
     if (wh) this.camDist = clamp(this.camDist * Math.exp(wh * 0.0012), CAM_MIN_DIST, CAM_MAX_DIST);
     const pinch = this.input.consumePinch();
     if (pinch) this.camDist = clamp(this.camDist * Math.exp(-pinch * 1.2), CAM_MIN_DIST, CAM_MAX_DIST);
+    this.cameraFollow(camDt, drag.dx !== 0 || drag.dy !== 0 || pinch !== 0 || this.input.wantLeft || this.input.wantRight || this.camBtn !== 0);
 
     const fx = this.camFocus ? this.camFocus.x : this.player.x;
     const fz = this.camFocus ? this.camFocus.z : this.player.z;
     const fy = this.camFy ?? Math.max(0, this.island.heightAt(fx, fz)) + 1.1;
     // smooth, slightly springy Octopath-style orbit
-    const k = this.snapCam ? 1 : 1 - Math.exp(-dt * 6);
+    const k = this.snapCam ? 1 : 1 - Math.exp(-camDt * 6);
     this.snapCam = false;
     const c = this.camCur;
     c.yaw += (this.camYaw - c.yaw) * k;
+    this.player.autoCameraOffset += (this.camAutoTarget - this.player.autoCameraOffset) * k;
     c.pitch += (this.camPitch - c.pitch) * k;
     c.dist += (this.camDist - c.dist) * k;
     c.x += (fx - c.x) * k;
     c.y += (fy - c.y) * k;
     c.z += (fz - c.z) * k;
-    const o = this.armOrbit(c, dt, k === 1);
+    const o = this.armOrbit(c, camDt, k === 1);
     this.camera.position.set(
       c.x + Math.sin(c.yaw) * Math.cos(o.pitch) * o.dist,
       c.y + Math.sin(o.pitch) * o.dist,
@@ -3249,6 +3255,7 @@ export class Game {
     if (this.state.started && !this.arrival) this.frame016(dt);
     else this.ui.setGuideArrow(null);
     if (this.state.started) this.ui.updateMinimap(this.player.x, this.player.z, this.camYaw);
+    this.ui.setRideButton(this.state.started && !this.arrival && !this.isModalOpen() && this.player.mode !== 'canoe' && this.quests.flags.has('has_scooter'), this.player.scooter);
     {
       const cam = this.camera;
       const v = this.lootV;
@@ -3320,6 +3327,40 @@ export class Game {
     return { pitch: c.pitch, dist: c.dist };
   }
 
+  private camAutoTarget = 0;
+  /** WD-66: after the player last turned the camera by hand, auto-follow waits this long (ms) */
+  private static readonly CAM_FOLLOW_DELAY = 1400;
+  private camManualAt = -1e9;
+  /**
+   * WD-66: while walking / riding, the camera gently swings round behind the player. It never moves while the player is
+   * dragging / rotating the camera, and resumes CAM_FOLLOW_DELAY after the last manual turn. Terrain collision (spring arm,
+   * ground clamp) is unchanged: only the target yaw moves.
+   */
+  private cameraFollow(dt: number, manual: boolean): void {
+    const now = performance.now();
+    if (manual || this.input.dragging) {
+      this.camManualAt = now;
+      return;
+    }
+    if (!this.state.started || this.arrival || this.camFocus || this.mode !== 'explore') return;
+    if (now - this.camManualAt < Game.CAM_FOLLOW_DELAY) return;
+    const m = this.player.motion;
+    if (!m.moving || this.camDist > 40) return; // wide map views stay as the player set them
+    // camera sits behind the player when its yaw equals the heading + PI
+    const target = Math.atan2(-m.hx, -m.hz);
+    let d = target - this.camYaw;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    if (Math.abs(d) < 0.01) return;
+    // gentle: proportional ease, never faster than ~50 degrees per second, and small offsets barely move
+    const scooter = this.player.mode === 'scooter';
+    const ease = 1 - Math.exp(-dt * (scooter ? 1.3 : 0.9));
+    const maxStep = (scooter ? 1.1 : 0.85) * dt;
+    let step = d * ease;
+    step = Math.max(-maxStep, Math.min(maxStep, step));
+    this.camYaw += step;
+    this.camAutoTarget += step;
+  }
+
   /** Snap the actual THREE camera to the current orbit targets (used by setCamera and tests). */
   private syncCamera(): void {
     const fx = this.camFocus ? this.camFocus.x : this.player.x;
@@ -3327,6 +3368,7 @@ export class Game {
     const fy = Math.max(0, this.island.heightAt(fx, fz)) + 1.1;
     const c = this.camCur;
     c.yaw = this.camYaw;
+    this.player.autoCameraOffset = this.camAutoTarget;
     c.pitch = this.camPitch;
     c.dist = this.camDist;
     c.x = fx;
@@ -3345,8 +3387,9 @@ export class Game {
 
   // ------------------------------------------------------------------ 0.1.6: village zoom, warm-up, guide arrow, tap-to-walk
   /** camera distance inside a village / out on the road (a manual zoom holds until the next way in / out) */
-  static readonly VILLAGE_CAM = 19;
-  static readonly OPEN_CAM = 26;
+  // WD-66: default distance 25 -> 20; the village / open-country auto zoom moves in by the same ratio (x0.8)
+  static readonly VILLAGE_CAM = 16;
+  static readonly OPEN_CAM = 21;
 
   private villageTick(): void {
     const x = this.player.x;
