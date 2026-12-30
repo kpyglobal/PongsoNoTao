@@ -3,6 +3,7 @@
  * on/off toggle each. Changes apply at once and are saved (src/systems/audio/engine.ts). Works with touch.
  */
 import { audio, type AudioSettings } from './engine';
+import { hapticControl } from './haptics';
 import { sfxBlip, sfxBlipReset } from './sfx';
 
 const CSS = `
@@ -61,6 +62,7 @@ export function soundControls(idPrefix: string): HTMLElement {
       audio.set(patch);
     });
   }
+  wrap.append(hapticControl());
   audio.onChange(render);
   render();
   wrap.dataset.live = '1';
@@ -93,6 +95,7 @@ export function mountAudioPanel(): void {
     <div class="ap-head"><span>聲音設定</span><button type="button" class="ap-x" aria-label="關閉">✕</button></div>
     <div class="ap-row"><label for="ap-music">音樂</label><input id="ap-music" type="range" min="0" max="100" step="5"><button type="button" class="ap-tg" data-ch="music"></button></div>
     <div class="ap-row"><label for="ap-sfx">音效</label><input id="ap-sfx" type="range" min="0" max="100" step="5"><button type="button" class="ap-tg" data-ch="sfx"></button></div>`;
+  panel.append(hapticControl());
   document.body.append(panel);
   // keep taps / drags / keys inside the panel away from the game (camera drag, interact keys)
   for (const ev of ['pointerdown', 'pointermove', 'touchstart', 'touchmove', 'wheel', 'keydown'] as const) panel.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });

@@ -115,7 +115,7 @@ export const EN: Record<string, string> = {
   '招魚祭': 'Fish-calling festival', '飛魚季': 'Flying fish season', '夏季': 'Summer', '終食祭': 'End-of-eating festival', '冬季': 'Winter',
   '風格': 'Style', '水彩': 'Watercolour', '原始': 'Original',
   // --- sound / language
-  '音樂': 'Music', '音效': 'Sound effects', '開': 'On', '關': 'Off', '嘟': 'Beep',
+  '音樂': 'Music', '音效': 'Sound effects', '震動': 'Vibration', '震動：{0}': 'Vibration: {0}', '開': 'On', '關': 'Off', '嘟': 'Beep',
   '聲音設定': 'Sound settings', '關閉': 'Close',
   '聲音與語言': 'Sound and language',
   '語言': 'Language',

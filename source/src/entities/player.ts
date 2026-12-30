@@ -42,6 +42,8 @@ export class Player {
   z = 0;
   yaw = 0;
   mode: PlayerMode = 'walk';
+  /** distance actually moved by walking, riding or paddling; excludes teleports and loading */
+  travel = 0;
   outfit: PlayerOutfit = 'player';
   private bobT = 0;
   /** last dry-land spot (where the player steps back ashore after paddling) */
@@ -305,6 +307,7 @@ export class Player {
       this.yaw = Math.atan2(mx, mz);
       const step = this.currentSpeed() * dt * (this.autoPath ? sp : 1);
       const next = canoe ? paddleMove(this.x, this.z, mx * step, mz * step) : slideMove(this.x, this.z, mx * step, mz * step, PLAYER_RADIUS);
+      this.travel += Math.hypot(next.x - this.x, next.z - this.z);
       this.x = next.x;
       this.z = next.z;
     }

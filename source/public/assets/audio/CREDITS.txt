@@ -17,6 +17,14 @@
 - 對話「嘟」聲與相機快門：程式即時合成（`src/systems/audio/sfx.ts`）。
   Dialogue blip and camera shutter: synthesized live in the browser.
 
+## 腳步、機車與環境音 Footsteps, scooter and ambience
+- 來源 Source：本專案原創，由瀏覽器即時合成（WebAudio），程式在 source/src/systems/audio/worldSound.ts。
+  Original to this project and synthesized live in the browser with WebAudio by source/src/systems/audio/worldSound.ts:
+  footsteps on sand, grass and roads / concrete; scooter start, motor loop and stop; sea and wind ambience.
+- 授權 Licence：與本專案程式碼相同（見 repository LICENSE）。沒有使用第三方錄音或取樣。
+  Same terms as this project's code (see the repository LICENSE). No third-party recordings or samples are used.
+  No traditional songs, chants or other cultural audio are included.
+
 ### GeneralUser GS License v2.0
 ```
 *** GeneralUser GS v2.0.3 ***
