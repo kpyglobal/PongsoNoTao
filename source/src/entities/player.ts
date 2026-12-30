@@ -1,6 +1,7 @@
 import { outfitBaseSheet } from '../systems/outfits';
 import * as THREE from 'three';
 import { PLAYER_OUTFITS, type Assets, type PlayerOutfit } from '../core/assets';
+import { partyBlank } from '../core/partyStream';
 import type { Input } from '../core/input';
 import { distToRing, roadNear, WATER_LEVEL } from '../world/height';
 import {
@@ -85,14 +86,22 @@ export class Player {
     return { mx: nx / L, mz: nz / L };
   }
 
+  private streamAssets: Assets | null = null;
+
   constructor(assets: Assets) {
+    this.streamAssets = assets.partyStream ? assets : null;
     this.sprite = makeCharacter(assets, 'player');
-    this.rideSprite = new SpriteBillboard(assets.sheetClone('characters/ride_player_sheet.png'), { cols: 4, rows: 4, worldH: CHAR_WORLD_H, kind: 'ride' });
-    this.canoeSprite = new SpriteBillboard(assets.sheetClone('characters/canoe_player_sheet.png'), { cols: 4, rows: 4, worldH: CHAR_WORLD_H, kind: 'canoe' });
+    this.rideSprite = new SpriteBillboard(assets.partyStream ? partyBlank('ride') : assets.sheetClone('characters/ride_player_sheet.png'), { cols: 4, rows: 4, worldH: CHAR_WORLD_H, kind: 'ride' });
+    this.canoeSprite = new SpriteBillboard(assets.partyStream ? partyBlank('canoe') : assets.sheetClone('characters/canoe_player_sheet.png'), { cols: 4, rows: 4, worldH: CHAR_WORLD_H, kind: 'canoe' });
     this.rideSprite.mesh.visible = false;
     this.canoeSprite.mesh.visible = false;
     this.shadow = new BlobShadow(0.45, 0.3);
     this.group.add(this.sprite.mesh, this.rideSprite.mesh, this.canoeSprite.mesh, this.shadow.mesh);
+    if (assets.partyStream) {
+      this.rideSprite.streamBlank(partyBlank('ride'));
+      this.canoeSprite.streamBlank(partyBlank('canoe'));
+      assets.partyStream.attachPlayer(this);
+    }
   }
 
   /** back-compat alias used by the UI / tests */
@@ -117,6 +126,7 @@ export class Player {
   /** switch the hull (load `canoe_modern_*` first: Assets.acquire); keeps the tatala when the sheet is missing */
   setCanoeHull(assets: Assets, modern: boolean): void {
     this.canoeModern = modern;
+    if (assets.partyStream) { assets.partyStream.request(); return; }
     const kind = this.outfit;
     const rideKind = assets.textures.has(`characters/ride_${kind}_sheet.png`) ? kind : outfitBaseSheet(kind);
     const rel = this.canoeSheet(assets, kind, rideKind);
@@ -126,6 +136,11 @@ export class Player {
   /** origin x gender → outfit; swaps all three sheets so every pose matches */
   setOutfit(assets: Assets, kind: string): void {
     if (kind === this.outfit) return;
+    if (assets.partyStream) {
+      this.outfit = kind as PlayerOutfit;
+      assets.partyStream.request();
+      return;
+    }
     this.outfit = kind as PlayerOutfit;
     this.sprite.swapSheet(assets.sheetClone(`characters/${kind}_sheet.png`));
     // outfit variants (`player_trad`, `player_visitor_acc`) ride / paddle with their own sheets when drawn, else the base outfit's
@@ -139,6 +154,7 @@ export class Player {
 
   private setMode(mode: PlayerMode): void {
     this.mode = mode;
+    this.streamAssets?.partyStream?.request();
     this.sprite.mesh.visible = mode === 'walk';
     this.rideSprite.mesh.visible = mode === 'scooter';
     this.canoeSprite.mesh.visible = mode === 'canoe';

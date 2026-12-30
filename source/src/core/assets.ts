@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { assetUrl } from './paths';
+import { PartyStream, partyBlank, partySheet } from './partyStream';
 
 /** Player outfits (族人 / 旅人 x gender); each has a walk, a scooter (ride_) and a tatala (canoe_) sheet. */
 export const PLAYER_OUTFITS = ['player', 'player_f', 'player_visitor', 'player_visitor_f'] as const;
@@ -41,8 +42,22 @@ const USE_8DIR = typeof location === 'undefined' || new URLSearchParams(location
 export const HD2D = typeof location !== 'undefined' && new URLSearchParams(location.search).get('hd2d') === '1';
 
 export class Assets {
+  readonly partyStream: PartyStream | null = HD2D && USE_8DIR ? new PartyStream() : null;
   textures = new Map<string, THREE.Texture>();
   private loader = new THREE.TextureLoader();
+
+  /** outfit availability without retaining a texture in HD-2D */
+  ensureOutfitSheet(rel: string): Promise<unknown> {
+    return this.partyStream ? this.partyStream.probe(rel).then((ok) => {
+      if (!ok) throw new Error(`Unknown party outfit sheet: ${rel}`);
+      return true;
+    }) : this.acquire(rel);
+  }
+
+  partyInitialTexture(rel: string): THREE.Texture {
+    const p = this.partyStream ? partySheet(rel) : null;
+    return p ? partyBlank(p.pose) : this.sheetClone(rel);
+  }
 
   get(path: string): THREE.Texture {
     const t = this.textures.get(path);
@@ -61,6 +76,12 @@ export class Assets {
       'props/flying_fish_sheet.png',
       'props/flora_atlas.webp',
     ];
+    if (this.partyStream) {
+      // HD-2D party sheets are loaded and released by PartyStream.
+      for (let i = spriteFiles.length - 1; i >= 0; i--) {
+        if (partySheet(spriteFiles[i])) spriteFiles.splice(i, 1);
+      }
+    }
     // game data (quests, items, NPCs, dialogue, places, UI text) is bundled from content/ at build time:
     // src/content/loader.ts. Only textures are fetched here.
     const total = spriteFiles.length;

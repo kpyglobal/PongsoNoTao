@@ -174,8 +174,8 @@ export class SpriteBillboard {
     if (!r) this.detectEight(tex);
     // UV window of the sheet (flipY texture: v grows upward, so the sheet's bottom edge is 1 - (y + h) / H)
     this.uv = r ? { u0: r.x / r.atlasW, v0: 1 - (r.y + r.h) / r.atlasH, uw: r.w / r.atlasW, vh: r.h / r.atlasH } : { u0: 0, v0: 0, uw: 1, vh: 1 };
-    const sw = r ? r.w : tex.image?.width ?? 64;
-    const sh = r ? r.h : tex.image?.height ?? 64;
+    const sw = r ? r.w : tex.userData.partyWidth ?? tex.image?.width ?? 64;
+    const sh = r ? r.h : tex.userData.partyHeight ?? tex.image?.height ?? 64;
     this.worldW = opts.worldH * (sw / opts.cols) / (sh / this.rows);
     this.kind = opts.kind ?? 'sprite';
     this.hasIdle = !this.pose;
@@ -244,8 +244,8 @@ export class SpriteBillboard {
 
   /** an `*_8dir` sheet (twice the base height) doubles the rows and turns on the diagonals */
   private detectEight(tex: THREE.Texture): void {
-    const ih = (tex.image as { height?: number } | undefined)?.height;
-    const iw = (tex.image as { width?: number } | undefined)?.width ?? 0;
+    const ih = (tex.userData.partyHeight as number | undefined) ?? (tex.image as { height?: number } | undefined)?.height;
+    const iw = (tex.userData.partyWidth as number | undefined) ?? (tex.image as { width?: number } | undefined)?.width ?? 0;
     const ratio = iw && ih ? ih / iw : 0;
     this.eight = this.baseRows >= 4 && ih !== undefined && (this.baseRows >= 8 ? ratio > 4.5 : ratio > 1.25);
     void FRAME_PX;
@@ -263,16 +263,60 @@ export class SpriteBillboard {
     const mat = this.mesh.material as THREE.MeshBasicMaterial;
     mat.map = tex;
     mat.needsUpdate = true;
-    if (this.caster) {
-      const cm = this.caster.material as THREE.MeshBasicMaterial;
-      cm.map = tex;
-      cm.needsUpdate = true;
-      const dm = this.caster.customDepthMaterial as THREE.MeshDepthMaterial | undefined;
-      if (dm) { dm.map = tex; dm.needsUpdate = true; }
+    for (const child of this.mesh.children) {
+      const c = child as THREE.Mesh;
+      if (!c.isMesh) continue;
+      const cm = c.material as THREE.MeshBasicMaterial;
+      if (cm.map === this.tex) { cm.map = tex; cm.needsUpdate = true; }
+      const dm = c.customDepthMaterial as THREE.MeshDepthMaterial | undefined;
+      if (dm && dm.map === this.tex) { dm.map = tex; dm.needsUpdate = true; }
     }
     this.tex.dispose();
     this.tex = tex;
   }
+
+  /** detach the current stream texture; return it so another party member can reuse it */
+  takeStreamTexture(blank: THREE.Texture): THREE.Texture {
+    const old = this.tex;
+    this.tex = this.replacePartyMaps(blank, old);
+    old.userData = { ...old.userData };
+    this.setStreamVisible(false);
+    return old;
+  }
+
+  private replacePartyMaps(tex: THREE.Texture, previous: THREE.Texture): THREE.Texture {
+    this.mesh.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      for (const material of [m.material, m.customDepthMaterial]) {
+        if (!material || Array.isArray(material)) continue;
+        const mapped = material as THREE.MeshBasicMaterial;
+        if (mapped.map === previous) {
+          mapped.map = tex;
+          mapped.needsUpdate = true;
+        }
+      }
+    });
+    return tex;
+  }
+
+  streamBlank(blank: THREE.Texture): void {
+    this.swapSheet(blank);
+    this.setStreamVisible(false);
+  }
+
+  setStreamVisible(on: boolean): void {
+    this.streamPending = !on;
+    this.mesh.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      for (const material of [m.material, m.customDepthMaterial]) {
+        if (material && !Array.isArray(material)) material.visible = on;
+      }
+    });
+  }
+
+  streamPending = false;
 
   /** ease the material tint toward shade / overlap targets (one colour uniform, no extra passes) */
   applyTint(dt: number): void {
@@ -401,7 +445,7 @@ export const CHAR_WORLD_H = 2.65;
 
 export function makeCharacter(assets: Assets, kind: string, worldH = CHAR_WORLD_H): SpriteBillboard {
   const file = `characters/${kind}_sheet.png`;
-  const tex = assets.sheetClone(file);
+  const tex = assets.partyInitialTexture(file);
   return new SpriteBillboard(tex, { cols: 4, rows: 8, worldH, kind });
 }
 

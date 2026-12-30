@@ -613,7 +613,8 @@ export class Game {
       this.timings.paint = lastPaintMs;
       this.progress(0.97, '烘上島嶼的光……');
       await yieldToUi(true);
-      // compile shaders now, so the first cover frame is not a multi-second iOS stall
+      await this.assets.partyStream?.settled();
+    // compile shaders now, so the first cover frame is not a multi-second iOS stall
       const compile = (this.renderer as THREE.WebGLRenderer & { compileAsync?: (s: THREE.Scene, c: THREE.Camera) => Promise<void> }).compileAsync;
       // pre-warm both light-count variants (village point lights are hidden by day, shown at dusk/night)
       for (const lightsOn of [true, false]) {
@@ -770,7 +771,7 @@ export class Game {
       if (ing.length) this.state.unlock(this.state.ingredients, ing);
       g.items?.forEach((i) => this.inv.see(i));
       if (g.outfits?.length) {
-        for (const o of g.outfits) void this.outfits.ensure(o, (rel) => this.assets.acquire(rel));
+        for (const o of g.outfits) void this.outfits.ensure(o, (rel) => this.assets.ensureOutfitSheet(rel));
         if (!g.toast && !this.cardsAuto) this.ui.toast('解鎖服裝', g.outfits.map((o) => this.outfits.byId.get(o)?.name.zh ?? o).join('、'));
         this.discover(g.outfits.map((o) => `o:${o}`));
       }
@@ -1037,7 +1038,7 @@ export class Game {
       this.player.setOutfit(this.assets, this.roleOutfit(c));
       // worn outfits: load their art (missing art keeps the everyday look), then dress everyone
       const worn = Object.values(this.quests.wear).filter((x): x is string => !!x);
-      if (worn.length) void Promise.all(worn.map((id) => this.outfits.ensure(id, (rel) => this.assets.acquire(rel)))).then(() => this.applyOutfits());
+      if (worn.length) void Promise.all(worn.map((id) => this.outfits.ensure(id, (rel) => this.assets.ensureOutfitSheet(rel)))).then(() => this.applyOutfits());
       if (sv.party.scooter && this.quests.flags.has('has_scooter')) this.player.setScooter(true);
       this.ui.setScooter(this.player.scooter);
       this.camYaw = CAM_DEFAULT.yaw;
@@ -1372,7 +1373,7 @@ export class Game {
 
   /** wear an unlocked outfit (null = everyday clothes); swaps the sprite and the portrait, falls back when art is missing */
   private async wearOutfit(r: Role, id: string | null): Promise<boolean> {
-    if (id) await this.outfits.ensure(id, (rel) => this.assets.acquire(rel));
+    if (id) await this.outfits.ensure(id, (rel) => this.assets.ensureOutfitSheet(rel));
     if (!this.outfits.equip(r, id, this.quests.outfits)) return false;
     this.applyOutfits();
     this.saveNow();
@@ -2392,11 +2393,17 @@ export class Game {
 
   /** the modern canoe sheet for the current outfit (or its base) is already in memory */
   private modernHullReady(): boolean {
+    if (this.assets.partyStream) return true;
     const kind = this.player.outfit;
     return this.assets.textures.has(`characters/canoe_modern_${kind}_sheet.png`) || this.assets.textures.has(`characters/canoe_modern_${Outfits.base(kind)}_sheet.png`);
   }
 
   private async loadCanoeHull(modern: boolean): Promise<void> {
+    if (this.assets.partyStream) {
+      // The player loads the selected hull as soon as it enters canoe mode.
+      this.player.setCanoeHull(this.assets, modern);
+      return;
+    }
     if (modern) {
       const kind = this.player.outfit;
       for (const rel of [`characters/canoe_modern_${kind}_sheet.png`, `characters/canoe_modern_${Outfits.base(kind)}_sheet.png`]) {
@@ -3240,6 +3247,7 @@ export class Game {
       }
     }
 
+    this.assets.partyStream?.sync();
     this.post.render(dt);
     this.labelRenderer.render(this.scene, this.camera);
     // S1.P: only count frames that followed another full frame (a skipped modal frame would read as a slow one)
@@ -3827,6 +3835,8 @@ export class Game {
       quality: () => quality(),
       saveState: () => this.state.toJSON(),
       setOutfit: (k: string) => this.player.setOutfit(this.assets, k),
+      partyTextures: () => this.assets.partyStream?.stats() ?? null,
+      partyTexturesReady: async () => { await this.assets.partyStream?.settled(); return this.assets.partyStream?.stats() ?? null; },
       /** Phase B: outfits — unlock (as a quest reward would), wear (null = everyday clothes), what a member looks like */
       unlockOutfit: (id: string) => {
         if (!this.outfits.byId.has(id)) return false;
