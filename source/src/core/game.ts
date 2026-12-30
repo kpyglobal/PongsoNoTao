@@ -1878,10 +1878,22 @@ export class Game {
     this.saveNow();
   }
 
+  private questUiQueued = false;
+
   /** toasts for finished / newly unlocked quests (several unlocks at once → one toast) */
   private handleQuestEvents(ev: QuestEvent[], silent = false): void {
     if (!ev.length) return;
     this.questDirty = true;
+    // don't wait for the next rendered frame: on a slow device a finished side quest stayed on the HUD for seconds
+    if (this.state.started && ev.some((e) => e.type === 'done' && !e.q.silent)) {
+      if (!this.questUiQueued) {
+        this.questUiQueued = true;
+        queueMicrotask(() => {
+          this.questUiQueued = false;
+          if (this.state.started) this.refreshQuestUi(this.questDirty);
+        });
+      }
+    }
     // r6-p1 (Larry): the moment M1 unlocks it becomes the tracked quest (the Q02–Q05 tour before it is untouched)
     if (ev.some((e) => e.type === 'unlock' && e.q.id === 'M1')) this.quests.tracked = 'M1';
     if (silent) return;

@@ -40,7 +40,7 @@ import {
 import { runPageFlip } from './pageFlip';
 import { getCapturedAlbumVM } from './phase1b';
 import { onLangPick, syncLangToggles } from './lang';
-import { english, isBi, isEn } from './i18n';
+import { english, isBi, isEn, uiLang } from './i18n';
 import { CARD_ART, cardTapGuard } from './cards';
 import { QuestTrackers, trackersHtml, type TrackerExtra, type TrackerVM } from './trackers';
 import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
@@ -286,6 +286,10 @@ export class UI {
           </div>
           <div class="title-more"><button type="button" class="btn-ghost title-cont-btn" id="btn-title-custom">自訂隊伍與交通</button></div>
           <p class="title-note">會播放音樂，可以在遊戲裡按 ♪ 調整音量。</p>
+          <div class="title-lang" id="title-lang" role="group" aria-label="語言 / Language" data-keep-lang>
+            <button type="button" data-ui-lang="zh" lang="zh-Hant" class="${uiLang() !== 'en' ? 'on' : ''}" aria-pressed="${uiLang() !== 'en'}">中文</button>
+            <button type="button" data-ui-lang="en" lang="en" class="${uiLang() === 'en' ? 'on' : ''}" aria-pressed="${uiLang() === 'en'}">English</button>
+          </div>
         </div>
         <p class="cover-foot">族語拼寫採教育部原住民族語言書寫系統；文化、食譜、營養與歌謠內容為教學原型，各部落與各家做法不同，細節仍待族人與社群審閱。<span class="app-ver" id="app-ver">　版本 ${__APP_VERSION__}</span></p>
       </div>
@@ -612,7 +616,7 @@ export class UI {
     this.bindActivate(this.el('#btn-title-custom'), () => this.leaveTitle());
     this.bindActivate(this.el('#btn-title-continue'), () => this.hooks.onTitleContinue?.());
     this.el('#title-screen').addEventListener('pointerup', (e) => {
-      if ((e.target as HTMLElement).closest('button')) return;
+      if ((e.target as HTMLElement).closest('button, #title-lang')) return;
       this.quickStart();
     });
     for (const w of ['plane', 'boat'] as const) this.bindActivate(this.el(`#btn-arrive-${w}`), () => this.hooks.onArrival(w));
@@ -1458,7 +1462,7 @@ export class UI {
     if (this.screenShown('intro')) window.setTimeout(() => this.hooks.onArrivalSkip(), 0);
     else if (this.screenShown('title')) {
       const focused = document.activeElement?.id;
-      if (focused !== 'btn-title-custom' && focused !== 'btn-title-continue') window.setTimeout(() => this.quickStart(), 0);
+      if (focused !== 'btn-title-custom' && focused !== 'btn-title-continue' && !document.activeElement?.closest('#title-lang')) window.setTimeout(() => this.quickStart(), 0);
     }
   }
 

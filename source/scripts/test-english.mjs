@@ -82,11 +82,10 @@ try {
     await ev(() => { window.__TAO_RPG__.clearSave(); localStorage.removeItem('tao-rpg.ui'); });
     await load();
     const zh = await ev(() => ({ ui: document.documentElement.dataset.ui, start: document.getElementById('btn-title-start')?.textContent ?? '', on: [...document.querySelectorAll('#title-screen [data-ui-lang]')].filter((b) => b.classList.contains('on')).map((b) => b.dataset.uiLang) }));
-    check(`${T}: no saved setting → 中文 (as before)`, zh.ui === 'zh' && /[\u3400-\u9fff]/.test(zh.start) && zh.on.length === 0, zh);
+    check(`${T}: no saved setting → 中文 (as before)`, zh.ui === 'zh' && /[\u3400-\u9fff]/.test(zh.start) && zh.on.join() === 'zh', zh);
 
-    // 1) English is chosen in the in-game settings now; start with English saved
-    await ev(() => localStorage.setItem('tao-rpg.ui', 'en'));
-    await load();
+    // 1) pick English on the title screen: saved, page rebuilt in English, still on the title
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 120000 }), press('#title-lang [data-ui-lang="en"]')]);
     await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
     const en = await ev(() => ({ ui: document.documentElement.dataset.ui, stored: localStorage.getItem('tao-rpg.ui'), lang: document.documentElement.lang, title: document.title }));
     check(`${T}: English saved and applied`, en.ui === 'en' && en.stored === 'en' && en.lang === 'en' && !/[\u3400-\u9fff]/.test(en.title), en);
