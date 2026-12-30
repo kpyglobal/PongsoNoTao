@@ -49,8 +49,12 @@ function noShine(mat: THREE.MeshBasicMaterial): void {
     // silhouette are kept and painted with a faint warm glow instead of being discarded
     sh.uniforms.uCharGlow = uCharGlow;
     sh.uniforms.uCharGlowShape = uCharGlowShape;
+    // quest-guide dimming of the other NPCs: desaturation instead of transparency (see NpcActor.applyAlpha)
+    // one uniform object per sprite material, shared with its party ghost (which reuses this onBeforeCompile)
+    mat.userData.desat ??= { value: 0 };
+    sh.uniforms.uDesat = mat.userData.desat;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec4 uCharGlow;\nuniform vec2 uCharGlowShape;')
+      .replace('#include <common>', '#include <common>\nuniform vec4 uCharGlow;\nuniform vec2 uCharGlowShape;\nuniform float uDesat;')
       .replace('#include <alphatest_fragment>', `float tHalo = 0.0;
        #if defined( USE_ALPHATEST ) && defined( USE_MAP )
        if (diffuseColor.a < alphaTest) {
@@ -71,6 +75,7 @@ function noShine(mat: THREE.MeshBasicMaterial): void {
       '#include <opaque_fragment>',
       `outgoingLight += outgoingLight * uCharGlowShape.y + uCharGlow.rgb * uCharGlowShape.y * 0.15;
        if (tHalo > 0.0) { outgoingLight = uCharGlow.rgb; diffuseColor.a = tHalo * uCharGlow.a; }
+       if (uDesat > 0.0) { float gl = dot(outgoingLight, vec3(0.299, 0.587, 0.114)); outgoingLight = mix(outgoingLight, vec3(gl), uDesat); }
        { float lum = dot(outgoingLight, vec3(0.299, 0.587, 0.114));
          if (lum > ${NO_SHINE_CAP.toFixed(2)}) outgoingLight *= ${NO_SHINE_CAP.toFixed(2)} / lum; }
        #include <opaque_fragment>`,
@@ -82,8 +87,8 @@ function noShine(mat: THREE.MeshBasicMaterial): void {
 /** tint targets: shade zones dim to ~0.75, the farther of two overlapping characters to ~0.85 */
 export const SHADE_TINT = 0.75;
 export const OVERLAP_TINT = 0.85;
-/** opacity of the farther character while it overlaps a nearer one (fades in / out smoothly) */
-export const OVERLAP_OPACITY = 0.6;
+/** opacity of the farther character while it overlaps a nearer one (fades in / out smoothly); stays readable, never ghostly */
+export const OVERLAP_OPACITY = 0.85;
 const ALPHA_TEST = 0.55;
 
 /**
@@ -188,7 +193,7 @@ export class SpriteBillboard {
     // so they never force texture uploads of lazily-shown NPC sheets (perf + memory)
     // counted in this billboard's own updates (not wall time) so slow frames don't drop it
     this.mesh.userData.fresh = false;
-    this.mesh.onBeforeRender = () => { this.seenTick = this.ticks; };
+    this.mesh.onBeforeRender = () => { this.seenTick = this.ticks; this.pushDesat(mat); };
     this.mesh.castShadow = false;
     this.mesh.frustumCulled = true;
     if (feet) this.mesh.renderOrder = 2;
@@ -256,6 +261,13 @@ export class SpriteBillboard {
     this.tex = tex;
   }
 
+  /** 0..1 desaturation (quest-guide dimming); written into the shared program uniform right before this sprite draws */
+  desat = 0;
+  private pushDesat(mat: THREE.MeshBasicMaterial): void {
+    const u = mat.userData.desat as { value: number } | undefined;
+    if (u) u.value = this.desat;
+  }
+
   /** ease the material tint toward shade / overlap targets (one colour uniform, no extra passes) */
   applyTint(dt: number): void {
     // floor so shade + overlap together never go muddy
@@ -270,8 +282,9 @@ export class SpriteBillboard {
     // farther of two overlapping characters goes see-through; alphaTest scales with it so the
     // cut-out silhouette stays the same. Characters stay depth-sorted (transparent queue, back to
     // front) and keep depthWrite, so there is no z-fighting with the nearer one.
-    const fadeTarget = this.behind ? OVERLAP_OPACITY : 1;
-    if (this.fade !== fadeTarget) {
+    // quest-guide dimmed NPCs (desat > 0) never drop below 0.85 from the overlap fade
+    const fadeTarget = this.behind ? (this.desat > 0 ? Math.max(OVERLAP_OPACITY, 0.85) : OVERLAP_OPACITY) : 1;
+    if (this.fade !== fadeTarget || (this.desat > 0 && (this.mesh.material as THREE.MeshBasicMaterial).opacity < fadeTarget - 1e-3)) {
       const f = this.fade + (fadeTarget - this.fade) * k;
       this.fade = Math.abs(f - fadeTarget) < 2e-3 ? fadeTarget : f;
       mat.opacity = this.fade;

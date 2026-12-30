@@ -68,11 +68,13 @@ try {
         label: bar?.querySelector('.ms-lang-label')?.textContent ?? '',
       };
     });
-    check(`${T}: start screen shows 語言 next to 音樂／音效`, start.shown && start.hasBar && start.sound.includes('music') && start.sound.includes('sfx') && start.langs.map((l) => l.id).join() === 'both,zh,tao' && start.label === '語言' && !start.inDlg, start);
-    check(`${T}: start language defaults to 雙語`, start.langs.find((l) => l.id === 'both')?.on === true, start.langs);
+    check(`${T}: start screen has no 語言／音樂／音效 bar`, start.shown && !start.hasBar && !start.inDlg, start);
+    check(`${T}: start language defaults to 雙語`, (await ev(() => window.__TAO_RPG__.state.lang)) === 'both', start);
 
-    // picking 僅繁中 on the start screen is kept into the opening talk
-    await ev(() => document.querySelector('#origin-screen .lang-toggle [data-lang="zh"]').click());
+    // a saved 僅繁中 choice is kept into the opening talk
+    await ev(() => localStorage.setItem('tao-rpg.lang', 'zh'));
+    await page.reload({ waitUntil: 'load', timeout: 120000 });
+    await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
     await page.select('#sel-origin-m', 'yayo'); await page.select('#sel-origin-f', 'yayo');
     await page.click('#btn-gender-f');
     await page.click('#origin-go');
@@ -104,7 +106,7 @@ try {
     // 2) notebook 存檔 settings: language next to sound, live switch, persist
     await ev(() => window.__TAO_RPG__.openJournal());
     await sleep(400);
-    await ev(() => document.querySelector('#journal-tabs [data-tab="save"]')?.click());
+    await ev(() => document.querySelector('#nb-settings-btn')?.click());
     await sleep(400);
     await ev(() => document.querySelector('.nb-item[data-save="settings"]')?.click());
     await sleep(300);
@@ -192,7 +194,7 @@ try {
     await ev(() => window.__TAO_RPG__.saveNow?.());
     await page.reload({ waitUntil: 'load', timeout: 120000 });
     await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
-    const reloaded = await ev(() => ({ stored: localStorage.getItem('tao-rpg.lang'), startOn: [...document.querySelectorAll('#origin-screen .lang-toggle [data-lang]')].filter((b) => b.classList.contains('on')).map((b) => b.dataset.lang) }));
+    const reloaded = await ev(() => ({ stored: localStorage.getItem('tao-rpg.lang'), startOn: [window.__TAO_RPG__.state.lang] }));
     check(`${T}: language still 僅族語 after reload`, reloaded.stored === 'tao' && reloaded.startOn.join() === 'tao', reloaded);
 
     // 5) 0.1.5 English interface: same three dialogue modes, now Tao + English / English only / Tao only
@@ -210,7 +212,7 @@ try {
         sound: [...(bar?.querySelectorAll('button[data-ch]') ?? [])].map((b) => b.textContent),
       };
     });
-    check(`${T}: English start bar: Language 中文/English + Dialogue Tao + English / English only / Tao only`, enStart.ui === 'en' && enStart.modes.join('|') === 'Tao + translation|Translation only|Tao only' && enStart.uiOn.join() === 'English' && enStart.labels.join('|') === 'Language|Dialogue' && enStart.sound.every((t) => /^(♪ )?(Music|Sound effects): (On|Off)$/.test(t)), enStart);
+    check(`${T}: English start screen: English, no settings bar`, enStart.ui === 'en' && enStart.modes.length === 0 && enStart.sound.length === 0, enStart);
     await page.select('#sel-origin-m', 'yayo'); await page.select('#sel-origin-f', 'yayo');
     await page.click('#btn-gender-f');
     await page.click('#origin-go');
@@ -238,7 +240,6 @@ try {
       await page.reload({ waitUntil: 'load', timeout: 120000 });
       await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
       await page.waitForSelector('#origin-screen', { visible: true, timeout: 15000 });
-      const picker = await ev(() => [...document.querySelectorAll('#origin-screen .menu-sound [data-ui-lang]')].map((b) => ({ id: b.dataset.uiLang, t: b.textContent, on: b.classList.contains('on') })));
       await page.select('#sel-origin-m', 'yayo'); await page.select('#sel-origin-f', 'yayo');
       await page.click('#btn-gender-f');
       await page.click('#origin-go');
@@ -251,6 +252,21 @@ try {
         return { ui: document.documentElement.dataset.ui, zh: tx('dlg-zh'), en: tx('dlg-en'), zhPx: px('dlg-zh'), enPx: px('dlg-en'), taoPx: px('dlg-tao') };
       });
       if (name) { await sleep(1500); await ev(() => window.__TAO_RPG__.finishTyping?.()); await shot(name, 400); }
+      let picker = [];
+      if (name === 'dialogue-bilingual') {
+        picker = await ev(async () => {
+          const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+          window.__TAO_RPG__.openJournal();
+          await wait(300);
+          document.querySelector('#nb-settings-btn')?.click();
+          await wait(300);
+          document.querySelector('.nb-item[data-save="settings"]')?.click();
+          await wait(300);
+          const out = [...document.querySelectorAll('#nb-detail [data-ui-lang]')].map((b) => ({ id: b.dataset.uiLang, t: b.textContent, on: b.classList.contains('on') }));
+          window.__TAO_RPG__.closeJournal();
+          return out;
+        });
+      }
       return { picker, ...d };
     };
     const bi = await dlgAt('zhen', 'both', 'dialogue-bilingual');

@@ -180,6 +180,7 @@ function driveTrail(g: Game, t: { x: number; z: number } | null, dist: number, f
   trailAt = now;
   const mode = getTrailMode();
   const pl = g.player;
+  // default is off (trailMode.ts): the on-screen arrow is the one direction cue
   const eligible = !!t && dist >= NEAR_GUIDE && mode !== 'off';
   let show = false;
   if (t && eligible) {
@@ -238,6 +239,18 @@ function driveFocus(g: Game, t: { x: number; z: number } | null, dist: number): 
 }
 
 /** per frame: pick the tracked target (refreshed twice a second) and place the on-screen / edge guide arrow */
+/** true when the interaction prompt is for the tracked target itself (not an unrelated passer-by or item) */
+function promptIsTarget(g: Game, t: { x: number; z: number }): boolean {
+  const near = g.shownTarget();
+  if (!near) return false;
+  let p: { x: number; z: number } | null = null;
+  if ('npc' in near) p = near.npc;
+  else if ('spot' in near) p = g.spotPos(near.spot.st);
+  else if ('gather' in near) p = near.gather;
+  else p = near.it;
+  return !!p && Math.hypot(p.x - t.x, p.z - t.z) < 1.5;
+}
+
 export function updateGuideArrow(g: Game, w: number, h: number, dt = 0): void {
   const pl = g.player;
   if (g.questTick === 0.5) {
@@ -251,6 +264,8 @@ export function updateGuideArrow(g: Game, w: number, h: number, dt = 0): void {
   driveTrail(g, t, dist, dt);
   const focus = driveFocus(g, t, dist);
   if (dist < ARRIVED) { g.ui.setGuideArrow(null); return; }
+  const prompt = document.getElementById('interact-prompt');
+  document.getElementById('guide-arrow')?.classList.toggle('at-target', !!prompt?.classList.contains('show') && !prompt.classList.contains('wait') && promptIsTarget(g, t));
   // 2.1: far away the edge arrow is always shown and points along the road / path, not straight at the target
   let far = dist >= FAR_GUIDE;
   let aim = t;

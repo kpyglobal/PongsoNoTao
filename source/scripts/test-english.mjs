@@ -82,11 +82,11 @@ try {
     await ev(() => { window.__TAO_RPG__.clearSave(); localStorage.removeItem('tao-rpg.ui'); });
     await load();
     const zh = await ev(() => ({ ui: document.documentElement.dataset.ui, start: document.getElementById('btn-title-start')?.textContent ?? '', on: [...document.querySelectorAll('#title-screen [data-ui-lang]')].filter((b) => b.classList.contains('on')).map((b) => b.dataset.uiLang) }));
-    check(`${T}: no saved setting → 中文 (as before)`, zh.ui === 'zh' && /[\u3400-\u9fff]/.test(zh.start) && zh.on.join() === 'zh', zh);
+    check(`${T}: no saved setting → 中文 (as before)`, zh.ui === 'zh' && /[\u3400-\u9fff]/.test(zh.start) && zh.on.length === 0, zh);
 
-    // 1) pick English on the title screen: saved, page rebuilt in English
-    await page.waitForSelector('#title-screen [data-ui-lang="en"]', { visible: true, timeout: 20000 });
-    await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 120000 }), ev(() => document.querySelector('#title-screen [data-ui-lang="en"]').click())]);
+    // 1) English is chosen in the in-game settings now; start with English saved
+    await ev(() => localStorage.setItem('tao-rpg.ui', 'en'));
+    await load();
     await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
     const en = await ev(() => ({ ui: document.documentElement.dataset.ui, stored: localStorage.getItem('tao-rpg.ui'), lang: document.documentElement.lang, title: document.title }));
     check(`${T}: English saved and applied`, en.ui === 'en' && en.stored === 'en' && en.lang === 'en' && !/[\u3400-\u9fff]/.test(en.title), en);
@@ -95,7 +95,7 @@ try {
     await look('title');
 
     // 2) party / character select
-    await press('#btn-title-start');
+    await press('#btn-title-custom');
     await sleep(500);
     await page.select('#sel-origin-m', 'yayo'); await page.select('#sel-origin-f', 'iraraley');
     await press('#btn-gender-f');
@@ -173,7 +173,7 @@ try {
     await ev(() => window.__TAO_RPG__.closeAll());
 
     // 5) switching back to 中文 from the notebook settings saves and comes back in 中文
-    await ev(() => { const g = window.__TAO_RPG__; g.openJournal(); document.querySelector('#journal-tabs [data-tab="save"]')?.click(); });
+    await ev(() => { const g = window.__TAO_RPG__; g.openJournal(); document.querySelector('#nb-settings-btn')?.click(); });
     await sleep(300);
     await ev(() => document.querySelector('.nb-item[data-save="settings"]')?.click());
     await sleep(300);

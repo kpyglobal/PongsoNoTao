@@ -2241,3 +2241,81 @@ html[data-ui="en"] #journal-tabs button { font-size: calc(12px * var(--ts, 1)); 
   /* the pills sit right under the big close button: pad them downwards only */
   .nb-gear::after, .nb-stories-btn::after { top: calc(50% + 5px); }
 }
+
+/* ===== QL hud: collapsible minimap, one quest guide, tidy phone HUD ===== */
+.minimap .minimap-toggle {
+  display: block; position: absolute; top: 3px; right: 3px; z-index: 3;
+  appearance: none; border: 0; border-radius: 50%; width: 28px; height: 28px; padding: 0;
+  background: rgba(20, 34, 40, 0.82); color: #f6efe0; font: 700 16px var(--font); line-height: 28px; cursor: pointer;
+}
+.minimap-toggle .mm-ico, .minimap-toggle .mm-txt { display: none; }
+.minimap-toggle::before { content: "–"; }
+.minimap.is-collapsed {
+  width: 50px; height: 50px; border-radius: 50%; cursor: pointer;
+}
+.minimap.is-collapsed canvas, .minimap.is-collapsed .minimap-pins, .minimap.is-collapsed .minimap-badge { display: none; }
+.minimap.is-collapsed .minimap-toggle {
+  inset: 0; width: 100%; height: 100%; background: transparent; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+}
+.minimap.is-collapsed .minimap-toggle::before { content: none; }
+.minimap.is-collapsed .minimap-toggle .mm-ico { display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; }
+.minimap.is-collapsed .minimap-toggle .mm-txt { display: block; font-size: calc(10px * var(--ts, 1)); line-height: 1.2; }
+.minimap-toggle:focus-visible { outline: 2px solid #f6efe0; outline-offset: -3px; }
+.minimap-toggle .mm-ico[data-en]::after { display: none; }
+/* phones: the minimap lives on the right edge in the upper half, folded to a small 地圖 button by default,
+   so the lower-left and the lower half stay free for the (floating) joystick */
+@media (max-width: 640px) and (orientation: portrait), (pointer: coarse) and (orientation: portrait) {
+  .minimap {
+    left: auto; right: calc(8px + var(--safe-r)); bottom: auto; top: calc(126px + var(--safe-t));
+    width: 92px; height: 118px;
+  }
+  .quest-trackers { max-width: calc(100% - 104px); }
+}
+@media (orientation: landscape) and (pointer: coarse) {
+  .minimap {
+    left: auto; right: calc(12px + var(--safe-r)); bottom: auto; top: calc(52px + var(--safe-t, 0px));
+  }
+}
+@media (max-width: 640px) and (orientation: portrait) and (max-height: 700px) {
+  .quest-trackers { max-height: 40dvh; }
+  .quest-tracker:not(.is-collapsed) .qt-body { max-height: calc(40dvh - 50px); overflow-y: auto; gap: 3px; padding: 5px 8px 6px; }
+  .unlock-toast { gap: 4px; }
+  .unlock-toast .toast-card { padding: 5px 10px; }
+  .unlock-toast .toast-en { display: inline; margin-left: 6px; }
+  .minimap:not(.is-collapsed) { width: 80px; height: 102px; }
+}
+html[data-ui="zhen"] #quest-tracker .qt-btn[data-en]::after { display: inline; margin-inline-start: 5px; }
+html[data-ui="zhen"] .minimap-toggle [data-en]::after { display: none; }
+
+/* one main guide: the distance sits on the compact quest line, not again under the arrow */
+.guide-arrow .ga-dist { display: none; }
+/* one main guide: when the tracked target is in reach, its talk / interact prompt is the only cue */
+.guide-arrow.at-target { display: none; }
+/* background loading is silent once the first playable load is done */
+html[data-started="1"] #bg-load { display: none !important; }
+.title-more { margin-top: 10px; }
+/* skip sits beside the speaker's name, leaving the language and continue row as it was */
+#dlg-skip {
+  appearance: none; position: absolute; top: -3px; right: 0; z-index: 2;
+  border: 1px solid rgba(44,33,24,0.35); border-radius: 999px; background: rgba(255,250,240,0.85);
+  color: inherit; font: 600 calc(12px * var(--ts, 1)) var(--font); line-height: 1.2;
+  min-height: 28px; padding: 4px 10px; white-space: nowrap; cursor: pointer; touch-action: manipulation;
+}
+.dlg-body:has(#dlg-skip:not([hidden])) .who { min-height: 26px; padding-right: calc(120px * var(--ts, 1)); }
+#dlg-skip[hidden] { display: none; }
+#dlg-skip:focus-visible { outline: 2px solid var(--teal-deep); outline-offset: 2px; }
+.minimap.is-collapsed .minimap-toggle .mm-ico svg { width: 18px; height: 18px; display: block; }
+
+/* bilingual buttons otherwise inherit their size from the parent; keep the travel badge a small strip */
+#ui-root .minimap .minimap-badge,
+html[data-ui="zhen"] #ui-root .minimap .minimap-badge[data-en] {
+  left: 3px; right: 3px; bottom: 3px; transform: none; box-sizing: border-box;
+  border-radius: 8px; padding: 1px 2px; min-height: 0; line-height: 1.1;
+  font-size: 10px; letter-spacing: 0; text-align: center;
+}
+html[data-ui="zhen"] #ui-root .minimap .minimap-badge[data-en]::after { display: none; }
+#ui-root .minimap.is-collapsed .minimap-badge { display: none; }
+html[data-ui="en"] #ui-root .minimap .minimap-badge[data-en] { font-size: 10px; }
+/* the first-entry controls hint is for free play: keep it out of the way while a dialogue is open */
+#ui-root:has(#dialogue.open) .help-toast { visibility: hidden; }
