@@ -188,6 +188,7 @@ export class PostFX {
       this.composer.addPass(new StylizePass(scene, camera as THREE.PerspectiveCamera));
       const q = quality();
       this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.25, 0.55, 0.82);
+      this.bloom.enabled = q.bloomEnabled;
       if (q.bloomScale !== 1) {
         // lower-resolution bloom chain on the mobile tier (it is blurred anyway); the composite stays full-res
         const bloom = this.bloom;
@@ -197,11 +198,14 @@ export class PostFX {
       this.composer.addPass(this.bloom);
       if (q.tiltCombined) {
         this.tiltH = new ShaderPass(TiltShiftCombined);
+        this.tiltH.enabled = q.tiltEnabled;
         this.composer.addPass(this.tiltH);
       } else {
         this.tiltH = new ShaderPass(TiltShift);
         this.tiltV = new ShaderPass(TiltShift);
         (this.tiltV.uniforms.uDir.value as THREE.Vector2).set(0, 1);
+        this.tiltH.enabled = q.tiltEnabled;
+        this.tiltV.enabled = q.tiltEnabled;
         this.composer.addPass(this.tiltH);
         this.composer.addPass(this.tiltV);
       }
@@ -228,6 +232,13 @@ export class PostFX {
     for (const p of [this.tiltH, this.tiltV]) {
       if (p) (p.uniforms.uRes.value as THREE.Vector2).set(w * pr, h * pr);
     }
+  }
+
+  applyQuality(): void {
+    const q = quality();
+    if (this.bloom) this.bloom.enabled = q.bloomEnabled;
+    if (this.tiltH) this.tiltH.enabled = q.tiltEnabled;
+    if (this.tiltV) this.tiltV.enabled = q.tiltEnabled;
   }
 
   setTilt(amount: number, focus = 0.47, band = 0.2): void {

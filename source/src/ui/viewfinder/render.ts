@@ -1,7 +1,12 @@
 /**
  * S5: lazy layer loader + Canvas 2D drawing for the viewfinder and for polaroids rebuilt from saved crop params.
  * Loaded on demand (dynamic import), never part of the first bundle. A missing layer file is skipped, not fatal.
+ *
+ * Memory management: on 順暢 (and narrow-phone 標準), layers are decoded/downscaled to phone-sized canvases
+ * (<=1024×430, 75% less RGBA RAM) and the full 2048×860 HTMLImageElement is released immediately.
+ * Call disposeLayerSet() when the viewfinder closes (and releaseLayerSet() on prescaled sets) to free GPU/RAM.
  */
+import { quality } from '../../core/quality';
 import {
   VF,
   frameRegion,
@@ -26,46 +31,75 @@ export interface LayerSet {
   missing: LayerName[];
 }
 
-const imgCache = new Map<string, Promise<HTMLImageElement | null>>();
 const setCache = new Map<string, Promise<LayerSet | null>>();
+const activeKeys = new Set<string>();
 
-function loadImage(url: string): Promise<HTMLImageElement | null> {
-  let p = imgCache.get(url);
-  if (!p) {
-    p = new Promise((res) => {
-      const im = new Image();
-      im.decoding = 'async';
-      im.onload = () => res(im);
-      im.onerror = () => {
-        imgCache.delete(url); // a later try may work (offline blip)
-        res(null);
-      };
-      im.src = url;
-    });
-    imgCache.set(url, p);
-  }
-  return p;
+function loadRawImage(url: string): Promise<HTMLImageElement | null> {
+  return new Promise((res) => {
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => res(im);
+    im.onerror = () => res(null);
+    im.src = url;
+  });
 }
 
-/** multiply a tint into a layer, keeping its alpha (the borrowed day mid/near of a night view) */
-function tinted(im: HTMLImageElement, tint: [number, number, number]): HTMLCanvasElement {
+function releaseSource(src: CanvasImageSource | undefined): void {
+  if (!src) return;
+  if (typeof HTMLCanvasElement !== 'undefined' && src instanceof HTMLCanvasElement) {
+    src.width = 0;
+    src.height = 0;
+  } else if (typeof HTMLImageElement !== 'undefined' && src instanceof HTMLImageElement) {
+    src.removeAttribute('src');
+    src.src = '';
+  } else if (typeof ImageBitmap !== 'undefined' && src instanceof ImageBitmap) {
+    src.close();
+  }
+}
+
+/** Release all offscreen canvases/bitmaps held by a LayerSet (e.g. prescaled drag buffers). */
+export function releaseLayerSet(set: LayerSet | null | undefined): void {
+  if (!set) return;
+  for (const n of set.order) {
+    releaseSource(set.img[n]);
+    delete set.img[n];
+  }
+  set.order.length = 0;
+}
+
+/** multiply a tint and/or downscale to maxWidth into a compact canvas, then release the source image */
+function bakeLayer(im: HTMLImageElement, maxWidth: number, tint?: [number, number, number]): CanvasImageSource {
+  const natW = im.naturalWidth || VF.layer.w;
+  const natH = im.naturalHeight || VF.layer.h;
+  const needsScale = maxWidth > 0 && natW > maxWidth;
+  if (!needsScale && !tint) return im;
+  const scale = needsScale ? maxWidth / natW : 1;
+  const w = Math.max(1, Math.round(natW * scale));
+  const h = Math.max(1, Math.round(natH * scale));
   const c = document.createElement('canvas');
-  c.width = im.naturalWidth || VF.layer.w;
-  c.height = im.naturalHeight || VF.layer.h;
+  c.width = w;
+  c.height = h;
   const x = c.getContext('2d');
-  if (!x) return c;
-  x.drawImage(im, 0, 0);
-  x.globalCompositeOperation = 'multiply';
-  x.fillStyle = `rgb(${tint.map((v) => Math.round(v * 255)).join(',')})`;
-  x.fillRect(0, 0, c.width, c.height);
-  x.globalCompositeOperation = 'destination-in';
-  x.drawImage(im, 0, 0);
+  if (!x) return im;
+  x.imageSmoothingEnabled = true;
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(im, 0, 0, w, h);
+  if (tint) {
+    x.globalCompositeOperation = 'multiply';
+    x.fillStyle = `rgb(${tint.map((v) => Math.round(v * 255)).join(',')})`;
+    x.fillRect(0, 0, w, h);
+    x.globalCompositeOperation = 'destination-in';
+    x.drawImage(im, 0, 0, w, h);
+  }
+  // Free the full-resolution decoded HTMLImageElement immediately
+  im.removeAttribute('src');
+  im.src = '';
   return c;
 }
 
-function buildSet(spot: string, mode: VfMode, plan: VfModePlan): Promise<LayerSet | null> {
+function buildSet(spot: string, mode: VfMode, plan: VfModePlan, maxWidth: number): Promise<LayerSet | null> {
   const names = planLayers(plan);
-  return Promise.all(names.map((n) => loadImage(layerUrl(plan[n] as string)))).then((ims) => {
+  return Promise.all(names.map((n) => loadRawImage(layerUrl(plan[n] as string)))).then((ims) => {
     const set: LayerSet = { spot, mode, order: [], img: {}, missing: [] };
     names.forEach((n, i) => {
       const im = ims[i];
@@ -74,26 +108,40 @@ function buildSet(spot: string, mode: VfMode, plan: VfModePlan): Promise<LayerSe
         return;
       }
       set.order.push(n);
-      set.img[n] = plan.tint && (n === 'mid' || n === 'near') ? tinted(im, plan.tint) : im;
+      const t = plan.tint && (n === 'mid' || n === 'near') ? plan.tint : undefined;
+      set.img[n] = bakeLayer(im, maxWidth, t);
     });
     return set.order.length ? set : null;
   });
 }
 
-/** load (and cache) every layer of a spot for one mode */
-export function loadLayerSet(spot: string, mode: VfMode): Promise<LayerSet | null> {
+/** load (and cache while open) every layer of a spot for one mode */
+export function loadLayerSet(spot: string, mode: VfMode, opts?: { maxWidth?: number; retain?: boolean }): Promise<LayerSet | null> {
   const plan = modePlan(spot, mode);
   if (!plan) return Promise.resolve(null);
-  const k = `${spot}:${mode}`;
+  const maxW = opts?.maxWidth ?? quality().viewfinderMaxWidth;
+  const k = `${spot}:${mode}:${maxW}`;
+  if (opts?.retain) activeKeys.add(k);
   let p = setCache.get(k);
   if (!p) {
-    p = buildSet(spot, mode, plan);
+    p = buildSet(spot, mode, plan, maxW);
     setCache.set(k, p);
     void p.then((s) => {
       if (!s || s.missing.length) setCache.delete(k);
     });
   }
   return p;
+}
+
+/** Evict and dispose a spot's cached layers when the viewfinder closes. */
+export function disposeLayerSet(spot: string, mode: VfMode): void {
+  const prefix = `${spot}:${mode}:`;
+  for (const [k, p] of [...setCache.entries()]) {
+    if (!k.startsWith(prefix)) continue;
+    activeKeys.delete(k);
+    setCache.delete(k);
+    void p.then((s) => releaseLayerSet(s));
+  }
 }
 
 export interface View {
@@ -138,7 +186,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, set: LayerSet, o: [numb
 
 /**
  * pre-scale every layer to the on-screen size once (k = destination px per layer px), so dragging only blits
- * 1:1 canvases (cheap even on a phone without GPU canvas); the originals stay for polaroids
+ * 1:1 canvases (cheap even on a phone without GPU canvas)
  */
 export function prescale(set: LayerSet, k: number): LayerSet {
   const w = Math.max(1, Math.round(VF.layer.w * VF.scale * k));
@@ -163,14 +211,21 @@ export function prescale(set: LayerSet, k: number): LayerSet {
   return out;
 }
 
-/** draw the polaroid crop (the frame region) of a saved shot into a canvas; layers load lazily */
+/** draw the polaroid crop (the frame region) of a saved shot into a canvas; layers load lazily and dispose after */
 export function drawShot(canvas: HTMLCanvasElement, spot: string, shot: VfShot): Promise<boolean> {
-  return loadLayerSet(spot, shot.m).then((set) => {
+  // Polaroid thumbnails are small (<=480px); decode at <=1024px and release immediately after drawing
+  const maxW = Math.min(quality().viewfinderMaxWidth, Math.max(512, canvas.width * 2));
+  const k = `${spot}:${shot.m}:${maxW}`;
+  return loadLayerSet(spot, shot.m, { maxWidth: maxW }).then((set) => {
     const ctx = canvas.getContext('2d');
     if (!set || !ctx) return false;
     const f = frameRegion();
     const vc = viewCenter(spot, shot.z ?? 1, shot.o);
     drawScene(ctx, set, shot.o, { cx: vc[0], cy: vc[1], w: f.w / (shot.z ?? 1) }, { x: 0, y: 0, w: canvas.width, h: canvas.height });
+    if (!activeKeys.has(k)) {
+      setCache.delete(k);
+      releaseLayerSet(set);
+    }
     return true;
   });
 }
@@ -189,7 +244,16 @@ export function shotCanvas(spot: string, shot: VfShot, width = 480): HTMLCanvasE
   return c;
 }
 
-/** warm the cache for a spot (called when the player gets close); never throws */
+/**
+ * Lazy-loading policy: viewfinder layers are only decoded into RAM when opened.
+ * On high tier, warm the HTTP cache only (no decoded bitmap kept in RAM); on standard/smooth, no-op.
+ */
 export function prefetchSpot(spot: string, mode: VfMode): void {
-  void loadLayerSet(spot, mode).catch(() => undefined);
+  if (quality().tier !== 'high') return;
+  const plan = modePlan(spot, mode);
+  if (!plan) return;
+  for (const n of planLayers(plan)) {
+    const url = layerUrl(plan[n] as string);
+    void fetch(url, { priority: 'low', credentials: 'same-origin' } as RequestInit).catch(() => undefined);
+  }
 }

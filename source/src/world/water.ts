@@ -10,7 +10,6 @@ import { WATER } from '../render/styleConfig';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import type { LightPreset, Period, Season } from '../core/timeSeason';
 import { yieldIfBusy } from '../core/frame';
-import { preferredReflectorSize } from '../core/device';
 import { quality } from '../core/quality';
 import { reflectHooks } from '../render/reflectHooks';
 import { fbm } from './height';
@@ -251,7 +250,7 @@ export class Ocean {
       vertexShader: vert,
       fragmentShader: frag,
     };
-    const rtSize = preferredReflectorSize();
+    const rtSize = quality().reflectorSize;
     this.mesh = new Reflector(new THREE.PlaneGeometry(900, 900), {
       textureWidth: rtSize,
       textureHeight: rtSize,
@@ -274,11 +273,13 @@ export class Ocean {
     const renderReflection = this.mesh.onBeforeRender;
     this.mesh.onBeforeRender = (...args) => {
       if (this.reflectEvery > 1 && this.frame % this.reflectEvery !== 0) return;
+      reflectHooks.worldBefore?.();
       reflectHooks.before?.();
       try {
         renderReflection.apply(this.mesh, args);
       } finally {
         reflectHooks.after?.();
+        reflectHooks.worldAfter?.();
       }
     };
   }
@@ -303,6 +304,10 @@ export class Ocean {
     const sun = preset.sunIntensity * look.sunMul * Math.max(0.2, preset.sunDir.clone().normalize().y);
     const sky = preset.hemiIntensity + preset.ambientExtra;
     u.uShadowK.value = Math.min(0.45, (sun / (sun + sky)) * 0.58);
+  }
+
+  applyQuality(): void {
+    this.reflectEvery = quality().reflectorEvery;
   }
 
   update(t: number, fog?: THREE.Fog | null): void {

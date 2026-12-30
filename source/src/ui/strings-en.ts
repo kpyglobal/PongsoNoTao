@@ -322,7 +322,7 @@ export const EN: Record<string, string> = {
   '活動歌謠（{0}/{1}）': 'Activity songs ({0}/{1})',
   '注意：': 'Note: ',
   '遊戲進度只存在這個瀏覽器裡。清除瀏覽器資料（Cookie 與網站資料）、使用無痕視窗或換手機，存檔就會消失。重要的進度請先匯出備份。': 'Progress is only saved in this browser. Clearing browser data (cookies and site data), using a private window or changing phones will lose the save. Export a backup of anything important first.',
-  '設定': 'Settings',
+  '設定': 'Settings', '畫質': 'Quality', '高品質': 'High', '標準': 'Standard', '順暢': 'Smooth',
   '匯出存檔': 'Export save',
   '下載存檔檔案（.json）': 'Download save file (.json)',
   '複製存檔碼': 'Copy save code',

@@ -439,6 +439,7 @@ export class Game {
     });
 
     window.addEventListener('resize', () => this.scheduleResize());
+    window.addEventListener('tao:quality-change', () => this.applyQualityLive());
   }
 
   /** Current mode: an open overlay wins over the underlying activity. */
@@ -635,12 +636,9 @@ export class Game {
     await this.island.build((p) => this.progress(0.77 + p * 0.12, '為島嶼上色……'));
     // close-zoom ground crispness; `?groundfx=0` restores the old look for A/B screenshots
     this.groundFx = new URLSearchParams(location.search).get('groundfx') !== '0';
-    if (this.groundFx) {
-      // S11: mobile → anisotropy 4 on the painted albedo only (tiled detail textures stay at 4 from textures.ts)
-      const mob = quality().tier === 'mobile';
-      this.island.setAnisotropy(Math.min(this.renderer.capabilities.getMaxAnisotropy(), mob ? 4 : 16), mob);
-    }
-    this.island.setNearDetail(this.groundFx);
+    this.island.applyQuality(this.groundFx, this.renderer.capabilities.getMaxAnisotropy());
+    reflectHooks.worldBefore = () => this.island.beginReflection();
+    reflectHooks.worldAfter = () => this.island.endReflection();
     this.scene.add(this.island.group);
 
     this.sky = new SkyLighting(this.scene);
@@ -3160,6 +3158,7 @@ export class Game {
     reflectHooks.sprites = !this.diveOpen; // no sprite reflections while the underwater view is up
     this.terraces.update(t, this.scene.fog as THREE.Fog);
     this.island.flora.update(t);
+    this.island.updateLod(this.camera.position.x, this.camera.position.z);
     this.sky.update(t);
 
     if (this.arrival?.phase === 'notebook') this.notebookFrame();
@@ -3242,7 +3241,7 @@ export class Game {
     // S1.P: only count frames that followed another full frame (a skipped modal frame would read as a slow one)
     if (this.state.started && !this.isModalOpen()) {
       this.lastRenderAt = performance.now();
-      if (sincePrev > 0 && this.frameMeter.add(sincePrev)) this.resize(); // demoted: DPR 1 applies now
+      if (sincePrev > 0 && this.frameMeter.add(sincePrev)) this.applyQualityLive();
     }
   };
 
@@ -3253,6 +3252,18 @@ export class Game {
       this.resizeRaf = 0;
       this.resize();
     });
+  }
+
+  private applyQualityLive(): void {
+    const q = quality();
+    this.renderer.shadowMap.type = q.shadowType;
+    this.island?.applyQuality(this.groundFx, this.renderer.capabilities.getMaxAnisotropy());
+    this.ocean?.applyQuality();
+    this.sky?.applyQuality();
+    this.post?.applyQuality();
+    if (this.sky && this.ocean) this.applyAtmosphere();
+    if (this.island) this.island.updateLod(this.camera.position.x, this.camera.position.z);
+    this.resize();
   }
 
   private resize(): void {
@@ -3327,7 +3338,7 @@ export class Game {
       this.villageWarm.add(near.id);
       this.warmVillageAssets(near.id);
     }
-    if (!this.bgWarmAt) this.bgWarmAt = performance.now() + 6000;
+    if (!this.bgWarmAt) this.bgWarmAt = performance.now() + 15000;
     else if (this.bgWarmAt > 0 && performance.now() > this.bgWarmAt) {
       this.bgWarmAt = -1;
       warmBackground();
@@ -3337,7 +3348,8 @@ export class Game {
   private warmVillageAssets(id: string): void {
     const v = VILLAGE_DEFS.find((d) => d.id === id);
     if (!v) return;
-    const files: string[] = [`assets/sprites/npc_atlas_${id}.webp`];
+    // Skip re-fetching the starting/current village's NPC atlas (already loaded by Npcs)
+    const files: string[] = id === this.villageIn ? [] : [`assets/sprites/npc_atlas_${id}.webp`];
     const track = villageTrackPath(id);
     if (track) files.push(track);
     for (const def of this.db.photoSpots) {
