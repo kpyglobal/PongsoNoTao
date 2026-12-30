@@ -38,7 +38,19 @@ function scan() {
     const s = getComputedStyle(e);
     const clipX = e.scrollWidth > e.clientWidth + 2 && s.overflowX !== 'auto' && s.overflowX !== 'scroll';
     const clipY = e.scrollHeight > e.clientHeight + 3 && (s.overflowY === 'hidden' || s.overflow === 'hidden') && s.overflowY !== 'auto';
-    const off = r.right > innerWidth + 1 || r.left < -1 || (!!e.closest('.nb-ribbons') && (r.bottom > innerHeight + 1 || r.bottom > (e.closest('.notebook')?.getBoundingClientRect().bottom ?? 1e9) + 1));
+    let outside = r.right > innerWidth + 1 || r.left < -1;
+    // phones deliberately scroll notebook filter chips sideways; allow only chips that scrolling can bring fully into view
+    const strip = e.closest('.nb-chips, .nb-giver-strip');
+    if (outside && strip && strip !== e) {
+      const st = getComputedStyle(strip);
+      const sr = strip.getBoundingClientRect();
+      if ((st.overflowX === 'auto' || st.overflowX === 'scroll') && strip.scrollWidth > strip.clientWidth + 1 &&
+          sr.left >= -1 && sr.right <= innerWidth + 1) {
+        const left = r.left - sr.left - strip.clientLeft + strip.scrollLeft;
+        if (left >= -1 && left + r.width <= strip.scrollWidth + 1 && r.width <= strip.clientWidth + 1) outside = false;
+      }
+    }
+    const off = outside || (!!e.closest('.nb-ribbons') && (r.bottom > innerHeight + 1 || r.bottom > (e.closest('.notebook')?.getBoundingClientRect().bottom ?? 1e9) + 1));
     if ((clipX && e.clientWidth > 0) || clipY || off) over.push({ el: `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}.${[...e.classList].join('.')}`, text: e.textContent.trim().slice(0, 40), w: e.clientWidth, sw: e.scrollWidth, h: e.clientHeight, sh: e.scrollHeight, off });
   }
   return { cjk: [...new Set(cjk)], over };
@@ -84,9 +96,8 @@ try {
     const zh = await ev(() => ({ ui: document.documentElement.dataset.ui, start: document.getElementById('btn-title-start')?.textContent ?? '', on: [...document.querySelectorAll('#title-screen [data-ui-lang]')].filter((b) => b.classList.contains('on')).map((b) => b.dataset.uiLang) }));
     check(`${T}: no saved setting → 中文 (as before)`, zh.ui === 'zh' && /[\u3400-\u9fff]/.test(zh.start) && zh.on.join() === 'zh', zh);
 
-    // 1) pick English on the title screen: saved, page rebuilt in English
-    await page.waitForSelector('#title-screen [data-ui-lang="en"]', { visible: true, timeout: 20000 });
-    await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 120000 }), ev(() => document.querySelector('#title-screen [data-ui-lang="en"]').click())]);
+    // 1) pick English on the title screen: saved, page rebuilt in English, still on the title
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 120000 }), press('#title-lang [data-ui-lang="en"]')]);
     await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
     const en = await ev(() => ({ ui: document.documentElement.dataset.ui, stored: localStorage.getItem('tao-rpg.ui'), lang: document.documentElement.lang, title: document.title }));
     check(`${T}: English saved and applied`, en.ui === 'en' && en.stored === 'en' && en.lang === 'en' && !/[\u3400-\u9fff]/.test(en.title), en);
@@ -95,7 +106,7 @@ try {
     await look('title');
 
     // 2) party / character select
-    await press('#btn-title-start');
+    await press('#btn-title-custom');
     await sleep(500);
     await page.select('#sel-origin-m', 'yayo'); await page.select('#sel-origin-f', 'iraraley');
     await press('#btn-gender-f');
@@ -173,7 +184,7 @@ try {
     await ev(() => window.__TAO_RPG__.closeAll());
 
     // 5) switching back to 中文 from the notebook settings saves and comes back in 中文
-    await ev(() => { const g = window.__TAO_RPG__; g.openJournal(); document.querySelector('#journal-tabs [data-tab="save"]')?.click(); });
+    await ev(() => { const g = window.__TAO_RPG__; g.openJournal(); document.querySelector('#nb-settings-btn')?.click(); });
     await sleep(300);
     await ev(() => document.querySelector('.nb-item[data-save="settings"]')?.click());
     await sleep(300);

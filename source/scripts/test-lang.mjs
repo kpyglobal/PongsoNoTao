@@ -52,6 +52,8 @@ try {
 
     // 1) start screen (origin, because webdriver skips the title): language sits with 音樂／音效
     await page.waitForSelector('#origin-screen', { visible: true, timeout: 15000 });
+    // leaving a running game saves it again; clear the test save once the cover screen has loaded
+    await ev(() => window.__TAO_RPG__.clearSave());
     const start = await ev(() => {
       const bar = document.querySelector('#origin-screen .menu-sound');
       const langs = [...(bar?.querySelectorAll('.lang-toggle [data-lang]') ?? [])].map((b) => ({
@@ -68,15 +70,17 @@ try {
         label: bar?.querySelector('.ms-lang-label')?.textContent ?? '',
       };
     });
-    check(`${T}: start screen shows 語言 next to 音樂／音效`, start.shown && start.hasBar && start.sound.includes('music') && start.sound.includes('sfx') && start.langs.map((l) => l.id).join() === 'both,zh,tao' && start.label === '語言' && !start.inDlg, start);
-    check(`${T}: start language defaults to 雙語`, start.langs.find((l) => l.id === 'both')?.on === true, start.langs);
+    check(`${T}: start screen has no 語言／音樂／音效 bar`, start.shown && !start.hasBar && !start.inDlg, start);
+    check(`${T}: start language defaults to 雙語`, (await ev(() => window.__TAO_RPG__.state.lang)) === 'both', start);
 
-    // picking 僅繁中 on the start screen is kept into the opening talk
-    await ev(() => document.querySelector('#origin-screen .lang-toggle [data-lang="zh"]').click());
+    // a saved 僅繁中 choice is kept into the opening talk
+    await ev(() => localStorage.setItem('tao-rpg.lang', 'zh'));
+    await page.reload({ waitUntil: 'load', timeout: 120000 });
+    await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
     await page.select('#sel-origin-m', 'yayo'); await page.select('#sel-origin-f', 'yayo');
     await page.click('#btn-gender-f');
     await page.click('#origin-go');
-    await page.waitForFunction(() => window.__TAO_RPG__.mode() === 'dialogue', { timeout: 15000 });
+    await page.waitForFunction(() => window.__TAO_RPG__.mode() === 'dialogue', { timeout: 60000 });
     await sleep(200);
 
     const dlg = await ev(() => {
@@ -104,7 +108,7 @@ try {
     // 2) notebook 存檔 settings: language next to sound, live switch, persist
     await ev(() => window.__TAO_RPG__.openJournal());
     await sleep(400);
-    await ev(() => document.querySelector('#journal-tabs [data-tab="save"]')?.click());
+    await ev(() => document.querySelector('#nb-settings-btn')?.click());
     await sleep(400);
     await ev(() => document.querySelector('.nb-item[data-save="settings"]')?.click());
     await sleep(300);
@@ -155,9 +159,11 @@ try {
       g.closeAll();
     });
     const limits = await ev(() => window.__TAO_RPG__.camLimits());
+    // 0.1.6: resetting returns to the village distance (19) inside a village, otherwise to open country (26)
+    const expectedReset = await ev(() => window.__TAO_RPG__.v016.sync().v ? 19 : 26);
     check(`${T}: default camera is ${NEW_DIST} (was ${OLD_DIST})`, limits.def === NEW_DIST && limits.min === 16 && limits.max === 69, limits);
 
-    await ev((d) => { const g = window.__TAO_RPG__; g.resetView(); g.setCamera({ dist: d, snap: true }); }, OLD_DIST);
+    await ev((d) => { const g = window.__TAO_RPG__; g.v016.sync(); g.resetView(); g.setCamera({ dist: d, snap: true }); }, OLD_DIST);
     await sleep(200);
     check(`${T}: can still zoom to the old distance`, (await ev(() => window.__TAO_RPG__.cam().dist)) === OLD_DIST);
     await shot('cam-before', 1400);
@@ -165,7 +171,7 @@ try {
     await ev(() => window.__TAO_RPG__.resetView());
     await sleep(200);
     const reset = await ev(() => window.__TAO_RPG__.cam());
-    check(`${T}: reset-view returns to ${NEW_DIST}`, Math.abs(reset.dist - NEW_DIST) < 0.05, reset);
+    check(`${T}: reset-view returns to the location default ${expectedReset}`, Math.abs(reset.dist - expectedReset) < 0.05, reset);
     await shot('cam-after', 1400);
     await shot('leader-male', 200);
 
@@ -186,13 +192,13 @@ try {
     await ev((d) => window.__TAO_RPG__.zoomTo(d), 69);
     check(`${T}: pinch/zoom can still reach the farthest view`, (await ev(() => window.__TAO_RPG__.cam().dist)) === 69);
     await ev(() => window.__TAO_RPG__.resetView());
-    check(`${T}: reset-view after a zoom returns to ${NEW_DIST}`, Math.abs((await ev(() => window.__TAO_RPG__.cam().dist)) - NEW_DIST) < 0.05);
+    check(`${T}: reset-view after a zoom returns to the location default ${expectedReset}`, Math.abs((await ev(() => window.__TAO_RPG__.cam().dist)) - expectedReset) < 0.05);
 
     // 4) language survives a reload (stored setting + save)
     await ev(() => window.__TAO_RPG__.saveNow?.());
     await page.reload({ waitUntil: 'load', timeout: 120000 });
     await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
-    const reloaded = await ev(() => ({ stored: localStorage.getItem('tao-rpg.lang'), startOn: [...document.querySelectorAll('#origin-screen .lang-toggle [data-lang]')].filter((b) => b.classList.contains('on')).map((b) => b.dataset.lang) }));
+    const reloaded = await ev(() => ({ stored: localStorage.getItem('tao-rpg.lang'), startOn: [window.__TAO_RPG__.state.lang] }));
     check(`${T}: language still 僅族語 after reload`, reloaded.stored === 'tao' && reloaded.startOn.join() === 'tao', reloaded);
 
     // 5) 0.1.5 English interface: same three dialogue modes, now Tao + English / English only / Tao only
@@ -200,6 +206,8 @@ try {
     await page.reload({ waitUntil: 'load', timeout: 120000 });
     await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
     await page.waitForSelector('#origin-screen', { visible: true, timeout: 15000 });
+    // leaving a running game saves it again; clear the test save once the cover screen has loaded
+    await ev(() => window.__TAO_RPG__.clearSave());
     const enStart = await ev(() => {
       const bar = document.querySelector('#origin-screen .menu-sound');
       return {
@@ -210,25 +218,45 @@ try {
         sound: [...(bar?.querySelectorAll('button[data-ch]') ?? [])].map((b) => b.textContent),
       };
     });
-    check(`${T}: English start bar: Language 中文/English + Dialogue Tao + English / English only / Tao only`, enStart.ui === 'en' && enStart.modes.join('|') === 'Tao + translation|Translation only|Tao only' && enStart.uiOn.join() === 'English' && enStart.labels.join('|') === 'Language|Dialogue' && enStart.sound.every((t) => /^(♪ )?(Music|Sound effects): (On|Off)$/.test(t)), enStart);
+    check(`${T}: English start screen: English, no settings bar`, enStart.ui === 'en' && enStart.modes.length === 0 && enStart.sound.length === 0, enStart);
     await page.select('#sel-origin-m', 'yayo'); await page.select('#sel-origin-f', 'yayo');
     await page.click('#btn-gender-f');
     await page.click('#origin-go');
-    await page.waitForFunction(() => window.__TAO_RPG__.mode() === 'dialogue', { timeout: 15000 });
+    await page.waitForFunction(() => window.__TAO_RPG__.mode() === 'dialogue', { timeout: 60000 });
     await sleep(900);
-    const readDlg = () => ev(() => ({
-      zh: document.getElementById('dlg-zh').textContent.trim(),
-      tao: document.getElementById('dlg-tao').textContent.trim(),
-      zhHidden: document.getElementById('dlg-zh').classList.contains('hidden'),
-      taoHidden: document.getElementById('dlg-tao').classList.contains('hidden'),
-      who: document.querySelector('#dialogue .dlg-who, #dlg-who')?.textContent ?? '',
-    }));
+    const readDlg = () => ev(() => {
+      const el = (id) => document.getElementById(id);
+      const visible = ['dlg-zh', 'dlg-en', 'dlg-tao'].filter((id) => !el(id).classList.contains('hidden'));
+      return {
+        zh: el('dlg-zh').textContent.trim(),
+        en: el('dlg-en').textContent.trim(),
+        tao: el('dlg-tao').textContent.trim(),
+        visible,
+        shown: visible.map((id) => el(id).textContent.trim()).join('\n'),
+        who: document.querySelector('#dialogue .dlg-who, #dlg-who')?.textContent ?? '',
+      };
+    });
+    const isEnglish = (d) => d.visible.length === 1 && d.visible[0] === 'dlg-en' && d.shown.length > 0 && !/[\u3400-\u9fff]/.test(d.shown + d.who);
+    const inline = async (v) => {
+      await page.click('#dlg-lang-toggle [data-dlg-lang="' + v + '"]');
+      await page.waitForFunction((v) => {
+        const e = document.getElementById('dlg-' + v);
+        return e && !e.classList.contains('hidden') && document.querySelector('#dlg-lang-toggle [data-dlg-lang="' + v + '"]').getAttribute('aria-checked') === 'true';
+      }, { timeout: 20000 }, v);
+      return readDlg();
+    };
     const d1 = await readDlg();
-    check(`${T}: English + Tao + English: the translation line is English`, !d1.zhHidden && d1.zh.length > 0 && !/[\u3400-\u9fff]/.test(d1.zh + d1.who), d1);
-    await ev(() => window.__TAO_RPG__.setLang?.('zh'));
+    check(`${T}: English interface: the dialogue opens in English only`, isEnglish(d1), d1);
+    await inline('zh');
+    await page.waitForFunction(() => /[\u3400-\u9fff]/.test(document.getElementById('dlg-zh').textContent), { timeout: 20000 });
+    const dZh = await readDlg();
+    check(`${T}: dialogue toggle shows Chinese only`, dZh.visible.join() === 'dlg-zh' && /[\u3400-\u9fff]/.test(dZh.shown), dZh);
+    const dEn = await inline('en');
+    check(`${T}: dialogue toggle returns to English only`, isEnglish(dEn), dEn);
+    await ev(() => window.__TAO_RPG__.setLang?.('tao'));
     await sleep(300);
     const d2 = await readDlg();
-    check(`${T}: English only hides the Tao line`, d2.taoHidden && !d2.zhHidden && !/[\u3400-\u9fff]/.test(d2.zh), d2);
+    check(`${T}: Tao only falls back to English when the line has no Tao`, d1.tao ? d2.visible.join() === 'dlg-tao' : isEnglish(d2), d2);
     await shot('english-dialogue', 500);
 
     // 6) 0.1.5: 中文＋English — picker labels in both languages, a small English line under the Chinese one,
@@ -238,11 +266,12 @@ try {
       await page.reload({ waitUntil: 'load', timeout: 120000 });
       await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
       await page.waitForSelector('#origin-screen', { visible: true, timeout: 15000 });
-      const picker = await ev(() => [...document.querySelectorAll('#origin-screen .menu-sound [data-ui-lang]')].map((b) => ({ id: b.dataset.uiLang, t: b.textContent, on: b.classList.contains('on') })));
+    // leaving a running game saves it again; clear the test save once the cover screen has loaded
+    await ev(() => window.__TAO_RPG__.clearSave());
       await page.select('#sel-origin-m', 'yayo'); await page.select('#sel-origin-f', 'yayo');
       await page.click('#btn-gender-f');
       await page.click('#origin-go');
-      await page.waitForFunction(() => window.__TAO_RPG__.mode() === 'dialogue', { timeout: 15000 });
+      await page.waitForFunction(() => window.__TAO_RPG__.mode() === 'dialogue', { timeout: 60000 });
       await sleep(900);
       await ev(() => window.__TAO_RPG__.finishTyping?.());
       const d = await ev(() => {
@@ -251,18 +280,35 @@ try {
         return { ui: document.documentElement.dataset.ui, zh: tx('dlg-zh'), en: tx('dlg-en'), zhPx: px('dlg-zh'), enPx: px('dlg-en'), taoPx: px('dlg-tao') };
       });
       if (name) { await sleep(1500); await ev(() => window.__TAO_RPG__.finishTyping?.()); await shot(name, 400); }
+      let picker = [];
+      if (name === 'dialogue-bilingual') {
+        picker = await ev(async () => {
+          const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+          window.__TAO_RPG__.openJournal();
+          await wait(300);
+          document.querySelector('#nb-settings-btn')?.click();
+          await wait(300);
+          document.querySelector('.nb-item[data-save="settings"]')?.click();
+          await wait(300);
+          const out = [...document.querySelectorAll('#nb-detail [data-ui-lang]')].map((b) => ({ id: b.dataset.uiLang, t: b.textContent, on: b.classList.contains('on') }));
+          window.__TAO_RPG__.closeJournal();
+          return out;
+        });
+      }
       return { picker, ...d };
     };
     const bi = await dlgAt('zhen', 'both', 'dialogue-bilingual');
     check(`${T}: picker shows 中文 / English / 中文＋English (never translated)`, bi.picker.map((p) => p.t).join('|') === '中文|English|中文＋English' && bi.picker.find((p) => p.on)?.id === 'zhen', bi.picker);
-    check(`${T}: 中文＋English: Chinese line + a small English line`, bi.ui === 'zhen' && /[\u3400-\u9fff]/.test(bi.zh) && bi.en.length > 0 && !/[\u3400-\u9fff]/.test(bi.en) && bi.enPx > 0 && bi.enPx <= bi.zhPx * 0.85, bi);
+    check(`${T}: 中文＋English: dialogue starts in Chinese only`, bi.ui === 'zhen' && /[\u3400-\u9fff]/.test(bi.zh) && bi.zhPx > 0 && bi.enPx === 0, bi);
+    const biEn = await inline('en');
+    check(`${T}: 中文＋English: dialogue toggle shows English only`, biEn.visible.join() === 'dlg-en' && biEn.shown.length > 0 && !/[\u3400-\u9fff]/.test(biEn.shown), biEn);
     const biZh = await dlgAt('zhen', 'zh', '');
     const one = await dlgAt('zh', 'both', 'dialogue-zh-only');
-    check(`${T}: 中文 only: no English line, normal size`, one.ui === 'zh' && one.enPx === 0 && one.zhPx > bi.zhPx, { one, bi: bi.zhPx });
-    check(`${T}: 中文＋English (no Tao line) keeps the small English line`, biZh.enPx > 0 && biZh.enPx < biZh.zhPx && biZh.zhPx === bi.zhPx, biZh);
-    const en1 = await dlgAt('en', 'zh', 'dialogue-en-only');
+    check(`${T}: 中文 only: Chinese only, normal size`, one.ui === 'zh' && one.enPx === 0 && one.zhPx > 0 && /[\u3400-\u9fff]/.test(one.zh), { one, bi: bi.zhPx });
+    check(`${T}: 中文＋English translation mode keeps Chinese only`, biZh.enPx === 0 && biZh.zhPx > 0 && biZh.zhPx === bi.zhPx, biZh);
+    const en1 = await dlgAt('en', 'both', 'dialogue-en-only');
     // Cormorant runs small: English only is a little larger than 中文 only (×1.08), never smaller
-    check(`${T}: English only: no second English line, a little larger than 中文 only`, en1.ui === 'en' && en1.enPx === 0 && en1.zhPx > one.zhPx && en1.zhPx <= one.zhPx * 1.12 && !/[\u3400-\u9fff]/.test(en1.zh), { en: en1.zhPx, zh: one.zhPx });
+    check(`${T}: English only: one English line, a little larger than 中文 only`, en1.ui === 'en' && en1.zhPx === 0 && en1.enPx > one.zhPx && en1.enPx <= one.zhPx * 1.12 && en1.en.length > 0 && !/[\u3400-\u9fff]/.test(en1.en), { en: en1.enPx, zh: one.zhPx });
     await ev(() => { localStorage.removeItem('tao-rpg.ui'); window.__TAO_RPG__.clearSave(); });
 
     await page.close();

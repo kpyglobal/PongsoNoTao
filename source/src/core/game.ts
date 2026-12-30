@@ -404,6 +404,13 @@ export class Game {
         this.ui.showOrigin();
       },
       onArrivalSkip: () => this.endArrival(),
+      onQuickStart: () => void this.quickStart(),
+      onDialogueSkip: () => {
+        if (!this.openingDialogue) return;
+        // the cultural statement is always shown first
+        if (this.dlgQueue[0]?.who === '文化聲明') return;
+        while (this.openingDialogue && this.dlgQueue.length) this.advanceDialogue();
+      },
       onPeriod: (p) => this.setPeriod(p),
       onSeason: (s) => this.setSeason(s),
       onFitWait: () => this.fitFocusClock(),
@@ -936,6 +943,31 @@ export class Game {
     this.input.consumeInteract();
   }
 
+  private quickStarting = false;
+  private openingDialogue = false;
+
+  /** one tap on the title: load the island and arrive by boat at 開元港 with the default home village */
+  private async quickStart(): Promise<void> {
+    if (this.quickStarting || this.state.started) return;
+    if (this.saveMeta(readSave())) { this.ui.showOrigin(); return; }
+    this.quickStarting = true;
+    try {
+      if (!this.worldReady) this.ui.showBootLoading();
+      await this.loadWorld((p, label) => {
+        this.loadP = p;
+        this.loadLabel = label;
+        this.ui.setLoad(p, label);
+      });
+      this.disposeIntro();
+      this.begin('yayo', this.state.gender, 'm', 'boat', false, 'yayo');
+    } catch (err) {
+      console.error(err);
+      this.ui.showOrigin();
+    } finally {
+      this.quickStarting = false;
+    }
+  }
+
   /** skip: while loading, wait; during the painted ride, jump to the notebook; during the notebook, start the game */
   private endArrival(): void {
     const a = this.arrival;
@@ -1230,6 +1262,12 @@ export class Game {
     }
     this.activity = 'dialogue';
     this.ui.openDialogue(cur.who, cur.zh, cur.tao, this.state.lang, this.dlgQueue.length === 1, cur.portrait, cur.art);
+    this.syncDialogueSkip();
+  }
+
+  private syncDialogueSkip(): void {
+    const cur = this.dlgQueue[0];
+    this.ui.setDialogueSkip(!!(this.openingDialogue && cur && cur.who !== '文化聲明' && this.dlgQueue.length > 1));
   }
 
   private advanceDialogue(): void {
@@ -1237,6 +1275,7 @@ export class Game {
     if (cur?.unlocks) this.applyUnlocks(cur.unlocks);
     if (this.dlgQueue.length) this.showCurrentLine();
     else {
+      this.openingDialogue = false;
       this.ui.closeDialogue();
       this.audioSceneQuest = null; // audio scene ends with its dialogue
       if (this.activity === 'dialogue') this.activity = 'explore';
@@ -1823,6 +1862,7 @@ export class Game {
   openQueue(lines: DlgLine[], after?: () => void): void {
     this.dlgQueue = lines.slice();
     this.afterDialogue = after ?? null;
+    this.openingDialogue = false;
     this.showCurrentLine();
   }
 
@@ -1852,6 +1892,8 @@ export class Game {
       return;
     }
     this.openQueue(lines, finish);
+    this.openingDialogue = q.id === 'Q01';
+    this.syncDialogueSkip();
   }
 
   completeStep(q: QuestDef, sub = -1): void {
@@ -1865,10 +1907,22 @@ export class Game {
     this.saveNow();
   }
 
+  private questUiQueued = false;
+
   /** toasts for finished / newly unlocked quests (several unlocks at once → one toast) */
   private handleQuestEvents(ev: QuestEvent[], silent = false): void {
     if (!ev.length) return;
     this.questDirty = true;
+    // don't wait for the next rendered frame: on a slow device a finished side quest stayed on the HUD for seconds
+    if (this.state.started && ev.some((e) => e.type === 'done' && !e.q.silent)) {
+      if (!this.questUiQueued) {
+        this.questUiQueued = true;
+        queueMicrotask(() => {
+          this.questUiQueued = false;
+          if (this.state.started) this.refreshQuestUi(this.questDirty);
+        });
+      }
+    }
     // r6-p1 (Larry): the moment M1 unlocks it becomes the tracked quest (the Q02–Q05 tour before it is untouched)
     if (ev.some((e) => e.type === 'unlock' && e.q.id === 'M1')) this.quests.tracked = 'M1';
     if (silent) return;
@@ -3186,7 +3240,7 @@ export class Game {
     }
     updatePartyOutline(dt, this.armOn, this.player, this.party); // faint see-through ghost where the party is hidden
     if (this.streamTick <= 0 || performance.now() - this.streamAt > 400) this.streamNpcs();
-    this.npcs.update(dt, this.camera, this.player);
+    this.npcs.update(dt, this.camera, this.player, true);
     this.goats?.update(dt, this.player.x, this.player.z);
     this.updateCharacterTint(dt);
     this.decor.update(dt, this.camera, t, this.state.season === 'rayon' || this.state.season === 'meyvanwa');
@@ -3641,6 +3695,7 @@ export class Game {
   }
 
   private expose(): void {
+    const self = this;
     if (!DEBUG_API) return;
     const api = {
       ready: true,
@@ -3744,7 +3799,7 @@ export class Game {
       },
       places: this.places,
       /** S2 checks: the live NPC system (roles, leash, period change, exclusion) */
-      npcSys: this.npcs,
+      get npcSys(): NpcSystem { return self.npcs; },
       /** S2 2.1 check: road / footpath route between two points */
       roadRoute: (x0: number, z0: number, x1: number, z1: number) => roadRoute({ x: x0, z: z0 }, { x: x1, z: z1 }),
       roadGraphInfo: () => roadGraphInfo(),

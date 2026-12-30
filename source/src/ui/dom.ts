@@ -40,7 +40,7 @@ import {
 import { runPageFlip } from './pageFlip';
 import { getCapturedAlbumVM } from './phase1b';
 import { onLangPick, syncLangToggles } from './lang';
-import { english, isBi, isEn } from './i18n';
+import { english, isBi, isEn, uiLang } from './i18n';
 import { CARD_ART, cardTapGuard } from './cards';
 import { QuestTrackers, trackersHtml, type TrackerExtra, type TrackerVM } from './trackers';
 import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
@@ -112,6 +112,10 @@ export interface UiHooks {
   onContinue: () => void;
   /** 0.1.4 arrival screen: 搭飛機 or 搭船 picked */
   onArrival: (way: 'plane' | 'boat') => void;
+  /** one-tap start from the title: default party, arrive by boat at 開元港 */
+  onQuickStart?: () => void;
+  /** skip the remaining arrival dialogue (the cultural statement is always shown first) */
+  onDialogueSkip?: () => void;
   /** 0.1.4 arrival screen: back to the party screen */
   onArrivalBack: () => void;
   /** 0.1.4 arrival cut-scene: skip (tap / key) */
@@ -282,7 +286,12 @@ export class UI {
             <button type="button" class="btn-ghost title-cont-btn" id="btn-title-continue">繼續上次的旅程</button>
             <span class="tc-meta" id="title-continue-meta"></span>
           </div>
+          <div class="title-more"><button type="button" class="btn-ghost title-cont-btn" id="btn-title-custom">自訂隊伍與交通</button></div>
           <p class="title-note">會播放音樂，可以在遊戲裡按 ♪ 調整音量。</p>
+          <div class="title-lang" id="title-lang" role="group" aria-label="語言 / Language" data-keep-lang>
+            <button type="button" data-ui-lang="zh" lang="zh-Hant" class="${uiLang() !== 'en' ? 'on' : ''}" aria-pressed="${uiLang() !== 'en'}">中文</button>
+            <button type="button" data-ui-lang="en" lang="en" class="${uiLang() === 'en' ? 'on' : ''}" aria-pressed="${uiLang() === 'en'}">English</button>
+          </div>
         </div>
         <p class="cover-foot">族語拼寫採教育部原住民族語言書寫系統；文化、食譜、營養與歌謠內容為教學原型，各部落與各家做法不同，細節仍待族人與社群審閱。<span class="app-ver" id="app-ver">　版本 ${__APP_VERSION__}</span></p>
       </div>
@@ -394,6 +403,7 @@ export class UI {
       </div>
       <div class="vpad-zone" id="vpad-zone" style="display:none" aria-hidden="true"></div>
       <div class="minimap" id="minimap" style="display:none" aria-label="島嶼地圖">
+        <button type="button" class="minimap-toggle" id="minimap-toggle" aria-expanded="true" aria-controls="minimap-canvas" aria-label="收合小地圖"><span class="mm-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></span><span class="mm-txt">地圖</span></button>
         <canvas id="minimap-canvas" width="200" height="256"></canvas>
         <div class="minimap-pins" id="minimap-pins"></div>
         <button type="button" class="minimap-badge" id="btn-travel">環島傳送</button>
@@ -480,6 +490,7 @@ export class UI {
             <button type="button" data-dlg-lang="zh" role="radio" aria-checked="true" lang="zh-Hant">繁中</button>
             <button type="button" data-dlg-lang="en" role="radio" aria-checked="false" lang="en">EN</button>
           </div>
+          <button type="button" class="dlg-skip" id="dlg-skip" hidden>跳過開場對話</button>
           <button type="button" class="next" id="dlg-next">繼續</button>
         </div>
         </div>
@@ -605,11 +616,12 @@ export class UI {
     this.refreshGenderPreview();
     this.bindActivate(this.el('#btn-continue'), () => this.hooks.onContinue());
     // 0.1.4 opening: title → (party) → arrival choice → cut-scene
-    this.bindActivate(this.el('#btn-title-start'), () => this.leaveTitle());
+    this.bindActivate(this.el('#btn-title-start'), () => this.quickStart());
+    this.bindActivate(this.el('#btn-title-custom'), () => this.leaveTitle());
     this.bindActivate(this.el('#btn-title-continue'), () => this.hooks.onTitleContinue?.());
     this.el('#title-screen').addEventListener('pointerup', (e) => {
-      if ((e.target as HTMLElement).closest('button')) return;
-      this.leaveTitle();
+      if ((e.target as HTMLElement).closest('button, #title-lang')) return;
+      this.quickStart();
     });
     for (const w of ['plane', 'boat'] as const) this.bindActivate(this.el(`#btn-arrive-${w}`), () => this.hooks.onArrival(w));
     this.bindActivate(this.el('#btn-arrive-back'), () => this.hooks.onArrivalBack());
@@ -683,11 +695,16 @@ export class UI {
     const dlgEl = this.el('#dialogue');
     dlgEl.addEventListener('pointerdown', (e: PointerEvent) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
-      if ((e.target as HTMLElement | null)?.closest?.('#dlg-lang-toggle')) return;
+      if ((e.target as HTMLElement | null)?.closest?.('#dlg-lang-toggle, #dlg-skip')) return;
       if (cardTapGuard()) return;
       e.stopPropagation();
       lastDlgPointerAt = performance.now();
       advanceDialogueUi();
+    });
+    this.el('#dlg-skip').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (cardTapGuard()) return;
+      this.hooks.onDialogueSkip?.();
     });
     this.el('#dlg-next').addEventListener('click', (e) => {
       if (cardTapGuard()) return;
@@ -782,7 +799,18 @@ export class UI {
       e.stopPropagation();
       this.hooks.onOverlay('travel', true);
     });
-    this.el('#minimap').addEventListener('click', () => this.hooks.onOverlay('travel', true));
+    this.el('#minimap').addEventListener('click', () => {
+      // collapsed: the tap opens the minimap again instead of the travel sheet
+      if (this.el('#minimap').classList.contains('is-collapsed')) { this.setMinimapCollapsed(false); return; }
+      this.hooks.onOverlay('travel', true);
+    });
+    this.el('#minimap-toggle').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const mm = this.el('#minimap');
+      this.setMinimapCollapsed(!mm.classList.contains('is-collapsed'));
+    });
+    // phones and tablets: the minimap starts folded to a small 地圖 button so it never sits over the joystick area
+    if (this.isCompactUi()) this.setMinimapCollapsed(true);
     this.el('#travel-close').addEventListener('click', () => this.hooks.onOverlay('travel', false));
     // the travel sheet has no dim layer of its own: a tap anywhere outside it (and outside the buttons that open it) closes it
     onBackdropTap(document, (t) => this.overlay === 'travel' && !(t as HTMLElement | null)?.closest?.('#travel-sheet, #btn-travel, #minimap, #confirm-backdrop'), () => this.hooks.onOverlay('travel', false));
@@ -1076,6 +1104,22 @@ export class UI {
     this.focusIn('#btn-title-start');
   }
 
+  private refreshTitleStart(): void {
+    const custom = this.root.querySelector<HTMLElement>('#btn-title-custom');
+    if (custom) custom.hidden = !this.el('#title-continue').hidden;
+  }
+
+  private quickStartBusy = false;
+  private quickStart(): void {
+    if (!this.screenShown('title') || this.quickStartBusy) return;
+    // returning players keep the usual choice screen, so a stray tap never threatens a saved journey
+    if (!this.hooks.onQuickStart || !this.el('#title-continue').hidden) { this.leaveTitle(); return; }
+    this.quickStartBusy = true;
+    menuSfx('menu_confirm');
+    this.hooks.onQuickStart();
+    window.setTimeout(() => { this.quickStartBusy = false; }, 1000);
+  }
+
   private leaveTitle(): void {
     if (!this.screenShown('title')) return;
     menuSfx('menu_confirm');
@@ -1217,11 +1261,40 @@ export class UI {
     }
   }
 
-  /** 0.1.6: background download chip (hidden when nothing is loading) */
+  private bgPct = 0;
+  private bgOver = false;
+
+  /**
+   * 0.1.6: background download chip (hidden when nothing is loading). The percentage never goes backwards: each new
+   * batch (a village's people, music) used to restart the count (75% → 19% → 79%). Once the game is playable
+   * (html[data-started]) the chip stays hidden.
+   */
   setBgLoad(done: number, total: number): void {
     const el = this.el('#bg-load');
-    el.hidden = total <= 0 || done >= total;
-    if (!el.hidden) this.el('#bg-load-label').textContent = `背景下載 ${Math.round((done / total) * 100)}%`;
+    if (document.documentElement.dataset.started === '1') this.bgOver = true;
+    if (this.bgOver) {
+      el.hidden = true;
+      return;
+    }
+    if (total <= 0 || done >= total) {
+      // a finished batch resets the counters to 0; only hide once it really reached the end
+      if (total > 0 || this.bgPct >= 100) el.hidden = true;
+      return;
+    }
+    this.bgPct = Math.max(this.bgPct, Math.round((done / total) * 100));
+    el.hidden = false;
+    this.el('#bg-load-label').textContent = `背景下載 ${this.bgPct}%`;
+  }
+
+  /** fold / unfold the minimap (the 環島傳送 travel sheet still opens from the unfolded map) */
+  setMinimapCollapsed(on: boolean): void {
+    const mm = this.el('#minimap');
+    mm.classList.toggle('is-collapsed', on);
+    const t = this.el('#minimap-toggle');
+    t.setAttribute('aria-expanded', String(!on));
+    t.setAttribute('aria-label', on ? '展開小地圖' : '收合小地圖');
+    this.placeHelpToast();
+    if (this.toastCards.length) this.placeToastStack();
   }
 
   private explicitGuideDist = false;
@@ -1247,7 +1320,8 @@ export class UI {
     const d = this.el('#guide-dist');
     if (d.textContent !== p.dist) d.textContent = p.dist;
     if (!this.explicitGuideDist) {
-      const m = Number.parseFloat(p.dist);
+      const mm2 = /(\d+(?:\.\d+)?)\s*m\s*$/.exec(p.dist);
+      const m = mm2 ? Number(mm2[1]) : NaN;
       this.trackers.setDistance(Number.isFinite(m) ? m : null);
     }
   }
@@ -1346,6 +1420,8 @@ export class UI {
       const chips = this.isCompactUi() ? this.content?.help.toastTouch : this.content?.help.toastDesktop;
       this.el('#help-toast-msg').replaceChildren(...(chips ?? []).map((t) => span('k', t)));
       this.el('#help-toast').style.display = 'flex';
+      this.placeHelpToast();
+      requestAnimationFrame(() => this.placeHelpToast());
       this.armHelpToastDismiss();
       return;
     }
@@ -1440,7 +1516,10 @@ export class UI {
     if (this.helpTimer !== null) this.dismissHelpToast();
     // 0.1.4 opening: any key leaves the title / skips the arrival cut-scene (after this key's own handling)
     if (this.screenShown('intro')) window.setTimeout(() => this.hooks.onArrivalSkip(), 0);
-    else if (this.screenShown('title')) window.setTimeout(() => this.leaveTitle(), 0);
+    else if (this.screenShown('title')) {
+      const focused = document.activeElement?.id;
+      if (focused !== 'btn-title-custom' && focused !== 'btn-title-continue' && !document.activeElement?.closest('#title-lang')) window.setTimeout(() => this.quickStart(), 0);
+    }
   }
 
   private confirmResolve: ((ok: boolean) => void) | null = null;
@@ -1529,7 +1608,14 @@ export class UI {
 
   private armHelpToastDismiss(): void {
     this.disarmHelpToastDismiss();
-    this.helpTimer = window.setTimeout(() => this.dismissHelpToast(), 4500);
+    const expire = () => {
+      if (this.el('#dialogue').classList.contains('open')) {
+        this.helpTimer = window.setTimeout(expire, 1000);
+        return;
+      }
+      this.dismissHelpToast();
+    };
+    this.helpTimer = window.setTimeout(expire, 4500);
     // key presses reach onAnyKey() through Input (single keyboard pipeline); pointers are handled here
     const onPointer = (e: Event): void => {
       const node = e.target as HTMLElement | null;
@@ -1551,6 +1637,30 @@ export class UI {
       this.helpUnbind();
       this.helpUnbind = null;
     }
+  }
+
+  /** keep the first-entry controls hint clear of the party, quest card and minimap */
+  private placeHelpToast(): void {
+    const help = this.el('#help-toast');
+    if (help.style.display === 'none') return;
+    help.style.top = '';
+    const blockers = ['#party-bar', '#clock-wrap', '#quest-tracker', '#minimap'];
+    for (let pass = 0; pass < blockers.length; pass++) {
+      let moved = false;
+      for (const sel of blockers) {
+        const el = this.root.querySelector<HTMLElement>(sel);
+        if (!el || el.hidden || getComputedStyle(el).display === 'none') continue;
+        const h = help.getBoundingClientRect();
+        const q = el.getBoundingClientRect();
+        if (q.width > 0 && q.height > 0 && q.right > h.left - 4 && q.left < h.right + 4 && q.bottom > h.top - 4 && q.top < h.bottom + 4) {
+          const cur = parseFloat(help.style.top || getComputedStyle(help).top) || h.top;
+          help.style.top = `${Math.ceil(cur + q.bottom + 6 - h.top)}px`;
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    this.watchToastLayout();
   }
 
   dismissHelpToast(): void {
@@ -1651,7 +1761,18 @@ export class UI {
   }
 
   closeDialogue(): void {
+    this.setDialogueSkip(false);
     this.dlg.close();
+    const help = this.root.querySelector<HTMLElement>('#help-toast');
+    if (help && help.style.display !== 'none' && this.helpTimer !== null) {
+      this.placeHelpToast();
+      this.armHelpToastDismiss();
+    }
+  }
+
+  setDialogueSkip(on: boolean): void {
+    const el = this.el('#dlg-skip');
+    if (el.hidden !== !on) el.hidden = !on;
   }
 
   private lastAdvance = { sig: '', at: 0 };
@@ -1778,11 +1899,86 @@ export class UI {
     return window.innerHeight < 460 ? 1 : 3;
   }
 
+  /** short phones: keep only the newest notices that fit above the interaction prompt and touch controls */
+  private fitToastsAboveControls(box: HTMLElement): void {
+    if (!this.isCompactUi() || !box.classList.contains('show')) return;
+    const area = box.getBoundingClientRect();
+    let limit = window.innerHeight - 8;
+    for (const sel of ['#interact-prompt', '#vpad', '#cam-btns']) {
+      const el = this.root.querySelector<HTMLElement>(sel);
+      if (!el) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || el.hidden) continue;
+      const q = el.getBoundingClientRect();
+      if (q.width > 0 && q.height > 0 && q.right > area.left && q.left < area.right) limit = Math.min(limit, q.top - 6);
+    }
+    const extra = this.toastCards.findIndex((c, i) => i > 0 && c.el.getBoundingClientRect().bottom > limit);
+    if (extra > 0) {
+      for (const c of this.toastCards.slice(extra)) {
+        window.clearTimeout(c.timer);
+        c.el.remove();
+      }
+      this.toastCards = this.toastCards.slice(0, extra);
+    }
+    this.watchPromptForToasts();
+  }
+
+  private promptWatch = false;
+  private watchPromptForToasts(): void {
+    if (this.promptWatch || typeof MutationObserver === 'undefined') return;
+    const p = this.root.querySelector('#interact-prompt');
+    if (!p) return;
+    this.promptWatch = true;
+    new MutationObserver(() => {
+      if (this.toastCards.length) this.placeToastStack();
+    }).observe(p, { attributes: true, attributeFilter: ['class'] });
+  }
+
   /** the stack sits right under the top-right buttons (圖鑑手札, ♪, ?), wherever the layout puts them */
   private placeToastStack(): void {
     const box = this.el('#unlock-toast');
     const r = this.root.querySelector<HTMLElement>('.hud-right')?.getBoundingClientRect();
     if (r && r.height > 0) box.style.top = `${Math.round(r.bottom + 6)}px`;
+    // notices drop below the quest card and the minimap instead of covering either of them
+    if (box.classList.contains('show')) {
+      const blockers = ['#quest-tracker', '#minimap', '#clock-wrap', '#party-bar', '#help-toast']
+        .map((sel) => this.root.querySelector<HTMLElement>(sel))
+        .filter((el): el is HTMLElement => !!el && !el.hidden && getComputedStyle(el).display !== 'none');
+      for (let pass = 0; pass < blockers.length; pass++) {
+        let moved = false;
+        for (const el of blockers) {
+          const cards = [...box.children].map((c) => c.getBoundingClientRect()).filter((c) => c.width > 0 && c.height > 0);
+          if (!cards.length) break;
+          const left = Math.min(...cards.map((c) => c.left));
+          const right = Math.max(...cards.map((c) => c.right));
+          const top = Math.min(...cards.map((c) => c.top));
+          const bottom = Math.max(...cards.map((c) => c.bottom));
+          const q = el.getBoundingClientRect();
+          if (q.width > 0 && q.height > 0 && q.right > left - 4 && q.left < right + 4 && q.bottom > top - 4 && q.top < bottom + 4) {
+            const cur = parseFloat(box.style.top) || box.getBoundingClientRect().top;
+            box.style.top = `${Math.ceil(cur + q.bottom + 6 - top)}px`;
+            moved = true;
+          }
+        }
+        if (!moved) break;
+      }
+    }
+    this.fitToastsAboveControls(box);
+    this.watchToastLayout();
+  }
+
+  private toastWatch = false;
+  private watchToastLayout(): void {
+    if (this.toastWatch || typeof ResizeObserver === 'undefined') return;
+    this.toastWatch = true;
+    const ro = new ResizeObserver(() => {
+      if (this.toastCards.length) this.placeToastStack();
+      this.placeHelpToast();
+    });
+    for (const sel of ['#quest-tracker', '#unlock-toast', '#minimap']) {
+      const el = this.root.querySelector(sel);
+      if (el) ro.observe(el);
+    }
   }
 
   private buildToastCard(card: HTMLElement, item: ToastItem): boolean {
@@ -1872,8 +2068,8 @@ export class UI {
       }
     }
     const hasRich = this.buildToastCard(c.el, item);
-    this.placeToastStack();
     this.syncToastBox();
+    this.placeToastStack();
     const card = c;
     card.timer = window.setTimeout(() => this.dropToastCard(card), hasRich ? 3400 : 3000);
   }
@@ -2572,6 +2768,7 @@ export class UI {
     this.el('#continue-meta').textContent = meta ?? '';
     // 0.1.6: also on the title screen — straight to the island at the saved spot (no party screen, no ride in)
     this.el('#title-continue').hidden = meta === null;
+    this.refreshTitleStart();
     this.el('#title-continue-meta').textContent = meta ?? '';
   }
 

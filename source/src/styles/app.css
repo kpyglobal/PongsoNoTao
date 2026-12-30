@@ -2224,7 +2224,7 @@ html[data-ui="en"] #journal-tabs button { font-size: calc(12px * var(--ts, 1)); 
   .nb-chip-row, .nb-pager { position: relative; z-index: 3; }
   .nb-tools { position: relative; z-index: 4; }
   .dlg-lang-toggle button { min-width: 44px; justify-content: center; } /* neighbours 3px apart: the width is real, only the height is padded */
-  #btn-journal::after, #btn-help::after, #btn-bgm::after, #clock-chip::after, .party-bar .pm::after, #dlg-next::after, .dlg-lang-toggle button::after, .nb-filter-btn::after, .nb-pg::after, .nb-chip::after, .nb-giver-chip::after, .nb-gear::after, .nb-stories-btn::after {
+  #btn-journal::after, #clock-chip::after, #dlg-next::after, .dlg-lang-toggle button::after, .nb-filter-btn::after, .nb-pg::after, .nb-giver-chip::after, .nb-gear::after, .nb-stories-btn::after {
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }
   #clock-chip::after { top: calc(50% - 9px); height: 48px; } /* the party row sits right below: the hit square grows upward only */
@@ -2232,7 +2232,6 @@ html[data-ui="en"] #journal-tabs button { font-size: calc(12px * var(--ts, 1)); 
   .nb-giver-strip { padding-top: 8px; padding-bottom: 17px; margin-top: -7px; margin-bottom: -9px; }
   /* the first chip row has no room above it (the list clips): the hit square hangs below the chip, in padding taken back by the margin */
   .nb-chips { padding-top: 0; padding-bottom: 22px; margin-top: 0; margin-bottom: -11px; }
-  .nb-chip::after { top: calc(50% + 11px); }
   .nb-filter-btn { padding: 15px 11px; margin: -15px 0 0 auto; }
   .nb-filter-btn::after { display: none; }
   .nb-pager { min-height: 44px; }
@@ -2279,3 +2278,184 @@ html[data-ui="en"] #journal-tabs button { font-size: calc(12px * var(--ts, 1)); 
 @media (prefers-reduced-motion: reduce) {
   .ride-btn.pulse-once { animation: none; outline: 3px solid var(--teal); outline-offset: 2px; }
 }
+
+/* ===== QL hud: collapsible minimap, one quest guide, tidy phone HUD ===== */
+.minimap .minimap-toggle {
+  display: block; position: absolute; top: 3px; right: 3px; z-index: 3;
+  appearance: none; border: 0; border-radius: 50%; width: 28px; height: 28px; padding: 0;
+  background: rgba(20, 34, 40, 0.82); color: #f6efe0; font: 700 16px var(--font); line-height: 28px; cursor: pointer;
+}
+.minimap-toggle .mm-ico, .minimap-toggle .mm-txt { display: none; }
+.minimap-toggle::before { content: "–"; }
+.minimap.is-collapsed {
+  width: 50px; height: 50px; border-radius: 50%; cursor: pointer;
+}
+.minimap.is-collapsed canvas, .minimap.is-collapsed .minimap-pins, .minimap.is-collapsed .minimap-badge { display: none; }
+.minimap.is-collapsed .minimap-toggle {
+  inset: 0; width: 100%; height: 100%; background: transparent; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+}
+.minimap.is-collapsed .minimap-toggle::before { content: none; }
+.minimap.is-collapsed .minimap-toggle .mm-ico { display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; }
+.minimap.is-collapsed .minimap-toggle .mm-txt { display: block; font-size: calc(10px * var(--ts, 1)); line-height: 1.2; }
+.minimap-toggle:focus-visible { outline: 2px solid #f6efe0; outline-offset: -3px; }
+.minimap-toggle .mm-ico[data-en]::after { display: none; }
+/* phones: the minimap lives on the right edge in the upper half, folded to a small 地圖 button by default,
+   so the lower-left and the lower half stay free for the (floating) joystick */
+@media (max-width: 640px) and (orientation: portrait), (pointer: coarse) and (orientation: portrait) {
+  .minimap {
+    left: auto; right: calc(8px + var(--safe-r)); bottom: auto; top: calc(126px + var(--safe-t));
+    width: 92px; height: 118px;
+  }
+  .quest-trackers { max-width: calc(100% - 104px); }
+}
+@media (orientation: landscape) and (pointer: coarse) {
+  .minimap {
+    left: auto; right: calc(12px + var(--safe-r)); bottom: auto; top: calc(52px + var(--safe-t, 0px));
+  }
+}
+@media (max-width: 640px) and (orientation: portrait) and (max-height: 700px) {
+  .quest-trackers { max-height: 40dvh; }
+  .quest-tracker:not(.is-collapsed) .qt-body { max-height: calc(40dvh - 50px); overflow-y: auto; gap: 3px; padding: 5px 8px 6px; }
+  .unlock-toast { gap: 4px; }
+  .unlock-toast .toast-card { padding: 5px 10px; }
+  .unlock-toast .toast-en { display: inline; margin-left: 6px; }
+  .minimap:not(.is-collapsed) { width: 80px; height: 102px; }
+}
+html[data-ui="zhen"] #quest-tracker .qt-btn[data-en]::after { display: inline; margin-inline-start: 5px; }
+html[data-ui="zhen"] .minimap-toggle [data-en]::after { display: none; }
+
+/* one main guide: the distance sits on the compact quest line, not again under the arrow */
+.guide-arrow .ga-dist { display: none; }
+/* one main guide: when the tracked target is in reach, its talk / interact prompt is the only cue */
+.guide-arrow.at-target { display: none; }
+/* background loading is silent once the first playable load is done */
+html[data-started="1"] #bg-load { display: none !important; }
+.title-more { margin-top: 10px; }
+/* skip sits beside the speaker's name, leaving the language and continue row as it was */
+#dlg-skip {
+  appearance: none; position: absolute; top: -3px; right: 0; z-index: 2;
+  border: 1px solid rgba(44,33,24,0.35); border-radius: 999px; background: rgba(255,250,240,0.85);
+  color: inherit; font: 600 calc(12px * var(--ts, 1)) var(--font); line-height: 1.2;
+  min-height: 28px; padding: 4px 10px; white-space: nowrap; cursor: pointer; touch-action: manipulation;
+}
+.dlg-body:has(#dlg-skip:not([hidden])) .who { min-height: 26px; padding-right: calc(120px * var(--ts, 1)); }
+#dlg-skip[hidden] { display: none; }
+#dlg-skip:focus-visible { outline: 2px solid var(--teal-deep); outline-offset: 2px; }
+.minimap.is-collapsed .minimap-toggle .mm-ico svg { width: 18px; height: 18px; display: block; }
+
+/* bilingual buttons otherwise inherit their size from the parent; keep the travel badge a small strip */
+#ui-root .minimap .minimap-badge,
+html[data-ui="zhen"] #ui-root .minimap .minimap-badge[data-en] {
+  left: 3px; right: 3px; bottom: 3px; transform: none; box-sizing: border-box;
+  border-radius: 8px; padding: 1px 2px; min-height: 0; line-height: 1.1;
+  font-size: 10px; letter-spacing: 0; text-align: center;
+}
+html[data-ui="zhen"] #ui-root .minimap .minimap-badge[data-en]::after { display: none; }
+#ui-root .minimap.is-collapsed .minimap-badge { display: none; }
+html[data-ui="en"] #ui-root .minimap .minimap-badge[data-en] { font-size: 10px; }
+/* the first-entry controls hint is for free play: keep it out of the way while a dialogue is open */
+#ui-root:has(#dialogue.open) .help-toast { visibility: hidden; }
+
+/* HUD touch buttons: the button itself is 44x44, so no invisible hit area extends its scroll size.
+   Negative margins and a painted ::before keep the previous visual size and placement. */
+@media (max-width: 640px), (pointer: coarse) {
+  #ui-root #btn-help, #ui-root #btn-bgm {
+    --hud-hit: 5px;
+    flex: 0 0 auto;
+    width: 44px; height: 44px; margin: calc(-1 * var(--hud-hit)); padding: 0;
+    border: 0; border-radius: 0; background: none; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  #ui-root .party-bar .pm {
+    --hud-hit: 2px;
+    flex: 0 0 auto;
+    min-width: 44px; min-height: 44px;
+    margin: -2px; padding: 4px;
+    border-color: transparent; border-radius: 0; background: none; box-shadow: none;
+  }
+  #ui-root .party-bar .pm.away { padding-right: 8px; }
+  #ui-root #btn-help::before, #ui-root #btn-bgm::before, #ui-root .party-bar .pm::before {
+    content: ""; position: absolute; inset: var(--hud-hit); z-index: -1;
+    border-radius: 999px; pointer-events: none;
+    background: rgba(250, 243, 226, 0.78);
+    border: 1px solid rgba(44, 33, 24, 0.45);
+    -webkit-backdrop-filter: blur(6px) saturate(1.2); backdrop-filter: blur(6px) saturate(1.2);
+  }
+  #ui-root .party-bar .pm::before {
+    /* absolute inset starts inside the 1px transparent border */
+    inset: 1px;
+    background: rgba(250, 243, 226, 0.9);
+    box-shadow: 0 3px 10px rgba(20, 30, 36, 0.16);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  #ui-root .party-bar .pm.on::before { background: var(--teal-deep); border-color: var(--teal-deep); }
+  #ui-root .party-bar .pm.away::before { border-style: dashed; }
+  #ui-root #btn-help::after, #ui-root #btn-bgm::after, #ui-root .party-bar .pm::after { display: none; }
+  #ui-root #btn-help:hover::before, #ui-root #btn-bgm:hover::before { background: #fffaf0; }
+  #ui-root #btn-help:focus-visible, #ui-root #btn-bgm:focus-visible, #ui-root .party-bar .pm:focus-visible { outline: none; }
+  #ui-root #btn-help:focus-visible::before, #ui-root #btn-bgm:focus-visible::before, #ui-root .party-bar .pm:focus-visible::before { outline: 2px solid var(--teal); outline-offset: 2px; }
+}
+@media (max-width: 640px) {
+  #ui-root #btn-help, #ui-root #btn-bgm { --hud-hit: 7px; margin: -7px; }
+}
+@media (pointer: coarse) {
+  #ui-root #btn-help::before, #ui-root #btn-bgm::before {
+    background: rgba(250, 243, 226, 0.94);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  #ui-root #btn-help:hover::before, #ui-root #btn-bgm:hover::before { background: #fffaf0; }
+}
+
+/* small language choice on the title screen; starting with one tap stays the main action */
+.title-lang { display: inline-flex; gap: 2px; margin-top: 8px; padding: 2px; border: 1px solid rgba(44,33,24,.3); border-radius: 999px; background: rgba(255,250,240,.7); }
+.title-lang button {
+  appearance: none; border: 0; border-radius: 999px; background: transparent; color: var(--ink);
+  font: 600 calc(12px * var(--ts, 1)) var(--font); min-width: 52px; min-height: 30px; padding: 3px 12px;
+  cursor: pointer; touch-action: manipulation;
+}
+.title-lang button.on { background: var(--teal-deep); color: var(--foam); }
+#ui-root .title-lang button:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+
+/* touch: 44px tall skip and title-language targets; the skip button keeps its small pill */
+@media (max-width: 640px), (pointer: coarse) {
+  #ui-root #dlg-skip {
+    top: -11px; min-height: 44px; padding: 13px 10px;
+    border: 0; border-radius: 0; background: none;
+  }
+  #ui-root #dlg-skip::before {
+    content: ""; position: absolute; inset: 8px 0; z-index: -1; pointer-events: none;
+    border: 1px solid rgba(44,33,24,0.35); border-radius: 999px; background: rgba(255,250,240,0.85);
+  }
+  #ui-root .title-lang { position: relative; }
+  #ui-root .title-lang button { min-height: 44px; margin: -7px 0; position: relative; z-index: 1; border-radius: 0; background: none; }
+  #ui-root .title-lang button::before {
+    content: ""; position: absolute; inset: 7px 0; z-index: -1; pointer-events: none; border-radius: 999px;
+  }
+  #ui-root .title-lang button.on::before { background: var(--teal-deep); }
+}
+
+/* notebook filter chips on touch screens: the button itself is 44x44; the inner face keeps the small pill */
+.nb-chip-face { display: contents; }
+@media (max-width: 640px), (pointer: coarse) {
+  #ui-root .nb-chips { align-items: flex-start; padding-top: 0; padding-bottom: 0; margin-bottom: -11px; }
+  #ui-root .nb-chip {
+    min-width: 44px; min-height: 44px; align-items: flex-start; justify-content: center;
+    padding: 0; border: 0; border-radius: 0; background: none;
+  }
+  #ui-root .nb-chip .nb-chip-face {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%;
+    padding: 3px 10px; border: 1px solid rgba(31, 111, 112, 0.34); border-radius: 999px;
+    background: rgba(255, 252, 243, 0.65);
+  }
+  #ui-root .nb-chip.on .nb-chip-face { background: var(--teal-deep); border-color: var(--teal-deep); }
+  #ui-root .nb-chip:focus-visible { outline: none; }
+  #ui-root .nb-chip:focus-visible .nb-chip-face { outline: 2px solid var(--teal); outline-offset: 1px; }
+}
+
+/* keep the notebook filter on one line */
+.nb-filter-btn { flex: none; white-space: nowrap; }
+
+/* English title: the separator is narrower in the English font; use tighter English letter spacing to make room */
+html[data-ui="en"] .game-title .t-zh { letter-spacing: 0.02em; }
+html[data-ui="en"] .game-title .t-bar { padding: 0 0.16em; text-align: center; }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HD2D, type Assets } from '../core/assets';
 import { NPC_STREAM_BUDGET, defaultNpcStreamTier, parseNpcStreamTier, type NpcStreamTier } from '../core/npcStreamQuality';
+
 import { BlobShadow, CHAR_WORLD_H, makeNpcCharacter, type SpriteBillboard } from './billboard';
 import type { NpcSheetRef } from '../core/assets';
 import {
@@ -27,6 +28,10 @@ const SPAWN_SEP = 1.0;
 import { WALK_SPEED } from './player';
 
 import type { NpcDef } from '../content/types';
+
+/** quest-guide focus dim: desaturation strength at full dim, and the lowest opacity a focused-dim NPC may show */
+const FOCUS_DESAT = 0.5;
+const FOCUS_MIN_OPACITY = 0.85;
 export type { NpcDef } from '../content/types';
 
 /** walk sheet used when an NPC's own art is not there yet (new data-only NPCs: content/npcs/*.json) */
@@ -227,19 +232,19 @@ export class NpcActor {
   }
 
   /** Headless wander / escort step (sprites optional). `follow` is the player when escorting. */
-  tickMove(dt: number, follow?: { x: number; z: number } | null, onScreen?: ((x: number, z: number) => boolean) | null): void {
+  tickMove(dt: number, follow?: { x: number; z: number } | null, onScreen?: ((x: number, z: number) => boolean) | null, fadeDt = dt): void {
     const spr = this.sprite;
     const rate = npcWalkRate(this.pace);
     if (spr) spr.walkRate = rate;
     if (this.revealing && !this.fade) {
       if (!spr) this.revealing = false;
       else {
-        this.alpha = Math.min(1, this.alpha + dt / FADE_SECONDS);
+        this.alpha = Math.min(1, this.alpha + fadeDt / FADE_SECONDS);
         if (this.alpha >= 1) this.revealing = false;
       }
     }
     if (this.fade) {
-      this.tickFade(dt);
+      this.tickFade(fadeDt);
       return;
     }
     // 4.3: a tracked geologist / cultural worker stands still so the player can find them
@@ -399,13 +404,13 @@ export class NpcActor {
     if (spr) spr.walking = true;
   }
 
-  update(dt: number, camera: THREE.Camera, follow?: { x: number; z: number } | null, onScreen?: ((x: number, z: number) => boolean) | null): void {
-    this.tickMove(dt, follow, onScreen);
+  update(dt: number, camera: THREE.Camera, follow?: { x: number; z: number } | null, onScreen?: ((x: number, z: number) => boolean) | null, fadeDt = dt): void {
+    this.tickMove(dt, follow, onScreen, fadeDt);
     const spr = this.sprite;
     if (!spr) return;
     this.sync();
     spr.updateBillboard(camera, dt, true);
-    this.applyAlpha(dt);
+    this.applyAlpha(fadeDt);
   }
 
   /** 4.4: fade out where it stands, then fade in at `to`. Nothing else moves it meanwhile. */
@@ -452,20 +457,26 @@ export class NpcActor {
       return;
     }
     if (f.phase === 'out') {
-      this.alpha = Math.max(0, this.alpha - dt / FADE_SECONDS);
-      if (this.alpha <= 0) this.finishFadeOut();
+      const next = this.alpha - dt / FADE_SECONDS;
+      this.alpha = Math.max(0, next);
+      if (this.alpha <= 0) {
+        this.finishFadeOut();
+        if (next < 0) this.tickFade(-next * FADE_SECONDS);
+      }
     } else {
       this.alpha = Math.min(1, this.alpha + dt / FADE_SECONDS);
       if (this.alpha >= 1) this.fade = null;
     }
   }
 
-  /** 2.3: other NPCs near the tracked target dim to this share while it is the focus */
+  /** 2.3: other NPCs near the tracked target dim to this share while it is the focus (shown as desaturation) */
   dimTarget = 1;
   private dim = 1;
   private shownAlpha = 1;
 
-  /** push fade alpha (4.4) x focus dim (2.3) onto the sprite; the sprite's own overlap fade is kept as the base */
+  /** push fade alpha (4.4) onto the sprite; the sprite's own overlap fade is kept as the base.
+   *  The quest-guide focus dim (2.3) no longer lowers opacity: it desaturates the sprite instead, and while it is on
+   *  the opacity never drops below FOCUS_MIN_OPACITY (focus dim 0.6 x overlap fade 0.6 used to leave ghostly passers-by). */
   private applyAlpha(dt: number): void {
     const spr = this.sprite;
     if (!spr || !this.shadow) return;
@@ -473,15 +484,22 @@ export class NpcActor {
     if (!this.fade && !this.revealing && this.alpha < 1) this.alpha = Math.min(1, this.alpha + dt / FADE_SECONDS);
     this.dim += (this.dimTarget - this.dim) * (1 - Math.exp(-dt * 8));
     if (Math.abs(this.dim - this.dimTarget) < 0.01) this.dim = this.dimTarget;
-    const a = this.alpha * this.dim;
-    if (a === 1 && this.shownAlpha === 1) return;
+    const focused = this.dim < 0.999;
+    spr.desat = focused ? Math.min(1, (1 - this.dim) / 0.4) * FOCUS_DESAT : 0;
+    const a = this.alpha;
+    if (a === 1 && this.shownAlpha === 1 && !focused && !this.wasFocused) return;
+    this.wasFocused = focused;
     this.shownAlpha = a;
     const mat = spr.mesh.material as THREE.MeshBasicMaterial;
     const base = spr.opacityValue;
-    mat.opacity = base * a;
-    mat.alphaTest = 0.55 * base * a;
+    let op = base * a;
+    // a focus-dimmed NPC that also overlaps a nearer character keeps at least FOCUS_MIN_OPACITY (unless it is fading in / out)
+    if (focused && !this.fade && !this.revealing && a >= 0.999) op = Math.max(op, FOCUS_MIN_OPACITY);
+    mat.opacity = op;
+    mat.alphaTest = 0.55 * op;
     (this.shadow.mesh.material as THREE.MeshBasicMaterial).opacity = 0.18 * a;
   }
+  private wasFocused = false;
 }
 
 function idlePause(kind?: string): number {
@@ -956,8 +974,16 @@ export class NpcSystem {
     }
   }
 
-  update(dt: number, camera: THREE.Camera, follow?: { x: number; z: number } | null): void {
-    for (const a of this.actors) a.update(dt, camera, a.pace === 'escort' ? follow : null, this.isOnScreen);
+  private lastFadeAt = 0;
+  update(dt: number, camera: THREE.Camera, follow?: { x: number; z: number } | null, realTime = false): void {
+    // visual fades follow wall-clock time: at low frame rates the clamped simulation dt left NPCs see-through for seconds
+    let fadeDt = dt;
+    if (realTime) {
+      const now = performance.now();
+      if (this.lastFadeAt && dt > 0) fadeDt = Math.max(dt, (now - this.lastFadeAt) / 1000);
+      this.lastFadeAt = now;
+    }
+    for (const a of this.actors) a.update(dt, camera, a.pace === 'escort' ? follow : null, this.isOnScreen, fadeDt);
     this.enforcePasserbyKeepOut();
   }
 
