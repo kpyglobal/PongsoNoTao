@@ -11,6 +11,7 @@ import { uiLangToggleHtml } from './i18n';
 import { trailModeToggleHtml } from './trailPref';
 import { snapModeToggle } from './viewfinder/pref';
 import { timingWindowToggle } from './timingPref';
+import { qualityPrefToggle } from './qualityPref';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -260,6 +261,9 @@ export function renderSaveTab(pages: HTMLElement, h: SaveTabHooks): void {
   // playfix r4 A3: gathering timing window on / off
   const timingRow = el('div', 'nb-set-row nb-set-timing');
   timingRow.append(el('span', 'nb-set-label', '採集時機綠區'), timingWindowToggle());
+  // Quality tier switch (自動 / 高品質 / 標準 / 順暢)
+  const qualityRow = el('div', 'nb-set-row nb-set-quality');
+  qualityRow.append(el('span', 'nb-set-label', '畫質'), qualityPrefToggle());
   const yeRows: HTMLElement[] = [];
   if (h.yearEnd?.available()) {
     const yeRow = el('div', 'nb-set-row nb-set-yearend');
@@ -279,7 +283,7 @@ export function renderSaveTab(pages: HTMLElement, h: SaveTabHooks): void {
   gl.rel = 'noopener';
   gl.textContent = '攻略';
   guideLinkRow.append(el('span', 'nb-set-label', '攻略'), gl);
-  box.append(uiRow, langRow, guideRow, trailRow, snapRow, timingRow, ...yeRows, guideLinkRow, soundControls('nb-ap'), el('p', 'muted nb-ver', `版本 ${__APP_VERSION__}`));
+  box.append(uiRow, langRow, qualityRow, guideRow, trailRow, snapRow, timingRow, ...yeRows, guideLinkRow, soundControls('nb-ap'), el('p', 'muted nb-ver', `版本 ${__APP_VERSION__}`));
   st.append(box);
   root.append(st);
 

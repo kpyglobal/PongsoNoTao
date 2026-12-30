@@ -5,6 +5,7 @@
  * again when it needs it). Skipped on Data Saver.
  */
 import { assetUrl } from '../core/paths';
+import { quality } from '../core/quality';
 import FILES from 'virtual:tao-prefetch';
 
 type Listener = (done: number, total: number) => void;
@@ -22,7 +23,7 @@ function saveData(): boolean {
 }
 
 function pump(): void {
-  while (running < 2 && queue.length) {
+  while (running < quality().prefetchConcurrency && queue.length) {
     const url = queue.shift()!;
     running++;
     const opts: RequestInit & { priority?: string } = { priority: 'low', credentials: 'same-origin' };

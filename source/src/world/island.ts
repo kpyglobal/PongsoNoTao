@@ -362,29 +362,42 @@ async function paintTerrain(width: number, height: number, onProgress?: (p: numb
   return { albedo, mask };
 }
 
-function terrainGeometry(): THREE.BufferGeometry {
+function terrainGeometry(step = 1): THREE.BufferGeometry {
   const g = grid();
   const { xMin, zMin, xMax, zMax } = TERRAIN_BOX;
-  const n = GRID_NX * GRID_NZ;
+  const xs: number[] = [];
+  for (let i = 0; i < GRID_NX - 1; i += step) xs.push(i);
+  xs.push(GRID_NX - 1);
+  const zs: number[] = [];
+  for (let j = 0; j < GRID_NZ - 1; j += step) zs.push(j);
+  zs.push(GRID_NZ - 1);
+  const nx = xs.length;
+  const nz = zs.length;
+  const n = nx * nz;
   const pos = new Float32Array(n * 3);
   const uv = new Float32Array(n * 2);
-  for (let j = 0; j < GRID_NZ; j++) {
-    for (let i = 0; i < GRID_NX; i++) {
-      const k = j * GRID_NX + i;
-      pos[k * 3] = xMin + (i / (GRID_NX - 1)) * (xMax - xMin);
-      pos[k * 3 + 1] = g.h[k];
-      pos[k * 3 + 2] = zMin + (j / (GRID_NZ - 1)) * (zMax - zMin);
-      uv[k * 2] = i / (GRID_NX - 1);
-      uv[k * 2 + 1] = j / (GRID_NZ - 1);
+  for (let j = 0; j < nz; j++) {
+    const gj = zs[j]!;
+    const v = gj / (GRID_NZ - 1);
+    const z = zMin + v * (zMax - zMin);
+    for (let i = 0; i < nx; i++) {
+      const gi = xs[i]!;
+      const u = gi / (GRID_NX - 1);
+      const k = j * nx + i;
+      pos[k * 3] = xMin + u * (xMax - xMin);
+      pos[k * 3 + 1] = g.h[gj * GRID_NX + gi]!;
+      pos[k * 3 + 2] = z;
+      uv[k * 2] = u;
+      uv[k * 2 + 1] = v;
     }
   }
-  const idx = new Uint32Array((GRID_NX - 1) * (GRID_NZ - 1) * 6);
+  const idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
   let p = 0;
-  for (let j = 0; j < GRID_NZ - 1; j++) {
-    for (let i = 0; i < GRID_NX - 1; i++) {
-      const a = j * GRID_NX + i;
+  for (let j = 0; j < nz - 1; j++) {
+    for (let i = 0; i < nx - 1; i++) {
+      const a = j * nx + i;
       const b = a + 1;
-      const c = a + GRID_NX;
+      const c = a + nx;
       const d = c + 1;
       idx[p++] = a; idx[p++] = c; idx[p++] = b;
       idx[p++] = b; idx[p++] = c; idx[p++] = d;
@@ -407,7 +420,7 @@ function terrainMaterial(albedo: THREE.Texture, mask: THREE.Texture): { mat: THR
     uFine: { value: terrainFine() },
     // close-zoom detail fades in under uNear.x m from the camera, gone past uNear.y (wide shots skip it)
     // S11: mobile fades the detail out over 10–20 m (default camera is 22 m away, so the usual view pays little)
-    uNear: { value: quality().tier === 'mobile' ? new THREE.Vector2(10, 20) : new THREE.Vector2(19, 34) },
+    uNear: { value: (() => { const nd = quality().groundNearDetail; return nd ? new THREE.Vector2(nd[0], nd[1]) : new THREE.Vector2(-2, -1); })() },
     uSeason: { value: new THREE.Color(1, 1, 1) },
   };
   mat.onBeforeCompile = (shader) => {
@@ -469,7 +482,7 @@ function terrainMaterial(albedo: THREE.Texture, mask: THREE.Texture): { mat: THR
          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uSeason, msk.a);`,
       );
   };
-  if (quality().tier === 'mobile') mat.defines = { ...(mat.defines ?? {}), TAO_LITE: '' };
+  if (quality().tier !== 'high') mat.defines = { ...(mat.defines ?? {}), TAO_LITE: '' };
   mat.customProgramCacheKey = () => `tao-terrain-v4-${quality().tier}`;
   return { mat, uniforms };
 }
@@ -493,9 +506,9 @@ function colorize(geo: THREE.BufferGeometry, bottom: THREE.Color, top: THREE.Col
   return geo;
 }
 
-function rockGeometry(seed: number): THREE.BufferGeometry {
+function rockGeometry(seed: number, detail = 3): THREE.BufferGeometry {
   // smooth, water-worn basalt boulder (no hard facets): subdivided sphere with low-frequency lumps
-  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(0.5, 3);
+  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(0.5, detail);
   g.deleteAttribute('normal');
   g.deleteAttribute('uv');
   g = mergeVertices(g);
@@ -517,9 +530,23 @@ function rockGeometry(seed: number): THREE.BufferGeometry {
   return colorize(g, new THREE.Color('#2a2928'), new THREE.Color('#615c55'), -0.35, 0.35);
 }
 
+interface RockChunk {
+  cx: number;
+  cz: number;
+  radius: number;
+  nearMesh: THREE.InstancedMesh;
+  farMesh: THREE.InstancedMesh;
+}
+
+const ROCK_CHUNK_SIZE = 28;
+
 export class Island {
   group = new THREE.Group();
   mesh!: THREE.Mesh;
+  private mainGeo!: THREE.BufferGeometry;
+  private reflectGeo!: THREE.BufferGeometry;
+  private rockChunks: RockChunk[] = [];
+  private savedRockVis: [boolean, boolean][] = [];
   private uniforms!: Record<string, THREE.IUniform>;
   treeCount = 0;
   flora: Flora;
@@ -529,7 +556,9 @@ export class Island {
   }
 
   async build(onProgress?: (p: number) => void): Promise<void> {
-    const geo = terrainGeometry();
+    const geo = terrainGeometry(1);
+    this.mainGeo = geo;
+    this.reflectGeo = terrainGeometry(4); // 1/16th tris (~61k) for the rippled planar water mirror
     onProgress?.(0.08);
     await yieldToUi(true);
     const sz = preferredTerrainPaintSize();
@@ -599,18 +628,50 @@ export class Island {
 
   private buildRocks(): void {
     const r = rng(555);
-    const geos = [rockGeometry(1), rockGeometry(2), rockGeometry(3)];
+    // Landmarks stay at full 320-tri detail with zero popping; scatter rocks use 80-tri near / 20-tri far chunked LOD
+    const landmarkGeos = [rockGeometry(1, 3), rockGeometry(2, 3), rockGeometry(3, 3)];
+    const nearGeos = [rockGeometry(1, 2), rockGeometry(2, 2), rockGeometry(3, 2)];
+    const farGeos = [rockGeometry(1, 1), rockGeometry(2, 1), rockGeometry(3, 1)];
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
-    const lists: THREE.Matrix4[][] = [[], [], []];
+    const landmarkLists: THREE.Matrix4[][] = [[], [], []];
+    const scatterBuckets = new Map<string, { matrices: THREE.Matrix4[]; box: THREE.Box3; seedIdx: number }>();
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const e = new THREE.Euler();
-    const add = (x: number, y: number, z: number, s: number, flat = 1) => {
+    const posV = new THREE.Vector3();
+    const sclV = new THREE.Vector3();
+
+    const makeRockMatrix = (x: number, y: number, z: number, s: number, flat = 1): { mat4: THREE.Matrix4; variant: number; radius: number } => {
       e.set((r() - 0.5) * 0.5, r() * Math.PI * 2, (r() - 0.5) * 0.5);
       q.setFromEuler(e);
-      m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(s * (0.8 + r() * 0.5), s * flat * (0.7 + r() * 0.6), s * (0.8 + r() * 0.5)));
-      lists[Math.floor(r() * 3)].push(m.clone());
+      const sx = s * (0.8 + r() * 0.5);
+      const sy = s * flat * (0.7 + r() * 0.6);
+      const sz = s * (0.8 + r() * 0.5);
+      m.compose(posV.set(x, y, z), q, sclV.set(sx, sy, sz));
+      const variant = Math.floor(r() * 3);
+      return { mat4: m.clone(), variant, radius: Math.max(sx, sy, sz) * 0.65 };
     };
+
+    const addScatter = (x: number, y: number, z: number, s: number, flat = 1) => {
+      const { mat4, radius } = makeRockMatrix(x, y, z, s, flat);
+      const gx = Math.floor(x / ROCK_CHUNK_SIZE);
+      const gz = Math.floor(z / ROCK_CHUNK_SIZE);
+      const key = `${gx},${gz}`;
+      let bucket = scatterBuckets.get(key);
+      if (!bucket) {
+        bucket = { matrices: [], box: new THREE.Box3(), seedIdx: Math.abs(gx * 31 + gz * 17) % 3 };
+        scatterBuckets.set(key, bucket);
+      }
+      bucket.matrices.push(mat4);
+      bucket.box.expandByPoint(new THREE.Vector3(x - radius, y - radius, z - radius));
+      bucket.box.expandByPoint(new THREE.Vector3(x + radius, y + radius, z + radius));
+    };
+
+    const addLandmark = (x: number, y: number, z: number, s: number, flat = 1) => {
+      const { mat4, variant } = makeRockMatrix(x, y, z, s, flat);
+      landmarkLists[variant]!.push(mat4);
+    };
+
     // shoreline boulders & reef ledges on cliffy coasts
     for (let i = 0; i < Math.round(26000 * AREA_K); i++) {
       const x = IB.xMin - 2 + r() * (SCATTER_XMAX - IB.xMin + 4);
@@ -619,7 +680,7 @@ export class Island {
       if (s.height < -0.9 || s.height > 1.2) continue;
       if (s.cliff < 0.35 || r() > s.cliff * 0.5) continue;
       if (distToRing(x, z) < ROAD_PLANT_CLEAR) continue;
-      add(x, s.height + 0.05, z, 0.35 + r() * 0.9 * s.cliff, 0.8);
+      addScatter(x, s.height + 0.05, z, 0.35 + r() * 0.9 * s.cliff, 0.8);
     }
     // talus & outcrops on steep slopes
     for (let i = 0; i < Math.round(9000 * AREA_K); i++) {
@@ -629,16 +690,16 @@ export class Island {
       if (s.mask < 0.9 || s.slope < 1.0 || s.height < 2) continue;
       if (r() > 0.25) continue;
       if (distToRing(x, z) < ROAD_PLANT_CLEAR) continue;
-      add(x, s.height, z, 0.3 + r() * 0.5, 0.7);
+      addScatter(x, s.height, z, 0.3 + r() * 0.5, 0.7);
     }
-    // iconic sea stacks: 軍艦岩 (Battleship Rock) and 雙獅岩 (Twin Lions)
+    // iconic sea stacks: 軍艦岩 (Battleship Rock) and 雙獅岩 (Twin Lions) — always full-detail landmarks
     const stack = (cx: number, cz: number, len: number, hgt: number, yaw: number) => {
       for (let i = 0; i < 18; i++) {
         const t = (i / 17 - 0.5) * len;
         const x = cx + Math.cos(yaw) * t + (r() - 0.5) * 0.6;
         const z = cz + Math.sin(yaw) * t + (r() - 0.5) * 0.6;
         const hh = hgt * (1 - Math.abs(t / (len * 0.55))) + r() * 0.6;
-        add(x, -0.6 + hh * 0.45, z, 1.4 + r() * 0.8 + hh * 0.35, 1.3);
+        addLandmark(x, -0.6 + hh * 0.45, z, 1.4 + r() * 0.8 + hh * 0.35, 1.3);
       }
     };
     // 0.1.4: at their real spots (layout.ts LANDMARKS): 軍艦岩 ~300 m off the north-east shore, 雙獅岩 on the north-east corner
@@ -657,20 +718,100 @@ export class Island {
         for (const side of [-1, 1]) stack(k.x + c * side * k.len * 0.36, k.z + sn * side * k.len * 0.36, k.len * 0.34, k.h, k.yaw);
         for (let i = 0; i < 5; i++) {
           const t = (i / 4 - 0.5) * k.len * 0.8;
-          add(k.x + c * t, -0.6 + k.h * 0.82, k.z + sn * t, 0.9 + r() * 0.4, 1.2);
+          addLandmark(k.x + c * t, -0.6 + k.h * 0.82, k.z + sn * t, 0.9 + r() * 0.4, 1.2);
         }
       } else stack(k.x, k.z, k.len, k.h, k.yaw);
     }
     stack(MANTOU_ROCK.x, MANTOU_ROCK.z, MANTOU_ROCK.len, MANTOU_ROCK.h, MANTOU_ROCK.yaw);
-    lists.forEach((l, i) => {
+
+    // Build landmark InstancedMeshes (always visible, cast shadows, included in reflection)
+    landmarkLists.forEach((l, i) => {
       if (!l.length) return;
-      const im = new THREE.InstancedMesh(geos[i], mat, l.length);
+      const im = new THREE.InstancedMesh(landmarkGeos[i]!, mat, l.length);
       l.forEach((mm, k) => im.setMatrixAt(k, mm));
+      im.instanceMatrix.needsUpdate = true;
       im.castShadow = true;
       im.receiveShadow = true;
       im.computeBoundingSphere();
+      im.frustumCulled = true;
+      im.name = `rocks-landmarks-${i}`;
       this.group.add(im);
     });
+
+    // Build chunked scatter rock InstancedMeshes with near (80-tri) & far (20-tri) LOD
+    for (const [key, bucket] of scatterBuckets) {
+      const cnt = bucket.matrices.length;
+      if (!cnt) continue;
+      const sphere = bucket.box.getBoundingSphere(new THREE.Sphere());
+      const nearMesh = new THREE.InstancedMesh(nearGeos[bucket.seedIdx]!, mat, cnt);
+      const farMesh = new THREE.InstancedMesh(farGeos[bucket.seedIdx]!, mat, cnt);
+      for (let k = 0; k < cnt; k++) {
+        const mm = bucket.matrices[k]!;
+        nearMesh.setMatrixAt(k, mm);
+        farMesh.setMatrixAt(k, mm);
+      }
+      nearMesh.instanceMatrix.needsUpdate = true;
+      farMesh.instanceMatrix.needsUpdate = true;
+      nearMesh.boundingBox = bucket.box.clone();
+      nearMesh.boundingSphere = sphere.clone();
+      farMesh.boundingBox = bucket.box.clone();
+      farMesh.boundingSphere = sphere.clone();
+      nearMesh.frustumCulled = true;
+      farMesh.frustumCulled = true;
+      nearMesh.castShadow = quality().rockCastShadow;
+      nearMesh.receiveShadow = true;
+      farMesh.castShadow = false;
+      farMesh.receiveShadow = true;
+      farMesh.visible = false;
+      nearMesh.name = `rocks-near-${key}`;
+      farMesh.name = `rocks-far-${key}`;
+      this.group.add(nearMesh, farMesh);
+      this.rockChunks.push({ cx: sphere.center.x, cz: sphere.center.z, radius: sphere.radius, nearMesh, farMesh });
+    }
+  }
+
+  /** Swap to coarse terrain and hide small scatter rocks during planar water reflection (landmarks stay reflected). */
+  beginReflection(): void {
+    if (this.mesh && this.reflectGeo) this.mesh.geometry = this.reflectGeo;
+    this.savedRockVis.length = this.rockChunks.length;
+    for (let i = 0; i < this.rockChunks.length; i++) {
+      const c = this.rockChunks[i]!;
+      this.savedRockVis[i] = [c.nearMesh.visible, c.farMesh.visible];
+      c.nearMesh.visible = false;
+      c.farMesh.visible = false;
+    }
+  }
+
+  endReflection(): void {
+    if (this.mesh && this.mainGeo) this.mesh.geometry = this.mainGeo;
+    for (let i = 0; i < this.rockChunks.length; i++) {
+      const c = this.rockChunks[i]!;
+      const sv = this.savedRockVis[i];
+      if (sv) {
+        c.nearMesh.visible = sv[0];
+        c.farMesh.visible = sv[1];
+      }
+    }
+  }
+
+  /** Update distance LOD for scattered rock chunks and far flora chunks according to the active quality tier. */
+  updateLod(camX: number, camZ: number): void {
+    const q = quality();
+    for (const c of this.rockChunks) {
+      const d = Math.hypot(c.cx - camX, c.cz - camZ) - c.radius;
+      if (d > q.rockMaxDist) {
+        c.nearMesh.visible = false;
+        c.farMesh.visible = false;
+      } else if (d <= q.rockNearDist) {
+        c.nearMesh.visible = true;
+        c.farMesh.visible = false;
+        c.nearMesh.castShadow = q.rockCastShadow && d <= 52;
+      } else {
+        c.nearMesh.visible = false;
+        c.farMesh.visible = true;
+      }
+    }
+    this.flora.updateLod(camX, camZ, q.floraMaxDist, q.tier !== 'smooth');
   }
 
   private buildTufts(): void {
@@ -708,8 +849,16 @@ export class Island {
 
   /** close-zoom micro detail on/off (`?groundfx=0` A/B comparison) */
   setNearDetail(on: boolean): void {
-    const mob = quality().tier === 'mobile';
-    (this.uniforms.uNear.value as THREE.Vector2).set(on ? (mob ? 10 : 19) : -2, on ? (mob ? 20 : 34) : -1);
+    const nd = on ? quality().groundNearDetail : null;
+    (this.uniforms.uNear.value as THREE.Vector2).set(nd ? nd[0] : -2, nd ? nd[1] : -1);
+  }
+
+  /** Live quality tier update (terrain shadows, near detail, anisotropy) */
+  applyQuality(groundFx: boolean, maxAniso: number): void {
+    const q = quality();
+    if (this.mesh) this.mesh.castShadow = q.terrainCastShadow;
+    this.setNearDetail(groundFx);
+    if (groundFx) this.setAnisotropy(Math.min(maxAniso, q.anisotropy), q.tier !== 'high');
   }
 
   setSeason(season: Season): void {
