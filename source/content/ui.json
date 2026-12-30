@@ -203,8 +203,8 @@
       {
         "title": "移動與機車",
         "titleEn": "Moving and the scooter",
-        "body": "左下方滑動即可移動。點右下「選單」裡的「步行｜機車」可騎上電動機車，騎在公路上會自動沿著路走，往旁邊推就能離開；環島公路較快，田埂與碼頭會自動放慢。",
-        "bodyEn": "Swipe bottom-left to move. Open \"Menu\" at the bottom right and tap \"Walk | Scooter\" to ride the e-scooter. On a road it follows the road by itself; push sideways to turn off it. The round-island road is faster; field banks and docks slow you down automatically."
+        "body": "在畫面左下方任意位置按住並滑動即可移動。租車後點右下角的「機車」鈕可騎上電動機車，騎在公路上會自動沿著路走，往旁邊推就能離開；環島公路較快，田埂與碼頭會自動放慢。",
+        "bodyEn": "Press anywhere in the bottom-left and swipe to move. After renting the e-scooter, tap \"Scooter\" at the bottom right to ride. On a road it follows the road by itself; push sideways to turn off it. The round-island road is faster; field banks and docks slow you down automatically."
       },
       {
         "title": "視角縮放",
@@ -229,8 +229,8 @@
       {
         "title": "移動與機車",
         "titleEn": "Moving and the scooter",
-        "body": "WASD 或方向鍵移動，方向跟著畫面。按 M 或在右下「選單」點「步行｜機車」切換電動機車；騎在公路上會自動沿著路走，往旁邊按就能離開。環島公路較快，田埂與碼頭會自動放慢。",
-        "bodyEn": "WASD or arrow keys to move; directions follow the screen. Press M or open \"Menu\" at the bottom right and tap \"Walk | Scooter\" to switch to the e-scooter. On a road it follows the road by itself; steer sideways to turn off it. The round-island road is faster; field banks and docks slow you down automatically."
+        "body": "WASD 或方向鍵移動，方向跟著畫面。按 M 或點右下角的「機車」／「步行」鈕切換電動機車；騎在公路上會自動沿著路走，往旁邊按就能離開。環島公路較快，田埂與碼頭會自動放慢。",
+        "bodyEn": "WASD or arrow keys to move; directions follow the screen. Press M or click \"Scooter\" / \"Walk\" at the bottom right to switch to the e-scooter. On a road it follows the road by itself; steer sideways to turn off it. The round-island road is faster; field banks and docks slow you down automatically."
       },
       {
         "title": "視角縮放",
@@ -474,12 +474,12 @@
     "fallbackLineEn": "(They smile and nod, and don't say more for now.)",
     "scooterOnTitle": "騎上電動機車",
     "scooterOnTitleEn": "On the e-scooter",
-    "scooterOnBody": "在環島公路上快很多；到了水芋田埂和碼頭會自己放慢。按 M 或點「步行｜機車」就能換。",
-    "scooterOnBodyEn": "Much quicker on the round-island road; it slows down by itself on taro field banks and docks. Press M or tap \"Walk | Scooter\" to switch.",
+    "scooterOnBody": "在環島公路上快很多；到了水芋田埂和碼頭會自己放慢。按 M 或點右下角的「步行」鈕就能換。",
+    "scooterOnBodyEn": "Much quicker on the round-island road; it slows down by itself on taro field banks and docks. Press M or tap \"Walk\" at the bottom right to switch.",
     "scooterOffTitle": "下車步行",
     "scooterOffTitleEn": "Walking",
-    "scooterOffBody": "現在用走的。想再騎，按 M 或再點一次「步行｜機車」。",
-    "scooterOffBodyEn": "On foot now. Want to ride again? Press M or tap \"Walk | Scooter\" once more.",
+    "scooterOffBody": "現在用走的。想再騎，按 M 或點右下角的「機車」鈕。",
+    "scooterOffBodyEn": "On foot now. Want to ride again? Press M or tap \"Scooter\" at the bottom right.",
     "travelTitle": "抵達{name}",
     "travelTitleEn": "Arrived at {name}",
     "travelBody": "到了！還想去別的地方，就騎機車沿著環島公路走。",

@@ -91,6 +91,8 @@ export interface UiHooks {
   /** the 「這個時機太難？」 link on the mini-game panel */
   onMinigameEase: () => void;
   onPad: (x: number, z: number, active: boolean) => void;
+  /** a short tap inside the floating-stick area still walks / interacts like a tap on the island */
+  onWorldTap?: (x: number, y: number) => void;
   onCamBtn: (dir: -1 | 1 | 0) => void;
   onCamReset: () => void;
   onZoom: (dir: -1 | 1) => void;
@@ -390,6 +392,7 @@ export class UI {
           <button class="icon-btn" id="btn-help" aria-label="操作說明">?</button>
         </div>
       </div>
+      <div class="vpad-zone" id="vpad-zone" style="display:none" aria-hidden="true"></div>
       <div class="minimap" id="minimap" style="display:none" aria-label="島嶼地圖">
         <canvas id="minimap-canvas" width="200" height="256"></canvas>
         <div class="minimap-pins" id="minimap-pins"></div>
@@ -434,6 +437,7 @@ export class UI {
       </div>
       <button type="button" class="interact-prompt" id="interact-prompt"><kbd>E</kbd><span id="interact-label">交談</span><span class="prompt-go" aria-hidden="true">›</span></button>
       <div class="vpad" id="vpad" style="display:none"><div class="vpad-knob" id="vpad-knob"></div></div>
+      <button type="button" class="ride-btn" id="btn-ride" hidden aria-pressed="false"></button>
       <div class="cam-btns" id="cam-btns" style="display:none">
         <div class="cam-drawer qm-panel is-collapsed" id="cam-drawer" role="group" aria-label="選單">
           <div class="qm-title">視角</div>
@@ -760,6 +764,7 @@ export class UI {
       this.hooks.onScooter();
       if (this.isCompactUi()) window.setTimeout(() => this.setCamDrawer(false), 250);
     });
+    this.el('#btn-ride').addEventListener('click', () => this.hooks.onScooter());
     this.el('#btn-guide').addEventListener('click', () => this.hooks.onGuide?.(!this.guideOn));
     this.root.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest?.('[data-guide-toggle]');
@@ -803,16 +808,21 @@ export class UI {
   private setupPad(): void {
     const pad = this.el('#vpad');
     const knob = this.el('#vpad-knob');
+    const zone = this.el('#vpad-zone');
     let pid: number | null = null;
     let kind = '';
     let downAt = 0;
     // fingers currently on the screen (any element): iOS can drop the pad's own pointerup, but window touchend still arrives
     let liveTouches = 0;
     // the pad never moves while a finger is on it: measure once per touch, not per pointermove
-    let c = { x: 0, y: 0, s: 1 };
+    let c = { x: 0, y: 0, s: 1, hx: 35, hy: 35 };
     const measure = () => {
       const r = pad.getBoundingClientRect();
-      c = { x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width / 2 || 1 };
+      c = {
+        x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width / 2 || 1,
+        hx: (pad.clientWidth - knob.offsetWidth) / 2,
+        hy: (pad.clientHeight - knob.offsetHeight) / 2,
+      };
     };
     const apply = (cx: number, cy: number) => {
       let dx = (cx - c.x) / c.s;
@@ -822,8 +832,8 @@ export class UI {
         dx /= len;
         dy /= len;
       }
-      knob.style.left = `${36 + dx * 32}px`;
-      knob.style.top = `${36 + dy * 32}px`;
+      knob.style.left = `${c.hx + dx * 32}px`;
+      knob.style.top = `${c.hy + dy * 32}px`;
       this.hooks.onPad(dx, dy, true);
     };
     // window-level fallbacks while a finger is down: pointer capture can fail on iOS, then pointerup lands elsewhere
@@ -851,9 +861,10 @@ export class UI {
     const end = (): void => {
       pid = null;
       kind = '';
-      knob.style.left = '36px';
-      knob.style.top = '36px';
+      knob.style.left = '';
+      knob.style.top = '';
       unbindWindow();
+      goHome();
       this.hooks.onPad(0, 0, false);
     };
     const wTouch = (e: TouchEvent) => {
@@ -864,6 +875,50 @@ export class UI {
     const wHidden = () => {
       if (document.visibilityState !== 'visible') end();
     };
+    // WD-66 floating stick: remember the resting spot (CSS position) so the pad can go back there after a floating touch
+    let floating = false;
+    const floatTo = (cx: number, cy: number) => {
+      const size = pad.offsetWidth || 126;
+      const half = size / 2;
+      const x = Math.max(2, Math.min(window.innerWidth - size - 2, cx - half));
+      const y = Math.max(2, Math.min(window.innerHeight - size - 2, cy - half));
+      pad.style.left = x + 'px';
+      pad.style.top = y + 'px';
+      pad.style.bottom = 'auto';
+      floating = true;
+      pad.classList.add('is-floating');
+    };
+    const goHome = () => {
+      if (!floating) return;
+      floating = false;
+      pad.style.left = '';
+      pad.style.top = '';
+      pad.style.bottom = '';
+      pad.classList.remove('is-floating');
+    };
+    const zoneDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      floatTo(e.clientX, e.clientY);
+      down(e);
+    };
+    let zoneTap: { id: number; x: number; y: number; t: number; moved: boolean } | null = null;
+    zone.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      // second fingers don't steal the stick from the thumb that is already holding it
+      if (pid !== null && pid !== e.pointerId && this.padHeldFn()) return;
+      zoneDown(e);
+      zoneTap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (zoneTap && e.pointerId === zoneTap.id && Math.hypot(e.clientX - zoneTap.x, e.clientY - zoneTap.y) >= 10) zoneTap.moved = true;
+    }, { passive: true });
+    window.addEventListener('pointerup', (e) => {
+      const t = zoneTap;
+      if (!t || e.pointerId !== t.id) return;
+      zoneTap = null;
+      if (!t.moved && performance.now() - t.t < 450 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 10) this.hooks.onWorldTap?.(t.x, t.y);
+    }, { passive: true, capture: true });
+    window.addEventListener('pointercancel', (e) => { if (zoneTap && e.pointerId === zoneTap.id) zoneTap = null; }, { passive: true });
     const down = (e: PointerEvent) => {
       e.preventDefault();
       e.stopPropagation();
@@ -885,7 +940,7 @@ export class UI {
       if (pid === null || e.pointerId !== pid) return;
       end();
     };
-    pad.addEventListener('pointerdown', down);
+    pad.addEventListener('pointerdown', (e) => { zoneTap = null; down(e); });
     pad.addEventListener('pointermove', move);
     pad.addEventListener('pointerup', up);
     pad.addEventListener('pointercancel', up);
@@ -1122,6 +1177,7 @@ export class UI {
     this.setOverlayOpen(false);
     this.el('#hud').style.display = 'flex';
     this.el('#vpad').style.display = 'block';
+    this.el('#vpad-zone').style.display = 'block';
     document.documentElement.dataset.started = '1';
     this.el('#cam-btns').style.display = 'flex';
     this.el('#minimap').style.display = 'block';
@@ -2551,6 +2607,26 @@ export class UI {
     const s = this.el('#mg-sweet');
     s.style.left = `${sweet0 * 100}%`;
     s.style.width = `${(sweet1 - sweet0) * 100}%`;
+  }
+
+  private rideShown = '';
+  /**
+   * WD-66: on-screen walk / scooter switch, shown once the scooter is rented (hidden in a canoe or before the rental).
+   * Shows what a tap switches TO: a scooter while walking, feet while riding.
+   */
+  setRideButton(show: boolean, riding: boolean): void {
+    const key = show ? (riding ? 'r' : 'w') + (isEn() ? 'e' : 'z') : 'h';
+    if (key === this.rideShown) return;
+    this.rideShown = key;
+    const b = this.el('#btn-ride');
+    b.hidden = !show;
+    b.setAttribute('aria-pressed', riding ? 'true' : 'false');
+    const en = isEn();
+    b.setAttribute('aria-label', riding ? (en ? 'Get off and walk' : '下車步行') : (en ? 'Ride the scooter' : '騎上機車'));
+    const scooter = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="24" r="4.2"/><circle cx="25" cy="24" r="4.2"/><path d="M7 24h8l5-11h4M20 13l-2-5h-3M15 24l3-6h5l2 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="24" r="4.2" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="25" cy="24" r="4.2" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+    const walk = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="17" cy="6" r="3.2" fill="currentColor"/><path d="M16 11l-3 8 4 3 1 7M13 19l-4 8M16 12l5 3 4-1M15 13l-5 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    b.innerHTML = (riding ? walk : scooter) + '<span>' + (riding ? (en ? 'Walk' : '步行') : (en ? 'Scooter' : '機車')) + '</span>';
+    b.classList.toggle('is-riding', riding);
   }
 
   setScooter(on: boolean): void {
