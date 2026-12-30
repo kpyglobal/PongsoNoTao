@@ -2417,3 +2417,7 @@ html[data-ui="en"] #ui-root .minimap .minimap-badge[data-en] { font-size: 10px; 
 
 /* keep the notebook filter on one line */
 .nb-filter-btn { flex: none; white-space: nowrap; }
+
+/* English title: the separator is narrower in the English font; use tighter English letter spacing to make room */
+html[data-ui="en"] .game-title .t-zh { letter-spacing: 0.02em; }
+html[data-ui="en"] .game-title .t-bar { padding: 0 0.16em; text-align: center; }
