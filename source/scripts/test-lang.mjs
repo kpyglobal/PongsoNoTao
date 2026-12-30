@@ -52,6 +52,8 @@ try {
 
     // 1) start screen (origin, because webdriver skips the title): language sits with 音樂／音效
     await page.waitForSelector('#origin-screen', { visible: true, timeout: 15000 });
+    // leaving a running game saves it again; clear the test save once the cover screen has loaded
+    await ev(() => window.__TAO_RPG__.clearSave());
     const start = await ev(() => {
       const bar = document.querySelector('#origin-screen .menu-sound');
       const langs = [...(bar?.querySelectorAll('.lang-toggle [data-lang]') ?? [])].map((b) => ({
@@ -204,6 +206,8 @@ try {
     await page.reload({ waitUntil: 'load', timeout: 120000 });
     await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
     await page.waitForSelector('#origin-screen', { visible: true, timeout: 15000 });
+    // leaving a running game saves it again; clear the test save once the cover screen has loaded
+    await ev(() => window.__TAO_RPG__.clearSave());
     const enStart = await ev(() => {
       const bar = document.querySelector('#origin-screen .menu-sound');
       return {
@@ -262,6 +266,8 @@ try {
       await page.reload({ waitUntil: 'load', timeout: 120000 });
       await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
       await page.waitForSelector('#origin-screen', { visible: true, timeout: 15000 });
+    // leaving a running game saves it again; clear the test save once the cover screen has loaded
+    await ev(() => window.__TAO_RPG__.clearSave());
       await page.select('#sel-origin-m', 'yayo'); await page.select('#sel-origin-f', 'yayo');
       await page.click('#btn-gender-f');
       await page.click('#origin-go');
