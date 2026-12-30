@@ -9,7 +9,7 @@ export type PlayerOutfit = (typeof PLAYER_OUTFITS)[number];
 export interface NpcAtlasFile {
   version: number;
   sheet: { w: number; h: number; cols: number; rows: number };
-  atlases: Record<string, { file: string; w: number; h: number; bytes?: number; village?: string; sheets: Record<string, { x: number; y: number }> }>;
+  atlases: Record<string, { file: string; w: number; h: number; bytes?: number; village?: string; sheets: Record<string, { x: number; y: number; /** [atlas x, atlas y, width, height, offset x, offset y] per logical frame */ frames?: number[][] }> }>;
   npcs: Record<string, { atlas: string; sheet: string }>;
 }
 
@@ -17,7 +17,7 @@ export interface NpcSheetRef {
   /** texture path under assets/sprites/ */
   rel: string;
   /** slot inside an atlas (absent for a single sheet) */
-  region?: { x: number; y: number; w: number; h: number; atlasW: number; atlasH: number };
+  region?: { x: number; y: number; w: number; h: number; atlasW: number; atlasH: number; frames?: number[][] };
   /** atlas group (village / harbor), null for a single sheet */
   group: string | null;
 }
@@ -101,7 +101,7 @@ export class Assets {
     if (a && at && slot) {
       return {
         rel: at.file.replace(/^sprites\//, ''),
-        region: { x: slot.x, y: slot.y, w: a.sheet.w, h: a.sheet.h, atlasW: at.w, atlasH: at.h },
+        region: { x: slot.x, y: slot.y, w: a.sheet.w, h: a.sheet.h, atlasW: at.w, atlasH: at.h, frames: slot.frames },
         group: ref!.atlas,
       };
     }
@@ -109,7 +109,7 @@ export class Assets {
     if (a) {
       for (const [g, at2] of Object.entries(a.atlases)) {
         const sl = at2.sheets[sheet];
-        if (sl) return { rel: at2.file.replace(/^sprites\//, ''), region: { x: sl.x, y: sl.y, w: a.sheet.w, h: a.sheet.h, atlasW: at2.w, atlasH: at2.h }, group: g };
+        if (sl) return { rel: at2.file.replace(/^sprites\//, ''), region: { x: sl.x, y: sl.y, w: a.sheet.w, h: a.sheet.h, atlasW: at2.w, atlasH: at2.h, frames: sl.frames }, group: g };
       }
     }
     return { rel: `characters/${sheet}_sheet.png`, group: null };
@@ -160,6 +160,17 @@ export class Assets {
       t.dispose();
       this.textures.delete(rel);
     }
+  }
+
+  /** decoded size of any streamed sheet in the manifest, including textures still in flight */
+  streamedSheetBytes(rel: string): number {
+    if (this.atlas) {
+      for (const at of Object.values(this.atlas.atlases)) {
+        if (at.file.replace(/^sprites\//, '') === rel) return at.w * at.h * 4;
+      }
+    }
+    const img = this.textures.get(rel)?.image as { width?: number; height?: number } | undefined;
+    return img?.width && img?.height ? img.width * img.height * 4 : 256 * 768 * 4;
   }
 
   /** village prefetch helper: returns the atlas file path(s) belonging to a village */

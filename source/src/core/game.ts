@@ -21,6 +21,7 @@ import { reflectHooks } from '../render/reflectHooks';
 import { setSpriteSunYaw } from '../entities/billboard';
 import { setCharacterLight } from '../render/spriteGlow';
 import { HD2D } from './assets';
+import { parseNpcStreamTier, type NpcStreamTier } from './npcStreamQuality';
 import { WorldDecor, type PlaceRec } from '../world/populate';
 import { GoatHerds } from '../world/goats';
 import { addQuestPlaces, hostPlaces } from '../world/places';
@@ -231,6 +232,7 @@ export class Game {
   /** NPC streaming: re-check distances every 0.4 s */
   private streamTick = 0;
   private streamAt = 0;
+  private npcQualitySeen: NpcStreamTier | null = null;
 
   /** load NPC sprites near the camera target, dispose far ones (hysteresis in NpcSystem.stream) */
   private streamNpcs(): void {
@@ -241,6 +243,13 @@ export class Game {
     const c = this.camFocus ?? { x: this.player.x, z: this.player.z };
     // the camera sits at target + (sin yaw, cos yaw) × distance: the visible ground is the other way
     const ahead = this.camDist * NPC_LOAD_AHEAD;
+    if (HD2D) {
+      const requested = parseNpcStreamTier(new URLSearchParams(location.search).get('quality')) ?? parseNpcStreamTier(quality().tier);
+      if (requested && requested !== this.npcQualitySeen) {
+        this.npcQualitySeen = requested;
+        this.npcs.syncStreamTier(requested);
+      }
+    }
     this.npcs.stream(c.x - Math.sin(this.camYaw) * ahead, c.z - Math.cos(this.camYaw) * ahead, this.camDist, charZoomScale(this.camDist));
   }
   private raf = 0;

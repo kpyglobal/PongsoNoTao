@@ -155,13 +155,15 @@ export class SpriteBillboard {
   behind = false;
   private tint = 1;
   private fade = 1;
+  private packed?: { frames: number[][]; atlasW: number; atlasH: number };
+  private packedIndex = -1;
 
   constructor(
     tex: THREE.Texture,
     opts: {
       cols: number; rows: number; worldH: number; kind?: string; anchor?: 'feet' | 'center';
       /** the sheet is a sub-rectangle of an atlas texture: pixel rect (top-left origin) + atlas size */
-      region?: { x: number; y: number; w: number; h: number; atlasW: number; atlasH: number };
+      region?: { x: number; y: number; w: number; h: number; atlasW: number; atlasH: number; frames?: number[][] };
     },
   ) {
     this.tex = tex;
@@ -172,6 +174,7 @@ export class SpriteBillboard {
     this.worldH = opts.worldH;
     const r = opts.region;
     if (!r) this.detectEight(tex);
+    if (r?.frames) this.packed = { frames: r.frames, atlasW: r.atlasW, atlasH: r.atlasH };
     // UV window of the sheet (flipY texture: v grows upward, so the sheet's bottom edge is 1 - (y + h) / H)
     this.uv = r ? { u0: r.x / r.atlasW, v0: 1 - (r.y + r.h) / r.atlasH, uw: r.w / r.atlasW, vh: r.h / r.atlasH } : { u0: 0, v0: 0, uw: 1, vh: 1 };
     const sw = r ? r.w : tex.image?.width ?? 64;
@@ -208,6 +211,7 @@ export class SpriteBillboard {
     this.mesh.frustumCulled = true;
     if (feet) this.mesh.renderOrder = 2;
     if (feet && opts.rows >= 4) this.addCaster(geo);
+    if (this.packed) this.setFrame(0, 0);
   }
 
   /** shadow-only plane: writes no colour / depth in the camera passes, only its alpha-tested silhouette into the shadow map */
@@ -255,6 +259,7 @@ export class SpriteBillboard {
   /** swap to another sheet with the same grid (e.g. protagonist outfit); 4- or 8-direction */
   swapSheet(tex: THREE.Texture): void {
     // swapped sheets are always whole single sheets (player outfits)
+    this.packed = undefined;
     this.uv = { u0: 0, v0: 0, uw: 1, vh: 1 };
     this.detectEight(tex);
     tex.repeat.set(1 / this.cols, 1 / this.rows);
@@ -309,6 +314,35 @@ export class SpriteBillboard {
   private uv: { u0: number; v0: number; uw: number; vh: number };
 
   setFrame(col: number, row: number): void {
+    if (this.packed) {
+      const i = row * this.cols + col;
+      const f = this.packed.frames[i];
+      if (!f || !this.mesh || i === this.packedIndex) return;
+      this.packedIndex = i;
+      const [x, y, w, h, ox, oy] = f;
+      const { atlasW, atlasH } = this.packed;
+      this.tex.repeat.set(w / atlasW, h / atlasH);
+      this.tex.offset.set(x / atlasW, 1 - (y + h) / atlasH);
+      // restore the trimmed frame to its position inside the logical 96x144 frame
+      const fw = this.worldW, fh = this.worldH;
+      const logicalW = 96, logicalH = 144;
+      const left = -fw / 2 + (ox / logicalW) * fw;
+      const right = left + (w / logicalW) * fw;
+      const top = fh - (oy / logicalH) * fh;
+      const bottom = top - (h / logicalH) * fh;
+      const geos = [this.mesh.geometry];
+      if (this.caster) geos.push(this.caster.geometry);
+      for (const g of geos) {
+        const pos = g.attributes.position as THREE.BufferAttribute;
+        const uv = g.attributes.uv as THREE.BufferAttribute;
+        for (let v = 0; v < pos.count; v++) {
+          pos.setXY(v, uv.getX(v) < 0.5 ? left : right, uv.getY(v) < 0.5 ? bottom : top);
+        }
+        pos.needsUpdate = true;
+        g.computeBoundingSphere();
+      }
+      return;
+    }
     const u = this.uv;
     this.tex.offset.set(u.u0 + (col / this.cols) * u.uw, u.v0 + (1 - (row + 1) / this.rows) * u.vh);
   }
@@ -406,7 +440,7 @@ export function makeCharacter(assets: Assets, kind: string, worldH = CHAR_WORLD_
 }
 
 /** NPC from a streamed sheet ref (atlas slot or single sheet); the texture must already be acquired */
-export function makeNpcCharacter(assets: Assets, ref: { rel: string; region?: { x: number; y: number; w: number; h: number; atlasW: number; atlasH: number } }, kind: string, worldH = CHAR_WORLD_H): SpriteBillboard {
+export function makeNpcCharacter(assets: Assets, ref: { rel: string; region?: { x: number; y: number; w: number; h: number; atlasW: number; atlasH: number; frames?: number[][] } }, kind: string, worldH = CHAR_WORLD_H): SpriteBillboard {
   const tex = assets.sheetClone(ref.rel);
   return new SpriteBillboard(tex, { cols: 4, rows: 8, worldH, kind, region: ref.region });
 }
