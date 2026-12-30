@@ -18,6 +18,7 @@ import {
   HARBOUR_QUAY,
 } from './height';
 import { terrainDetail, terrainFine, rng } from './textures';
+import { paintedGround } from './sceneTextures';
 import { FACILITIES, JIMAGAOD, LANDMARKS, MANTOU_ROCK, runwayLocal } from './layout';
 import { ISLAND_BOX as IB } from './coast';
 
@@ -405,6 +406,7 @@ function terrainMaterial(albedo: THREE.Texture, mask: THREE.Texture): { mat: THR
     uMask: { value: mask },
     uDetail: { value: terrainDetail() },
     uFine: { value: terrainFine() },
+    uPaintedGround: paintedGround,
     // close-zoom detail fades in under uNear.x m from the camera, gone past uNear.y (wide shots skip it)
     // S11: mobile fades the detail out over 10–20 m (default camera is 22 m away, so the usual view pays little)
     uNear: { value: quality().tier === 'mobile' ? new THREE.Vector2(10, 20) : new THREE.Vector2(19, 34) },
@@ -427,6 +429,7 @@ function terrainMaterial(albedo: THREE.Texture, mask: THREE.Texture): { mat: THR
          uniform sampler2D uMask;
          uniform sampler2D uDetail;
          uniform sampler2D uFine;
+         uniform float uPaintedGround;
          uniform vec2 uNear;
          uniform vec3 uSeason;`,
       )
@@ -440,7 +443,7 @@ function terrainMaterial(albedo: THREE.Texture, mask: THREE.Texture): { mat: THR
          float rockTri = texture2D(uDetail, vWPos.xy * 0.7).g * an.z + texture2D(uDetail, vWPos.zy * 0.7).g * an.x + dTop.g * an.y;
          float det = dTop.r;
          det = mix(det, dTop.b, msk.g);
-         det = mix(det, 0.5 + (dTop.b - 0.5) * 0.3, msk.b); // roads / plazas: only a light grain
+         det = mix(det, 0.5 + mix((dTop.b - 0.5) * 0.3, (dTop.a - 0.5) * 0.75, uPaintedGround), msk.b); // roads / plazas: only a light grain
          det = mix(det, rockTri, msk.r);
          diffuseColor.rgb *= 0.62 + det * 0.76;
          // close zoom: crisper ground — painted-map local contrast (unsharp vs. a coarser mip) + fine micro detail
@@ -458,7 +461,7 @@ function terrainMaterial(albedo: THREE.Texture, mask: THREE.Texture): { mat: THR
            #endif
            float fd = dF.r;
            fd = mix(fd, dF.b, msk.g);
-           fd = mix(fd, 0.5 + (dF.b - 0.5) * 0.35, msk.b);
+           fd = mix(fd, 0.5 + mix((dF.b - 0.5) * 0.35, (dF.a - 0.5) * 0.7, uPaintedGround), msk.b);
            fd = mix(fd, fRock, msk.r);
            diffuseColor.rgb *= mix(1.0, 0.66 + fd * 0.68, nearK);
          }
