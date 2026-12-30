@@ -170,7 +170,7 @@ export class Assets {
     const base = (): Promise<THREE.Texture> => this.loadTex(assetUrl(`assets/sprites/${rel.replace(/\.png$/, '.webp')}`), true);
     const e8 = USE_8DIR ? eightDirRel(rel) : null;
     const HD_KEYS = new Set(['player', 'player_f', 'player_visitor', 'player_visitor_f', 'player_trad', 'player_f_trad', 'player_visitor_acc', 'player_visitor_f_acc']);
-    const hm = /^characters\/((?:ride_|canoe_|canoe_modern_)?)([a-z_]+)_sheet\.png$/.exec(rel);
+    const hm = /^characters\/((?:ride_|canoe_modern_|canoe_)?)([a-z_]+)_sheet\.png$/.exec(rel);
     const key = hm?.[2];
     if (HD2D && e8 && hm && key && HD_KEYS.has(key)) {
       return this.loadTex(assetUrl(`assets/sprites/characters/${hm[1]}${key}_8dir_hd_sheet.webp`), true)
