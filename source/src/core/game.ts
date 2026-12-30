@@ -52,6 +52,7 @@ import { yieldToUi } from './frame';
 import { lastPaintMs, Island, WORLD_BOX } from '../world/island';
 import { separateSpawn } from '../world/standValidator';
 import { initCollision, canStand, findSafeStand, PLAYER_RADIUS, NPC_RADIUS } from '../world/collision';
+import { walkablePaths } from '../world/walkablePaths';
 import { buildShade, shadeAt, shadeStats } from '../world/shade';
 import type { SpriteBillboard } from '../entities/billboard';
 import { LANDMARKS, facilityBoxes, useWorldLang, VILLAGE_DEFS, FACILITIES } from '../world/layout';
@@ -620,6 +621,7 @@ export class Game {
       await gridAsync((p) => this.progress(0.64 + p * 0.12, '雕塑火山稜線與海灣……'));
       this.timings.grid = performance.now() - g0;
       initCollision();
+      walkablePaths();
       this.ui.bakeMinimap(drawMinimap);
       // 0.1.5: the fast-travel map (the island crop of the same painting, with a pin per destination)
       {

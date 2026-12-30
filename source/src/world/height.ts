@@ -1144,6 +1144,22 @@ export function distToPath(x: number, z: number): number {
   return pathTarget(x, z).d;
 }
 
+let correctedPaths: { pts: { x: number; z: number }[]; x0: number; x1: number; z0: number; z1: number }[] = [];
+/** Distance to the original or corrected footpaths, used by walking and planting after the terrain is baked. */
+export function distToWalkablePath(x: number, z: number): number {
+  let best = distToPath(x, z);
+  for (const p of correctedPaths) {
+    if (x < p.x0 - Math.min(best, 4) || x > p.x1 + Math.min(best, 4) || z < p.z0 - Math.min(best, 4) || z > p.z1 + Math.min(best, 4)) continue;
+    for (let i = 0; i < p.pts.length - 1; i++) {
+      const a = p.pts[i], b = p.pts[i + 1];
+      const vx = b.x - a.x, vz = b.z - a.z, L2 = vx * vx + vz * vz;
+      const t = L2 > 0 ? clamp01(((x - a.x) * vx + (z - a.z) * vz) / L2) : 0;
+      best = Math.min(best, Math.hypot(x - a.x - vx * t, z - a.z - vz * t));
+    }
+  }
+  return best;
+}
+
 const PATH_EASE = 1.35;
 /** steepest footpath ramp (rise per metre) */
 const PATH_GRADE = 0.75;
@@ -1318,6 +1334,52 @@ function fillForestRows(g: Grid, j0: number, j1: number): void {
       for (const tfld of TARO_FIELDS) f *= 1 - gauss(x, z, tfld.cx, tfld.cz, 6, 6) * 0.9;
       g.forest[k] = clamp01(f);
     }
+  }
+}
+
+/** Repaint corrected footpaths. Only g.path and the forest mask change; every height stays as baked. */
+export function repaintFootpaths(g: Grid, before: readonly Footpath[], after: readonly Footpath[]): void {
+  const oldSet = new Set(before), newSet = new Set(after);
+  correctedPaths = after.filter((p) => !oldSet.has(p)).map((p) => ({
+    pts: p.pts,
+    x0: Math.min(...p.pts.map((q) => q.x)), x1: Math.max(...p.pts.map((q) => q.x)),
+    z0: Math.min(...p.pts.map((q) => q.z)), z1: Math.max(...p.pts.map((q) => q.z)),
+  }));
+  const affected = new Set<number>();
+  for (const p of [...before.filter((p) => !newSet.has(p)), ...after.filter((p) => !oldSet.has(p))]) {
+    for (let i = 0; i < p.pts.length - 1; i++) {
+      const a = p.pts[i], b = p.pts[i + 1];
+      const i0 = Math.max(0, Math.floor((Math.min(a.x, b.x) - 1 - TERRAIN_BOX.xMin) / CX));
+      const i1 = Math.min(GRID_NX - 1, Math.ceil((Math.max(a.x, b.x) + 1 - TERRAIN_BOX.xMin) / CX));
+      const j0 = Math.max(0, Math.floor((Math.min(a.z, b.z) - 1 - TERRAIN_BOX.zMin) / CZ));
+      const j1 = Math.min(GRID_NZ - 1, Math.ceil((Math.max(a.z, b.z) + 1 - TERRAIN_BOX.zMin) / CZ));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) affected.add(j * GRID_NX + i);
+    }
+  }
+  const distance = (paths: readonly Footpath[], x: number, z: number): number => {
+    let best = Infinity;
+    for (const p of paths) for (let i = 0; i < p.pts.length - 1; i++) {
+      const a = p.pts[i], b = p.pts[i + 1];
+      if (x < Math.min(a.x, b.x) - 1 || x > Math.max(a.x, b.x) + 1 || z < Math.min(a.z, b.z) - 1 || z > Math.max(a.z, b.z) + 1) continue;
+      const vx = b.x - a.x, vz = b.z - a.z, L2 = vx * vx + vz * vz;
+      const t = L2 > 0 ? clamp01(((x - a.x) * vx + (z - a.z) * vz) / L2) : 0;
+      best = Math.min(best, Math.hypot(x - a.x - vx * t, z - a.z - vz * t));
+    }
+    return best;
+  };
+  // only paths near the affected area need to be considered
+  let xMin = Infinity, xMax = -Infinity, zMin = Infinity, zMax = -Infinity;
+  for (const k of affected) {
+    const x = TERRAIN_BOX.xMin + (k % GRID_NX) * CX, z = TERRAIN_BOX.zMin + Math.floor(k / GRID_NX) * CZ;
+    xMin = Math.min(xMin, x); xMax = Math.max(xMax, x); zMin = Math.min(zMin, z); zMax = Math.max(zMax, z);
+  }
+  const near = after.filter((p) => p.pts.some((q) => q.x >= xMin - 2 && q.x <= xMax + 2 && q.z >= zMin - 2 && q.z <= zMax + 2));
+  for (const k of affected) {
+    const x = TERRAIN_BOX.xMin + (k % GRID_NX) * CX, z = TERRAIN_BOX.zMin + Math.floor(k / GRID_NX) * CZ;
+    const old = g.path[k];
+    const next = smoothstep(PATH_HALF + 0.06, PATH_HALF - 0.22, distance(near, x, z)) * (1 - g.road[k]) * (1 - g.pit[k]);
+    g.path[k] = next;
+    if (next > old && old < 1) g.forest[k] *= (1 - next) / (1 - old);
   }
 }
 
