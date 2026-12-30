@@ -245,9 +245,6 @@ export class SpriteBillboard {
   /** an `*_8dir` sheet (twice the base height) doubles the rows and turns on the diagonals */
   private detectEight(tex: THREE.Texture): void {
     const ih = (tex.image as { height?: number } | undefined)?.height;
-    // HD-2D prototype: an 8dir walk sheet may use larger frames (96x144), so compare the sheet aspect instead of
-    // absolute pixels: 8dir = twice the 4-direction height. Walk sheets: 4-dir h/w = 3, 8dir = 6.
-    // Pose sheets (ride / canoe): 8dir h/w = 2 or 1.5, 4-dir = 1 or 0.75.
     const iw = (tex.image as { width?: number } | undefined)?.width ?? 0;
     const ratio = iw && ih ? ih / iw : 0;
     this.eight = this.baseRows >= 4 && ih !== undefined && (this.baseRows >= 8 ? ratio > 4.5 : ratio > 1.25);
@@ -457,7 +454,6 @@ export class BlobShadow {
       depthWrite: false,
     });
     if (HD2D) {
-      // HD-2D prototype: soft contact blob (radial falloff) instead of a flat disc, a bit larger and darker
       mat.map = softBlobTexture();
       mat.opacity = 0.42;
       rx *= 1.25;
