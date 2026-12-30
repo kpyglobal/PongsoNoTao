@@ -1904,7 +1904,7 @@ export class UI {
     if (!this.isCompactUi() || !box.classList.contains('show')) return;
     const area = box.getBoundingClientRect();
     let limit = window.innerHeight - 8;
-    for (const sel of ['#interact-prompt', '#vpad', '#cam-btns']) {
+    for (const sel of ['#interact-prompt', '#vpad', '#cam-btns', '#btn-ride']) {
       const el = this.root.querySelector<HTMLElement>(sel);
       if (!el) continue;
       const cs = getComputedStyle(el);

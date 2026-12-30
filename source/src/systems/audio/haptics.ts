@@ -73,6 +73,7 @@ const CSS = `
 .ap-row.hap-row{grid-template-columns:3em 1fr 3.4em}
 .nb-settings .ap-row.hap-row{grid-template-columns:3.2em 1fr 3.4em}
 .ap-row.hap-row>.ap-tg{grid-column:3}
+.ap-row.hap-row[hidden]{display:none}
 `;
 
 /** 「震動」 row for the sound settings (HUD sound panel and notebook settings). */
@@ -92,6 +93,8 @@ export function hapticControl(): HTMLElement {
   button.className = 'ap-tg';
   button.dataset.haptics = 'toggle';
   row.append(label, button);
+  // iPhone / iPad Safari and other browsers without the Vibration API: the switch would do nothing, so leave it out
+  if (!supported()) row.hidden = true;
 
   let attached = false;
   const render = (): void => {

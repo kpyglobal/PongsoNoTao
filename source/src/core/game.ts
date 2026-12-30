@@ -3331,6 +3331,7 @@ export class Game {
 
     this.post.render(dt);
     this.labelRenderer.render(this.scene, this.camera);
+    this.keepLabelsClearOfHud();
     // S1.P: only count frames that followed another full frame (a skipped modal frame would read as a slow one)
     if (this.state.started && !this.isModalOpen()) {
       this.lastRenderAt = performance.now();
@@ -3345,6 +3346,39 @@ export class Game {
       this.resizeRaf = 0;
       this.resize();
     });
+  }
+
+  /**
+   * Place labels (CSS2D, under the HUD) can slide behind the party portraits and the other top HUD chips on short phones.
+   * Move an overlapped label straight down below the HUD piece it touches.
+   */
+  private keepLabelsClearOfHud(): void {
+    if (!this.state.started) return;
+    const hud = ['#party-bar', '#clock-wrap', '#quest-tracker', '#minimap', '.hud-right']
+      .map((s) => document.querySelector<HTMLElement>(s))
+      .filter((e): e is HTMLElement => !!e && !e.hidden && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden')
+      .map((e) => e.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0);
+    for (const obj of this.decor.labels) {
+      const el = obj.element;
+      if (el.style.marginTop) el.style.marginTop = '';
+      if (!hud.length || !obj.visible || el.style.display === 'none') continue;
+      let r = el.getBoundingClientRect();
+      if (r.width === 0) continue;
+      let shift = 0;
+      for (let pass = 0; pass < hud.length; pass++) {
+        let moved = false;
+        for (const h of hud) {
+          if (r.right > h.left - 2 && r.left < h.right + 2 && r.bottom > h.top - 2 && r.top < h.bottom + 2) {
+            shift += h.bottom + 4 - r.top;
+            el.style.marginTop = Math.ceil(shift) + 'px';
+            r = el.getBoundingClientRect();
+            moved = true;
+          }
+        }
+        if (!moved) break;
+      }
+    }
   }
 
   private applyQualityLive(): void {

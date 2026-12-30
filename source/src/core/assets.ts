@@ -37,8 +37,8 @@ export function eightDirRel(rel: string): string | null {
 /** `?dir8=0` keeps the 4-direction sheets (A/B check) */
 const USE_8DIR = typeof location === 'undefined' || new URLSearchParams(location.search).get('dir8') !== '0';
 
-/** HD-2D sprite switch (?hd2d=1): loads 96x144 per-village HD NPC sub-atlases and enables time-of-day light/rim */
-export const HD2D = typeof location !== 'undefined' && new URLSearchParams(location.search).get('hd2d') === '1';
+/** HD-2D sprites are the default: 96x144 HD party / NPC sheets and time-of-day light/rim. `?hd2d=0` falls back to the old sprites. */
+export const HD2D = typeof location === 'undefined' || new URLSearchParams(location.search).get('hd2d') !== '0';
 
 export class Assets {
   textures = new Map<string, THREE.Texture>();
