@@ -2379,3 +2379,21 @@ html[data-ui="en"] #ui-root .minimap .minimap-badge[data-en] { font-size: 10px; 
 }
 .title-lang button.on { background: var(--teal-deep); color: var(--foam); }
 #ui-root .title-lang button:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+
+/* touch: 44px tall skip and title-language targets; the skip button keeps its small pill */
+@media (max-width: 640px), (pointer: coarse) {
+  #ui-root #dlg-skip {
+    top: -11px; min-height: 44px; padding: 13px 10px;
+    border: 0; border-radius: 0; background: none;
+  }
+  #ui-root #dlg-skip::before {
+    content: ""; position: absolute; inset: 8px 0; z-index: -1; pointer-events: none;
+    border: 1px solid rgba(44,33,24,0.35); border-radius: 999px; background: rgba(255,250,240,0.85);
+  }
+  #ui-root .title-lang { position: relative; }
+  #ui-root .title-lang button { min-height: 44px; margin: -7px 0; position: relative; z-index: 1; border-radius: 0; background: none; }
+  #ui-root .title-lang button::before {
+    content: ""; position: absolute; inset: 7px 0; z-index: -1; pointer-events: none; border-radius: 999px;
+  }
+  #ui-root .title-lang button.on::before { background: var(--teal-deep); }
+}
