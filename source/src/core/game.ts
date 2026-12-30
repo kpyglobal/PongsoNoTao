@@ -67,6 +67,8 @@ import { CHAR_WORLD_H, WALK_ANIM_RATE } from '../entities/billboard';
 import type { QuestCardVM } from '../ui/dom';
 import { startBgm, isCultureQuest, segueToTitle, titleIntroSeconds } from '../systems/audio/bgm';
 import { sfxSting } from '../systems/audio/sfx';
+import { startWorldSound } from '../systems/audio/worldSoundLoader';
+import { haptic } from '../systems/audio/haptics';
 import { closeImagePopup, showSongCard, renderAlbum, renderSaveTab, type AlbumVM, type SongVM } from '../ui/phase1b';
 import { takeResume, tr, uiLang } from '../ui/i18n';
 import { CardQueue, CARD_ART, postcardEl, recipeEl, type CardJob } from '../ui/cards';
@@ -548,6 +550,20 @@ export class Game {
     this.expose();
     // a language switch from inside the game reloads the page: go straight back to the saved spot, not the title
     try { if (takeResume() && readSave()) void this.continueSaved(); } catch { /* storage blocked: the title stays */ }
+    startWorldSound(() => {
+      const playing = this.worldReady && this.state.started && !this.arrival && !!this.player;
+      return {
+        playing,
+        active: playing && !this.isModalOpen(),
+        paused: this.debugPaused || this.contextLost,
+        x: playing ? this.player.x : 0,
+        z: playing ? this.player.z : 0,
+        mode: playing ? this.player.mode : 'walk',
+        sea: playing && (this.player.mode === 'canoe' || this.diveOpen),
+        travel: playing ? this.player.travel : 0,
+        frame: this.frameNo,
+      };
+    });
     // 0.1.4 background music: picks a loop by place / night / sea (src/systems/audio/bgm.ts)
     startBgm(() => {
       const w = this.worldReady;
@@ -754,7 +770,7 @@ export class Game {
     );
     // M5: every finished step's glossary / toast, also auto steps finished inside refresh()
     this.quests.onGives = (g) => {
-      if (g.items?.length) sfxSting('item'); // 0.1.4 sound: item collection
+      if (g.items?.length) { sfxSting('item'); haptic('pickup'); } // 0.1.4 sound: item collection
       if (g.glossary?.length) {
         const fresh = this.state.unlock(this.state.glossary, g.glossary);
         if (fresh.length && !this.cardsAuto) {
@@ -1845,6 +1861,7 @@ export class Game {
     if (silent) return;
     for (const e of ev) if (e.type === 'done' && !e.q.silent && e.q.playable) {
       sfxSting('quest');
+      haptic('quest');
       this.ui.toast('任務完成', e.q.name.zh);
     }
     // playfix r3 N7: the main finale (Z1) ends the game year: show the year-end card once per save
@@ -2035,6 +2052,7 @@ export class Game {
 
   /** quest-aware talk: a runnable step wins; otherwise explain what is missing; otherwise the NPC's usual lines */
   talkToNpc(npc: NpcActor, prefer?: string): void {
+    haptic('talk');
     this.dismountForInteract();
     const id = npc.def.id;
     // batch 1b: 第一次見到某人 (U2 needs the dive coach) — refresh so a quest unlocked by meeting is runnable now
@@ -2460,7 +2478,7 @@ export class Game {
 
   private addIngredient(id: string, n = 1, _how = ''): void {
     this.inv.add(id, n);
-    if (n > 0) sfxSting('item');
+    if (n > 0) { sfxSting('item'); haptic('pickup'); }
     if (this.db.items.get(id)?.category === 'ingredient') this.state.unlock(this.state.ingredients, [id]);
     const d = this.db.items.get(id);
     // 0.1.5: just a small icon with +n (the big card only on the first time ever)
@@ -3512,6 +3530,7 @@ export class Game {
     }
     this.player.setScooter(!this.player.scooter);
     this.ui.setScooter(this.player.scooter);
+    haptic('scooter');
     const T = this.content.text;
     if (this.player.scooter) {
       // r6 I4: the first ride finishes Q02's "switch to the scooter" step (its own toast says so)

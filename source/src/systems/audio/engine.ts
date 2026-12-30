@@ -52,16 +52,41 @@ class AudioEngine {
   arm(): void {
     if (this.armed) return;
     this.armed = true;
-    const unlock = (): void => {
-      this.ensure();
-      if (this.ctx && this.ctx.state !== 'running' && !document.hidden) void this.ctx.resume().then(() => this.emit());
+    let primed = false;
+    const unlock = (event: Event): void => {
+      try {
+        this.ensure();
+      } catch {
+        return; // WebAudio unavailable: the game stays playable without sound
+      }
+      const c = this.ctx;
+      if (c && !document.hidden) {
+        // iOS Safari: play a silent buffer inside the user gesture; touchend and click count as gestures there too.
+        // Retry after the system interrupts audio (phone call, lock screen, switching apps).
+        if (!primed || c.state !== 'running') {
+          try {
+            const silent = c.createBufferSource();
+            silent.buffer = c.createBuffer(1, 1, c.sampleRate);
+            silent.connect(c.destination);
+            silent.onended = () => silent.disconnect();
+            silent.start(0);
+            if (event.type === 'touchend' || event.type === 'click' || event.type === 'keydown' || c.state === 'running') primed = true;
+          } catch {
+            /* try again on the next gesture */
+          }
+        }
+      }
+      if (this.ctx && this.ctx.state !== 'running' && !document.hidden) void this.ctx.resume().then(() => this.emit(), () => undefined);
       else this.emit();
     };
-    for (const ev of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(ev, unlock, { capture: true, passive: true });
+    for (const ev of ['pointerdown', 'keydown', 'touchend', 'click'] as const) window.addEventListener(ev, unlock, { capture: true, passive: true });
     document.addEventListener('visibilitychange', () => {
       if (!this.ctx) return;
-      if (document.hidden) void this.ctx.suspend();
-      else void this.ctx.resume();
+      if (document.hidden) void this.ctx.suspend().catch(() => undefined);
+      else void this.ctx.resume().then(() => this.emit(), () => undefined);
+    });
+    window.addEventListener('pageshow', () => {
+      if (this.ctx && !document.hidden && this.ctx.state !== 'running') void this.ctx.resume().then(() => this.emit(), () => undefined);
     });
   }
 
