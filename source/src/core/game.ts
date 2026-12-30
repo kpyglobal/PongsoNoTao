@@ -19,6 +19,8 @@ import { SkyLighting } from '../world/sky';
 import { Ocean, bakeLandFieldAsync } from '../world/water';
 import { reflectHooks } from '../render/reflectHooks';
 import { setSpriteSunYaw } from '../entities/billboard';
+import { setCharacterLight } from '../render/spriteGlow';
+import { HD2D } from './assets';
 import { WorldDecor, type PlaceRec } from '../world/populate';
 import { GoatHerds } from '../world/goats';
 import { addQuestPlaces, hostPlaces } from '../world/places';
@@ -1128,6 +1130,7 @@ export class Game {
     this.ocean.apply(pre, p, s);
     // 0.1.5: character / boat sprite shadows face the same sun as the rest of the scene
     setSpriteSunYaw(Math.atan2(pre.sunDir.x, pre.sunDir.z));
+    setCharacterLight(p, HD2D);
     this.island.setSeason(s);
     this.decor.applyTime(p, s);
     this.goats?.setPeriod(p);
@@ -3337,7 +3340,7 @@ export class Game {
   private warmVillageAssets(id: string): void {
     const v = VILLAGE_DEFS.find((d) => d.id === id);
     if (!v) return;
-    const files: string[] = [`assets/sprites/npc_atlas_${id}.webp`];
+    const files: string[] = this.assets.atlasFilesForVillage(id);
     const track = villageTrackPath(id);
     if (track) files.push(track);
     for (const def of this.db.photoSpots) {
@@ -4281,7 +4284,7 @@ export class Game {
         return { label: p?.text ?? null, target: id, name };
       },
       /** NPC streaming: sprites alive now, sheets held, ids */
-      npcLoaded: () => ({ loaded: this.npcs.loadedIds().length, total: this.npcs.actors.length, ...this.assets.streamStats(), groups: this.npcs.loadedGroups(), ids: this.npcs.loadedIds() }),
+      npcLoaded: () => ({ loaded: this.npcs.loadedIds().length, total: this.npcs.actors.length, tier: this.npcs.streamTier, ...this.assets.streamStats(), groups: this.npcs.loadedGroups(), ids: this.npcs.loadedIds() }),
       renderInfo: () => ({ ...this.renderer.info.render, trees: this.island.treeCount }),
       memory: () => ({ ...this.renderer.info.memory }),
     };

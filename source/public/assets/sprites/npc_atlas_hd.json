@@ -1,0 +1,610 @@
+{
+ "version": 2,
+ "frame": {
+  "w": 96,
+  "h": 144
+ },
+ "sheet": {
+  "w": 384,
+  "h": 1152,
+  "cols": 4,
+  "rows": 8,
+  "rows_dir": [
+   "s",
+   "w",
+   "n",
+   "e"
+  ],
+  "walk_rows": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "idle_rows": [
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ "filter": "nearest",
+ "atlases": {
+  "yayo_a": {
+   "file": "sprites/npc_atlas_yayo_a_hd.webp",
+   "w": 1536,
+   "h": 1152,
+   "bytes": 56714,
+   "village": "yayo",
+   "sheets": {
+    "boy": {
+     "x": 0,
+     "y": 0
+    },
+    "elder_f_yayo": {
+     "x": 384,
+     "y": 0
+    },
+    "elder_yayo": {
+     "x": 768,
+     "y": 0
+    },
+    "shop_yayo": {
+     "x": 1152,
+     "y": 0
+    }
+   }
+  },
+  "yayo_b": {
+   "file": "sprites/npc_atlas_yayo_b_hd.webp",
+   "w": 1536,
+   "h": 1152,
+   "bytes": 53446,
+   "village": "yayo",
+   "sheets": {
+    "teacher_yayo": {
+     "x": 0,
+     "y": 0
+    },
+    "uncle": {
+     "x": 384,
+     "y": 0
+    },
+    "villager_harbor": {
+     "x": 768,
+     "y": 0
+    },
+    "youth_f": {
+     "x": 1152,
+     "y": 0
+    }
+   }
+  },
+  "iraraley_a": {
+   "file": "sprites/npc_atlas_iraraley_a_hd.webp",
+   "w": 1536,
+   "h": 1152,
+   "bytes": 56652,
+   "village": "iraraley",
+   "sheets": {
+    "auntie": {
+     "x": 0,
+     "y": 0
+    },
+    "culture_worker": {
+     "x": 384,
+     "y": 0
+    },
+    "elder_f_iraraley": {
+     "x": 768,
+     "y": 0
+    },
+    "elder_iraraley": {
+     "x": 1152,
+     "y": 0
+    }
+   }
+  },
+  "iraraley_b": {
+   "file": "sprites/npc_atlas_iraraley_b_hd.webp",
+   "w": 1152,
+   "h": 1152,
+   "bytes": 34072,
+   "village": "iraraley",
+   "sheets": {
+    "girl": {
+     "x": 0,
+     "y": 0
+    },
+    "youth_m": {
+     "x": 384,
+     "y": 0
+    },
+    "kid_local_ball": {
+     "x": 768,
+     "y": 0
+    }
+   }
+  },
+  "iranmeylek_a": {
+   "file": "sprites/npc_atlas_iranmeylek_a_hd.webp",
+   "w": 1920,
+   "h": 1152,
+   "bytes": 92632,
+   "village": "iranmeylek",
+   "sheets": {
+    "boy__green": {
+     "x": 0,
+     "y": 0
+    },
+    "elder_f_iranmeylek": {
+     "x": 384,
+     "y": 0
+    },
+    "elder_iranmeylek": {
+     "x": 768,
+     "y": 0
+    },
+    "player_researcher": {
+     "x": 1152,
+     "y": 0
+    },
+    "villager_iranmeylek": {
+     "x": 1536,
+     "y": 0
+    }
+   }
+  },
+  "iranmeylek_b": {
+   "file": "sprites/npc_atlas_iranmeylek_b_hd.webp",
+   "w": 1536,
+   "h": 1152,
+   "bytes": 60594,
+   "village": "iranmeylek",
+   "sheets": {
+    "youth_f__stripe": {
+     "x": 0,
+     "y": 0
+    },
+    "kid_quest_tourist": {
+     "x": 384,
+     "y": 0
+    },
+    "pb_couple_f": {
+     "x": 768,
+     "y": 0
+    },
+    "pb_couple_m": {
+     "x": 1152,
+     "y": 0
+    }
+   }
+  },
+  "ivalino": {
+   "file": "sprites/npc_atlas_ivalino_hd.webp",
+   "w": 1920,
+   "h": 1152,
+   "bytes": 92394,
+   "village": "ivalino",
+   "sheets": {
+    "auntie__scarf": {
+     "x": 0,
+     "y": 0
+    },
+    "elder_ivalino": {
+     "x": 384,
+     "y": 0
+    },
+    "girl__orange": {
+     "x": 768,
+     "y": 0
+    },
+    "villager_taro": {
+     "x": 1152,
+     "y": 0
+    },
+    "youth_m__black": {
+     "x": 1536,
+     "y": 0
+    }
+   }
+  },
+  "imorod_a": {
+   "file": "sprites/npc_atlas_imorod_a_hd.webp",
+   "w": 1920,
+   "h": 1152,
+   "bytes": 94436,
+   "village": "imorod",
+   "sheets": {
+    "boy__red": {
+     "x": 0,
+     "y": 0
+    },
+    "clinic": {
+     "x": 384,
+     "y": 0
+    },
+    "clinic_doctor": {
+     "x": 768,
+     "y": 0
+    },
+    "elder_imorod": {
+     "x": 1152,
+     "y": 0
+    },
+    "nutritionist": {
+     "x": 1536,
+     "y": 0
+    }
+   }
+  },
+  "imorod_b": {
+   "file": "sprites/npc_atlas_imorod_b_hd.webp",
+   "w": 1920,
+   "h": 1152,
+   "bytes": 98744,
+   "village": "imorod",
+   "sheets": {
+    "uncle__cap": {
+     "x": 0,
+     "y": 0
+    },
+    "weaver_elder": {
+     "x": 384,
+     "y": 0
+    },
+    "youth_f__denim": {
+     "x": 768,
+     "y": 0
+    },
+    "pb_retiree_f": {
+     "x": 1152,
+     "y": 0
+    },
+    "pb_retiree_m": {
+     "x": 1536,
+     "y": 0
+    }
+   }
+  },
+  "iratay_a": {
+   "file": "sprites/npc_atlas_iratay_a_hd.webp",
+   "w": 1152,
+   "h": 1152,
+   "bytes": 42858,
+   "village": "iratay",
+   "sheets": {
+    "elder_f_iratay": {
+     "x": 0,
+     "y": 0
+    },
+    "elder_iratay": {
+     "x": 384,
+     "y": 0
+    },
+    "girl__pink": {
+     "x": 768,
+     "y": 0
+    }
+   }
+  },
+  "iratay_b": {
+   "file": "sprites/npc_atlas_iratay_b_hd.webp",
+   "w": 1152,
+   "h": 1152,
+   "bytes": 41612,
+   "village": "iratay",
+   "sheets": {
+    "villager_iratay": {
+     "x": 0,
+     "y": 0
+    },
+    "youth_m__shirt": {
+     "x": 384,
+     "y": 0
+    },
+    "kid_quest_local": {
+     "x": 768,
+     "y": 0
+    }
+   }
+  },
+  "harbor_a": {
+   "file": "sprites/npc_atlas_harbor_a_hd.webp",
+   "w": 1920,
+   "h": 1152,
+   "bytes": 93292,
+   "village": "harbor",
+   "sheets": {
+    "dive_coach": {
+     "x": 0,
+     "y": 0
+    },
+    "geologist": {
+     "x": 384,
+     "y": 0
+    },
+    "harbor": {
+     "x": 768,
+     "y": 0
+    },
+    "rental_owner": {
+     "x": 1152,
+     "y": 0
+    },
+    "tourist": {
+     "x": 1536,
+     "y": 0
+    }
+   }
+  },
+  "harbor_b": {
+   "file": "sprites/npc_atlas_harbor_b_hd.webp",
+   "w": 1152,
+   "h": 1152,
+   "bytes": 23842,
+   "village": "harbor",
+   "sheets": {
+    "kid_tourist_girl": {
+     "x": 0,
+     "y": 0
+    },
+    "pb_backpacker": {
+     "x": 384,
+     "y": 0
+    },
+    "pb_family_dad": {
+     "x": 768,
+     "y": 0
+    }
+   }
+  },
+  "harbor_c": {
+   "file": "sprites/npc_atlas_harbor_c_hd.webp",
+   "w": 1152,
+   "h": 1152,
+   "bytes": 23930,
+   "village": "harbor",
+   "sheets": {
+    "pb_family_mom": {
+     "x": 0,
+     "y": 0
+    },
+    "pb_middle_f": {
+     "x": 384,
+     "y": 0
+    },
+    "pb_middle_m": {
+     "x": 768,
+     "y": 0
+    }
+   }
+  }
+ },
+ "npcs": {
+  "elder_imorod": {
+   "atlas": "imorod_a",
+   "sheet": "elder_imorod"
+  },
+  "elder_ivalino": {
+   "atlas": "ivalino",
+   "sheet": "elder_ivalino"
+  },
+  "elder_yayo": {
+   "atlas": "yayo_a",
+   "sheet": "elder_yayo"
+  },
+  "clinic_nurse": {
+   "atlas": "imorod_a",
+   "sheet": "clinic"
+  },
+  "villager_taro": {
+   "atlas": "ivalino",
+   "sheet": "villager_taro"
+  },
+  "villager_harbor": {
+   "atlas": "yayo_b",
+   "sheet": "villager_harbor"
+  },
+  "villager_iranmeylek": {
+   "atlas": "iranmeylek_a",
+   "sheet": "villager_iranmeylek"
+  },
+  "villager_iratay": {
+   "atlas": "iratay_b",
+   "sheet": "villager_iratay"
+  },
+  "tourist_a": {
+   "atlas": "harbor_a",
+   "sheet": "tourist"
+  },
+  "tourist_b": {
+   "atlas": "iranmeylek_a",
+   "sheet": "player_researcher"
+  },
+  "harbor_staff": {
+   "atlas": "harbor_a",
+   "sheet": "harbor"
+  },
+  "elder_iraraley": {
+   "atlas": "iraraley_a",
+   "sheet": "elder_iraraley"
+  },
+  "elder_iranmeylek": {
+   "atlas": "iranmeylek_a",
+   "sheet": "elder_iranmeylek"
+  },
+  "elder_iratay": {
+   "atlas": "iratay_a",
+   "sheet": "elder_iratay"
+  },
+  "teacher_yayo": {
+   "atlas": "yayo_b",
+   "sheet": "teacher_yayo"
+  },
+  "rental_owner": {
+   "atlas": "harbor_a",
+   "sheet": "rental_owner"
+  },
+  "shop_yayo": {
+   "atlas": "yayo_a",
+   "sheet": "shop_yayo"
+  },
+  "dive_coach": {
+   "atlas": "harbor_a",
+   "sheet": "dive_coach"
+  },
+  "weaver_elder": {
+   "atlas": "imorod_b",
+   "sheet": "weaver_elder"
+  },
+  "clinic_doctor": {
+   "atlas": "imorod_a",
+   "sheet": "clinic_doctor"
+  },
+  "nutritionist": {
+   "atlas": "imorod_a",
+   "sheet": "nutritionist"
+  },
+  "culture_worker": {
+   "atlas": "iraraley_a",
+   "sheet": "culture_worker"
+  },
+  "geologist": {
+   "atlas": "harbor_a",
+   "sheet": "geologist"
+  },
+  "villager_yayo_a": {
+   "atlas": "yayo_b",
+   "sheet": "uncle"
+  },
+  "villager_yayo_b": {
+   "atlas": "yayo_b",
+   "sheet": "youth_f"
+  },
+  "villager_yayo_c": {
+   "atlas": "yayo_a",
+   "sheet": "boy"
+  },
+  "villager_iraraley_a": {
+   "atlas": "iraraley_a",
+   "sheet": "auntie"
+  },
+  "villager_iraraley_b": {
+   "atlas": "iraraley_b",
+   "sheet": "youth_m"
+  },
+  "villager_iraraley_c": {
+   "atlas": "iraraley_b",
+   "sheet": "girl"
+  },
+  "villager_iranmeylek_b": {
+   "atlas": "iranmeylek_b",
+   "sheet": "youth_f__stripe"
+  },
+  "villager_iranmeylek_c": {
+   "atlas": "iranmeylek_a",
+   "sheet": "boy__green"
+  },
+  "villager_ivalino_a": {
+   "atlas": "ivalino",
+   "sheet": "auntie__scarf"
+  },
+  "villager_ivalino_b": {
+   "atlas": "ivalino",
+   "sheet": "youth_m__black"
+  },
+  "villager_ivalino_c": {
+   "atlas": "ivalino",
+   "sheet": "girl__orange"
+  },
+  "villager_imorod_a": {
+   "atlas": "imorod_b",
+   "sheet": "uncle__cap"
+  },
+  "villager_imorod_b": {
+   "atlas": "imorod_b",
+   "sheet": "youth_f__denim"
+  },
+  "villager_imorod_c": {
+   "atlas": "imorod_a",
+   "sheet": "boy__red"
+  },
+  "villager_iratay_b": {
+   "atlas": "iratay_b",
+   "sheet": "youth_m__shirt"
+  },
+  "villager_iratay_c": {
+   "atlas": "iratay_a",
+   "sheet": "girl__pink"
+  },
+  "elder_f_yayo": {
+   "atlas": "yayo_a",
+   "sheet": "elder_f_yayo"
+  },
+  "elder_f_iraraley": {
+   "atlas": "iraraley_a",
+   "sheet": "elder_f_iraraley"
+  },
+  "elder_f_iranmeylek": {
+   "atlas": "iranmeylek_a",
+   "sheet": "elder_f_iranmeylek"
+  },
+  "elder_f_iratay": {
+   "atlas": "iratay_a",
+   "sheet": "elder_f_iratay"
+  },
+  "pb_couple_m": {
+   "atlas": "iranmeylek_b",
+   "sheet": "pb_couple_m"
+  },
+  "pb_couple_f": {
+   "atlas": "iranmeylek_b",
+   "sheet": "pb_couple_f"
+  },
+  "pb_middle_m": {
+   "atlas": "harbor_c",
+   "sheet": "pb_middle_m"
+  },
+  "pb_middle_f": {
+   "atlas": "harbor_c",
+   "sheet": "pb_middle_f"
+  },
+  "pb_retiree_m": {
+   "atlas": "imorod_b",
+   "sheet": "pb_retiree_m"
+  },
+  "pb_retiree_f": {
+   "atlas": "imorod_b",
+   "sheet": "pb_retiree_f"
+  },
+  "pb_backpacker": {
+   "atlas": "harbor_b",
+   "sheet": "pb_backpacker"
+  },
+  "pb_family_dad": {
+   "atlas": "harbor_b",
+   "sheet": "pb_family_dad"
+  },
+  "pb_family_mom": {
+   "atlas": "harbor_c",
+   "sheet": "pb_family_mom"
+  },
+  "kid_tourist_girl": {
+   "atlas": "harbor_b",
+   "sheet": "kid_tourist_girl"
+  },
+  "kid_quest_tourist": {
+   "atlas": "iranmeylek_b",
+   "sheet": "kid_quest_tourist"
+  },
+  "kid_quest_local": {
+   "atlas": "iratay_b",
+   "sheet": "kid_quest_local"
+  },
+  "kid_local_ball": {
+   "atlas": "iraraley_b",
+   "sheet": "kid_local_ball"
+  }
+ }
+}

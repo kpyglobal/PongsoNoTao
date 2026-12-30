@@ -63,6 +63,21 @@ export const ROUTE_SPAN_WIDE = 24;
 export const NPC_LOAD_BASE = 12;
 export const NPC_LOAD_PER_ZOOM = 0.75;
 export const NPC_HYST = 12;
+
+/** Quality-tier NPC streaming budgets (high / standard / smooth) */
+export type NpcStreamTier = 'high' | 'standard' | 'smooth';
+const TIER_SCALE: Record<NpcStreamTier, { rad: number; hyst: number }> = {
+  high:     { rad: 1.0,  hyst: NPC_HYST },
+  standard: { rad: 0.80, hyst: 9 },
+  smooth:   { rad: 0.62, hyst: 6 },
+};
+export function defaultNpcStreamTier(): NpcStreamTier {
+  if (typeof location === 'undefined') return 'high';
+  const q = new URLSearchParams(location.search).get('quality');
+  if (q === 'smooth' || q === 'low') return 'smooth';
+  if (q === 'standard' || q === 'med') return 'standard';
+  return 'high';
+}
 /** how far ahead of the target the streaming centre sits, × camera distance */
 export const NPC_LOAD_AHEAD = 0.4;
 
@@ -625,9 +640,13 @@ export class NpcSystem {
    * while it is within the load radius of the camera target; it is disposed once it is HYST metres beyond it.
    * The radius grows with the camera distance so zooming out never shows an empty village.
    */
+  /** active streaming tier (pluggable from the settings quality switch) */
+  streamTier: NpcStreamTier = defaultNpcStreamTier();
+
   stream(x: number, z: number, camDist: number, zoomScale = 1): { loaded: number; inRange: number } {
-    const rIn = NPC_LOAD_BASE + camDist * NPC_LOAD_PER_ZOOM;
-    const rOut = rIn + NPC_HYST;
+    const cfg = TIER_SCALE[this.streamTier] ?? TIER_SCALE.high;
+    const rIn = (NPC_LOAD_BASE + camDist * NPC_LOAD_PER_ZOOM) * cfg.rad;
+    const rOut = rIn + cfg.hyst;
     let loaded = 0;
     let inRange = 0;
     this.streamCentre = { x, z, r: rIn, zoomScale };
