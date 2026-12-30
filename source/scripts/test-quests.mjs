@@ -31,7 +31,7 @@ try {
   await page.waitForFunction(() => window.__TAO_RPG__.state.started, { timeout: 60000, polling: 250 });
   for (let i = 0; i < 60 && (await ev(() => window.__TAO_RPG__.mode())) === 'dialogue'; i++) { await ev(() => window.__TAO_RPG__.advanceDialogue()); await sleep(30); }
   const defs = {};
-  const walk = (d) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.json')) for (const q of JSON.parse(fs.readFileSync(p, 'utf8')).quests) defs[q.id] = q; } };
+  const walk = (d) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.json')) for (const q of JSON.parse(fs.readFileSync(p, 'utf8')).quests ?? []) defs[q.id] = q; } };
   walk(path.resolve('content/quests'));
   // play order: prerequisites first (depth in the req graph), like a player would meet them
   const reqIds = (r, out = []) => { if (!r) return out; if (typeof r === 'string') out.push(r); else for (const k of ['all', 'any']) (r[k] ?? []).forEach((x) => reqIds(x, out)); return out; };

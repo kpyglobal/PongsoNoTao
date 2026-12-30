@@ -17,7 +17,7 @@ const check = (name, ok, info) => {
 };
 
 const OLD_DIST = 22;
-const NEW_DIST = 25;
+const NEW_DIST = 20; // quality leap (controls): default camera distance 25 -> 20
 
 let browser = null;
 try {
@@ -159,8 +159,9 @@ try {
       g.closeAll();
     });
     const limits = await ev(() => window.__TAO_RPG__.camLimits());
-    // 0.1.6: resetting returns to the village distance (19) inside a village, otherwise to open country (26)
-    const expectedReset = await ev(() => window.__TAO_RPG__.v016.sync().v ? 19 : 26);
+    // 0.1.6: resetting returns to the village distance inside a village, otherwise to open country.
+    // quality leap (controls) moved both closer: village 19 -> 16, open country 26 -> 21.
+    const expectedReset = await ev(() => window.__TAO_RPG__.v016.sync().v ? 16 : 21);
     check(`${T}: default camera is ${NEW_DIST} (was ${OLD_DIST})`, limits.def === NEW_DIST && limits.min === 16 && limits.max === 69, limits);
 
     await ev((d) => { const g = window.__TAO_RPG__; g.v016.sync(); g.resetView(); g.setCamera({ dist: d, snap: true }); }, OLD_DIST);

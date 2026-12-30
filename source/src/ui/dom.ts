@@ -288,7 +288,7 @@ export class UI {
           </div>
           <div class="title-more"><button type="button" class="btn-ghost title-cont-btn" id="btn-title-custom">自訂隊伍與交通</button></div>
           <p class="title-note">會播放音樂，可以在遊戲裡按 ♪ 調整音量。</p>
-          <div class="title-lang" id="title-lang" role="group" aria-label="語言 / Language" data-keep-lang>
+          <div class="title-lang" id="title-lang" role="group" aria-label="${uiLang() === 'en' ? 'Language' : '語言'}" data-keep-lang>
             <button type="button" data-ui-lang="zh" lang="zh-Hant" class="${uiLang() !== 'en' ? 'on' : ''}" aria-pressed="${uiLang() !== 'en'}">中文</button>
             <button type="button" data-ui-lang="en" lang="en" class="${uiLang() === 'en' ? 'on' : ''}" aria-pressed="${uiLang() === 'en'}">English</button>
           </div>

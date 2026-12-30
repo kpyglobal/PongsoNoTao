@@ -36,7 +36,7 @@ try {
   await drain();
 
   const c = await ev(() => window.__TAO_RPG__.content());
-  check('content: 163 quests, 23 items, 7 recipes, 56 NPCs, 8 nodes, 4 outfits', c.quests === 163 && c.items === 23 && c.recipes === 7 && c.npcs === 56 && c.gatherNodes === 8 && c.outfits === 4, c);
+  check('content: 165 quests, 24 items, 7 recipes, 56 NPCs, 8 nodes, 4 outfits', c.quests === 165 && c.items === 24 && c.recipes === 7 && c.npcs === 56 && c.gatherNodes === 8 && c.outfits === 4, c);
 
   for (const id of ['iranmeylek_beach', 'iratay_shore', 'iratay_school', 'wakay_iratay', 'owl_road']) {
     const r = await ev((id) => { const g = window.__TAO_RPG__; g.closeAll(); const ok = g.goto(id); return { ok, p: g.playerPos(), stand: g.canStandAt(g.playerPos().x, g.playerPos().z) }; }, id);
@@ -92,8 +92,8 @@ try {
   const chat = await ev(() => window.__TAO_RPG__.chat('elder_f_iranmeylek'));
   check('keeper chat lists the missing ingredients', chat.some((l) => /貝類/.test(l.zh)), chat);
 
-  // observe: owl at night → 圖鑑
-  await ev(() => window.__TAO_RPG__.setTime('night'));
+  // observe: owl at night → 圖鑑 (land crabs by the road are a summer-only observation, so use summer)
+  await ev(() => { const g = window.__TAO_RPG__; g.setSeason('summer'); g.setTime('night'); });
   live = await ev(() => window.__TAO_RPG__.gatherSpots().map((s) => s.id));
   check('night: owl + land crab observation open', live.includes('gn_owl_road') && live.includes('gn_landcrab_road'), live);
   await ev(() => { window.__TAO_RPG__.gather('gn_owl_road'); window.__TAO_RPG__.closeAll(); });
@@ -103,7 +103,7 @@ try {
   // 背包／圖鑑 page
   await ev(() => { const g = window.__TAO_RPG__; g.setTime('day'); g.giveItem('alibangbang', 2); g.giveItem('headlamp', 1); g.closeAll(); g.openJournal(); });
   await sleep(300);
-  await page.click('#journal-tabs [data-tab="bag"]');
+  await page.click('#journal-tabs [data-tab="codex"]');
   await sleep(600);
   const bag = await ev(() => document.getElementById('nb-list')?.textContent ?? '');
   check('背包 page lists bag + 圖鑑 entries', bag.includes('飛魚') && bag.includes('頭燈') && bag.includes('？？？'), bag.slice(0, 200));
