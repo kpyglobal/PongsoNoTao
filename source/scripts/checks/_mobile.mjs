@@ -4,6 +4,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startStaticServer, launchBrowser, debugUrl } from '../lib/harness.mjs';
+import { controlledTime } from '../lib/controlled-time.mjs';
 
 const DIST = process.env.DIST_DIR ? path.resolve(process.env.DIST_DIR) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../dist');
 
@@ -14,13 +15,14 @@ export const IPHONE = {
 };
 export const DESKTOP = { viewport: { width: 1280, height: 800, deviceScaleFactor: 1 } };
 
-export async function withMobileGame(port, device, fn) {
+export async function withMobileGame(port, device, fn, opts = {}) {
   const srv = await startStaticServer({ root: DIST, port: Number(process.env.PORT || port) });
   let browser = null;
   let code = 0;
   try {
     browser = await launchBrowser();
     const page = await browser.newPage();
+    const clock = opts.controlled ? await controlledTime(page) : null;
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('dialog', (d) => d.accept());
@@ -45,7 +47,8 @@ export async function withMobileGame(port, device, fn) {
     });
     await page.waitForFunction(() => window.__TAO_RPG__.mode() === 'explore', { timeout: 30000, polling: 200 });
     const client = await page.createCDPSession();
-    const result = await fn({ page, ev, client, errors });
+    if (clock) await clock.start();
+    const result = await fn({ page, ev, client, errors, clock });
     if (errors.length) console.log('page errors:', errors.slice(0, 5));
     if (errors.length) code = 1;
     return result;

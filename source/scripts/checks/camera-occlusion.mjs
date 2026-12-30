@@ -1,19 +1,25 @@
 // Camera occlusion check: spring-arm vs hills, see-through trees / roofs enabled, party ghost present.
 // Run `npm run build` first, then `node scripts/checks/camera-occlusion.mjs`. Asserts (exit 1 on a failure) and
 // writes the usual snapshot baseline (numbers rounded; the asserts are the real contract).
+// Fixed game-time steps let the camera and fade settle regardless of the host's rendering speed.
 import { withGame, round } from './_lib.mjs';
 
 if (process.argv.includes('--update')) process.env.UPDATE_BASELINE = '1';
 
-await withGame('camera-occlusion', 4195, async (page, ev) => {
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+await withGame('camera-occlusion', 4195, async (page, ev, clock) => {
+  const sleep = (ms) => clock.sleep(ms);
   const out = { fails: [] };
   const expect = (ok, msg) => { if (!ok) out.fails.push(msg); };
   // withGame pauses the sim loop (no camera update, no render); this check needs real frames
   await ev(() => window.__TAO_RPG__.pauseSim?.(false));
   // the first frames after the pause are slow (shader / flora warm-up); wait until the loop really flows
   const f0 = await ev(() => window.__TAO_RPG__.renderInfo().frame);
-  await page.waitForFunction((f) => window.__TAO_RPG__.renderInfo().frame > f + 6, { timeout: 90000, polling: 200 }, f0);
+  let warmed = false;
+  for (let i = 0; i < 100 && !warmed; i++) {
+    await sleep(200);
+    warmed = await ev((f) => window.__TAO_RPG__.renderInfo().frame > f + 6, f0);
+  }
+  expect(warmed, 'start: the game loop renders frames after resuming');
   await sleep(1500);
 
   const pose = (x, z, yaw, pitch, dist) => ev((a) => {
@@ -81,4 +87,4 @@ await withGame('camera-occlusion', 4195, async (page, ev) => {
   out.ok = out.fails.length === 0;
   if (!out.ok) process.exitCode = 1;
   return out;
-});
+}, { controlled: true });

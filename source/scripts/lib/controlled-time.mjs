@@ -43,7 +43,10 @@ function install(){
    async start(){
      const g=window.__TAO_RPG__;
      now=rn();date=rd();manual=true;
-     for(let i=0;i<100&&pending.size===0;i++)await new Promise(r=>setTimeout(r,50));
+     // Other UI callbacks may arrive first. Wait until every callback queued before
+     // manual time, especially the game loop, has been transferred to pending.
+     for(let i=0;i<1200&&ids.size>0;i++)await new Promise(r=>setTimeout(r,50));
+     if(ids.size>0)throw new Error('controlled time: browser animation callbacks did not arrive');
      return !!g;
    },
    async advance(ms,render=false){

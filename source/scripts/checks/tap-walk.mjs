@@ -1,15 +1,37 @@
 // playfix r2b F36: click-to-walk works when the camera is zoomed out to village scale: an NPC beyond 12 m, tapped on
 // screen at a zoomed-out camera, is walked to. Tries 16 compass directions at 15 / 18 / 22 m around the player (some spots are not
 // reachable on foot) and needs at least one tap on a person farther than 12.5 m to start a walk and close the distance.
-import { withMobileGame, DESKTOP, sleep, makeChecker } from './_mobile.mjs';
+// The opening dialogue is replayed until every line is finished. Complete it normally before testing free walking.
+import { withMobileGame, DESKTOP, makeChecker } from './_mobile.mjs';
 
 const t = makeChecker('tap-walk');
 
-await withMobileGame(Number(process.env.PORT || 8929), DESKTOP, async ({ page, ev }) => {
+await withMobileGame(Number(process.env.PORT || 8929), DESKTOP, async ({ page, ev, clock }) => {
+  const sleep = (ms) => clock.sleep(ms);
+  const finishOpening = async () => {
+    // Quest checks run every 500 ms; require two clear intervals so delayed opening lines cannot return.
+    let clear = 0;
+    for (let i = 0; i < 40; i++) {
+      await ev(() => {
+        const g = window.__TAO_RPG__;
+        for (let n = 0; n < 100 && g.mode() === 'dialogue' && g.dialogueLeft() > 0; n++) {
+          g.finishTyping();
+          g.advanceDialogue();
+        }
+      });
+      await sleep(500);
+      const isClear = await ev(() => window.__TAO_RPG__.mode() === 'explore' && window.__TAO_RPG__.openModals().length === 0);
+      clear = isClear ? clear + 1 : 0;
+      if (clear >= 2) return true;
+    }
+    return false;
+  };
   const npcId = await ev(() => window.__TAO_RPG__.npcSys.actors.find((a) => a.def.role !== 'passerby' && a.interactId).def.id);
+  const openingDone = await finishOpening();
+  t.ok('the opening dialogue is finished and the player can walk freely', openingDone);
+  if (!openingDone) { t.done(); return; }
   await ev(() => {
     const g = window.__TAO_RPG__;
-    g.closeAll();
     const h = g.places.harbor;
     g.teleport(h.x + 2, h.z + 6);
     g.zoomTo(46);
@@ -20,7 +42,6 @@ await withMobileGame(Number(process.env.PORT || 8929), DESKTOP, async ({ page, e
   for (let k = 0; k < 48 && !won; k++) {
     const spot = await ev(([id, k]) => {
       const g = window.__TAO_RPG__;
-      g.closeAll();
       g.zoomTo(46);
       const me = g.playerPos();
       const a = ((k % 16) / 16) * Math.PI * 2;
@@ -54,4 +75,4 @@ await withMobileGame(Number(process.env.PORT || 8929), DESKTOP, async ({ page, e
   t.ok('a person beyond 12 m was tapped at the zoomed-out camera', tried > 0, `tried ${tried}`);
   t.ok('the tap started a walk toward him and the distance shrank', !!won && won.d1 < won.d0 - 2.5, won ? `${won.d0.toFixed(1)} -> ${won.d1.toFixed(1)} m` : 'no direction produced a walk');
   t.done();
-});
+}, { controlled: true });
