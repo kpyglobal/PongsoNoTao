@@ -2224,7 +2224,7 @@ html[data-ui="en"] #journal-tabs button { font-size: calc(12px * var(--ts, 1)); 
   .nb-chip-row, .nb-pager { position: relative; z-index: 3; }
   .nb-tools { position: relative; z-index: 4; }
   .dlg-lang-toggle button { min-width: 44px; justify-content: center; } /* neighbours 3px apart: the width is real, only the height is padded */
-  #btn-journal::after, #clock-chip::after, #dlg-next::after, .dlg-lang-toggle button::after, .nb-filter-btn::after, .nb-pg::after, .nb-chip::after, .nb-giver-chip::after, .nb-gear::after, .nb-stories-btn::after {
+  #btn-journal::after, #clock-chip::after, #dlg-next::after, .dlg-lang-toggle button::after, .nb-filter-btn::after, .nb-pg::after, .nb-giver-chip::after, .nb-gear::after, .nb-stories-btn::after {
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }
   #clock-chip::after { top: calc(50% - 9px); height: 48px; } /* the party row sits right below: the hit square grows upward only */
@@ -2232,7 +2232,6 @@ html[data-ui="en"] #journal-tabs button { font-size: calc(12px * var(--ts, 1)); 
   .nb-giver-strip { padding-top: 8px; padding-bottom: 17px; margin-top: -7px; margin-bottom: -9px; }
   /* the first chip row has no room above it (the list clips): the hit square hangs below the chip, in padding taken back by the margin */
   .nb-chips { padding-top: 0; padding-bottom: 22px; margin-top: 0; margin-bottom: -11px; }
-  .nb-chip::after { top: calc(50% + 11px); }
   .nb-filter-btn { padding: 15px 11px; margin: -15px 0 0 auto; }
   .nb-filter-btn::after { display: none; }
   .nb-pager { min-height: 44px; }
@@ -2397,3 +2396,24 @@ html[data-ui="en"] #ui-root .minimap .minimap-badge[data-en] { font-size: 10px; 
   }
   #ui-root .title-lang button.on::before { background: var(--teal-deep); }
 }
+
+/* notebook filter chips on touch screens: the button itself is 44x44; the inner face keeps the small pill */
+.nb-chip-face { display: contents; }
+@media (max-width: 640px), (pointer: coarse) {
+  #ui-root .nb-chips { align-items: flex-start; padding-top: 0; padding-bottom: 0; margin-bottom: -11px; }
+  #ui-root .nb-chip {
+    min-width: 44px; min-height: 44px; align-items: flex-start; justify-content: center;
+    padding: 0; border: 0; border-radius: 0; background: none;
+  }
+  #ui-root .nb-chip .nb-chip-face {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%;
+    padding: 3px 10px; border: 1px solid rgba(31, 111, 112, 0.34); border-radius: 999px;
+    background: rgba(255, 252, 243, 0.65);
+  }
+  #ui-root .nb-chip.on .nb-chip-face { background: var(--teal-deep); border-color: var(--teal-deep); }
+  #ui-root .nb-chip:focus-visible { outline: none; }
+  #ui-root .nb-chip:focus-visible .nb-chip-face { outline: 2px solid var(--teal); outline-offset: 1px; }
+}
+
+/* keep the notebook filter on one line */
+.nb-filter-btn { flex: none; white-space: nowrap; }

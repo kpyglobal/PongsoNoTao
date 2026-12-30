@@ -252,6 +252,11 @@ export class NotebookV2 {
           this.pageNo.set(tab, 0);
           ch.onClick();
         });
+        if (pg.chipsStyle !== 'portraits') {
+          const face = h('span', 'nb-chip-face');
+          face.append(...Array.from(b.childNodes));
+          b.append(face);
+        }
         strip.append(b);
       }
       row.append(strip);
