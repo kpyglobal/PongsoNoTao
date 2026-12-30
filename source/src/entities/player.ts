@@ -55,7 +55,7 @@ export class Player {
 
   /** WD-66 camera follow: is the player really moving, and along which world heading */
   get motion(): { moving: boolean; hx: number; hz: number; speed: number } {
-    return { moving: this.movingNow, hx: this.headingX, hz: this.headingZ, speed: this.mode === 'canoe' ? 0 : this.vel };
+    return { moving: this.movingNow, hx: this.headingX, hz: this.headingZ, speed: this.vel };
   }
   outfit: PlayerOutfit = 'player';
   private bobT = 0;
@@ -340,17 +340,42 @@ export class Player {
       mz /= len;
     }
     if (canoe) {
-      // paddling keeps the old direct response
+      // WD-66: both hulls (tatala and modern canoe) paddle with short acceleration and deceleration.
+      // A boat glides a little longer and turns more slowly than the scooter.
       if (wants) {
-        this.yaw = Math.atan2(mx, mz);
-        const step = this.currentSpeed() * dt * (this.autoPath ? Math.min(1, len) : 1);
-        const next = paddleMove(this.x, this.z, mx * step, mz * step);
+        const wantYaw = Math.atan2(mx, mz);
+        if (this.vel < 0.05) this.travelYaw = this.yaw; // turn away from the heading the boat already has
+        let d = wantYaw - this.travelYaw;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        const maxTurn = 3.4 * dt;
+        this.travelYaw += Math.max(-maxTurn, Math.min(maxTurn, d));
+        d = wantYaw - this.travelYaw;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        // slow down through a sharp turn instead of sliding sideways along the old heading
+        const align = 0.35 + 0.65 * Math.max(0, Math.cos(d));
+        const target = this.currentSpeed() * (this.autoPath ? Math.min(1, len) : 1) * align;
+        const rate = 2.8;
+        this.vel += (target - this.vel) * (1 - Math.exp(-dt * rate * (target < this.vel ? 1.6 : 1)));
+      } else {
+        this.vel *= Math.exp(-dt * 3.6);
+        if (this.vel < 0.04) this.vel = 0;
+      }
+      if (this.vel > 0) {
+        this.headingX = Math.sin(this.travelYaw);
+        this.headingZ = Math.cos(this.travelYaw);
+        const step = this.vel * dt;
+        const bx = this.x;
+        const bz = this.z;
+        const next = paddleMove(this.x, this.z, this.headingX * step, this.headingZ * step);
         this.x = next.x;
         this.z = next.z;
+        const moved = Math.hypot(this.x - bx, this.z - bz);
+        if (moved < step * 0.25) this.vel *= 0.5;
+        this.yaw = this.travelYaw; // already limited to a smooth turning rate
       }
       this.headingX = Math.sin(this.yaw);
       this.headingZ = Math.cos(this.yaw);
-      this.movingNow = wants;
+      this.movingNow = this.vel > 0.3;
     } else {
       // WD-66: short acceleration / deceleration, and the travel direction turns at a limited rate instead of jumping
       const scooter = this.mode === 'scooter';
