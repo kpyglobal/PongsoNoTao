@@ -52,12 +52,25 @@ export function qualityPrefToggle(): HTMLElement {
   note.style.cssText = 'display:block;font-size:0.78em;margin-top:3px;';
 
   let attached = false;
-  const paint = (): void => {
-    if (box.isConnected) attached = true;
-    else if (attached) {
-      window.removeEventListener('tao:quality-change', paint);
+  const dispose = (): void => {
+    window.removeEventListener('tao:quality-change', paint);
+    observer.disconnect();
+  };
+  // remove the listener as soon as the settings panel goes away, even if no quality change happened meanwhile
+  const observer = new MutationObserver((records) => {
+    if (box.isConnected) {
+      attached = true;
       return;
     }
+    if (!attached) {
+      for (const rec of records) {
+        for (const n of rec.addedNodes) if (n.contains(box)) attached = true;
+        if (attached) break;
+      }
+    }
+    if (attached) dispose();
+  });
+  const paint = (): void => {
     const pref = readQualityPref();
     const q = quality();
     for (const b of wrap.querySelectorAll<HTMLButtonElement>('button')) {
@@ -85,6 +98,7 @@ export function qualityPrefToggle(): HTMLElement {
   }
 
   window.addEventListener('tao:quality-change', paint);
+  observer.observe(document, { childList: true, subtree: true });
   paint();
   box.append(wrap, note);
   return box;
