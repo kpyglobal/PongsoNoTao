@@ -88,7 +88,12 @@ export class ChunkBatch {
     let same = next.length === this.selected.length;
     for (let i = 0; same && i < next.length; i++) same = next[i] === this.selected[i];
     if (!same) {
-      if (count > this.capacity) this.allocate(Math.min(this.total, Math.max(count, this.capacity * 2)));
+      if (count > this.capacity) {
+        this.allocate(Math.min(this.total, Math.max(count, this.capacity * 2)));
+      } else if (this.capacity >= 512 && count <= this.capacity / 3) {
+        // release space left over from a much wider view, such as the title screen
+        this.allocate(Math.min(this.total, Math.max(128, Math.ceil(count * 1.5))));
+      }
       let offset = 0;
       for (const c of next) {
         (m.instanceMatrix.array as Float32Array).set(c.instanceMatrix.array as Float32Array, offset * 16);
