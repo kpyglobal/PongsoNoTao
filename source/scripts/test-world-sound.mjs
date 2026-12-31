@@ -324,7 +324,8 @@ try {
   if (!(await t.ev(() => window.__TAO_RPG__.playerPos().scooter))) await t.ev(() => window.__TAO_RPG__.setScooter(true));
   await sleep(200);
   await t.ev(() => window.__TAO_RPG__.toggleScooter());
-  await sleep(400);
+  // the stop sound is counted on the next world-sound tick; under parallel load that 50 ms timer can lag past 400 ms
+  await t.p.waitForFunction(() => window.__worldSound.scooterStops >= 1 && !window.__worldSound.engine, { timeout: 6000, polling: 100 }).catch(() => {});
   b = await state(t);
   ok(!b.engine && b.scooterStops >= 1, 'scooter stops', { starts: b.scooterStarts, stops: b.scooterStops });
 
