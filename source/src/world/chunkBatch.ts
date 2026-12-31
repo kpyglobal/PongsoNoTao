@@ -18,9 +18,9 @@ export class ChunkBatch {
 
   constructor(private readonly chunks: THREE.InstancedMesh[], name: string, private readonly shadowOnly = false, variants?: RockVariants) {
     const first = chunks[0]!;
-    const geo = (variants ? variants.geometry : first.geometry).clone();
-    this.names = Object.keys(geo.attributes).filter((n) => (geo.getAttribute(n) as Attr).isInstancedBufferAttribute);
-    for (const n of this.names) geo.deleteAttribute(n);
+    const source = variants ? variants.geometry : first.geometry;
+    const geo = shareBaseGeometry(source);
+    this.names = Object.keys(source.attributes).filter((n) => (source.getAttribute(n) as Attr).isInstancedBufferAttribute);
     this.total = chunks.reduce((s, c) => s + c.count, 0);
     this.mesh = new THREE.InstancedMesh(geo, variants ? variants.material : first.material, 1);
     if (shadowOnly && variants) this.mesh.customDepthMaterial = variants.depth;
@@ -44,7 +44,19 @@ export class ChunkBatch {
     const m = this.mesh;
     if (this.capacity > 0) {
       m.dispose();
-      m.geometry.dispose();
+      // release only this batch's old instance buffers; base vertex buffers are shared with other batches
+      const g = m.geometry;
+      const attributes = g.attributes;
+      const index = g.index;
+      g.attributes = {};
+      g.index = null;
+      for (const n of this.names) {
+        const a = attributes[n];
+        if (a) g.attributes[n] = a;
+      }
+      g.dispose();
+      g.attributes = attributes;
+      g.index = index;
     }
     const first = this.chunks[0]!;
     const make = (src: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): Attr => {
@@ -107,6 +119,21 @@ export class ChunkBatch {
     m.count = count;
     m.visible = count > 0;
   }
+}
+
+/** A separate geometry for per-batch instance attributes, sharing the unchanged vertex and index data. */
+export function shareBaseGeometry(source: THREE.BufferGeometry): THREE.BufferGeometry {
+  const geo = new THREE.BufferGeometry();
+  geo.setIndex(source.index);
+  for (const n of Object.keys(source.attributes)) {
+    const a = source.getAttribute(n);
+    if (!(a as Attr).isInstancedBufferAttribute) geo.setAttribute(n, a);
+  }
+  for (const g of source.groups) geo.addGroup(g.start, g.count, g.materialIndex);
+  geo.setDrawRange(source.drawRange.start, source.drawRange.count);
+  geo.boundingBox = source.boundingBox;
+  geo.boundingSphere = source.boundingSphere;
+  return geo;
 }
 
 const sphere = new THREE.Sphere();

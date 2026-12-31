@@ -756,18 +756,16 @@ export class Island {
       if (!cnt) continue;
       const sphere = bucket.box.getBoundingSphere(new THREE.Sphere());
       const nearMesh = new THREE.InstancedMesh(nearGeos[bucket.seedIdx]!, mat, cnt);
-      const farMesh = new THREE.InstancedMesh(farGeos[bucket.seedIdx]!, mat, cnt);
-      for (let k = 0; k < cnt; k++) {
-        const mm = bucket.matrices[k]!;
-        nearMesh.setMatrixAt(k, mm);
-        farMesh.setMatrixAt(k, mm);
-      }
+      const farMesh = new THREE.InstancedMesh(farGeos[bucket.seedIdx]!, mat, 0);
+      for (let k = 0; k < cnt; k++) nearMesh.setMatrixAt(k, bucket.matrices[k]!);
+      // both LODs use the same positions; only the visibility flags differ
+      farMesh.instanceMatrix = nearMesh.instanceMatrix;
+      farMesh.count = cnt;
       nearMesh.instanceMatrix.needsUpdate = true;
-      farMesh.instanceMatrix.needsUpdate = true;
-      nearMesh.boundingBox = bucket.box.clone();
-      nearMesh.boundingSphere = sphere.clone();
-      farMesh.boundingBox = bucket.box.clone();
-      farMesh.boundingSphere = sphere.clone();
+      nearMesh.boundingBox = bucket.box;
+      nearMesh.boundingSphere = sphere;
+      farMesh.boundingBox = bucket.box;
+      farMesh.boundingSphere = sphere;
       nearMesh.frustumCulled = true;
       farMesh.frustumCulled = true;
       nearMesh.castShadow = quality().rockCastShadow;

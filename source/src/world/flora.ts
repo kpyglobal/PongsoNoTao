@@ -13,7 +13,7 @@ import { FACILITIES, planePark, runwayLocal } from './layout';
 import { plantBlocksView, plantHitsBuilding } from './floraClear';
 import { inMilletPlot } from './milletPlot';
 import { attachOccluderFade } from '../render/occluderFade';
-import { ChunkBatch } from './chunkBatch';
+import { ChunkBatch, shareBaseGeometry } from './chunkBatch';
 
 const CHUNK_SIZE = 28;
 
@@ -173,6 +173,8 @@ export class Flora {
       polygonOffsetFactor: -2,
     });
     const shadowBaseGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    const plantBaseGeo = new THREE.PlaneGeometry(1, 1);
+    plantBaseGeo.translate(0, 0.5, 0);
 
     // Partition items into spatial chunks for frustum + distance culling
     const buckets = new Map<string, Item[]>();
@@ -190,8 +192,7 @@ export class Flora {
 
     for (const [key, list] of buckets) {
       const cn = list.length;
-      const geo = new THREE.PlaneGeometry(1, 1);
-      geo.translate(0, 0.5, 0);
+      const geo = shareBaseGeometry(plantBaseGeo);
       const rect = new Float32Array(cn * 4);
       const seed = new Float32Array(cn * 2);
       const swayK = new Float32Array(cn);

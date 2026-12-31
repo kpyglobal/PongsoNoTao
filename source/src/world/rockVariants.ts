@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { shareBaseGeometry } from './chunkBatch';
 
 /** The three rock shapes of one LOD, sharing one geometry and material so they can be drawn together. */
 export interface RockVariants {
@@ -8,7 +9,7 @@ export interface RockVariants {
 }
 
 export function rockVariants(geos: THREE.BufferGeometry[], base: THREE.MeshStandardMaterial, chunks: THREE.InstancedMesh[][]): RockVariants {
-  const geometry = geos[0]!.clone();
+  const geometry = shareBaseGeometry(geos[0]!);
   for (let v = 0; v < geos.length; v++) {
     const g = geos[v]!;
     if (v > 0) {
