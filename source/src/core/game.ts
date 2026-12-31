@@ -718,6 +718,10 @@ export class Game {
     this.party = new Party(this.assets);
     this.party.group.visible = false;
     this.scene.add(this.party.group);
+    // load the companions before the world is ready, so they do not pop in when the game starts
+    this.party.prepareInitial(this.assets, {
+      m: 'player', f: 'player_f', t: this.state.gender === 'f' ? 'player_visitor_f' : 'player_visitor',
+    }, 'm');
     this.quests = new QuestEngine(this.db.questFile);
     setCeremonialCtx({ season: () => this.state.season, questStep: (id) => this.quests.active.get(id), flag: (f) => this.quests.flags.has(f) });
     this.inv = new Inventory(this.db.items, () => this.quests);

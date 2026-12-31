@@ -103,6 +103,14 @@ export class Party {
     return this.followers.find((f) => f.role === role);
   }
 
+  /** Set the starting companions' outfits before the world finishes loading; the group stays hidden. */
+  prepareInitial(assets: Assets, outfits: Record<Role, string>, controlled: Role): void {
+    this.outfits = outfits;
+    this.controlled = controlled;
+    ROLES.filter((r) => r !== controlled).forEach((r, i) => this.followers[i]!.assign(assets, r, outfits[r]));
+    assets.partyStream?.prepareParty();
+  }
+
   /** (re)build the party around the leader; positions default to a short line behind it */
   setup(assets: Assets, outfits: Record<Role, string>, controlled: Role, leader: { x: number; z: number; yaw: number }, pos?: Partial<Record<Role, { x: number; z: number }>>): void {
     this.outfits = outfits;

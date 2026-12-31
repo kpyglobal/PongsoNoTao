@@ -118,6 +118,7 @@ function clone(base: THREE.Texture): THREE.Texture {
 export class PartyStream {
   private player: Player | null = null;
   private party: Party | null = null;
+  private preloadParty = false;
   private bindings = new Map<SpriteBillboard, Binding>();
   private entries = new Map<string, Entry>();
   private generation = 0;
@@ -167,6 +168,12 @@ export class PartyStream {
     this.request();
   }
 
+  /** Load the starting companions while their group is still hidden behind the title / loading screen. */
+  prepareParty(): void {
+    this.preloadParty = true;
+    this.request();
+  }
+
   /** Availability check only: unlocking or selecting an outfit must not retain other modes. */
   async probe(rel: string): Promise<boolean> {
     if (partySheet(rel)) return true;
@@ -190,7 +197,8 @@ export class PartyStream {
     else if (p.mode === 'canoe') out.set(p.canoeSprite, { pose: 'canoe', rel: sheet(p.canoeModern ? 'canoe_modern_' : 'canoe_', p.outfit) });
     else out.set(p.sprite, { pose: 'walk', rel: sheet('', p.outfit) });
 
-    if (this.party?.group.visible) {
+    if (this.party?.group.visible) this.preloadParty = false;
+    if (this.party && (this.party.group.visible || this.preloadParty)) {
       for (const f of this.party.followers) {
         const riding = !f.stay && p.mode === 'scooter';
         const hidden = !f.stay && p.mode === 'canoe';
