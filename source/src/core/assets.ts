@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { assetUrl } from './paths';
-import { PartyStream, partyBlank, partySheet } from './partyStream';
+import { PartyStream, partyBlank, partySheet, textureBytes } from './partyStream';
 
 /** Player outfits (族人 / 旅人 x gender); each has a walk, a scooter (ride_) and a tatala (canoe_) sheet. */
 export const PLAYER_OUTFITS = ['player', 'player_f', 'player_visitor', 'player_visitor_f'] as const;
@@ -183,15 +183,16 @@ export class Assets {
     }
   }
 
-  /** decoded size of any streamed sheet in the manifest, including textures still in flight */
+  /** GPU size (including mipmaps) of any streamed sheet in the manifest, including textures still in flight */
   streamedSheetBytes(rel: string): number {
+    const mipmaps = rel.startsWith('characters/') || rel.startsWith('npc_atlas');
     if (this.atlas) {
       for (const at of Object.values(this.atlas.atlases)) {
-        if (at.file.replace(/^sprites\//, '') === rel) return at.w * at.h * 4;
+        if (at.file.replace(/^sprites\//, '') === rel) return textureBytes(at.w, at.h, mipmaps);
       }
     }
     const img = this.textures.get(rel)?.image as { width?: number; height?: number } | undefined;
-    return img?.width && img?.height ? img.width * img.height * 4 : 256 * 768 * 4;
+    return img?.width && img?.height ? textureBytes(img.width, img.height, mipmaps) : textureBytes(256, 768, mipmaps);
   }
 
   /** village prefetch helper: returns the atlas file path(s) belonging to a village */
@@ -214,7 +215,8 @@ export class Assets {
     for (const [k, tex] of this.textures) {
       if (this.pinned.has(k)) continue;
       const img = tex.image as { width?: number; height?: number } | undefined;
-      if (img?.width && img?.height) bytes += img.width * img.height * 4;
+      // the sprite draws a mipmapped clone of the base texture (sheetClone)
+      if (img?.width && img?.height) bytes += textureBytes(img.width, img.height, k.startsWith('characters/') || k.startsWith('npc_atlas'));
     }
     return bytes;
   }
