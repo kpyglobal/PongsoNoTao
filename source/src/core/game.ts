@@ -697,6 +697,7 @@ export class Game {
     this.terraces = new TaroTerraces(this.island.flora);
     this.scene.add(this.terraces.group);
     this.island.finishFlora();
+    this.island.attachChunkBatching(this.scene, this.sky.sun);
     buildShade(this.island.flora.items);
 
     this.decor = new WorldDecor(this.assets, this.places);

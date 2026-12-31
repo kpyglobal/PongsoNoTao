@@ -228,7 +228,8 @@ export class SpriteBillboard {
     // own geometry so the camera passes can draw it with an empty range (the shadow pass never calls onBeforeRender)
     const g = geo.clone();
     const c = new THREE.Mesh(g, m);
-    c.onBeforeRender = () => { g.drawRange.count = 0; };
+    // a negative range makes the renderer skip the empty camera-pass draw entirely
+    c.onBeforeRender = () => { g.drawRange.count = -1; };
     c.onAfterRender = () => { g.drawRange.count = Infinity; };
     c.castShadow = true;
     c.receiveShadow = false;

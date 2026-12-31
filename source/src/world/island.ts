@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { seasonLook } from '../render/look';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Flora } from './flora';
+import { ChunkBatch, cameraFrustum } from './chunkBatch';
+import { rockVariants } from './rockVariants';
 import { tallFloraScatter, plantOnWater } from './floraClear';
 import { addMilletCrop, buildMilletPlot } from './milletPlot';
 import {
@@ -552,6 +554,10 @@ export class Island {
   private reflectGeo!: THREE.BufferGeometry;
   private rockChunks: RockChunk[] = [];
   private savedRockVis: [boolean, boolean][] = [];
+  private rockBatches: ChunkBatch[] = [];
+  private rockShadowBatches: ChunkBatch[] = [];
+  private rockMirrorBatches: ChunkBatch[] = [];
+  private reflecting = false;
   private uniforms!: Record<string, THREE.IUniform>;
   treeCount = 0;
   flora: Flora;
@@ -730,6 +736,7 @@ export class Island {
     stack(MANTOU_ROCK.x, MANTOU_ROCK.z, MANTOU_ROCK.len, MANTOU_ROCK.h, MANTOU_ROCK.yaw);
 
     // Build landmark InstancedMeshes (always visible, cast shadows, included in reflection)
+    const landmarks: THREE.InstancedMesh[] = [];
     landmarkLists.forEach((l, i) => {
       if (!l.length) return;
       const im = new THREE.InstancedMesh(landmarkGeos[i]!, mat, l.length);
@@ -740,7 +747,7 @@ export class Island {
       im.computeBoundingSphere();
       im.frustumCulled = true;
       im.name = `rocks-landmarks-${i}`;
-      this.group.add(im);
+      landmarks[i] = im;
     });
 
     // Build chunked scatter rock InstancedMeshes with near (80-tri) & far (20-tri) LOD
@@ -770,13 +777,64 @@ export class Island {
       farMesh.visible = false;
       nearMesh.name = `rocks-near-${key}`;
       farMesh.name = `rocks-far-${key}`;
-      this.group.add(nearMesh, farMesh);
       this.rockChunks.push({ cx: sphere.center.x, cz: sphere.center.z, radius: sphere.radius, nearMesh, farMesh });
     }
+    // one draw per LOD: the shader picks each instance's rock shape, keeping existing LOD and culling
+    const groups = [
+      { name: 'rocks-landmarks', geos: landmarkGeos, chunks: [0, 1, 2].map((v) => (landmarks[v] ? [landmarks[v]!] : [])) },
+      { name: 'rocks-near', geos: nearGeos, chunks: [0, 1, 2].map((v) => this.rockChunks.filter((c) => c.nearMesh.geometry === nearGeos[v]).map((c) => c.nearMesh)) },
+      { name: 'rocks-far', geos: farGeos, chunks: [0, 1, 2].map((v) => this.rockChunks.filter((c) => c.farMesh.geometry === farGeos[v]).map((c) => c.farMesh)) },
+    ];
+    for (const g of groups) {
+      const all = g.chunks.flat();
+      if (!all.length) continue;
+      const variants = rockVariants(g.geos, mat, g.chunks);
+      this.rockBatches.push(new ChunkBatch(all, g.name, false, variants));
+      if (g.name !== 'rocks-far') this.rockShadowBatches.push(new ChunkBatch(all, g.name + '-shadow', true, variants));
+      if (g.name === 'rocks-landmarks') this.rockMirrorBatches.push(new ChunkBatch(all, g.name + '-mirror', false, variants));
+    }
+    for (const b of [...this.rockBatches, ...this.rockShadowBatches, ...this.rockMirrorBatches]) this.group.add(b.mesh);
+  }
+
+  /** Refresh the combined instance buffers before each render, including nested reflections and shadow maps. */
+  attachChunkBatching(scene: THREE.Scene, sun: THREE.DirectionalLight): void {
+    const view = new THREE.Frustum();
+    const prev = scene.onBeforeRender;
+    scene.onBeforeRender = (renderer, sc, camera, ...rest) => {
+      prev.call(scene, renderer, sc, camera, ...rest);
+      cameraFrustum(camera, view);
+      for (const b of this.flora.batches) {
+        if (this.reflecting) b.mesh.visible = false;
+        else b.prepare(view, b.mesh.matrixWorld);
+      }
+      for (const b of this.flora.mirrorBatches) {
+        if (this.reflecting) b.prepare(view, b.mesh.matrixWorld);
+        else b.mesh.visible = false;
+      }
+      for (const b of this.rockBatches) {
+        // keep the main view's buffers intact: its render list continues after the nested reflection
+        if (this.reflecting) b.mesh.visible = false;
+        else b.prepare(view, b.mesh.matrixWorld);
+      }
+      for (const b of this.rockMirrorBatches) {
+        if (this.reflecting) b.prepare(view, b.mesh.matrixWorld);
+        else b.mesh.visible = false;
+      }
+      const sm = renderer.shadowMap;
+      if (!this.reflecting && sun.castShadow && sm.enabled && (sm.autoUpdate || sm.needsUpdate)) {
+        sun.updateMatrixWorld();
+        sun.target.updateMatrixWorld();
+        sun.shadow.updateMatrices(sun);
+        for (const b of this.rockShadowBatches) b.prepare(sun.shadow.getFrustum(), b.mesh.matrixWorld);
+      } else {
+        for (const b of this.rockShadowBatches) b.mesh.visible = !this.reflecting && b.mesh.count > 0;
+      }
+    };
   }
 
   /** Swap to coarse terrain and hide small scatter rocks during planar water reflection (landmarks stay reflected). */
   beginReflection(): void {
+    this.reflecting = true;
     if (this.mesh && this.reflectGeo) this.mesh.geometry = this.reflectGeo;
     this.savedRockVis.length = this.rockChunks.length;
     for (let i = 0; i < this.rockChunks.length; i++) {
@@ -788,6 +846,9 @@ export class Island {
   }
 
   endReflection(): void {
+    this.reflecting = false;
+    for (const b of [...this.rockBatches, ...this.flora.batches]) b.mesh.visible = b.mesh.count > 0;
+    for (const b of [...this.rockMirrorBatches, ...this.flora.mirrorBatches]) b.mesh.visible = false;
     if (this.mesh && this.mainGeo) this.mesh.geometry = this.mainGeo;
     for (let i = 0; i < this.rockChunks.length; i++) {
       const c = this.rockChunks[i]!;

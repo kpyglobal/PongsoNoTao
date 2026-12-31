@@ -13,6 +13,7 @@ import { FACILITIES, planePark, runwayLocal } from './layout';
 import { plantBlocksView, plantHitsBuilding } from './floraClear';
 import { inMilletPlot } from './milletPlot';
 import { attachOccluderFade } from '../render/occluderFade';
+import { ChunkBatch } from './chunkBatch';
 
 const CHUNK_SIZE = 28;
 
@@ -94,6 +95,8 @@ export class Flora {
   private uniforms = { uTime: { value: 0 }, uWind: { value: 1 } };
   private tex: THREE.Texture;
   private chunks: FloraChunk[] = [];
+  batches: ChunkBatch[] = [];
+  mirrorBatches: ChunkBatch[] = [];
   count = 0;
 
   constructor(assets: Assets) {
@@ -273,6 +276,17 @@ export class Flora {
       const center = im.boundingSphere.center;
       this.chunks.push({ cx: center.x, cz: center.z, radius: im.boundingSphere.radius, mesh: im, shadowMesh: si });
     }
+    // keep chunk culling, but draw all visible chunks together (main view and water reflection use separate buffers)
+    const plants = this.chunks.map((c) => c.mesh);
+    const shadows = this.chunks.flatMap((c) => (c.shadowMesh ? [c.shadowMesh] : []));
+    this.group.clear();
+    this.batches = [new ChunkBatch(plants, 'flora-billboards')];
+    this.mirrorBatches = [new ChunkBatch(plants, 'flora-billboards-mirror')];
+    if (shadows.length) {
+      this.batches.push(new ChunkBatch(shadows, 'flora-shadows'));
+      this.mirrorBatches.push(new ChunkBatch(shadows, 'flora-shadows-mirror'));
+    }
+    for (const b of [...this.batches, ...this.mirrorBatches]) this.group.add(b.mesh);
   }
 
   /** distance-cull far flora chunks on lighter quality tiers (frustum culling already handles off-screen chunks) */
