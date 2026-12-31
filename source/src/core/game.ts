@@ -4368,7 +4368,7 @@ export class Game {
       guidePointNow: () => this.guidePoint(),
       /** check use: open a mini-game, read its timing state, press at a given moment (performance.now ms) */
       minigameStart: (kind: MgKind) => this.startMinigame(kind),
-      minigameInfo: () => (this.mg ? { open: true, t0: this.mg.t0, armed: this.mg.armedAt !== null, frozen: this.mg.frozen, s0: this.mg.s0, s1: this.mg.s1, speed: MG_SPEED, msg: this.ui.el('#mg-msg').hidden ? '' : this.ui.el('#mg-msg').textContent, label: this.ui.el('#mg-hit').textContent, ease: !this.ui.el('#mg-ease').hidden, misses: this.mg.misses } : { open: false }),
+      minigameInfo: () => (this.mg ? { open: true, t0: this.mg.t0, armed: this.mg.armedAt !== null, armedAt: this.mg.armedAt, frozen: this.mg.frozen, s0: this.mg.s0, s1: this.mg.s1, speed: MG_SPEED, msg: this.ui.el('#mg-msg').hidden ? '' : this.ui.el('#mg-msg').textContent, label: this.ui.el('#mg-hit').textContent, ease: !this.ui.el('#mg-ease').hidden, misses: this.mg.misses } : { open: false }),
       minigameHit: (at?: number) => this.hitMinigame(at),
       /** check use: how many of an item are in the bag */
       itemCount: (id: string) => this.inv.count(id),

@@ -193,6 +193,26 @@ try {
       if (way === 'plane') {
         // logo stays until loading is done and the title's epic opening is over; it fades before the bank
         const t0 = Date.now();
+        // When loading finishes after minEnd, logoOutAt is set and logo-on cleared in the same frame,
+        // so polling for worldReady && logoOut === null && logo-on can miss a logo that was held correctly.
+        // Watch every frame: the logo must stay on until logoOut is set, and logoOut must not precede minEnd.
+        await ev(() => {
+          window.__logoHold = { on: false, offBeforeOut: false, lastOn: false };
+          const tick = () => {
+            const g = window.__TAO_RPG__;
+            const a = g?.arrival?.();
+            const el = document.getElementById('arrival-intro');
+            const on = !!el?.classList.contains('logo-on');
+            const h = window.__logoHold;
+            if (a?.playing && a.phase === 'intro') {
+              if (on) h.on = true;
+              if (h.lastOn && !on && a.logoOut == null && !a.skip) h.offBeforeOut = true;
+              h.lastOn = on;
+            }
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
         let sawLoadedLogo = false;
         let sawFinale = 0;
         let sawBank = 0;
@@ -210,6 +230,10 @@ try {
           if (a.logoOut != null) { heldLogoOut = a.logoOut; heldMinEnd = a.minEnd; }
           if (a.worldReady && a.phase === 'intro' && a.introScene && heapBefore === null) heapBefore = await gcHeap();
           if (a.worldReady && a.phase === 'intro' && a.logoOut === null && a.t > a.logoAt + 0.2) sawLoadedLogo = sawLoadedLogo || (await ev(() => document.getElementById('arrival-intro').classList.contains('logo-on')));
+          {
+            const h = await ev(() => window.__logoHold);
+            if (h?.on && !h.offBeforeOut && a.logoOut != null) sawLoadedLogo = true;
+          }
           if (a.introPose && (a.introPose.finale > 0 || a.introPose.phase === 'finale' || a.introPose.phase === 'fade')) {
             sawFinale = Math.max(sawFinale, a.introPose.finale || a.introPose.push || 0);
             sawBank = Math.max(sawBank, a.introPose.bank || 0);

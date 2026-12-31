@@ -12,9 +12,13 @@ await withMobileGame(4291, IPHONE, async ({ page, ev, client }) => {
       return { x: Math.round(r.left + r.width / 2 + 30), y: Math.round(r.top + r.height / 2), vis: getComputedStyle(document.getElementById('vpad')).display };
     });
   const touch = (type, pts) => client.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+  // The guard runs once per drawn frame. Under SwiftShader a frame can take longer than 600 ms, so wait for
+  // drawn frames (and up to 8 s) instead of a fixed wall-clock window. The assertion itself is unchanged.
+  const frames = () => ev(() => new Promise((res) => { let n = 0; const t0 = performance.now(); const tick = () => { n++; if (n >= 3 || performance.now() - t0 > 4000) res(n); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); }));
   const zero = async (label) => {
     let m = await mv();
-    for (let i = 0; i < 12 && (m.active || m.x !== 0 || m.z !== 0); i++) { await sleep(50); m = await mv(); }
+    const t0 = Date.now();
+    for (let i = 0; i < 40 && (m.active || m.x !== 0 || m.z !== 0) && Date.now() - t0 < 8000; i++) { await frames(); m = await mv(); }
     t.ok(label, !m.active && m.x === 0 && m.z === 0, JSON.stringify(m));
   };
   // record the real pointer id of the touch (needed for lostpointercapture)

@@ -105,7 +105,18 @@ try {
   await sleep(300);
   await page.click('#journal-tabs [data-tab="codex"]');
   await sleep(600);
-  const bag = await ev(() => document.getElementById('nb-list')?.textContent ?? '');
+  // S3 3.1: the 圖鑑 is a paged grid (全部 has 13 pages); 頭燈 (道具) is not on page 1, so also read the 道具 category
+  let bag = await ev(() => document.getElementById('nb-list')?.textContent ?? '');
+  await page.click('.nb-chip[data-chip="items"]');
+  await sleep(400);
+  for (let i = 0; i < 4; i++) {
+    const t = await ev(() => document.getElementById('nb-list')?.textContent ?? '');
+    bag += t;
+    if (t.includes('頭燈')) break;
+    const nx = await page.$('#nb-pager button:last-child');
+    if (!nx) break;
+    await nx.click(); await sleep(300);
+  }
   check('背包 page lists bag + 圖鑑 entries', bag.includes('飛魚') && bag.includes('頭燈') && bag.includes('？？？'), bag.slice(0, 200));
   await page.screenshot({ path: path.join(OUT, 'bag-codex.png') });
 

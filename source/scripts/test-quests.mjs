@@ -30,6 +30,8 @@ try {
   await page.select('#sel-origin-m', 'iratay'); await page.select('#sel-origin-f', 'iratay'); await page.click('#btn-gender-f'); await page.click('#origin-go');
   await page.waitForFunction(() => window.__TAO_RPG__.state.started, { timeout: 60000, polling: 250 });
   for (let i = 0; i < 60 && (await ev(() => window.__TAO_RPG__.mode())) === 'dialogue'; i++) { await ev(() => window.__TAO_RPG__.advanceDialogue()); await sleep(30); }
+  // S5: photo steps open the painted viewfinder by default and wait for the shutter; the runner uses the one-tap snap
+  await ev(() => localStorage.setItem('tao-snap-mode', 'quick'));
   const defs = {};
   const walk = (d) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.json')) for (const q of JSON.parse(fs.readFileSync(p, 'utf8')).quests ?? []) defs[q.id] = q; } };
   walk(path.resolve('content/quests'));
@@ -57,6 +59,8 @@ try {
       for (const [k, n] of Object.entries(items)) { const have = g.items()[k] ?? 0; if (have < n) g.giveItem(k, n - have); }
       for (const [r, o] of Object.entries(outfit ?? {})) { g.unlockOutfit(o); await g.wearOutfit(r, o); }
       if (st.status !== 'active') g.startQuest(id);
+      // S3 3.4: only the side quest the player picked has open steps; pick this one like the notebook does
+      g.questEngine.startSide(id);
       return {};
     }, { id, items, outfit: q.requiresOutfit });
     if (pre.skip) { notes.push(`${id}: ${pre.skip}`); ok++; continue; }
@@ -65,6 +69,8 @@ try {
       // only the traveller takes photos (a photo step of an all-member quest has no actor list)
       res = await ev(({ id, kinds }) => { const g = window.__TAO_RPG__; const k = kinds[g.quest(id).step]; if (k === 'photo') g.switchMember('t'); return g.runQuest(id, { fitWhen: true, max: 1 }); }, { id, kinds: q.steps.map((x) => x.kind) });
       if (res.trace.length && res.trace[res.trace.length - 1].ok && !res.done) { round--; continue; }
+      // S3 5.4: a finished photo quest is a collection item, so runQuest's `done` (quests.done) stays false; its status is 'done'
+      if (!res.done && (await ev((id) => window.__TAO_RPG__.quest(id).status, id)) === 'done') res.done = true;
       if (res.done) break;
       const step = await ev((id) => window.__TAO_RPG__.quest(id).step, id);
       const s = q.steps[step];
@@ -75,7 +81,7 @@ try {
       break;
     }
     if (res.done) { ok++; console.log(`ok   ${id}${skipped ? ` (skip-auto x${skipped})` : ''}`); }
-    else { const last = res.trace[res.trace.length - 1]; fails.push(id); console.log(`FAIL ${id} ${JSON.stringify(last).slice(0, 240)}`); }
+    else { const last = (res.trace ?? [])[res.trace.length - 1] ?? res; fails.push(id); console.log(`FAIL ${id} ${JSON.stringify(last).slice(0, 240)}`); }
   }
   console.log(`\n${ok}/${ids.length} quests finished${notes.length ? `; ${notes.join('; ')}` : ''}`);
   if (errors.length) console.log('page errors:', errors.slice(0, 10));
