@@ -34,7 +34,7 @@ export function sceneTier(): SceneTier {
   } catch {
     /* private mode */
   }
-  return tier === 'mobile' || tier === 'standard' ? 'standard' : tier === 'smooth' ? 'smooth' : 'high';
+  return isTier(tier) ? tier : 'high';
 }
 
 type Slot = 'ground' | 'plaster' | 'concrete' | 'roof';

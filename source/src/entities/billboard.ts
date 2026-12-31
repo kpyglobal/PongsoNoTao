@@ -39,7 +39,6 @@ export function rowOf(dir: Dir8, pose: boolean, idle = false): number {
 }
 
 /** character frames are 96 px tall: an `*_8dir` sheet is exactly twice the base sheet's height */
-const FRAME_PX = 96;
 
 /** Unlit sprites: cap luminance just under the bloom threshold (0.82) so white coats / rim pixels never glow like a specular hit. */
 const NO_SHINE_CAP = 0.78;
@@ -258,7 +257,6 @@ export class SpriteBillboard {
     const iw = (tex.userData.partyWidth as number | undefined) ?? (tex.image as { width?: number } | undefined)?.width ?? 0;
     const ratio = iw && ih ? ih / iw : 0;
     this.eight = this.baseRows >= 4 && ih !== undefined && (this.baseRows >= 8 ? ratio > 4.5 : ratio > 1.25);
-    void FRAME_PX;
     this.rows = this.eight ? this.baseRows * 2 : this.baseRows;
   }
 
