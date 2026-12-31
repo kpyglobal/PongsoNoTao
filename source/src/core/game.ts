@@ -3365,33 +3365,61 @@ export class Game {
    * Place labels (CSS2D, under the HUD) can slide behind the party portraits and the other top HUD chips on short phones.
    * Move an overlapped label straight down below the HUD piece it touches.
    */
+  private labelClearAt = -Infinity;
+  private labelClearVisible: boolean[] = [];
   private keepLabelsClearOfHud(): void {
     if (!this.state.started) return;
+    const now = performance.now();
+    // check cheap inline flags so a newly shown label is placed on its first frame
+    const labels = this.decor.labels;
+    let appeared = labels.length !== this.labelClearVisible.length;
+    for (let i = 0; i < labels.length; i++) {
+      const obj = labels[i]!;
+      const visible = obj.visible && obj.element.style.display !== 'none';
+      if (visible && !this.labelClearVisible[i]) appeared = true;
+      this.labelClearVisible[i] = visible;
+    }
+    this.labelClearVisible.length = labels.length;
+    if (!appeared && now - this.labelClearAt < 100) return;
+    this.labelClearAt = now;
+
     const hud = ['#party-bar', '#clock-wrap', '#quest-tracker', '#minimap', '.hud-right']
       .map((s) => document.querySelector<HTMLElement>(s))
       .filter((e): e is HTMLElement => !!e && !e.hidden && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden')
       .map((e) => e.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.height > 0);
-    for (const obj of this.decor.labels) {
+    // read every layout first, then write only the margins that changed
+    const writes: [HTMLElement, string][] = [];
+    for (const obj of labels) {
       const el = obj.element;
-      if (el.style.marginTop) el.style.marginTop = '';
-      if (!hud.length || !obj.visible || el.style.display === 'none') continue;
-      let r = el.getBoundingClientRect();
-      if (r.width === 0) continue;
-      let shift = 0;
-      for (let pass = 0; pass < hud.length; pass++) {
-        let moved = false;
-        for (const h of hud) {
-          if (r.right > h.left - 2 && r.left < h.right + 2 && r.bottom > h.top - 2 && r.top < h.bottom + 2) {
-            shift += h.bottom + 4 - r.top;
-            el.style.marginTop = Math.ceil(shift) + 'px';
-            r = el.getBoundingClientRect();
-            moved = true;
+      const current = el.style.marginTop;
+      let next = '';
+      if (hud.length && obj.visible && el.style.display !== 'none') {
+        const rect = el.getBoundingClientRect();
+        if (rect.width !== 0) {
+          const baseTop = rect.top - (parseFloat(current) || 0);
+          let top = baseTop;
+          let bottom = baseTop + rect.height;
+          let shift = 0;
+          for (let pass = 0; pass < hud.length; pass++) {
+            let moved = false;
+            for (const h of hud) {
+              if (rect.right > h.left - 2 && rect.left < h.right + 2 && bottom > h.top - 2 && top < h.bottom + 2) {
+                shift += h.bottom + 4 - top;
+                const applied = Math.ceil(shift);
+                next = applied + 'px';
+                top = baseTop + applied;
+                bottom = top + rect.height;
+                moved = true;
+              }
+            }
+            if (!moved) break;
           }
         }
-        if (!moved) break;
       }
+      if (current !== next) writes.push([el, next]);
     }
+    for (const [el, margin] of writes) el.style.marginTop = margin;
   }
 
   private applyQualityLive(): void {
