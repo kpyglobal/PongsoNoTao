@@ -259,8 +259,13 @@ try {
   const riding = await move(t, L.road, 1500, 6);
   const ride = riding.end;
   ok(riding.maxHz > a.engineHz + 3 && count(ride) === count(a), 'scooter pitch follows speed; no walking steps', { idle: a.engineHz, moving: +riding.maxHz.toFixed(1), travelled: riding.travelled, mode: ride.mode, player: ride.pos.mode });
+  // the engine pitch only drops once the player has stopped for 2 drawn frames (or 1.5 s); under SwiftShader a
+  // 600 ms wall wait can pass before a single frame is drawn, so wait for the drop, bounded at 6 s
   await sleep(600);
-  ok((await state(t)).engineHz < riding.maxHz, 'scooter pitch falls when slowing down');
+  let slow = await state(t);
+  const slowT0 = Date.now();
+  while (!(slow.engineHz < riding.maxHz) && Date.now() - slowT0 < 6000) { await sleep(150); slow = await state(t); }
+  ok(slow.engineHz < riding.maxHz, 'scooter pitch falls when slowing down', { moving: +riding.maxHz.toFixed(1), slowed: +slow.engineHz.toFixed(1), waitedMs: 600 + Date.now() - slowT0 });
   await clear(t);
   if (!(await t.ev(() => window.__TAO_RPG__.playerPos().scooter))) await t.ev(() => window.__TAO_RPG__.setScooter(true));
   await sleep(200);
