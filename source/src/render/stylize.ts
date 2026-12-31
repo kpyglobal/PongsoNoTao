@@ -340,7 +340,7 @@ export class StylizePass extends Pass {
     this.water = this.scene.getObjectByName('reef-ocean-reflector') as THREE.Mesh | undefined;
     this.scene.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | undefined;
-      if (m && !Array.isArray(m) && m.customProgramCacheKey && m.customProgramCacheKey() === SPRITE_KEY) {
+      if (m && !Array.isArray(m) && m.customProgramCacheKey && m.customProgramCacheKey().startsWith(SPRITE_KEY)) {
         this.sprites.push(o);
         o.layers.enable(31);
       }
