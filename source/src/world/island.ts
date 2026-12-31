@@ -922,7 +922,18 @@ export class Island {
   /** Live quality tier update (terrain shadows, near detail, anisotropy) */
   applyQuality(groundFx: boolean, maxAniso: number): void {
     const q = quality();
-    if (this.mesh) this.mesh.castShadow = q.terrainCastShadow;
+    if (this.mesh) {
+      this.mesh.castShadow = q.terrainCastShadow;
+      const mat = this.mesh.material as THREE.Material;
+      const lite = q.tier !== 'high';
+      const hasLite = !!mat.defines && 'TAO_LITE' in mat.defines;
+      if (lite !== hasLite) {
+        mat.defines = { ...(mat.defines ?? {}) };
+        if (lite) mat.defines.TAO_LITE = '';
+        else delete mat.defines.TAO_LITE;
+        mat.needsUpdate = true;
+      }
+    }
     this.setNearDetail(groundFx);
     if (groundFx) this.setAnisotropy(Math.min(maxAniso, q.anisotropy), q.tier !== 'high');
   }

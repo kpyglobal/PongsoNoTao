@@ -307,7 +307,17 @@ export class Ocean {
   }
 
   applyQuality(): void {
-    this.reflectEvery = quality().reflectorEvery;
+    const q = quality();
+    this.reflectEvery = q.reflectorEvery;
+    if (this.mat.defines.WAVE_LAYERS !== q.waveLayers) {
+      this.mat.defines = { ...this.mat.defines, WAVE_LAYERS: q.waveLayers };
+      this.mat.needsUpdate = true;
+    }
+    const target = this.mesh.getRenderTarget();
+    if (target.width !== q.reflectorSize || target.height !== q.reflectorSize) {
+      target.setSize(q.reflectorSize, q.reflectorSize);
+      this.frame = 0; // redraw the resized reflection on the next frame
+    }
   }
 
   update(t: number, fog?: THREE.Fog | null): void {
