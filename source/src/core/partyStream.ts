@@ -122,6 +122,9 @@ export class PartyStream {
   private entries = new Map<string, Entry>();
   private generation = 0;
   private signature = '';
+  private retrySignature = '';
+  private retryAt = 0;
+  private retryTimer = 0;
   private scheduled = false;
   private loading = false;
   private errors: string[] = [];
@@ -291,6 +294,11 @@ export class PartyStream {
     }
     const sig = JSON.stringify([tier, scale, [...this.bindings.keys()].map((s) => wanted.get(s)?.rel ?? '')]);
     if (sig === this.signature) return;
+    if (sig === this.retrySignature && performance.now() < this.retryAt) return;
+    clearTimeout(this.retryTimer);
+    this.retryTimer = 0;
+    this.retrySignature = '';
+    this.retryAt = 0;
     this.signature = sig;
     const gen = ++this.generation;
 
@@ -410,6 +418,14 @@ export class PartyStream {
       if (gen === this.generation) {
         this.loading = false;
         this.errors.push(String(e));
+        this.retrySignature = this.signature;
+        this.signature = '';
+        this.retryAt = performance.now() + 5000;
+        clearTimeout(this.retryTimer);
+        this.retryTimer = window.setTimeout(() => {
+          this.retryTimer = 0;
+          this.request();
+        }, 5000);
         console.error('Party texture loading failed', e);
       }
     }
