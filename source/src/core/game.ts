@@ -19,6 +19,9 @@ import { SkyLighting } from '../world/sky';
 import { Ocean, bakeLandFieldAsync } from '../world/water';
 import { reflectHooks } from '../render/reflectHooks';
 import { setSpriteSunYaw } from '../entities/billboard';
+import { setCharacterLight } from '../render/spriteGlow';
+import { HD2D } from './assets';
+import { parseNpcStreamTier, type NpcStreamTier } from './npcStreamQuality';
 import { WorldDecor, type PlaceRec } from '../world/populate';
 import { GoatHerds } from '../world/goats';
 import { addQuestPlaces, hostPlaces } from '../world/places';
@@ -49,6 +52,7 @@ import { yieldToUi } from './frame';
 import { lastPaintMs, Island, WORLD_BOX } from '../world/island';
 import { separateSpawn } from '../world/standValidator';
 import { initCollision, canStand, findSafeStand, PLAYER_RADIUS, NPC_RADIUS } from '../world/collision';
+import { walkablePaths } from '../world/walkablePaths';
 import { buildShade, shadeAt, shadeStats } from '../world/shade';
 import type { SpriteBillboard } from '../entities/billboard';
 import { LANDMARKS, facilityBoxes, useWorldLang, VILLAGE_DEFS, FACILITIES } from '../world/layout';
@@ -67,6 +71,8 @@ import { CHAR_WORLD_H, WALK_ANIM_RATE } from '../entities/billboard';
 import type { QuestCardVM } from '../ui/dom';
 import { startBgm, isCultureQuest, segueToTitle, titleIntroSeconds } from '../systems/audio/bgm';
 import { sfxSting } from '../systems/audio/sfx';
+import { startWorldSound } from '../systems/audio/worldSoundLoader';
+import { haptic } from '../systems/audio/haptics';
 import { closeImagePopup, showSongCard, renderAlbum, renderSaveTab, type AlbumVM, type SongVM } from '../ui/phase1b';
 import { takeResume, tr, uiLang } from '../ui/i18n';
 import { CardQueue, CARD_ART, postcardEl, recipeEl, type CardJob } from '../ui/cards';
@@ -229,6 +235,7 @@ export class Game {
   /** NPC streaming: re-check distances every 0.4 s */
   private streamTick = 0;
   private streamAt = 0;
+  private npcQualitySeen: NpcStreamTier | null = null;
 
   /** load NPC sprites near the camera target, dispose far ones (hysteresis in NpcSystem.stream) */
   private streamNpcs(): void {
@@ -239,6 +246,13 @@ export class Game {
     const c = this.camFocus ?? { x: this.player.x, z: this.player.z };
     // the camera sits at target + (sin yaw, cos yaw) × distance: the visible ground is the other way
     const ahead = this.camDist * NPC_LOAD_AHEAD;
+    if (HD2D) {
+      const requested = parseNpcStreamTier(new URLSearchParams(location.search).get('quality')) ?? parseNpcStreamTier(quality().tier);
+      if (requested && requested !== this.npcQualitySeen) {
+        this.npcQualitySeen = requested;
+        this.npcs.syncStreamTier(requested);
+      }
+    }
     this.npcs.stream(c.x - Math.sin(this.camYaw) * ahead, c.z - Math.cos(this.camYaw) * ahead, this.camDist, charZoomScale(this.camDist));
   }
   private raf = 0;
@@ -390,6 +404,13 @@ export class Game {
         this.ui.showOrigin();
       },
       onArrivalSkip: () => this.endArrival(),
+      onQuickStart: () => void this.quickStart(),
+      onDialogueSkip: () => {
+        if (!this.openingDialogue) return;
+        // the cultural statement is always shown first
+        if (this.dlgQueue[0]?.who === '文化聲明') return;
+        while (this.openingDialogue && this.dlgQueue.length) this.advanceDialogue();
+      },
       onPeriod: (p) => this.setPeriod(p),
       onSeason: (s) => this.setSeason(s),
       onFitWait: () => this.fitFocusClock(),
@@ -405,6 +426,7 @@ export class Game {
       onMinigameClose: () => this.cancelMinigame(),
       onMinigameEase: () => this.easeMinigame(),
       onPad: (x, z, active) => this.input.setPad(x, z, active),
+      onWorldTap: (x, y) => this.tapAt(x, y),
       onCamBtn: (dir) => {
         this.camBtn = dir;
       },
@@ -439,6 +461,7 @@ export class Game {
     });
 
     window.addEventListener('resize', () => this.scheduleResize());
+    window.addEventListener('tao:quality-change', () => this.applyQualityLive());
   }
 
   /** Current mode: an open overlay wins over the underlying activity. */
@@ -548,6 +571,20 @@ export class Game {
     this.expose();
     // a language switch from inside the game reloads the page: go straight back to the saved spot, not the title
     try { if (takeResume() && readSave()) void this.continueSaved(); } catch { /* storage blocked: the title stays */ }
+    startWorldSound(() => {
+      const playing = this.worldReady && this.state.started && !this.arrival && !!this.player;
+      return {
+        playing,
+        active: playing && !this.isModalOpen(),
+        paused: this.debugPaused || this.contextLost,
+        x: playing ? this.player.x : 0,
+        z: playing ? this.player.z : 0,
+        mode: playing ? this.player.mode : 'walk',
+        sea: playing && (this.player.mode === 'canoe' || this.diveOpen),
+        travel: playing ? this.player.travel : 0,
+        frame: this.frameNo,
+      };
+    });
     // 0.1.4 background music: picks a loop by place / night / sea (src/systems/audio/bgm.ts)
     startBgm(() => {
       const w = this.worldReady;
@@ -592,6 +629,7 @@ export class Game {
       await gridAsync((p) => this.progress(0.64 + p * 0.12, '雕塑火山稜線與海灣……'));
       this.timings.grid = performance.now() - g0;
       initCollision();
+      walkablePaths();
       this.ui.bakeMinimap(drawMinimap);
       // 0.1.5: the fast-travel map (the island crop of the same painting, with a pin per destination)
       {
@@ -611,7 +649,8 @@ export class Game {
       this.timings.paint = lastPaintMs;
       this.progress(0.97, '烘上島嶼的光……');
       await yieldToUi(true);
-      // compile shaders now, so the first cover frame is not a multi-second iOS stall
+      await this.assets.partyStream?.settled();
+    // compile shaders now, so the first cover frame is not a multi-second iOS stall
       const compile = (this.renderer as THREE.WebGLRenderer & { compileAsync?: (s: THREE.Scene, c: THREE.Camera) => Promise<void> }).compileAsync;
       // pre-warm both light-count variants (village point lights are hidden by day, shown at dusk/night)
       for (const lightsOn of [true, false]) {
@@ -635,12 +674,9 @@ export class Game {
     await this.island.build((p) => this.progress(0.77 + p * 0.12, '為島嶼上色……'));
     // close-zoom ground crispness; `?groundfx=0` restores the old look for A/B screenshots
     this.groundFx = new URLSearchParams(location.search).get('groundfx') !== '0';
-    if (this.groundFx) {
-      // S11: mobile → anisotropy 4 on the painted albedo only (tiled detail textures stay at 4 from textures.ts)
-      const mob = quality().tier === 'mobile';
-      this.island.setAnisotropy(Math.min(this.renderer.capabilities.getMaxAnisotropy(), mob ? 4 : 16), mob);
-    }
-    this.island.setNearDetail(this.groundFx);
+    this.island.applyQuality(this.groundFx, this.renderer.capabilities.getMaxAnisotropy());
+    reflectHooks.worldBefore = () => this.island.beginReflection();
+    reflectHooks.worldAfter = () => this.island.endReflection();
     this.scene.add(this.island.group);
 
     this.sky = new SkyLighting(this.scene);
@@ -661,6 +697,7 @@ export class Game {
     this.terraces = new TaroTerraces(this.island.flora);
     this.scene.add(this.terraces.group);
     this.island.finishFlora();
+    this.island.attachChunkBatching(this.scene, this.sky.sun);
     buildShade(this.island.flora.items);
 
     this.decor = new WorldDecor(this.assets, this.places);
@@ -681,6 +718,10 @@ export class Game {
     this.party = new Party(this.assets);
     this.party.group.visible = false;
     this.scene.add(this.party.group);
+    // load the companions before the world is ready, so they do not pop in when the game starts
+    this.party.prepareInitial(this.assets, {
+      m: 'player', f: 'player_f', t: this.state.gender === 'f' ? 'player_visitor_f' : 'player_visitor',
+    }, 'm');
     this.quests = new QuestEngine(this.db.questFile);
     setCeremonialCtx({ season: () => this.state.season, questStep: (id) => this.quests.active.get(id), flag: (f) => this.quests.flags.has(f) });
     this.inv = new Inventory(this.db.items, () => this.quests);
@@ -754,7 +795,7 @@ export class Game {
     );
     // M5: every finished step's glossary / toast, also auto steps finished inside refresh()
     this.quests.onGives = (g) => {
-      if (g.items?.length) sfxSting('item'); // 0.1.4 sound: item collection
+      if (g.items?.length) { sfxSting('item'); haptic('pickup'); } // 0.1.4 sound: item collection
       if (g.glossary?.length) {
         const fresh = this.state.unlock(this.state.glossary, g.glossary);
         if (fresh.length && !this.cardsAuto) {
@@ -768,7 +809,7 @@ export class Game {
       if (ing.length) this.state.unlock(this.state.ingredients, ing);
       g.items?.forEach((i) => this.inv.see(i));
       if (g.outfits?.length) {
-        for (const o of g.outfits) void this.outfits.ensure(o, (rel) => this.assets.acquire(rel));
+        for (const o of g.outfits) void this.outfits.ensure(o, (rel) => this.assets.ensureOutfitSheet(rel));
         if (!g.toast && !this.cardsAuto) this.ui.toast('解鎖服裝', g.outfits.map((o) => this.outfits.byId.get(o)?.name.zh ?? o).join('、'));
         this.discover(g.outfits.map((o) => `o:${o}`));
       }
@@ -908,6 +949,31 @@ export class Game {
     this.input.consumeInteract();
   }
 
+  private quickStarting = false;
+  private openingDialogue = false;
+
+  /** one tap on the title: load the island and arrive by boat at 開元港 with the default home village */
+  private async quickStart(): Promise<void> {
+    if (this.quickStarting || this.state.started) return;
+    if (this.saveMeta(readSave())) { this.ui.showOrigin(); return; }
+    this.quickStarting = true;
+    try {
+      if (!this.worldReady) this.ui.showBootLoading();
+      await this.loadWorld((p, label) => {
+        this.loadP = p;
+        this.loadLabel = label;
+        this.ui.setLoad(p, label);
+      });
+      this.disposeIntro();
+      this.begin('yayo', this.state.gender, 'm', 'boat', false, 'yayo');
+    } catch (err) {
+      console.error(err);
+      this.ui.showOrigin();
+    } finally {
+      this.quickStarting = false;
+    }
+  }
+
   /** skip: while loading, wait; during the painted ride, jump to the notebook; during the notebook, start the game */
   private endArrival(): void {
     const a = this.arrival;
@@ -1035,7 +1101,7 @@ export class Game {
       this.player.setOutfit(this.assets, this.roleOutfit(c));
       // worn outfits: load their art (missing art keeps the everyday look), then dress everyone
       const worn = Object.values(this.quests.wear).filter((x): x is string => !!x);
-      if (worn.length) void Promise.all(worn.map((id) => this.outfits.ensure(id, (rel) => this.assets.acquire(rel)))).then(() => this.applyOutfits());
+      if (worn.length) void Promise.all(worn.map((id) => this.outfits.ensure(id, (rel) => this.assets.ensureOutfitSheet(rel)))).then(() => this.applyOutfits());
       if (sv.party.scooter && this.quests.flags.has('has_scooter')) this.player.setScooter(true);
       this.ui.setScooter(this.player.scooter);
       this.camYaw = CAM_DEFAULT.yaw;
@@ -1128,6 +1194,7 @@ export class Game {
     this.ocean.apply(pre, p, s);
     // 0.1.5: character / boat sprite shadows face the same sun as the rest of the scene
     setSpriteSunYaw(Math.atan2(pre.sunDir.x, pre.sunDir.z));
+    setCharacterLight(p, HD2D);
     this.island.setSeason(s);
     this.decor.applyTime(p, s);
     this.goats?.setPeriod(p);
@@ -1201,6 +1268,12 @@ export class Game {
     }
     this.activity = 'dialogue';
     this.ui.openDialogue(cur.who, cur.zh, cur.tao, this.state.lang, this.dlgQueue.length === 1, cur.portrait, cur.art);
+    this.syncDialogueSkip();
+  }
+
+  private syncDialogueSkip(): void {
+    const cur = this.dlgQueue[0];
+    this.ui.setDialogueSkip(!!(this.openingDialogue && cur && cur.who !== '文化聲明' && this.dlgQueue.length > 1));
   }
 
   private advanceDialogue(): void {
@@ -1208,6 +1281,7 @@ export class Game {
     if (cur?.unlocks) this.applyUnlocks(cur.unlocks);
     if (this.dlgQueue.length) this.showCurrentLine();
     else {
+      this.openingDialogue = false;
       this.ui.closeDialogue();
       this.audioSceneQuest = null; // audio scene ends with its dialogue
       if (this.activity === 'dialogue') this.activity = 'explore';
@@ -1369,7 +1443,7 @@ export class Game {
 
   /** wear an unlocked outfit (null = everyday clothes); swaps the sprite and the portrait, falls back when art is missing */
   private async wearOutfit(r: Role, id: string | null): Promise<boolean> {
-    if (id) await this.outfits.ensure(id, (rel) => this.assets.acquire(rel));
+    if (id) await this.outfits.ensure(id, (rel) => this.assets.ensureOutfitSheet(rel));
     if (!this.outfits.equip(r, id, this.quests.outfits)) return false;
     this.applyOutfits();
     this.saveNow();
@@ -1794,6 +1868,7 @@ export class Game {
   openQueue(lines: DlgLine[], after?: () => void): void {
     this.dlgQueue = lines.slice();
     this.afterDialogue = after ?? null;
+    this.openingDialogue = false;
     this.showCurrentLine();
   }
 
@@ -1823,6 +1898,8 @@ export class Game {
       return;
     }
     this.openQueue(lines, finish);
+    this.openingDialogue = q.id === 'Q01';
+    this.syncDialogueSkip();
   }
 
   completeStep(q: QuestDef, sub = -1): void {
@@ -1836,15 +1913,28 @@ export class Game {
     this.saveNow();
   }
 
+  private questUiQueued = false;
+
   /** toasts for finished / newly unlocked quests (several unlocks at once → one toast) */
   private handleQuestEvents(ev: QuestEvent[], silent = false): void {
     if (!ev.length) return;
     this.questDirty = true;
+    // don't wait for the next rendered frame: on a slow device a finished side quest stayed on the HUD for seconds
+    if (this.state.started && ev.some((e) => e.type === 'done' && !e.q.silent)) {
+      if (!this.questUiQueued) {
+        this.questUiQueued = true;
+        queueMicrotask(() => {
+          this.questUiQueued = false;
+          if (this.state.started) this.refreshQuestUi(this.questDirty);
+        });
+      }
+    }
     // r6-p1 (Larry): the moment M1 unlocks it becomes the tracked quest (the Q02–Q05 tour before it is untouched)
     if (ev.some((e) => e.type === 'unlock' && e.q.id === 'M1')) this.quests.tracked = 'M1';
     if (silent) return;
     for (const e of ev) if (e.type === 'done' && !e.q.silent && e.q.playable) {
       sfxSting('quest');
+      haptic('quest');
       this.ui.toast('任務完成', e.q.name.zh);
     }
     // playfix r3 N7: the main finale (Z1) ends the game year: show the year-end card once per save
@@ -2035,6 +2125,7 @@ export class Game {
 
   /** quest-aware talk: a runnable step wins; otherwise explain what is missing; otherwise the NPC's usual lines */
   talkToNpc(npc: NpcActor, prefer?: string): void {
+    haptic('talk');
     this.dismountForInteract();
     const id = npc.def.id;
     // batch 1b: 第一次見到某人 (U2 needs the dive coach) — refresh so a quest unlocked by meeting is runnable now
@@ -2389,11 +2480,17 @@ export class Game {
 
   /** the modern canoe sheet for the current outfit (or its base) is already in memory */
   private modernHullReady(): boolean {
+    if (this.assets.partyStream) return true;
     const kind = this.player.outfit;
     return this.assets.textures.has(`characters/canoe_modern_${kind}_sheet.png`) || this.assets.textures.has(`characters/canoe_modern_${Outfits.base(kind)}_sheet.png`);
   }
 
   private async loadCanoeHull(modern: boolean): Promise<void> {
+    if (this.assets.partyStream) {
+      // The player loads the selected hull as soon as it enters canoe mode.
+      this.player.setCanoeHull(this.assets, modern);
+      return;
+    }
     if (modern) {
       const kind = this.player.outfit;
       for (const rel of [`characters/canoe_modern_${kind}_sheet.png`, `characters/canoe_modern_${Outfits.base(kind)}_sheet.png`]) {
@@ -2460,7 +2557,7 @@ export class Game {
 
   private addIngredient(id: string, n = 1, _how = ''): void {
     this.inv.add(id, n);
-    if (n > 0) sfxSting('item');
+    if (n > 0) { sfxSting('item'); haptic('pickup'); }
     if (this.db.items.get(id)?.category === 'ingredient') this.state.unlock(this.state.ingredients, [id]);
     const d = this.db.items.get(id);
     // 0.1.5: just a small icon with +n (the big card only on the first time ever)
@@ -2593,10 +2690,10 @@ export class Game {
       if (this.overlay === 'travel') this.ui.refreshTravelQuest();
     }
     const E = this.quests;
-    // r6 I4: Q02 waits for the scooter switch: pulse the 選單 button once so the player sees where to go
+    // r6 I4: Q02 waits for the scooter switch: pulse the on-screen scooter button once so the player sees where to go
     if (E.active.get('Q02') === 1 && !this.menuPulsed) {
       this.menuPulsed = true;
-      const b = this.ui.el('#btn-cam-toggle');
+      const b = this.ui.el(E.flags.has('has_scooter') ? '#btn-ride' : '#btn-cam-toggle');
       b.classList.add('pulse-once');
       window.setTimeout(() => b.classList.remove('pulse-once'), 2400);
     }
@@ -3103,6 +3200,9 @@ export class Game {
     }
     const rawDt = Math.min(this.clock.getDelta(), 0.25);
     const dt = Math.min(rawDt, 0.05);
+    // WD-66: camera smoothing uses the real elapsed time (capped at 0.25 s), not the 50 ms physics step, so the camera
+    // does not trail behind for longer on slow devices
+    const camDt = rawDt;
     // slow devices: the player and party walk the whole elapsed time in 50 ms steps (no wading at 2 fps); the rest of the world keeps the clamp
     const walkSteps = Math.max(1, Math.min(5, Math.round(rawDt / 0.05)));
     const t = this.clock.elapsedTime;
@@ -3152,7 +3252,7 @@ export class Game {
     }
     updatePartyOutline(dt, this.armOn, this.player, this.party); // faint see-through ghost where the party is hidden
     if (this.streamTick <= 0 || performance.now() - this.streamAt > 400) this.streamNpcs();
-    this.npcs.update(dt, this.camera, this.player);
+    this.npcs.update(dt, this.camera, this.player, true);
     this.goats?.update(dt, this.player.x, this.player.z);
     this.updateCharacterTint(dt);
     this.decor.update(dt, this.camera, t, this.state.season === 'rayon' || this.state.season === 'meyvanwa');
@@ -3160,6 +3260,7 @@ export class Game {
     reflectHooks.sprites = !this.diveOpen; // no sprite reflections while the underwater view is up
     this.terraces.update(t, this.scene.fog as THREE.Fog);
     this.island.flora.update(t);
+    this.island.updateLod(this.camera.position.x, this.camera.position.z);
     this.sky.update(t);
 
     if (this.arrival?.phase === 'notebook') this.notebookFrame();
@@ -3167,27 +3268,29 @@ export class Game {
     const drag = this.input.consumeDrag();
     this.camYaw -= drag.dx * 0.005;
     this.camPitch = clamp(this.camPitch - drag.dy * 0.004, 0.2, 1.35);
-    if (this.input.wantLeft || this.camBtn < 0) this.camYaw += dt * 1.2;
-    if (this.input.wantRight || this.camBtn > 0) this.camYaw -= dt * 1.2;
+    if (this.input.wantLeft || this.camBtn < 0) this.camYaw += camDt * 1.2;
+    if (this.input.wantRight || this.camBtn > 0) this.camYaw -= camDt * 1.2;
     const wh = this.input.consumeWheel();
     if (wh) this.camDist = clamp(this.camDist * Math.exp(wh * 0.0012), CAM_MIN_DIST, CAM_MAX_DIST);
     const pinch = this.input.consumePinch();
     if (pinch) this.camDist = clamp(this.camDist * Math.exp(-pinch * 1.2), CAM_MIN_DIST, CAM_MAX_DIST);
+    this.cameraFollow(camDt, drag.dx !== 0 || drag.dy !== 0 || pinch !== 0 || this.input.wantLeft || this.input.wantRight || this.camBtn !== 0);
 
     const fx = this.camFocus ? this.camFocus.x : this.player.x;
     const fz = this.camFocus ? this.camFocus.z : this.player.z;
     const fy = this.camFy ?? Math.max(0, this.island.heightAt(fx, fz)) + 1.1;
     // smooth, slightly springy Octopath-style orbit
-    const k = this.snapCam ? 1 : 1 - Math.exp(-dt * 6);
+    const k = this.snapCam ? 1 : 1 - Math.exp(-camDt * 6);
     this.snapCam = false;
     const c = this.camCur;
     c.yaw += (this.camYaw - c.yaw) * k;
+    this.player.autoCameraOffset += (this.camAutoTarget - this.player.autoCameraOffset) * k;
     c.pitch += (this.camPitch - c.pitch) * k;
     c.dist += (this.camDist - c.dist) * k;
     c.x += (fx - c.x) * k;
     c.y += (fy - c.y) * k;
     c.z += (fz - c.z) * k;
-    const o = this.armOrbit(c, dt, k === 1);
+    const o = this.armOrbit(c, camDt, k === 1);
     this.camera.position.set(
       c.x + Math.sin(c.yaw) * Math.cos(o.pitch) * o.dist,
       c.y + Math.sin(o.pitch) * o.dist,
@@ -3218,6 +3321,7 @@ export class Game {
     if (this.state.started && !this.arrival) this.frame016(dt);
     else this.ui.setGuideArrow(null);
     if (this.state.started) this.ui.updateMinimap(this.player.x, this.player.z, this.camYaw);
+    this.ui.setRideButton(this.state.started && !this.arrival && !this.isModalOpen() && this.player.mode !== 'canoe' && this.quests.flags.has('has_scooter'), this.player.scooter);
     {
       const cam = this.camera;
       const v = this.lootV;
@@ -3237,12 +3341,14 @@ export class Game {
       }
     }
 
+    this.assets.partyStream?.sync();
     this.post.render(dt);
     this.labelRenderer.render(this.scene, this.camera);
+    this.keepLabelsClearOfHud();
     // S1.P: only count frames that followed another full frame (a skipped modal frame would read as a slow one)
     if (this.state.started && !this.isModalOpen()) {
       this.lastRenderAt = performance.now();
-      if (sincePrev > 0 && this.frameMeter.add(sincePrev)) this.resize(); // demoted: DPR 1 applies now
+      if (sincePrev > 0 && this.frameMeter.add(sincePrev)) this.applyQualityLive();
     }
   };
 
@@ -3253,6 +3359,79 @@ export class Game {
       this.resizeRaf = 0;
       this.resize();
     });
+  }
+
+  /**
+   * Place labels (CSS2D, under the HUD) can slide behind the party portraits and the other top HUD chips on short phones.
+   * Move an overlapped label straight down below the HUD piece it touches.
+   */
+  private labelClearAt = -Infinity;
+  private labelClearVisible: boolean[] = [];
+  private keepLabelsClearOfHud(): void {
+    if (!this.state.started) return;
+    const now = performance.now();
+    // check cheap inline flags so a newly shown label is placed on its first frame
+    const labels = this.decor.labels;
+    let appeared = labels.length !== this.labelClearVisible.length;
+    for (let i = 0; i < labels.length; i++) {
+      const obj = labels[i]!;
+      const visible = obj.visible && obj.element.style.display !== 'none';
+      if (visible && !this.labelClearVisible[i]) appeared = true;
+      this.labelClearVisible[i] = visible;
+    }
+    this.labelClearVisible.length = labels.length;
+    if (!appeared && now - this.labelClearAt < 100) return;
+    this.labelClearAt = now;
+
+    const hud = ['#party-bar', '#clock-wrap', '#quest-tracker', '#minimap', '.hud-right']
+      .map((s) => document.querySelector<HTMLElement>(s))
+      .filter((e): e is HTMLElement => !!e && !e.hidden && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden')
+      .map((e) => e.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0);
+    // read every layout first, then write only the margins that changed
+    const writes: [HTMLElement, string][] = [];
+    for (const obj of labels) {
+      const el = obj.element;
+      const current = el.style.marginTop;
+      let next = '';
+      if (hud.length && obj.visible && el.style.display !== 'none') {
+        const rect = el.getBoundingClientRect();
+        if (rect.width !== 0) {
+          const baseTop = rect.top - (parseFloat(current) || 0);
+          let top = baseTop;
+          let bottom = baseTop + rect.height;
+          let shift = 0;
+          for (let pass = 0; pass < hud.length; pass++) {
+            let moved = false;
+            for (const h of hud) {
+              if (rect.right > h.left - 2 && rect.left < h.right + 2 && bottom > h.top - 2 && top < h.bottom + 2) {
+                shift += h.bottom + 4 - top;
+                const applied = Math.ceil(shift);
+                next = applied + 'px';
+                top = baseTop + applied;
+                bottom = top + rect.height;
+                moved = true;
+              }
+            }
+            if (!moved) break;
+          }
+        }
+      }
+      if (current !== next) writes.push([el, next]);
+    }
+    for (const [el, margin] of writes) el.style.marginTop = margin;
+  }
+
+  private applyQualityLive(): void {
+    const q = quality();
+    this.renderer.shadowMap.type = q.shadowType;
+    this.island?.applyQuality(this.groundFx, this.renderer.capabilities.getMaxAnisotropy());
+    this.ocean?.applyQuality();
+    this.sky?.applyQuality();
+    this.post?.applyQuality();
+    if (this.sky && this.ocean) this.applyAtmosphere();
+    if (this.island) this.island.updateLod(this.camera.position.x, this.camera.position.z);
+    this.resize();
   }
 
   private resize(): void {
@@ -3277,6 +3456,40 @@ export class Game {
     return { pitch: c.pitch, dist: c.dist };
   }
 
+  private camAutoTarget = 0;
+  /** WD-66: after the player last turned the camera by hand, auto-follow waits this long (ms) */
+  private static readonly CAM_FOLLOW_DELAY = 1400;
+  private camManualAt = -1e9;
+  /**
+   * WD-66: while walking / riding, the camera gently swings round behind the player. It never moves while the player is
+   * dragging / rotating the camera, and resumes CAM_FOLLOW_DELAY after the last manual turn. Terrain collision (spring arm,
+   * ground clamp) is unchanged: only the target yaw moves.
+   */
+  private cameraFollow(dt: number, manual: boolean): void {
+    const now = performance.now();
+    if (manual || this.input.dragging) {
+      this.camManualAt = now;
+      return;
+    }
+    if (!this.state.started || this.arrival || this.camFocus || this.mode !== 'explore') return;
+    if (now - this.camManualAt < Game.CAM_FOLLOW_DELAY) return;
+    const m = this.player.motion;
+    if (!m.moving || this.camDist > 40) return; // wide map views stay as the player set them
+    // camera sits behind the player when its yaw equals the heading + PI
+    const target = Math.atan2(-m.hx, -m.hz);
+    let d = target - this.camYaw;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    if (Math.abs(d) < 0.01) return;
+    // gentle: proportional ease, never faster than ~50 degrees per second, and small offsets barely move
+    const scooter = this.player.mode === 'scooter';
+    const ease = 1 - Math.exp(-dt * (scooter ? 1.3 : 0.9));
+    const maxStep = (scooter ? 1.1 : 0.85) * dt;
+    let step = d * ease;
+    step = Math.max(-maxStep, Math.min(maxStep, step));
+    this.camYaw += step;
+    this.camAutoTarget += step;
+  }
+
   /** Snap the actual THREE camera to the current orbit targets (used by setCamera and tests). */
   private syncCamera(): void {
     const fx = this.camFocus ? this.camFocus.x : this.player.x;
@@ -3284,6 +3497,7 @@ export class Game {
     const fy = Math.max(0, this.island.heightAt(fx, fz)) + 1.1;
     const c = this.camCur;
     c.yaw = this.camYaw;
+    this.player.autoCameraOffset = this.camAutoTarget;
     c.pitch = this.camPitch;
     c.dist = this.camDist;
     c.x = fx;
@@ -3302,8 +3516,9 @@ export class Game {
 
   // ------------------------------------------------------------------ 0.1.6: village zoom, warm-up, guide arrow, tap-to-walk
   /** camera distance inside a village / out on the road (a manual zoom holds until the next way in / out) */
-  static readonly VILLAGE_CAM = 19;
-  static readonly OPEN_CAM = 26;
+  // WD-66: default distance 25 -> 20; the village / open-country auto zoom moves in by the same ratio (x0.8)
+  static readonly VILLAGE_CAM = 16;
+  static readonly OPEN_CAM = 21;
 
   private villageTick(): void {
     const x = this.player.x;
@@ -3327,7 +3542,7 @@ export class Game {
       this.villageWarm.add(near.id);
       this.warmVillageAssets(near.id);
     }
-    if (!this.bgWarmAt) this.bgWarmAt = performance.now() + 6000;
+    if (!this.bgWarmAt) this.bgWarmAt = performance.now() + 15000;
     else if (this.bgWarmAt > 0 && performance.now() > this.bgWarmAt) {
       this.bgWarmAt = -1;
       warmBackground();
@@ -3337,7 +3552,9 @@ export class Game {
   private warmVillageAssets(id: string): void {
     const v = VILLAGE_DEFS.find((d) => d.id === id);
     if (!v) return;
-    const files: string[] = [`assets/sprites/npc_atlas_${id}.webp`];
+    // Skip re-fetching the starting/current village's NPC atlases (already loaded by Npcs);
+    // other villages warm the HD-2D sub-atlases the NPC line streams.
+    const files: string[] = id === this.villageIn ? [] : this.assets.atlasFilesForVillage(id);
     const track = villageTrackPath(id);
     if (track) files.push(track);
     for (const def of this.db.photoSpots) {
@@ -3512,6 +3729,7 @@ export class Game {
     }
     this.player.setScooter(!this.player.scooter);
     this.ui.setScooter(this.player.scooter);
+    haptic('scooter');
     const T = this.content.text;
     if (this.player.scooter) {
       // r6 I4: the first ride finishes Q02's "switch to the scooter" step (its own toast says so)
@@ -3552,6 +3770,7 @@ export class Game {
   }
 
   private expose(): void {
+    const self = this;
     if (!DEBUG_API) return;
     const api = {
       ready: true,
@@ -3655,7 +3874,7 @@ export class Game {
       },
       places: this.places,
       /** S2 checks: the live NPC system (roles, leash, period change, exclusion) */
-      npcSys: this.npcs,
+      get npcSys(): NpcSystem { return self.npcs; },
       /** S2 2.1 check: road / footpath route between two points */
       roadRoute: (x0: number, z0: number, x1: number, z1: number) => roadRoute({ x: x0, z: z0 }, { x: x1, z: z1 }),
       roadGraphInfo: () => roadGraphInfo(),
@@ -3824,6 +4043,8 @@ export class Game {
       quality: () => quality(),
       saveState: () => this.state.toJSON(),
       setOutfit: (k: string) => this.player.setOutfit(this.assets, k),
+      partyTextures: () => this.assets.partyStream?.stats() ?? null,
+      partyTexturesReady: async () => { await this.assets.partyStream?.settled(); return this.assets.partyStream?.stats() ?? null; },
       /** Phase B: outfits — unlock (as a quest reward would), wear (null = everyday clothes), what a member looks like */
       unlockOutfit: (id: string) => {
         if (!this.outfits.byId.has(id)) return false;
@@ -4180,7 +4401,7 @@ export class Game {
       guidePointNow: () => this.guidePoint(),
       /** check use: open a mini-game, read its timing state, press at a given moment (performance.now ms) */
       minigameStart: (kind: MgKind) => this.startMinigame(kind),
-      minigameInfo: () => (this.mg ? { open: true, t0: this.mg.t0, armed: this.mg.armedAt !== null, frozen: this.mg.frozen, s0: this.mg.s0, s1: this.mg.s1, speed: MG_SPEED, msg: this.ui.el('#mg-msg').hidden ? '' : this.ui.el('#mg-msg').textContent, label: this.ui.el('#mg-hit').textContent, ease: !this.ui.el('#mg-ease').hidden, misses: this.mg.misses } : { open: false }),
+      minigameInfo: () => (this.mg ? { open: true, t0: this.mg.t0, armed: this.mg.armedAt !== null, armedAt: this.mg.armedAt, frozen: this.mg.frozen, s0: this.mg.s0, s1: this.mg.s1, speed: MG_SPEED, msg: this.ui.el('#mg-msg').hidden ? '' : this.ui.el('#mg-msg').textContent, label: this.ui.el('#mg-hit').textContent, ease: !this.ui.el('#mg-ease').hidden, misses: this.mg.misses } : { open: false }),
       minigameHit: (at?: number) => this.hitMinigame(at),
       /** check use: how many of an item are in the bag */
       itemCount: (id: string) => this.inv.count(id),
@@ -4281,7 +4502,7 @@ export class Game {
         return { label: p?.text ?? null, target: id, name };
       },
       /** NPC streaming: sprites alive now, sheets held, ids */
-      npcLoaded: () => ({ loaded: this.npcs.loadedIds().length, total: this.npcs.actors.length, ...this.assets.streamStats(), groups: this.npcs.loadedGroups(), ids: this.npcs.loadedIds() }),
+      npcLoaded: () => ({ loaded: this.npcs.loadedIds().length, total: this.npcs.actors.length, tier: this.npcs.streamTier, ...this.assets.streamStats(), groups: this.npcs.loadedGroups(), ids: this.npcs.loadedIds() }),
       renderInfo: () => ({ ...this.renderer.info.render, trees: this.island.treeCount }),
       memory: () => ({ ...this.renderer.info.memory }),
     };

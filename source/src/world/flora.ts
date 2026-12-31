@@ -1,12 +1,9 @@
 /**
  * HD-2D botanical billboards: every tree, palm, pandanus, bush, grass tuft,
  * coastal flower and taro clump is a painted 2D sprite from one atlas
- * (public/assets/sprites/props/flora_atlas.webp; PNG master in art-src/plants/), drawn with a single
- * InstancedMesh. The vertex shader turns each quad toward the camera
- * (cylindrical / upright billboard) and adds a gentle wind sway that grows
- * toward the crown; scene lights still shade it (Lambert), so dusk and night
- * tint the foliage like the rest of the island. Soft ground shadows are a
- * second instanced mesh of radial-gradient decals.
+ * (public/assets/sprites/props/flora_atlas.webp; PNG master in art-src/plants/),
+ * split into 28 m spatial chunks with padded bounding spheres so off-screen
+ * plants are frustum-culled cleanly in main and reflection passes.
  */
 import * as THREE from 'three';
 import type { Assets } from '../core/assets';
@@ -16,6 +13,9 @@ import { FACILITIES, planePark, runwayLocal } from './layout';
 import { plantBlocksView, plantHitsBuilding } from './floraClear';
 import { inMilletPlot } from './milletPlot';
 import { attachOccluderFade } from '../render/occluderFade';
+import { ChunkBatch, shareBaseGeometry } from './chunkBatch';
+
+const CHUNK_SIZE = 28;
 
 /** 0.1.4: nothing grows on the runway or around the parked plane (it was standing in bushes) */
 let PLANE_CLEAR: { x: number; z: number; c: number; s: number } | null = null;
@@ -59,6 +59,14 @@ interface Item {
   shadow: number;
 }
 
+interface FloraChunk {
+  cx: number;
+  cz: number;
+  radius: number;
+  mesh: THREE.InstancedMesh;
+  shadowMesh: THREE.InstancedMesh | null;
+}
+
 /** relative sway strength per kind (trees barely move, grass flutters) */
 const SWAY: Record<string, number> = {
   tree_a: 0.05, tree_b: 0.05, palm: 0.09, pandanus: 0.06, bush: 0.05,
@@ -86,6 +94,9 @@ export class Flora {
   items: Item[] = [];
   private uniforms = { uTime: { value: 0 }, uWind: { value: 1 } };
   private tex: THREE.Texture;
+  private chunks: FloraChunk[] = [];
+  batches: ChunkBatch[] = [];
+  mirrorBatches: ChunkBatch[] = [];
   count = 0;
 
   constructor(assets: Assets) {
@@ -120,10 +131,7 @@ export class Flora {
     const n = this.items.length;
     this.count = n;
     if (!n) return;
-    const geo = new THREE.PlaneGeometry(1, 1);
-    geo.translate(0, 0.5, 0);
-    const rect = new Float32Array(n * 4);
-    const seed = new Float32Array(n * 2);
+
     const mat = new THREE.MeshLambertMaterial({
       map: this.tex,
       alphaTest: 0.42,
@@ -156,50 +164,139 @@ export class Flora {
     };
     mat.customProgramCacheKey = () => 'flora-billboard-v1';
     attachOccluderFade(mat); // trees between the camera and the party fade (render/occluderFade.ts)
-    const swayK = new Float32Array(n);
-    const im = new THREE.InstancedMesh(geo, mat, n);
+
+    const shadowMat = new THREE.MeshBasicMaterial({
+      map: shadowTex(),
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    });
+    const shadowBaseGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    const plantBaseGeo = new THREE.PlaneGeometry(1, 1);
+    plantBaseGeo.translate(0, 0.5, 0);
+
+    // Partition items into spatial chunks for frustum + distance culling
+    const buckets = new Map<string, Item[]>();
+    for (const it of this.items) {
+      const k = `${Math.floor(it.x / CHUNK_SIZE)},${Math.floor(it.z / CHUNK_SIZE)}`;
+      let list = buckets.get(k);
+      if (!list) { list = []; buckets.set(k, list); }
+      list.push(it);
+    }
+
     const m = new THREE.Matrix4();
     const col = new THREE.Color();
-    const shadows: Item[] = [];
-    this.items.forEach((it, i) => {
-      const a = CELLS[it.kind]!;
-      const w = it.h * a.aspect;
-      m.makeScale(w, it.h, 1);
-      m.setPosition(it.x, it.y, it.z);
-      im.setMatrixAt(i, m);
-      col.setRGB(it.tint, it.tint, it.tint * 0.97);
-      im.setColorAt(i, col);
-      rect.set([a.u, a.v, a.w, a.h], i * 4);
-      seed.set([it.sway, it.flip ? 1 : 0], i * 2);
-      swayK[i] = SWAY[it.kind] ?? 0.1;
-      if (it.shadow > 0) shadows.push(it);
-    });
-    geo.setAttribute('aRect', new THREE.InstancedBufferAttribute(rect, 4));
-    geo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 2));
-    geo.setAttribute('aSwayK', new THREE.InstancedBufferAttribute(swayK, 1));
-    im.instanceMatrix.needsUpdate = true;
-    if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    im.frustumCulled = false; // billboards are expanded in the shader
-    im.castShadow = false;
-    im.receiveShadow = false;
-    im.name = 'flora-billboards';
-    this.group.add(im);
+    const box = new THREE.Box3();
+    const sBox = new THREE.Box3();
 
-    if (shadows.length) {
-      const sg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-      const sm = new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-      const si = new THREE.InstancedMesh(sg, sm, shadows.length);
-      shadows.forEach((it, i) => {
+    for (const [key, list] of buckets) {
+      const cn = list.length;
+      const geo = shareBaseGeometry(plantBaseGeo);
+      const rect = new Float32Array(cn * 4);
+      const seed = new Float32Array(cn * 2);
+      const swayK = new Float32Array(cn);
+      const im = new THREE.InstancedMesh(geo, mat, cn);
+      const shadows: Item[] = [];
+      box.makeEmpty();
+      let maxPadXZ = 1.5;
+      let maxPadY = 1.5;
+
+      for (let i = 0; i < cn; i++) {
+        const it = list[i]!;
         const a = CELLS[it.kind]!;
-        const r = it.h * a.aspect * (it.kind.startsWith('tree') ? 0.62 : 0.5) * it.shadow;
-        m.makeScale(r * 1.15, 1, r * 0.8);
-        m.setPosition(it.x + 0.12 * it.h, getHeight(it.x, it.z) + 0.05, it.z + 0.06 * it.h);
-        si.setMatrixAt(i, m);
-      });
-      si.renderOrder = 1;
-      si.frustumCulled = false;
-      si.name = 'flora-shadows';
-      this.group.add(si);
+        const w = it.h * a.aspect;
+        m.makeScale(w, it.h, 1);
+        m.setPosition(it.x, it.y, it.z);
+        im.setMatrixAt(i, m);
+        col.setRGB(it.tint, it.tint, it.tint * 0.97);
+        im.setColorAt(i, col);
+        rect.set([a.u, a.v, a.w, a.h], i * 4);
+        seed.set([it.sway, it.flip ? 1 : 0], i * 2);
+        swayK[i] = SWAY[it.kind] ?? 0.1;
+        box.expandByPoint(new THREE.Vector3(it.x, it.y, it.z));
+        if (w * 0.65 + 1.5 > maxPadXZ) maxPadXZ = w * 0.65 + 1.5;
+        if (it.h + 1.5 > maxPadY) maxPadY = it.h + 1.5;
+        if (it.shadow > 0) shadows.push(it);
+      }
+
+      geo.setAttribute('aRect', new THREE.InstancedBufferAttribute(rect, 4));
+      geo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seed, 2));
+      geo.setAttribute('aSwayK', new THREE.InstancedBufferAttribute(swayK, 1));
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+
+      // Explicit padded bounding box & sphere (covers shader billboard width + crown height + wind sway)
+      box.min.x -= maxPadXZ;
+      box.max.x += maxPadXZ;
+      box.min.z -= maxPadXZ;
+      box.max.z += maxPadXZ;
+      box.max.y += maxPadY;
+      box.min.y -= 0.5;
+      im.boundingBox = box.clone();
+      im.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      im.frustumCulled = true;
+      im.castShadow = false;
+      im.receiveShadow = false;
+      im.name = `flora-billboards-${key}`;
+      this.group.add(im);
+
+      let si: THREE.InstancedMesh | null = null;
+      if (shadows.length) {
+        si = new THREE.InstancedMesh(shadowBaseGeo, shadowMat, shadows.length);
+        sBox.makeEmpty();
+        let sPad = 1.5;
+        for (let i = 0; i < shadows.length; i++) {
+          const it = shadows[i]!;
+          const a = CELLS[it.kind]!;
+          const r = it.h * a.aspect * (it.kind.startsWith('tree') ? 0.62 : 0.5) * it.shadow;
+          const sx = it.x + 0.12 * it.h;
+          const sy = getHeight(it.x, it.z) + 0.05;
+          const sz = it.z + 0.06 * it.h;
+          m.makeScale(r * 1.15, 1, r * 0.8);
+          m.setPosition(sx, sy, sz);
+          si.setMatrixAt(i, m);
+          sBox.expandByPoint(new THREE.Vector3(sx, sy, sz));
+          if (r * 0.7 + 0.8 > sPad) sPad = r * 0.7 + 0.8;
+        }
+        si.instanceMatrix.needsUpdate = true;
+        sBox.min.x -= sPad;
+        sBox.max.x += sPad;
+        sBox.min.z -= sPad;
+        sBox.max.z += sPad;
+        sBox.min.y -= 0.5;
+        sBox.max.y += 0.5;
+        si.boundingBox = sBox.clone();
+        si.boundingSphere = sBox.getBoundingSphere(new THREE.Sphere());
+        si.renderOrder = 1;
+        si.frustumCulled = true;
+        si.name = `flora-shadows-${key}`;
+        this.group.add(si);
+      }
+
+      const center = im.boundingSphere.center;
+      this.chunks.push({ cx: center.x, cz: center.z, radius: im.boundingSphere.radius, mesh: im, shadowMesh: si });
+    }
+    // keep chunk culling, but draw all visible chunks together (main view and water reflection use separate buffers)
+    const plants = this.chunks.map((c) => c.mesh);
+    const shadows = this.chunks.flatMap((c) => (c.shadowMesh ? [c.shadowMesh] : []));
+    this.group.clear();
+    this.batches = [new ChunkBatch(plants, 'flora-billboards')];
+    this.mirrorBatches = [new ChunkBatch(plants, 'flora-billboards-mirror')];
+    if (shadows.length) {
+      this.batches.push(new ChunkBatch(shadows, 'flora-shadows'));
+      this.mirrorBatches.push(new ChunkBatch(shadows, 'flora-shadows-mirror'));
+    }
+    for (const b of [...this.batches, ...this.mirrorBatches]) this.group.add(b.mesh);
+  }
+
+  /** distance-cull far flora chunks on lighter quality tiers (frustum culling already handles off-screen chunks) */
+  updateLod(camX: number, camZ: number, maxDist: number, showShadows = true): void {
+    for (const c of this.chunks) {
+      const d = Math.hypot(c.cx - camX, c.cz - camZ) - c.radius;
+      const vis = d <= maxDist;
+      c.mesh.visible = vis;
+      if (c.shadowMesh) c.shadowMesh.visible = vis && showShadows && d <= Math.min(maxDist, 75);
     }
   }
 

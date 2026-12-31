@@ -203,6 +203,7 @@ try {
     ok(mob.open && mob.inView, `mobile: panel opens, fits the screen ${JSON.stringify(mob)}`);
     await m.evaluate(() => document.querySelector('.ap-tg[data-ch=sfx]').click());
     ok(await m.evaluate(() => window.__bgm().settings.sfxOn === false), 'mobile: 音效 toggle');
+    fs.mkdirSync('screenshots-audio', { recursive: true });
     await m.screenshot({ path: 'screenshots-audio/panel-mobile.png' });
   } catch (e) {
     ok(false, `mobile check could not run (box busy?): ${String(e).slice(0, 120)}`);

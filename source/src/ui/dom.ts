@@ -40,7 +40,7 @@ import {
 import { runPageFlip } from './pageFlip';
 import { getCapturedAlbumVM } from './phase1b';
 import { onLangPick, syncLangToggles } from './lang';
-import { english, isBi, isEn } from './i18n';
+import { english, isBi, isEn, uiLang } from './i18n';
 import { CARD_ART, cardTapGuard } from './cards';
 import { QuestTrackers, trackersHtml, type TrackerExtra, type TrackerVM } from './trackers';
 import { isTrailMode, readTrailMode, writeTrailMode, type TrailMode } from './trailPref';
@@ -91,6 +91,8 @@ export interface UiHooks {
   /** the 「這個時機太難？」 link on the mini-game panel */
   onMinigameEase: () => void;
   onPad: (x: number, z: number, active: boolean) => void;
+  /** a short tap inside the floating-stick area still walks / interacts like a tap on the island */
+  onWorldTap?: (x: number, y: number) => void;
   onCamBtn: (dir: -1 | 1 | 0) => void;
   onCamReset: () => void;
   onZoom: (dir: -1 | 1) => void;
@@ -110,6 +112,10 @@ export interface UiHooks {
   onContinue: () => void;
   /** 0.1.4 arrival screen: 搭飛機 or 搭船 picked */
   onArrival: (way: 'plane' | 'boat') => void;
+  /** one-tap start from the title: default party, arrive by boat at 開元港 */
+  onQuickStart?: () => void;
+  /** skip the remaining arrival dialogue (the cultural statement is always shown first) */
+  onDialogueSkip?: () => void;
   /** 0.1.4 arrival screen: back to the party screen */
   onArrivalBack: () => void;
   /** 0.1.4 arrival cut-scene: skip (tap / key) */
@@ -280,7 +286,12 @@ export class UI {
             <button type="button" class="btn-ghost title-cont-btn" id="btn-title-continue">繼續上次的旅程</button>
             <span class="tc-meta" id="title-continue-meta"></span>
           </div>
+          <div class="title-more"><button type="button" class="btn-ghost title-cont-btn" id="btn-title-custom">自訂隊伍與交通</button></div>
           <p class="title-note">會播放音樂，可以在遊戲裡按 ♪ 調整音量。</p>
+          <div class="title-lang" id="title-lang" role="group" aria-label="${uiLang() === 'en' ? 'Language' : '語言'}" data-keep-lang>
+            <button type="button" data-ui-lang="zh" lang="zh-Hant" class="${uiLang() !== 'en' ? 'on' : ''}" aria-pressed="${uiLang() !== 'en'}">中文</button>
+            <button type="button" data-ui-lang="en" lang="en" class="${uiLang() === 'en' ? 'on' : ''}" aria-pressed="${uiLang() === 'en'}">English</button>
+          </div>
         </div>
         <p class="cover-foot">族語拼寫採教育部原住民族語言書寫系統；文化、食譜、營養與歌謠內容為教學原型，各部落與各家做法不同，細節仍待族人與社群審閱。<span class="app-ver" id="app-ver">　版本 ${__APP_VERSION__}</span></p>
       </div>
@@ -390,7 +401,9 @@ export class UI {
           <button class="icon-btn" id="btn-help" aria-label="操作說明">?</button>
         </div>
       </div>
+      <div class="vpad-zone" id="vpad-zone" style="display:none" aria-hidden="true"></div>
       <div class="minimap" id="minimap" style="display:none" aria-label="島嶼地圖">
+        <button type="button" class="minimap-toggle" id="minimap-toggle" aria-expanded="true" aria-controls="minimap-canvas" aria-label="收合小地圖"><span class="mm-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></span><span class="mm-txt">地圖</span></button>
         <canvas id="minimap-canvas" width="200" height="256"></canvas>
         <div class="minimap-pins" id="minimap-pins"></div>
         <button type="button" class="minimap-badge" id="btn-travel">環島傳送</button>
@@ -434,6 +447,7 @@ export class UI {
       </div>
       <button type="button" class="interact-prompt" id="interact-prompt"><kbd>E</kbd><span id="interact-label">交談</span><span class="prompt-go" aria-hidden="true">›</span></button>
       <div class="vpad" id="vpad" style="display:none"><div class="vpad-knob" id="vpad-knob"></div></div>
+      <button type="button" class="ride-btn" id="btn-ride" hidden aria-pressed="false"></button>
       <div class="cam-btns" id="cam-btns" style="display:none">
         <div class="cam-drawer qm-panel is-collapsed" id="cam-drawer" role="group" aria-label="選單">
           <div class="qm-title">視角</div>
@@ -476,6 +490,7 @@ export class UI {
             <button type="button" data-dlg-lang="zh" role="radio" aria-checked="true" lang="zh-Hant">繁中</button>
             <button type="button" data-dlg-lang="en" role="radio" aria-checked="false" lang="en">EN</button>
           </div>
+          <button type="button" class="dlg-skip" id="dlg-skip" hidden>跳過開場對話</button>
           <button type="button" class="next" id="dlg-next">繼續</button>
         </div>
         </div>
@@ -601,11 +616,12 @@ export class UI {
     this.refreshGenderPreview();
     this.bindActivate(this.el('#btn-continue'), () => this.hooks.onContinue());
     // 0.1.4 opening: title → (party) → arrival choice → cut-scene
-    this.bindActivate(this.el('#btn-title-start'), () => this.leaveTitle());
+    this.bindActivate(this.el('#btn-title-start'), () => this.quickStart());
+    this.bindActivate(this.el('#btn-title-custom'), () => this.leaveTitle());
     this.bindActivate(this.el('#btn-title-continue'), () => this.hooks.onTitleContinue?.());
     this.el('#title-screen').addEventListener('pointerup', (e) => {
-      if ((e.target as HTMLElement).closest('button')) return;
-      this.leaveTitle();
+      if ((e.target as HTMLElement).closest('button, #title-lang')) return;
+      this.quickStart();
     });
     for (const w of ['plane', 'boat'] as const) this.bindActivate(this.el(`#btn-arrive-${w}`), () => this.hooks.onArrival(w));
     this.bindActivate(this.el('#btn-arrive-back'), () => this.hooks.onArrivalBack());
@@ -679,11 +695,16 @@ export class UI {
     const dlgEl = this.el('#dialogue');
     dlgEl.addEventListener('pointerdown', (e: PointerEvent) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
-      if ((e.target as HTMLElement | null)?.closest?.('#dlg-lang-toggle')) return;
+      if ((e.target as HTMLElement | null)?.closest?.('#dlg-lang-toggle, #dlg-skip')) return;
       if (cardTapGuard()) return;
       e.stopPropagation();
       lastDlgPointerAt = performance.now();
       advanceDialogueUi();
+    });
+    this.el('#dlg-skip').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (cardTapGuard()) return;
+      this.hooks.onDialogueSkip?.();
     });
     this.el('#dlg-next').addEventListener('click', (e) => {
       if (cardTapGuard()) return;
@@ -760,6 +781,7 @@ export class UI {
       this.hooks.onScooter();
       if (this.isCompactUi()) window.setTimeout(() => this.setCamDrawer(false), 250);
     });
+    this.el('#btn-ride').addEventListener('click', () => this.hooks.onScooter());
     this.el('#btn-guide').addEventListener('click', () => this.hooks.onGuide?.(!this.guideOn));
     this.root.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest?.('[data-guide-toggle]');
@@ -777,7 +799,18 @@ export class UI {
       e.stopPropagation();
       this.hooks.onOverlay('travel', true);
     });
-    this.el('#minimap').addEventListener('click', () => this.hooks.onOverlay('travel', true));
+    this.el('#minimap').addEventListener('click', () => {
+      // collapsed: the tap opens the minimap again instead of the travel sheet
+      if (this.el('#minimap').classList.contains('is-collapsed')) { this.setMinimapCollapsed(false); return; }
+      this.hooks.onOverlay('travel', true);
+    });
+    this.el('#minimap-toggle').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const mm = this.el('#minimap');
+      this.setMinimapCollapsed(!mm.classList.contains('is-collapsed'));
+    });
+    // phones and tablets: the minimap starts folded to a small 地圖 button so it never sits over the joystick area
+    if (this.isCompactUi()) this.setMinimapCollapsed(true);
     this.el('#travel-close').addEventListener('click', () => this.hooks.onOverlay('travel', false));
     // the travel sheet has no dim layer of its own: a tap anywhere outside it (and outside the buttons that open it) closes it
     onBackdropTap(document, (t) => this.overlay === 'travel' && !(t as HTMLElement | null)?.closest?.('#travel-sheet, #btn-travel, #minimap, #confirm-backdrop'), () => this.hooks.onOverlay('travel', false));
@@ -803,16 +836,21 @@ export class UI {
   private setupPad(): void {
     const pad = this.el('#vpad');
     const knob = this.el('#vpad-knob');
+    const zone = this.el('#vpad-zone');
     let pid: number | null = null;
     let kind = '';
     let downAt = 0;
     // fingers currently on the screen (any element): iOS can drop the pad's own pointerup, but window touchend still arrives
     let liveTouches = 0;
     // the pad never moves while a finger is on it: measure once per touch, not per pointermove
-    let c = { x: 0, y: 0, s: 1 };
+    let c = { x: 0, y: 0, s: 1, hx: 35, hy: 35 };
     const measure = () => {
       const r = pad.getBoundingClientRect();
-      c = { x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width / 2 || 1 };
+      c = {
+        x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width / 2 || 1,
+        hx: (pad.clientWidth - knob.offsetWidth) / 2,
+        hy: (pad.clientHeight - knob.offsetHeight) / 2,
+      };
     };
     const apply = (cx: number, cy: number) => {
       let dx = (cx - c.x) / c.s;
@@ -822,8 +860,8 @@ export class UI {
         dx /= len;
         dy /= len;
       }
-      knob.style.left = `${36 + dx * 32}px`;
-      knob.style.top = `${36 + dy * 32}px`;
+      knob.style.left = `${c.hx + dx * 32}px`;
+      knob.style.top = `${c.hy + dy * 32}px`;
       this.hooks.onPad(dx, dy, true);
     };
     // window-level fallbacks while a finger is down: pointer capture can fail on iOS, then pointerup lands elsewhere
@@ -851,9 +889,10 @@ export class UI {
     const end = (): void => {
       pid = null;
       kind = '';
-      knob.style.left = '36px';
-      knob.style.top = '36px';
+      knob.style.left = '';
+      knob.style.top = '';
       unbindWindow();
+      goHome();
       this.hooks.onPad(0, 0, false);
     };
     const wTouch = (e: TouchEvent) => {
@@ -864,6 +903,50 @@ export class UI {
     const wHidden = () => {
       if (document.visibilityState !== 'visible') end();
     };
+    // WD-66 floating stick: remember the resting spot (CSS position) so the pad can go back there after a floating touch
+    let floating = false;
+    const floatTo = (cx: number, cy: number) => {
+      const size = pad.offsetWidth || 126;
+      const half = size / 2;
+      const x = Math.max(2, Math.min(window.innerWidth - size - 2, cx - half));
+      const y = Math.max(2, Math.min(window.innerHeight - size - 2, cy - half));
+      pad.style.left = x + 'px';
+      pad.style.top = y + 'px';
+      pad.style.bottom = 'auto';
+      floating = true;
+      pad.classList.add('is-floating');
+    };
+    const goHome = () => {
+      if (!floating) return;
+      floating = false;
+      pad.style.left = '';
+      pad.style.top = '';
+      pad.style.bottom = '';
+      pad.classList.remove('is-floating');
+    };
+    const zoneDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      floatTo(e.clientX, e.clientY);
+      down(e);
+    };
+    let zoneTap: { id: number; x: number; y: number; t: number; moved: boolean } | null = null;
+    zone.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      // second fingers don't steal the stick from the thumb that is already holding it
+      if (pid !== null && pid !== e.pointerId && this.padHeldFn()) return;
+      zoneDown(e);
+      zoneTap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (zoneTap && e.pointerId === zoneTap.id && Math.hypot(e.clientX - zoneTap.x, e.clientY - zoneTap.y) >= 10) zoneTap.moved = true;
+    }, { passive: true });
+    window.addEventListener('pointerup', (e) => {
+      const t = zoneTap;
+      if (!t || e.pointerId !== t.id) return;
+      zoneTap = null;
+      if (!t.moved && performance.now() - t.t < 450 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 10) this.hooks.onWorldTap?.(t.x, t.y);
+    }, { passive: true, capture: true });
+    window.addEventListener('pointercancel', (e) => { if (zoneTap && e.pointerId === zoneTap.id) zoneTap = null; }, { passive: true });
     const down = (e: PointerEvent) => {
       e.preventDefault();
       e.stopPropagation();
@@ -885,7 +968,7 @@ export class UI {
       if (pid === null || e.pointerId !== pid) return;
       end();
     };
-    pad.addEventListener('pointerdown', down);
+    pad.addEventListener('pointerdown', (e) => { zoneTap = null; down(e); });
     pad.addEventListener('pointermove', move);
     pad.addEventListener('pointerup', up);
     pad.addEventListener('pointercancel', up);
@@ -1021,6 +1104,22 @@ export class UI {
     this.focusIn('#btn-title-start');
   }
 
+  private refreshTitleStart(): void {
+    const custom = this.root.querySelector<HTMLElement>('#btn-title-custom');
+    if (custom) custom.hidden = !this.el('#title-continue').hidden;
+  }
+
+  private quickStartBusy = false;
+  private quickStart(): void {
+    if (!this.screenShown('title') || this.quickStartBusy) return;
+    // returning players keep the usual choice screen, so a stray tap never threatens a saved journey
+    if (!this.hooks.onQuickStart || !this.el('#title-continue').hidden) { this.leaveTitle(); return; }
+    this.quickStartBusy = true;
+    menuSfx('menu_confirm');
+    this.hooks.onQuickStart();
+    window.setTimeout(() => { this.quickStartBusy = false; }, 1000);
+  }
+
   private leaveTitle(): void {
     if (!this.screenShown('title')) return;
     menuSfx('menu_confirm');
@@ -1122,6 +1221,7 @@ export class UI {
     this.setOverlayOpen(false);
     this.el('#hud').style.display = 'flex';
     this.el('#vpad').style.display = 'block';
+    this.el('#vpad-zone').style.display = 'block';
     document.documentElement.dataset.started = '1';
     this.el('#cam-btns').style.display = 'flex';
     this.el('#minimap').style.display = 'block';
@@ -1161,11 +1261,40 @@ export class UI {
     }
   }
 
-  /** 0.1.6: background download chip (hidden when nothing is loading) */
+  private bgPct = 0;
+  private bgOver = false;
+
+  /**
+   * 0.1.6: background download chip (hidden when nothing is loading). The percentage never goes backwards: each new
+   * batch (a village's people, music) used to restart the count (75% → 19% → 79%). Once the game is playable
+   * (html[data-started]) the chip stays hidden.
+   */
   setBgLoad(done: number, total: number): void {
     const el = this.el('#bg-load');
-    el.hidden = total <= 0 || done >= total;
-    if (!el.hidden) this.el('#bg-load-label').textContent = `背景下載 ${Math.round((done / total) * 100)}%`;
+    if (document.documentElement.dataset.started === '1') this.bgOver = true;
+    if (this.bgOver) {
+      el.hidden = true;
+      return;
+    }
+    if (total <= 0 || done >= total) {
+      // a finished batch resets the counters to 0; only hide once it really reached the end
+      if (total > 0 || this.bgPct >= 100) el.hidden = true;
+      return;
+    }
+    this.bgPct = Math.max(this.bgPct, Math.round((done / total) * 100));
+    el.hidden = false;
+    this.el('#bg-load-label').textContent = `背景下載 ${this.bgPct}%`;
+  }
+
+  /** fold / unfold the minimap (the 環島傳送 travel sheet still opens from the unfolded map) */
+  setMinimapCollapsed(on: boolean): void {
+    const mm = this.el('#minimap');
+    mm.classList.toggle('is-collapsed', on);
+    const t = this.el('#minimap-toggle');
+    t.setAttribute('aria-expanded', String(!on));
+    t.setAttribute('aria-label', on ? '展開小地圖' : '收合小地圖');
+    this.placeHelpToast();
+    if (this.toastCards.length) this.placeToastStack();
   }
 
   private explicitGuideDist = false;
@@ -1191,7 +1320,8 @@ export class UI {
     const d = this.el('#guide-dist');
     if (d.textContent !== p.dist) d.textContent = p.dist;
     if (!this.explicitGuideDist) {
-      const m = Number.parseFloat(p.dist);
+      const mm2 = /(\d+(?:\.\d+)?)\s*m\s*$/.exec(p.dist);
+      const m = mm2 ? Number(mm2[1]) : NaN;
       this.trackers.setDistance(Number.isFinite(m) ? m : null);
     }
   }
@@ -1290,6 +1420,8 @@ export class UI {
       const chips = this.isCompactUi() ? this.content?.help.toastTouch : this.content?.help.toastDesktop;
       this.el('#help-toast-msg').replaceChildren(...(chips ?? []).map((t) => span('k', t)));
       this.el('#help-toast').style.display = 'flex';
+      this.placeHelpToast();
+      requestAnimationFrame(() => this.placeHelpToast());
       this.armHelpToastDismiss();
       return;
     }
@@ -1384,7 +1516,10 @@ export class UI {
     if (this.helpTimer !== null) this.dismissHelpToast();
     // 0.1.4 opening: any key leaves the title / skips the arrival cut-scene (after this key's own handling)
     if (this.screenShown('intro')) window.setTimeout(() => this.hooks.onArrivalSkip(), 0);
-    else if (this.screenShown('title')) window.setTimeout(() => this.leaveTitle(), 0);
+    else if (this.screenShown('title')) {
+      const focused = document.activeElement?.id;
+      if (focused !== 'btn-title-custom' && focused !== 'btn-title-continue' && !document.activeElement?.closest('#title-lang')) window.setTimeout(() => this.quickStart(), 0);
+    }
   }
 
   private confirmResolve: ((ok: boolean) => void) | null = null;
@@ -1473,7 +1608,14 @@ export class UI {
 
   private armHelpToastDismiss(): void {
     this.disarmHelpToastDismiss();
-    this.helpTimer = window.setTimeout(() => this.dismissHelpToast(), 4500);
+    const expire = () => {
+      if (this.el('#dialogue').classList.contains('open')) {
+        this.helpTimer = window.setTimeout(expire, 1000);
+        return;
+      }
+      this.dismissHelpToast();
+    };
+    this.helpTimer = window.setTimeout(expire, 4500);
     // key presses reach onAnyKey() through Input (single keyboard pipeline); pointers are handled here
     const onPointer = (e: Event): void => {
       const node = e.target as HTMLElement | null;
@@ -1495,6 +1637,30 @@ export class UI {
       this.helpUnbind();
       this.helpUnbind = null;
     }
+  }
+
+  /** keep the first-entry controls hint clear of the party, quest card and minimap */
+  private placeHelpToast(): void {
+    const help = this.el('#help-toast');
+    if (help.style.display === 'none') return;
+    help.style.top = '';
+    const blockers = ['#party-bar', '#clock-wrap', '#quest-tracker', '#minimap'];
+    for (let pass = 0; pass < blockers.length; pass++) {
+      let moved = false;
+      for (const sel of blockers) {
+        const el = this.root.querySelector<HTMLElement>(sel);
+        if (!el || el.hidden || getComputedStyle(el).display === 'none') continue;
+        const h = help.getBoundingClientRect();
+        const q = el.getBoundingClientRect();
+        if (q.width > 0 && q.height > 0 && q.right > h.left - 4 && q.left < h.right + 4 && q.bottom > h.top - 4 && q.top < h.bottom + 4) {
+          const cur = parseFloat(help.style.top || getComputedStyle(help).top) || h.top;
+          help.style.top = `${Math.ceil(cur + q.bottom + 6 - h.top)}px`;
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    this.watchToastLayout();
   }
 
   dismissHelpToast(): void {
@@ -1595,7 +1761,18 @@ export class UI {
   }
 
   closeDialogue(): void {
+    this.setDialogueSkip(false);
     this.dlg.close();
+    const help = this.root.querySelector<HTMLElement>('#help-toast');
+    if (help && help.style.display !== 'none' && this.helpTimer !== null) {
+      this.placeHelpToast();
+      this.armHelpToastDismiss();
+    }
+  }
+
+  setDialogueSkip(on: boolean): void {
+    const el = this.el('#dlg-skip');
+    if (el.hidden !== !on) el.hidden = !on;
   }
 
   private lastAdvance = { sig: '', at: 0 };
@@ -1722,11 +1899,86 @@ export class UI {
     return window.innerHeight < 460 ? 1 : 3;
   }
 
+  /** short phones: keep only the newest notices that fit above the interaction prompt and touch controls */
+  private fitToastsAboveControls(box: HTMLElement): void {
+    if (!this.isCompactUi() || !box.classList.contains('show')) return;
+    const area = box.getBoundingClientRect();
+    let limit = window.innerHeight - 8;
+    for (const sel of ['#interact-prompt', '#vpad', '#cam-btns', '#btn-ride']) {
+      const el = this.root.querySelector<HTMLElement>(sel);
+      if (!el) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || el.hidden) continue;
+      const q = el.getBoundingClientRect();
+      if (q.width > 0 && q.height > 0 && q.right > area.left && q.left < area.right) limit = Math.min(limit, q.top - 6);
+    }
+    const extra = this.toastCards.findIndex((c, i) => i > 0 && c.el.getBoundingClientRect().bottom > limit);
+    if (extra > 0) {
+      for (const c of this.toastCards.slice(extra)) {
+        window.clearTimeout(c.timer);
+        c.el.remove();
+      }
+      this.toastCards = this.toastCards.slice(0, extra);
+    }
+    this.watchPromptForToasts();
+  }
+
+  private promptWatch = false;
+  private watchPromptForToasts(): void {
+    if (this.promptWatch || typeof MutationObserver === 'undefined') return;
+    const p = this.root.querySelector('#interact-prompt');
+    if (!p) return;
+    this.promptWatch = true;
+    new MutationObserver(() => {
+      if (this.toastCards.length) this.placeToastStack();
+    }).observe(p, { attributes: true, attributeFilter: ['class'] });
+  }
+
   /** the stack sits right under the top-right buttons (圖鑑手札, ♪, ?), wherever the layout puts them */
   private placeToastStack(): void {
     const box = this.el('#unlock-toast');
     const r = this.root.querySelector<HTMLElement>('.hud-right')?.getBoundingClientRect();
     if (r && r.height > 0) box.style.top = `${Math.round(r.bottom + 6)}px`;
+    // notices drop below the quest card and the minimap instead of covering either of them
+    if (box.classList.contains('show')) {
+      const blockers = ['#quest-tracker', '#minimap', '#clock-wrap', '#party-bar', '#help-toast']
+        .map((sel) => this.root.querySelector<HTMLElement>(sel))
+        .filter((el): el is HTMLElement => !!el && !el.hidden && getComputedStyle(el).display !== 'none');
+      for (let pass = 0; pass < blockers.length; pass++) {
+        let moved = false;
+        for (const el of blockers) {
+          const cards = [...box.children].map((c) => c.getBoundingClientRect()).filter((c) => c.width > 0 && c.height > 0);
+          if (!cards.length) break;
+          const left = Math.min(...cards.map((c) => c.left));
+          const right = Math.max(...cards.map((c) => c.right));
+          const top = Math.min(...cards.map((c) => c.top));
+          const bottom = Math.max(...cards.map((c) => c.bottom));
+          const q = el.getBoundingClientRect();
+          if (q.width > 0 && q.height > 0 && q.right > left - 4 && q.left < right + 4 && q.bottom > top - 4 && q.top < bottom + 4) {
+            const cur = parseFloat(box.style.top) || box.getBoundingClientRect().top;
+            box.style.top = `${Math.ceil(cur + q.bottom + 6 - top)}px`;
+            moved = true;
+          }
+        }
+        if (!moved) break;
+      }
+    }
+    this.fitToastsAboveControls(box);
+    this.watchToastLayout();
+  }
+
+  private toastWatch = false;
+  private watchToastLayout(): void {
+    if (this.toastWatch || typeof ResizeObserver === 'undefined') return;
+    this.toastWatch = true;
+    const ro = new ResizeObserver(() => {
+      if (this.toastCards.length) this.placeToastStack();
+      this.placeHelpToast();
+    });
+    for (const sel of ['#quest-tracker', '#unlock-toast', '#minimap']) {
+      const el = this.root.querySelector(sel);
+      if (el) ro.observe(el);
+    }
   }
 
   private buildToastCard(card: HTMLElement, item: ToastItem): boolean {
@@ -1816,8 +2068,8 @@ export class UI {
       }
     }
     const hasRich = this.buildToastCard(c.el, item);
-    this.placeToastStack();
     this.syncToastBox();
+    this.placeToastStack();
     const card = c;
     card.timer = window.setTimeout(() => this.dropToastCard(card), hasRich ? 3400 : 3000);
   }
@@ -2516,6 +2768,7 @@ export class UI {
     this.el('#continue-meta').textContent = meta ?? '';
     // 0.1.6: also on the title screen — straight to the island at the saved spot (no party screen, no ride in)
     this.el('#title-continue').hidden = meta === null;
+    this.refreshTitleStart();
     this.el('#title-continue-meta').textContent = meta ?? '';
   }
 
@@ -2551,6 +2804,26 @@ export class UI {
     const s = this.el('#mg-sweet');
     s.style.left = `${sweet0 * 100}%`;
     s.style.width = `${(sweet1 - sweet0) * 100}%`;
+  }
+
+  private rideShown = '';
+  /**
+   * WD-66: on-screen walk / scooter switch, shown once the scooter is rented (hidden in a canoe or before the rental).
+   * Shows what a tap switches TO: a scooter while walking, feet while riding.
+   */
+  setRideButton(show: boolean, riding: boolean): void {
+    const key = show ? (riding ? 'r' : 'w') + (isEn() ? 'e' : 'z') : 'h';
+    if (key === this.rideShown) return;
+    this.rideShown = key;
+    const b = this.el('#btn-ride');
+    b.hidden = !show;
+    b.setAttribute('aria-pressed', riding ? 'true' : 'false');
+    const en = isEn();
+    b.setAttribute('aria-label', riding ? (en ? 'Get off and walk' : '下車步行') : (en ? 'Ride the scooter' : '騎上機車'));
+    const scooter = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="24" r="4.2"/><circle cx="25" cy="24" r="4.2"/><path d="M7 24h8l5-11h4M20 13l-2-5h-3M15 24l3-6h5l2 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="24" r="4.2" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="25" cy="24" r="4.2" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+    const walk = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="17" cy="6" r="3.2" fill="currentColor"/><path d="M16 11l-3 8 4 3 1 7M13 19l-4 8M16 12l5 3 4-1M15 13l-5 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    b.innerHTML = (riding ? walk : scooter) + '<span>' + (riding ? (en ? 'Walk' : '步行') : (en ? 'Scooter' : '機車')) + '</span>';
+    b.classList.toggle('is-riding', riding);
   }
 
   setScooter(on: boolean): void {

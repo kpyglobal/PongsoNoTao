@@ -73,23 +73,11 @@ try {
       check(`${W}: title screen first`, a.screen === 'title' && a.introEnabled, a);
       if (T === 'desktop' && way === 'plane') { await sleep(1500); await shot('07-title-screen.png'); }
       if (way === 'plane') {
-        // 音樂 / 音效 toggles on the start screens (語言 sits in the same bar, but is not a sound toggle)
-        const ms = await ev(() => ({
-          sound: [...document.querySelectorAll('#title-screen .menu-sound button[data-ch]')].map((b) => b.textContent),
-          lang: [...document.querySelectorAll('#title-screen .menu-sound .lang-toggle [data-lang]')].map((b) => b.dataset.lang),
-        }));
-        check(`${W}: start menu has 音樂 / 音效 toggles`, ms.sound.length === 2 && ms.sound[0].includes('音樂') && ms.sound[1].includes('音效'), ms.sound);
-        check(`${W}: start menu has 語言 next to the sound toggles`, ms.lang.join() === 'both,zh,tao', ms.lang);
-        await press('#title-screen .ms-music');
-        await sleep(150);
-        const st1 = await ev(() => ({ saved: JSON.parse(localStorage.getItem('tao-rpg.audio') || '{}').musicOn, label: document.querySelector('#title-screen .ms-music').textContent, still: !!document.querySelector('#title-screen') && getComputedStyle(document.getElementById('title-screen')).display !== 'none', panel: document.querySelector('#audio-panel .ap-tg[data-ch=music]')?.textContent }));
-        check(`${W}: music toggle off is saved and matches the ♪ panel`, st1.saved === false && st1.label.includes('關') && st1.still && (st1.panel ?? '關') === '關', st1);
-        await press('#title-screen .ms-music');
-        await sleep(150);
-        const st2 = await ev(() => JSON.parse(localStorage.getItem('tao-rpg.audio') || '{}').musicOn);
-        check(`${W}: music toggle back on`, st2 === true, st2);
+        // sound / language settings moved into the in-game menu
+        const ms = await ev(() => ({ bars: document.querySelectorAll('.menu-sound').length, custom: !!document.querySelector('#btn-title-custom:not([hidden])'), audio: JSON.parse(localStorage.getItem('tao-rpg.audio') || '{}') }));
+        check(`${W}: title screen has no sound / language bar, only start and the custom choice`, ms.bars === 0, ms);
       }
-      await press('#btn-title-start');
+      await press('#btn-title-custom');
       await sleep(400);
       check(`${W}: title → party screen`, (await arr()).screen === 'origin');
       await page.select('#sel-origin-m', 'yayo'); await page.select('#sel-origin-f', 'yayo'); // 0.1.5 tribe dropdowns
@@ -205,6 +193,26 @@ try {
       if (way === 'plane') {
         // logo stays until loading is done and the title's epic opening is over; it fades before the bank
         const t0 = Date.now();
+        // When loading finishes after minEnd, logoOutAt is set and logo-on cleared in the same frame,
+        // so polling for worldReady && logoOut === null && logo-on can miss a logo that was held correctly.
+        // Watch every frame: the logo must stay on until logoOut is set, and logoOut must not precede minEnd.
+        await ev(() => {
+          window.__logoHold = { on: false, offBeforeOut: false, lastOn: false };
+          const tick = () => {
+            const g = window.__TAO_RPG__;
+            const a = g?.arrival?.();
+            const el = document.getElementById('arrival-intro');
+            const on = !!el?.classList.contains('logo-on');
+            const h = window.__logoHold;
+            if (a?.playing && a.phase === 'intro') {
+              if (on) h.on = true;
+              if (h.lastOn && !on && a.logoOut == null && !a.skip) h.offBeforeOut = true;
+              h.lastOn = on;
+            }
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
         let sawLoadedLogo = false;
         let sawFinale = 0;
         let sawBank = 0;
@@ -222,6 +230,10 @@ try {
           if (a.logoOut != null) { heldLogoOut = a.logoOut; heldMinEnd = a.minEnd; }
           if (a.worldReady && a.phase === 'intro' && a.introScene && heapBefore === null) heapBefore = await gcHeap();
           if (a.worldReady && a.phase === 'intro' && a.logoOut === null && a.t > a.logoAt + 0.2) sawLoadedLogo = sawLoadedLogo || (await ev(() => document.getElementById('arrival-intro').classList.contains('logo-on')));
+          {
+            const h = await ev(() => window.__logoHold);
+            if (h?.on && !h.offBeforeOut && a.logoOut != null) sawLoadedLogo = true;
+          }
           if (a.introPose && (a.introPose.finale > 0 || a.introPose.phase === 'finale' || a.introPose.phase === 'fade')) {
             sawFinale = Math.max(sawFinale, a.introPose.finale || a.introPose.push || 0);
             sawBank = Math.max(sawBank, a.introPose.bank || 0);
@@ -287,6 +299,31 @@ try {
       const P = way === 'plane' ? st.places.airport : st.places.harbor;
       const d = Math.hypot(st.pos.x - P.x, st.pos.z - P.z);
       check(`${W}: party starts at ${way === 'plane' ? '蘭嶼機場' : '開元港'}`, d < (way === 'plane' ? 16 : 4), { d: +d.toFixed(1), pos: st.pos });
+      if (way === 'plane') {
+        await ev(() => document.querySelector('#btn-bgm').click());
+        await sleep(200);
+        const panel = await ev(() => [...document.querySelectorAll('#audio-panel .ap-tg[data-ch]')].map((b) => b.dataset.ch));
+        check(W + ': in-game sound panel has music / sound toggles', panel.includes('music') && panel.includes('sfx'), panel);
+        await ev(() => document.querySelector('#audio-panel .ap-tg[data-ch=music]')?.click());
+        const off = await ev(() => JSON.parse(localStorage.getItem('tao-rpg.audio') || '{}').musicOn);
+        await ev(() => document.querySelector('#audio-panel .ap-tg[data-ch=music]')?.click());
+        const on = await ev(() => JSON.parse(localStorage.getItem('tao-rpg.audio') || '{}').musicOn);
+        check(W + ': in-game music toggle off and back on is saved', off === false && on === true, { off, on });
+        await ev(() => document.querySelector('#btn-bgm').click());
+        const langs = await ev(async () => {
+          const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+          window.__TAO_RPG__.openJournal();
+          await wait(300);
+          document.querySelector('#nb-settings-btn')?.click();
+          await wait(300);
+          document.querySelector('.nb-item[data-save="settings"]')?.click();
+          await wait(300);
+          const n = document.querySelectorAll('#nb-detail .lang-toggle').length;
+          window.__TAO_RPG__.closeJournal();
+          return n;
+        });
+        check(W + ': language settings exist in the in-game journal', langs > 0, langs);
+      }
       const rental = await ev(() => { const g = window.__TAO_RPG__; const p = g.playerPos(); const r = g.places.rental; return r ? Math.hypot(r.x - p.x, r.z - p.z) : null; });
       check(`${W}: rental shop (Q02) within a short walk`, rental !== null && rental < 40, rental);
       if (T === 'desktop') {
@@ -302,6 +339,25 @@ try {
       const road = await ev(() => { const g = window.__TAO_RPG__; const p = g.playerPos(); const r = g.roadPointNear(p.x, p.z, 4); return r ? Math.hypot(r.x - p.x, r.z - p.z) : null; });
       check(`${W}: start spot is on / next to a road`, road !== null && road <= 3.2, road);
     }
+
+    // one tap on the title starts a fresh game with the default party
+    await load();
+    await ev(() => window.__TAO_RPG__.clearSave());
+    await load();
+    await press('#btn-title-start');
+    let first = null;
+    for (let k = 0; k < 600; k++) {
+      first = await ev(() => ({ started: window.__TAO_RPG__?.state?.started, open: document.querySelector('#dialogue')?.classList.contains('open'), who: document.querySelector('#dlg-who')?.textContent, skip: !document.querySelector('#dlg-skip')?.hidden, arrival: window.__TAO_RPG__?.state?.arrival }));
+      if (first.started && first.open) break;
+      await sleep(200);
+    }
+    check(T + ': one tap on the title starts at 開元港 with the cultural statement', first.started && first.who === '文化聲明' && first.arrival === 'boat' && !first.skip, first);
+    await ev(() => window.__TAO_RPG__.advanceDialogue());
+    const canSkip = await ev(() => !document.querySelector('#dlg-skip').hidden);
+    await ev(() => document.querySelector('#dlg-skip').click());
+    await sleep(500);
+    const free = await ev(() => ({ mode: window.__TAO_RPG__.mode(), skip: !document.querySelector('#dlg-skip').hidden, active: window.__TAO_RPG__.questIds?.().active ?? [] }));
+    check(T + ': skipping the remaining arrival dialogue reaches free play and Q02', canSkip && free.mode === 'explore' && !free.skip && free.active.includes('Q02'), free);
 
     // an older save (no arrival field) continues without the opening (edited after the reload: the page saves on exit)
     await load();

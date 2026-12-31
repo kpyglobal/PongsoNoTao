@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import type { Assets } from '../core/assets';
+import { HD2D, type Assets } from '../core/assets';
+import { NPC_STREAM_BUDGET, defaultNpcStreamTier, parseNpcStreamTier, type NpcStreamTier } from '../core/npcStreamQuality';
+
 import { BlobShadow, CHAR_WORLD_H, makeNpcCharacter, type SpriteBillboard } from './billboard';
 import type { NpcSheetRef } from '../core/assets';
 import {
@@ -26,6 +28,10 @@ const SPAWN_SEP = 1.0;
 import { WALK_SPEED } from './player';
 
 import type { NpcDef } from '../content/types';
+
+/** quest-guide focus dim: desaturation strength at full dim, and the lowest opacity a focused-dim NPC may show */
+const FOCUS_DESAT = 0.5;
+const FOCUS_MIN_OPACITY = 0.85;
 export type { NpcDef } from '../content/types';
 
 /** walk sheet used when an NPC's own art is not there yet (new data-only NPCs: content/npcs/*.json) */
@@ -63,6 +69,7 @@ export const ROUTE_SPAN_WIDE = 24;
 export const NPC_LOAD_BASE = 12;
 export const NPC_LOAD_PER_ZOOM = 0.75;
 export const NPC_HYST = 12;
+
 /** how far ahead of the target the streaming centre sits, × camera distance */
 export const NPC_LOAD_AHEAD = 0.4;
 
@@ -183,6 +190,11 @@ export class NpcActor {
     );
   }
 
+  /** holds a sheet reference, including a request still in flight */
+  get holdingSheet(): boolean {
+    return !!this.sprite || this.loading;
+  }
+
   /** stream out: dispose texture clone, geometry, materials; drop the sheet hold */
   unload(assets: Assets): void {
     this.wanted = false;
@@ -220,19 +232,19 @@ export class NpcActor {
   }
 
   /** Headless wander / escort step (sprites optional). `follow` is the player when escorting. */
-  tickMove(dt: number, follow?: { x: number; z: number } | null, onScreen?: ((x: number, z: number) => boolean) | null): void {
+  tickMove(dt: number, follow?: { x: number; z: number } | null, onScreen?: ((x: number, z: number) => boolean) | null, fadeDt = dt): void {
     const spr = this.sprite;
     const rate = npcWalkRate(this.pace);
     if (spr) spr.walkRate = rate;
     if (this.revealing && !this.fade) {
       if (!spr) this.revealing = false;
       else {
-        this.alpha = Math.min(1, this.alpha + dt / FADE_SECONDS);
+        this.alpha = Math.min(1, this.alpha + fadeDt / FADE_SECONDS);
         if (this.alpha >= 1) this.revealing = false;
       }
     }
     if (this.fade) {
-      this.tickFade(dt);
+      this.tickFade(fadeDt);
       return;
     }
     // 4.3: a tracked geologist / cultural worker stands still so the player can find them
@@ -392,13 +404,13 @@ export class NpcActor {
     if (spr) spr.walking = true;
   }
 
-  update(dt: number, camera: THREE.Camera, follow?: { x: number; z: number } | null, onScreen?: ((x: number, z: number) => boolean) | null): void {
-    this.tickMove(dt, follow, onScreen);
+  update(dt: number, camera: THREE.Camera, follow?: { x: number; z: number } | null, onScreen?: ((x: number, z: number) => boolean) | null, fadeDt = dt): void {
+    this.tickMove(dt, follow, onScreen, fadeDt);
     const spr = this.sprite;
     if (!spr) return;
     this.sync();
     spr.updateBillboard(camera, dt, true);
-    this.applyAlpha(dt);
+    this.applyAlpha(fadeDt);
   }
 
   /** 4.4: fade out where it stands, then fade in at `to`. Nothing else moves it meanwhile. */
@@ -445,20 +457,26 @@ export class NpcActor {
       return;
     }
     if (f.phase === 'out') {
-      this.alpha = Math.max(0, this.alpha - dt / FADE_SECONDS);
-      if (this.alpha <= 0) this.finishFadeOut();
+      const next = this.alpha - dt / FADE_SECONDS;
+      this.alpha = Math.max(0, next);
+      if (this.alpha <= 0) {
+        this.finishFadeOut();
+        if (next < 0) this.tickFade(-next * FADE_SECONDS);
+      }
     } else {
       this.alpha = Math.min(1, this.alpha + dt / FADE_SECONDS);
       if (this.alpha >= 1) this.fade = null;
     }
   }
 
-  /** 2.3: other NPCs near the tracked target dim to this share while it is the focus */
+  /** 2.3: other NPCs near the tracked target dim to this share while it is the focus (shown as desaturation) */
   dimTarget = 1;
   private dim = 1;
   private shownAlpha = 1;
 
-  /** push fade alpha (4.4) x focus dim (2.3) onto the sprite; the sprite's own overlap fade is kept as the base */
+  /** push fade alpha (4.4) onto the sprite; the sprite's own overlap fade is kept as the base.
+   *  The quest-guide focus dim (2.3) no longer lowers opacity: it desaturates the sprite instead, and while it is on
+   *  the opacity never drops below FOCUS_MIN_OPACITY (focus dim 0.6 x overlap fade 0.6 used to leave ghostly passers-by). */
   private applyAlpha(dt: number): void {
     const spr = this.sprite;
     if (!spr || !this.shadow) return;
@@ -466,15 +484,22 @@ export class NpcActor {
     if (!this.fade && !this.revealing && this.alpha < 1) this.alpha = Math.min(1, this.alpha + dt / FADE_SECONDS);
     this.dim += (this.dimTarget - this.dim) * (1 - Math.exp(-dt * 8));
     if (Math.abs(this.dim - this.dimTarget) < 0.01) this.dim = this.dimTarget;
-    const a = this.alpha * this.dim;
-    if (a === 1 && this.shownAlpha === 1) return;
+    const focused = this.dim < 0.999;
+    spr.desat = focused ? Math.min(1, (1 - this.dim) / 0.4) * FOCUS_DESAT : 0;
+    const a = this.alpha;
+    if (a === 1 && this.shownAlpha === 1 && !focused && !this.wasFocused) return;
+    this.wasFocused = focused;
     this.shownAlpha = a;
     const mat = spr.mesh.material as THREE.MeshBasicMaterial;
     const base = spr.opacityValue;
-    mat.opacity = base * a;
-    mat.alphaTest = 0.55 * base * a;
+    let op = base * a;
+    // a focus-dimmed NPC that also overlaps a nearer character keeps at least FOCUS_MIN_OPACITY (unless it is fading in / out)
+    if (focused && !this.fade && !this.revealing && a >= 0.999) op = Math.max(op, FOCUS_MIN_OPACITY);
+    mat.opacity = op;
+    mat.alphaTest = 0.55 * op;
     (this.shadow.mesh.material as THREE.MeshBasicMaterial).opacity = 0.18 * a;
   }
+  private wasFocused = false;
 }
 
 function idlePause(kind?: string): number {
@@ -625,12 +650,43 @@ export class NpcSystem {
    * while it is within the load radius of the camera target; it is disposed once it is HYST metres beyond it.
    * The radius grows with the camera distance so zooming out never shows an empty village.
    */
+  /** active streaming tier; follows the settings quality switch */
+  private tier: NpcStreamTier | null = null;
+  private tierListener = false;
+
+  get streamTier(): NpcStreamTier {
+    if (!this.tier) this.tier = HD2D ? defaultNpcStreamTier() : 'high';
+    return this.tier;
+  }
+
+  set streamTier(t: NpcStreamTier) {
+    this.tier = t;
+    const c = this.streamCentre;
+    if (c && this.lastCamDist !== null) this.stream(c.x, c.z, this.lastCamDist, c.zoomScale);
+  }
+
+  /** follow the renderer's quality without streaming twice in the same tick */
+  syncStreamTier(t: NpcStreamTier): void {
+    this.tier = t;
+  }
+
+  private lastCamDist: number | null = null;
+
   stream(x: number, z: number, camDist: number, zoomScale = 1): { loaded: number; inRange: number } {
+    if (HD2D && !this.tierListener && typeof window !== 'undefined') {
+      this.tierListener = true;
+      window.addEventListener('tao:quality-change', (ev) => {
+        const t = parseNpcStreamTier((ev as CustomEvent<{ tier?: string }>).detail?.tier);
+        if (t && t !== this.streamTier) this.streamTier = t;
+      });
+    }
+    this.lastCamDist = camDist;
     const rIn = NPC_LOAD_BASE + camDist * NPC_LOAD_PER_ZOOM;
     const rOut = rIn + NPC_HYST;
     let loaded = 0;
     let inRange = 0;
     this.streamCentre = { x, z, r: rIn, zoomScale };
+    if (HD2D && this.assets) return this.streamBudgeted(this.assets, x, z, rIn, rOut, zoomScale);
     for (const a of this.actors) {
       const d = Math.hypot(a.x - x, a.z - z);
       if (d < rIn) {
@@ -639,6 +695,64 @@ export class NpcSystem {
       } else if (d > rOut && this.assets) a.unload(this.assets);
       if (a.loaded) loaded++;
     }
+    return { loaded, inRange };
+  }
+
+  /** keep nearby NPCs first; free everything else before requesting another village atlas */
+  private streamBudgeted(assets: Assets, x: number, z: number, rIn: number, rOut: number, zoomScale: number): { loaded: number; inRange: number } {
+    const budget = NPC_STREAM_BUDGET[this.streamTier] ?? NPC_STREAM_BUDGET.high;
+    const groups = new Map<string, { actors: NpcActor[]; score: number }>();
+    let inRange = 0;
+    for (const a of this.actors) {
+      const d = Math.hypot(a.x - x, a.z - z);
+      if (d < rIn) inRange++;
+      const retained = a.holdingSheet && a.wanted && d <= rOut;
+      if (d >= rIn && !retained) continue;
+      let g = groups.get(a.sheet);
+      if (!g) {
+        g = { actors: [], score: Infinity };
+        groups.set(a.sheet, g);
+      }
+      g.actors.push(a);
+      // quest targets and NPCs already held get a small preference to avoid repeated loading at the boundary
+      const score = this.pins.has(a.def.id) ? -1000 + d : d - (retained ? 2 : 0);
+      g.score = Math.min(g.score, score);
+    }
+    const ranked = [...groups.entries()].sort((p, q) => p[1].score - q[1].score || (p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : 0));
+    const chosen = new Set<string>();
+    let bytes = 0;
+    for (const [rel] of ranked) {
+      const size = assets.streamedSheetBytes(rel);
+      if (chosen.size + 1 > budget.maxAtlases || bytes + size > budget.maxBytes) continue;
+      chosen.add(rel);
+      bytes += size;
+    }
+    const keep = new Set<NpcActor>();
+    for (const rel of chosen) for (const a of groups.get(rel)!.actors) keep.add(a);
+    for (const a of this.actors) if (!keep.has(a)) a.unload(assets);
+
+    // a cancelled request still occupies its slot until the load finishes and releases it
+    const occupied = new Map<string, number>();
+    for (const a of this.actors) {
+      if (a.holdingSheet) occupied.set(a.sheet, assets.streamedSheetBytes(a.sheet));
+    }
+    let used = 0;
+    for (const size of occupied.values()) used += size;
+    for (const [rel, g] of ranked) {
+      if (!chosen.has(rel)) continue;
+      if (!occupied.has(rel)) {
+        const size = assets.streamedSheetBytes(rel);
+        if (occupied.size + 1 > budget.maxAtlases || used + size > budget.maxBytes) continue;
+        occupied.set(rel, size);
+        used += size;
+      }
+      for (const a of g.actors) {
+        const d = Math.hypot(a.x - x, a.z - z);
+        if (d < rIn || (a.holdingSheet && a.wanted)) a.load(assets, this.group, zoomScale, this.isOnScreen);
+      }
+    }
+    let loaded = 0;
+    for (const a of this.actors) if (a.loaded) loaded++;
     return { loaded, inRange };
   }
 
@@ -664,7 +778,18 @@ export class NpcSystem {
     if (a.sprite || !this.assets) return;
     const c = this.streamCentre;
     const near = (x: number, z: number) => !!this.isOnScreen && this.isOnScreen(x, z) || (!!c && Math.hypot(x - c.x, z - c.z) < c.r + NPC_HYST);
-    if (near(a.x, a.z) || near(post.x, post.z)) a.load(this.assets, this.group, c?.zoomScale ?? 1, this.isOnScreen);
+    if (!near(a.x, a.z) && !near(post.x, post.z)) return;
+    if (HD2D) {
+      const budget = NPC_STREAM_BUDGET[this.streamTier] ?? NPC_STREAM_BUDGET.high;
+      const held = new Set<string>();
+      for (const o of this.actors) if (o.holdingSheet) held.add(o.sheet);
+      if (!held.has(a.sheet)) {
+        let bytes = this.assets.streamedSheetBytes(a.sheet);
+        for (const rel of held) bytes += this.assets.streamedSheetBytes(rel);
+        if (held.size + 1 > budget.maxAtlases || bytes > budget.maxBytes) return;
+      }
+    }
+    a.load(this.assets, this.group, c?.zoomScale ?? 1, this.isOnScreen);
   }
 
   /** playfix r3 N14a: NPCs a quest step has called to a spot (id → standing point); the day schedule leaves them there */
@@ -849,8 +974,16 @@ export class NpcSystem {
     }
   }
 
-  update(dt: number, camera: THREE.Camera, follow?: { x: number; z: number } | null): void {
-    for (const a of this.actors) a.update(dt, camera, a.pace === 'escort' ? follow : null, this.isOnScreen);
+  private lastFadeAt = 0;
+  update(dt: number, camera: THREE.Camera, follow?: { x: number; z: number } | null, realTime = false): void {
+    // visual fades follow wall-clock time: at low frame rates the clamped simulation dt left NPCs see-through for seconds
+    let fadeDt = dt;
+    if (realTime) {
+      const now = performance.now();
+      if (this.lastFadeAt && dt > 0) fadeDt = Math.max(dt, (now - this.lastFadeAt) / 1000);
+      this.lastFadeAt = now;
+    }
+    for (const a of this.actors) a.update(dt, camera, a.pace === 'escort' ? follow : null, this.isOnScreen, fadeDt);
     this.enforcePasserbyKeepOut();
   }
 

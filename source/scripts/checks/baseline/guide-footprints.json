@@ -1,5 +1,5 @@
 {
-  "default": "auto",
+  "default": "off",
   "rows": [
     {
       "label": "off @15 after 3.2 s",
@@ -87,7 +87,7 @@
   },
   "ok": {
     "triggersOk": true,
-    "defaultAuto": true,
+    "defaultOff": true,
     "offNever": true,
     "onMidAndFar": true,
     "onNotNear": true,

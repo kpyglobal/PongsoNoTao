@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { BUILDING_ALBEDO } from '../render/styleConfig';
+import { paintLater } from './sceneTextures';
 
 export function rng(seed: number): () => number {
   let s = seed >>> 0;
@@ -105,7 +106,7 @@ export function terrainFine(): THREE.Texture {
       img.data[i * 4 + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
-    return finish(c, true, false);
+    return paintLater('ground', finish(c, true, false));
   });
 }
 
@@ -156,7 +157,7 @@ export function terrainDetail(): THREE.Texture {
       img.data[i * 4 + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
-    return finish(c, true, false);
+    return paintLater('ground', finish(c, true, false));
   });
 }
 
@@ -247,7 +248,7 @@ export function sheetTex(): THREE.Texture {
       const k = 0.78 + 0.3 * Math.max(0, Math.sin((x / S) * Math.PI * 8));
       px(ctx, x, 0, 1, S, shade('#d8d8d8', k));
     }
-    return finish(c);
+    return paintLater('roof', finish(c));
   });
 }
 
@@ -260,7 +261,7 @@ export function plasterTex(): THREE.Texture {
     px(ctx, 0, 0, S, S, '#e9e4d8');
     for (let i = 0; i < 260; i++) px(ctx, Math.floor(r() * S), Math.floor(r() * S), 1, 1, r() < 0.5 ? '#ddd7c8' : '#f3efe6');
     for (let i = 0; i < 6; i++) px(ctx, Math.floor(r() * S), 0, 1 + Math.floor(r() * 2), 8 + Math.floor(r() * 20), '#d2cbbb');
-    return finish(c);
+    return paintLater('plaster', finish(c));
   });
 }
 

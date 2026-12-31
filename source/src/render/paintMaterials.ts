@@ -91,7 +91,7 @@ export function paintScene(scene: THREE.Scene, high: boolean, tex: THREE.Texture
         const lit = (m as THREE.MeshStandardMaterial).isMeshStandardMaterial || (m as THREE.MeshLambertMaterial).isMeshLambertMaterial
           || (m as THREE.MeshPhongMaterial).isMeshPhongMaterial;
         if (!lit) { done.add(m); continue; }
-        if (m.customProgramCacheKey() === SPRITE_KEY) { done.add(m); continue; }
+        if (m.customProgramCacheKey().startsWith(SPRITE_KEY)) { done.add(m); continue; }
         patch(m);
       }
     });

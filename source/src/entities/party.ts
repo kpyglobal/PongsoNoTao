@@ -7,6 +7,7 @@
 import { outfitBaseSheet } from '../systems/outfits';
 import * as THREE from 'three';
 import type { Assets } from '../core/assets';
+import { partyBlank } from '../core/partyStream';
 import { BlobShadow, CHAR_WORLD_H, makeCharacter, SpriteBillboard } from './billboard';
 import { canStand, findSafeStand, slideMove, NPC_RADIUS, PLAYER_RADIUS } from '../world/collision';
 import type { Player } from './player';
@@ -35,9 +36,10 @@ export class Follower {
     this.role = role;
     this.side = side;
     this.sprite = makeCharacter(assets, outfit, CHAR_WORLD_H);
-    this.ride = new SpriteBillboard(assets.sheetClone(`characters/ride_${assets.textures.has(`characters/ride_${outfit}_sheet.png`) ? outfit : outfitBaseSheet(outfit)}_sheet.png`), { cols: 4, rows: 4, worldH: CHAR_WORLD_H, kind: 'ride' });
+    this.ride = new SpriteBillboard(assets.partyStream ? partyBlank('ride') : assets.sheetClone(`characters/ride_${assets.textures.has(`characters/ride_${outfit}_sheet.png`) ? outfit : outfitBaseSheet(outfit)}_sheet.png`), { cols: 4, rows: 4, worldH: CHAR_WORLD_H, kind: 'ride' });
     this.ride.mesh.visible = false;
     this.outfit = outfit;
+    if (assets.partyStream) this.ride.streamBlank(partyBlank('ride'));
   }
 
   get parts(): THREE.Object3D[] {
@@ -52,6 +54,7 @@ export class Follower {
     this.role = role;
     if (outfit === this.outfit) return;
     this.outfit = outfit;
+    if (assets.partyStream) { assets.partyStream.request(); return; }
     this.sprite.swapSheet(assets.sheetClone(`characters/${outfit}_sheet.png`));
     const ride = assets.textures.has(`characters/ride_${outfit}_sheet.png`) ? outfit : outfitBaseSheet(outfit);
     this.ride.swapSheet(assets.sheetClone(`characters/ride_${ride}_sheet.png`));
@@ -93,10 +96,19 @@ export class Party {
   constructor(assets: Assets) {
     this.followers = [new Follower(assets, 'm', 'player', -0.45), new Follower(assets, 'f', 'player_f', 0.45)];
     for (const f of this.followers) for (const p of f.parts) this.group.add(p);
+    assets.partyStream?.attachParty(this);
   }
 
   follower(role: Role): Follower | undefined {
     return this.followers.find((f) => f.role === role);
+  }
+
+  /** Set the starting companions' outfits before the world finishes loading; the group stays hidden. */
+  prepareInitial(assets: Assets, outfits: Record<Role, string>, controlled: Role): void {
+    this.outfits = outfits;
+    this.controlled = controlled;
+    ROLES.filter((r) => r !== controlled).forEach((r, i) => this.followers[i]!.assign(assets, r, outfits[r]));
+    assets.partyStream?.prepareParty();
   }
 
   /** (re)build the party around the leader; positions default to a short line behind it */
@@ -113,6 +125,7 @@ export class Party {
       f.place(p?.x ?? bx, p?.z ?? bz, leader.yaw);
       f.setVis(false, false);
     });
+    assets.partyStream?.request();
     this.resetTrail(leader);
   }
 
@@ -125,7 +138,9 @@ export class Party {
     for (let k = 6; k >= 1; k--) {
       const x = at.x + bx * k;
       const z = at.z + bz * k;
-      this.trail.push(canStand(x, z, NPC_RADIUS) ? { x, z } : { x: at.x, z: at.z });
+      // a blocked seed used to be replaced by the leader's own position, which folded the trail back onto the leader
+      // and pulled followers (ride gap 3 m / 6 m) into the leader when the space behind was short, e.g. at the harbour
+      if (canStand(x, z, NPC_RADIUS)) this.trail.push({ x, z });
     }
     this.trail.push({ x: at.x, z: at.z });
   }
@@ -190,9 +205,38 @@ export class Party {
       const gap = (riding ? 3.0 : 1.55) * (i + 1);
       const t = this.trailPoint(leader, gap);
       // loose formation: a little sideways offset, perpendicular to the leader's heading
-      const tx = t.x + Math.cos(leader.yaw) * f.side * 0.6;
-      const tz = t.z - Math.sin(leader.yaw) * f.side * 0.6;
-      const goal = canStand(tx, tz, NPC_RADIUS) ? { x: tx, z: tz } : t;
+      // ride sheets are wider than walk sheets; when the trail behind the leader is shorter than the ride gap
+      // (blocked ground), both followers end up on the same trail end, so spread them sideways while riding
+      const lat = riding ? f.side * 2.6 : f.side * 0.6;
+      const tx = t.x + Math.cos(leader.yaw) * lat;
+      const tz = t.z - Math.sin(leader.yaw) * lat;
+      let goal = canStand(tx, tz, NPC_RADIUS) ? { x: tx, z: tz } : t;
+      // the space straight behind the leader can end after a few metres (shore, wall). Both ride goals then sit on
+      // that trail end, and if the sideways spot is blocked too the followers stack. Step sideways (preferred side
+      // first, then the other side, then further out) until the spot is standable and clear of the leader and of a
+      // follower already placed this frame.
+      if (riding) {
+        const others = this.followers.filter((o) => o !== f && !o.stay && !o.hidden);
+        const clear = (c: { x: number; z: number }) =>
+          canStand(c.x, c.z, NPC_RADIUS) &&
+          Math.hypot(c.x - leader.x, c.z - leader.z) >= 2.2 &&
+          others.every((o) => Math.hypot(c.x - o.x, c.z - o.z) >= 2.2);
+        if (!clear(goal)) {
+          const px = Math.cos(leader.yaw);
+          const pz = -Math.sin(leader.yaw);
+          const sgn = f.side >= 0 ? 1 : -1;
+          const tries: { x: number; z: number }[] = [];
+          for (const latOff of [1.3, 2.2, 3.1, 4.0]) {
+            for (const s of [sgn, -sgn]) {
+              for (const back of [0, 1.2, 2.4]) {
+                tries.push({ x: t.x + px * latOff * s - Math.sin(leader.yaw) * back, z: t.z + pz * latOff * s - Math.cos(leader.yaw) * back });
+              }
+            }
+          }
+          const hit = tries.find(clear);
+          if (hit) goal = hit;
+        }
+      }
       const dx = goal.x - f.x;
       const dz = goal.z - f.z;
       const d = Math.hypot(dx, dz);

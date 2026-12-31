@@ -3,7 +3,7 @@ import { seasonLook, applyMix } from '../render/look';
 import { worldStyle } from '../render/stylize';
 import { PAINT } from '../render/styleConfig';
 import { PRESETS, seasonTint, type Period, type Season, type LightPreset } from '../core/timeSeason';
-import { preferredShadowMapSize } from '../core/device';
+import { quality } from '../core/quality';
 
 const skyVert = /* glsl */ `
   varying vec3 vDir;
@@ -90,7 +90,7 @@ export class SkyLighting {
     this.hemi = new THREE.HemisphereLight(0xd7eefc, 0x4d6a3e, 0.9);
     this.sun = new THREE.DirectionalLight(0xfff3d0, 2.6);
     this.sun.castShadow = true;
-    const shadowSize = preferredShadowMapSize();
+    const shadowSize = quality().shadowMapSize;
     this.sun.shadow.mapSize.set(shadowSize, shadowSize);
     this.shadowTexels = shadowSize;
     this.sun.shadow.camera.near = 1;
@@ -129,6 +129,16 @@ export class SkyLighting {
     scene.fog = new THREE.Fog(0xcfe6ef, 90, 320);
   }
 
+  applyQuality(): void {
+    const sz = quality().shadowMapSize;
+    if (sz !== this.shadowTexels) {
+      this.shadowTexels = sz;
+      this.sun.shadow.mapSize.set(sz, sz);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+    }
+  }
+
   setShadowSpan(span: number): void {
     // whole-unit steps: a continuously changing frustum would also make shadow edges crawl while zooming
     const s = Math.round(Math.max(18, Math.min(90, span)));
@@ -164,7 +174,7 @@ export class SkyLighting {
     const fog = applyMix(p.fog.clone(), [look.fog[0], look.fog[1] * nightK]);
     if (scene.fog && scene.fog instanceof THREE.Fog) {
       scene.fog.color.copy(fog);
-      const fs = worldStyle() === 'watercolor' ? PAINT.fogScale : 1; // crisp air in the painted style
+      const fs = (worldStyle() === 'watercolor' ? PAINT.fogScale : 1) * quality().fogScale;
       scene.fog.near = p.fogNear * fs;
       scene.fog.far = p.fogFar * fs;
     }

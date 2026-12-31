@@ -1,5 +1,5 @@
 // S2 2.2 / 2.4 regression: the footprint trail (instanced decals, pool cap 20) and its setting.
-// 'off': never. 'on': whenever the target is >= 8 u away (not near it). 'auto' (default): only after the player stood
+// 'off': never. 'on': whenever the target is >= 8 u away (not near it). (default: 'off'). 'auto': only after the player stood
 // still for 2.5 s (a wrong turn / blocked path have the same switch). The edge arrow is separate and stays on.
 import { withGame } from './_lib.mjs';
 
@@ -77,7 +77,7 @@ await withGame('guide-footprints', 8888, async (_page, ev) => {
     out.triggers = trig;
     out.ok = {
       triggersOk: trig.stillFor2s === '' && trig.stillFor3s === 'still' && trig.walkingRight === '' && trig.walkingAway1s === '' && trig.walkingAway3s === 'wrong' && trig.pushingAgainstWall1s === '' && trig.pushingAgainstWall2s === 'blocked' && trig.releasedAfterTurningBack === true,
-      defaultAuto: out.default === 'auto',
+      defaultOff: out.default === 'off',
       offNever: !by('off @15 after 3.2 s').shown,
       onMidAndFar: out.rows.filter((r) => r.label === 'on' && r.actual >= 8).every((r) => r.shown && r.prints > 0),
       onNotNear: out.rows.filter((r) => r.label === 'on' && r.actual < 8).every((r) => !r.shown),

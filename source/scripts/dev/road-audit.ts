@@ -5,7 +5,8 @@
  */
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { TERRAIN_BOX, roadPolylines, getHeight, WATER_LEVEL, inTaroBasin, footpaths, pathTargets, distToPath, distToRing } from '../../src/world/height';
+import { TERRAIN_BOX, roadPolylines, getHeight, WATER_LEVEL, inTaroBasin, pathTargets, distToWalkablePath, distToRing } from '../../src/world/height';
+import { walkablePaths } from '../../src/world/walkablePaths';
 import { boxDist } from '../../src/world/paths';
 import { fishRacks } from '../../src/world/racks';
 import { canStand, findSafeStand, staticColliders, PLAYER_RADIUS, NPC_RADIUS } from '../../src/world/collision';
@@ -268,6 +269,9 @@ export function runAudit(opts: { png?: string } = {}): Report {
     for (let j = i + 1; j < S.length; j++) {
       if (Math.hypot(S[i].x - S[j].x, S[i].z - S[j].z) > 12) continue;
       if (harbour) continue;
+      // roof keep-outs are invisible safety zones on steep ground; they may meet a neighbouring building or
+      // another safety zone without any physical objects overlapping. Roads and paths still test them.
+      if (S[i].keepOut || S[j].keepOut) continue;
       if (sat(corners(S[i]), corners(S[j]))) layout.push(`OVERLAP boxes at (${S[i].x.toFixed(1)}, ${S[i].z.toFixed(1)}) and (${S[j].x.toFixed(1)}, ${S[j].z.toFixed(1)})`);
     }
   }
@@ -298,7 +302,7 @@ export function runAudit(opts: { png?: string } = {}): Report {
   // 0.1.5: footpaths — every building / facility has one, it joins the road network, and every point on it is
   // standable, connected to the spawn, clear of every collider and fish rack, and not steep
   const pathIssues: string[] = [];
-  const fp = footpaths();
+  const fp = walkablePaths();
   const byId = new Map(fp.paths.map((p) => [p.id, p] as const));
   for (const id of fp.failed) pathIssues.push(`NO PATH to ${id} (no clear route to the road)`);
   const pts = pathTargets();
@@ -353,7 +357,7 @@ export function runAudit(opts: { png?: string } = {}): Report {
     if (!bt || bd > 2.5) continue;
     questBuildings++;
     if (!byId.has(bt.id)) { pathIssues.push(`QUEST BUILDING ${t.id}: ${bt.id} has no path`); continue; }
-    const d = Math.min(distToPath(t.x, t.z), distToRing(t.x, t.z));
+    const d = Math.min(distToWalkablePath(t.x, t.z), distToRing(t.x, t.z));
     if (d > 3.0 && bd > 0) pathIssues.push(`QUEST BUILDING ${t.id} at (${t.x.toFixed(1)}, ${t.z.toFixed(1)}) is ${d.toFixed(1)} m from any path or road`);
   }
   const pathInfo = { questBuildings, buildings: pts.length, paths: fp.paths.length, metres: Math.round(metres), steepest: Math.round(steepest * 100) / 100, tightest: Math.round(tightest * 100) / 100 };

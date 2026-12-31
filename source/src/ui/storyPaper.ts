@@ -320,6 +320,14 @@ export class StoryPaper {
     this.sheet.dataset.storyPhase = 'closed';
     this.backdrop.classList.remove('open');
     this.backdrop.hidden = true;
+    // Dispose decoded 1536×1024 story bitmaps on close so they don't linger in RAM
+    for (const img of this.flow.querySelectorAll<HTMLImageElement>('img')) {
+      img.removeAttribute('src');
+      img.src = '';
+    }
+    this.tellerImg.removeAttribute('src');
+    this.flow.replaceChildren();
+    this.blocks = [];
     this.host.onVisibilityChange?.(false);
     this.host.restoreFocus();
     this.onClosed?.();

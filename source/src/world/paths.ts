@@ -34,6 +34,9 @@ export interface PathEnv {
   roadPoint: (x: number, z: number) => { x: number; z: number };
   /** map 1.5: extra step cost (0 = free) for trail targets, e.g. from the ground slope: trails wind round steep hillsides */
   cost?: (x: number, z: number) => number;
+  /** rerouting over the finished terrain: check every point, including road goals */
+  strict?: boolean;
+  stepBlocked?: (a: { x: number; z: number }, b: { x: number; z: number }) => boolean;
 }
 
 /** half width of the painted path (m) */
@@ -100,8 +103,8 @@ function resample(pts: { x: number; z: number }[], ds: number): { x: number; z: 
  * Plan one path per target. Targets nearest the road go first, so back-row houses can join the path of the
  * house in front of them.
  */
-export function planFootpaths(targets: PathTarget[], env: PathEnv): { paths: Footpath[]; failed: string[] } {
-  const paths: Footpath[] = [];
+export function planFootpaths(targets: PathTarget[], env: PathEnv, existing: readonly Footpath[] = []): { paths: Footpath[]; failed: string[] } {
+  const paths: Footpath[] = [...existing];
   const failed: string[] = [];
   const doorOf = (t: PathTarget): { x: number; z: number } => {
     if (t.door) return t.door;
@@ -121,7 +124,18 @@ export function planFootpaths(targets: PathTarget[], env: PathEnv): { paths: Foo
       }
       return env.blocked(x, z);
     };
-    if (env.roadDist(d.x, d.z) <= ON_ROAD + 0.6) {
+    const directRoad = env.roadPoint(d.x, d.z);
+    let directOk = true;
+    if (env.strict) {
+      const n = Math.max(1, Math.ceil(Math.hypot(directRoad.x - d.x, directRoad.z - d.z) / 0.15));
+      let prev = d;
+      for (let i = 0; i <= n; i++) {
+        const q = { x: d.x + ((directRoad.x - d.x) * i) / n, z: d.z + ((directRoad.z - d.z) * i) / n };
+        if (solid(q.x, q.z, 0.45) || env.stepBlocked?.(prev, q)) { directOk = false; break; }
+        prev = q;
+      }
+    }
+    if (directOk && env.roadDist(d.x, d.z) <= ON_ROAD + 0.6) {
       const r = env.roadPoint(d.x, d.z);
       paths.push({ id: t.id, pts: resample([d, r], 0.4), joins: 'road' });
       continue;
@@ -134,7 +148,7 @@ export function planFootpaths(targets: PathTarget[], env: PathEnv): { paths: Foo
     if (done) paths.push(done);
     else failed.push(t.id);
   }
-  return { paths, failed };
+  return { paths: existing.length ? paths.slice(existing.length) : paths, failed };
 }
 
 function astar(
@@ -161,7 +175,7 @@ function astar(
   for (const p of paths) for (const q of p.pts) if (q.x > x0 && q.x < x1 && q.z > z0 && q.z < z1) pp.push({ ...q, id: p.id });
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, x = cx(i), z = cz(j);
-    if (env.roadDist(x, z) < ON_ROAD) { block[k] = 2; continue; }
+    if (env.roadDist(x, z) < ON_ROAD) { block[k] = env.strict && solid(x, z, grow) ? 1 : 2; continue; }
     if (solid(x, z, grow)) { block[k] = 1; continue; }
     if (pp.some((q) => Math.abs(q.x - x) < 0.25 && Math.abs(q.z - z) < 0.25)) block[k] = 2;
   }
@@ -230,6 +244,7 @@ function astar(
       if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
       const n = jj * nx + ii;
       if (closed[n] || block[n] === 1) continue;
+      if (env.stepBlocked?.({ x: cx(i), z: cz(j) }, { x: cx(ii), z: cz(jj) })) continue;
       // no corner cutting past a solid cell
       if (a && b && (block[j * nx + ii] === 1 || block[jj * nx + i] === 1)) continue;
       const ng = g[k] + w * CELL * (1 + near[n] + (costOf ? costOf(cx(ii), cz(jj)) : 0));
@@ -252,9 +267,14 @@ function astar(
   const clear = (a: { x: number; z: number }, b: { x: number; z: number }): boolean => {
     const L = Math.hypot(b.x - a.x, b.z - a.z);
     const n = Math.ceil(L / 0.15);
-    for (let q = 1; q < n; q++) {
+    let prev = a;
+    for (let q = 1; q <= n; q++) {
+      if (q === n && !env.strict) break;
       const x = a.x + ((b.x - a.x) * q) / n, z = a.z + ((b.z - a.z) * q) / n;
-      if (env.roadDist(x, z) < ON_ROAD) continue;
+      const cur = { x, z };
+      if (env.stepBlocked?.(prev, cur)) return false;
+      prev = cur;
+      if (env.roadDist(x, z) < ON_ROAD && !env.strict) continue;
       if (solid(x, z, grow)) return false;
     }
     return true;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { assetUrl } from './paths';
+import { PartyStream, partyBlank, partySheet, textureBytes } from './partyStream';
 
 /** Player outfits (族人 / 旅人 x gender); each has a walk, a scooter (ride_) and a tatala (canoe_) sheet. */
 export const PLAYER_OUTFITS = ['player', 'player_f', 'player_visitor', 'player_visitor_f'] as const;
@@ -9,7 +10,7 @@ export type PlayerOutfit = (typeof PLAYER_OUTFITS)[number];
 export interface NpcAtlasFile {
   version: number;
   sheet: { w: number; h: number; cols: number; rows: number };
-  atlases: Record<string, { file: string; w: number; h: number; bytes?: number; sheets: Record<string, { x: number; y: number }> }>;
+  atlases: Record<string, { file: string; w: number; h: number; bytes?: number; village?: string; sheets: Record<string, { x: number; y: number; /** [atlas x, atlas y, width, height, offset x, offset y] per logical frame */ frames?: number[][] }> }>;
   npcs: Record<string, { atlas: string; sheet: string }>;
 }
 
@@ -17,7 +18,7 @@ export interface NpcSheetRef {
   /** texture path under assets/sprites/ */
   rel: string;
   /** slot inside an atlas (absent for a single sheet) */
-  region?: { x: number; y: number; w: number; h: number; atlasW: number; atlasH: number };
+  region?: { x: number; y: number; w: number; h: number; atlasW: number; atlasH: number; frames?: number[][] };
   /** atlas group (village / harbor), null for a single sheet */
   group: string | null;
 }
@@ -37,9 +38,26 @@ export function eightDirRel(rel: string): string | null {
 /** `?dir8=0` keeps the 4-direction sheets (A/B check) */
 const USE_8DIR = typeof location === 'undefined' || new URLSearchParams(location.search).get('dir8') !== '0';
 
+/** HD-2D sprites are the default: 96x144 HD party / NPC sheets and time-of-day light/rim. `?hd2d=0` falls back to the old sprites. */
+export const HD2D = typeof location === 'undefined' || new URLSearchParams(location.search).get('hd2d') !== '0';
+
 export class Assets {
+  readonly partyStream: PartyStream | null = HD2D && USE_8DIR ? new PartyStream() : null;
   textures = new Map<string, THREE.Texture>();
   private loader = new THREE.TextureLoader();
+
+  /** outfit availability without retaining a texture in HD-2D */
+  ensureOutfitSheet(rel: string): Promise<unknown> {
+    return this.partyStream ? this.partyStream.probe(rel).then((ok) => {
+      if (!ok) throw new Error(`Unknown party outfit sheet: ${rel}`);
+      return true;
+    }) : this.acquire(rel);
+  }
+
+  partyInitialTexture(rel: string): THREE.Texture {
+    const p = this.partyStream ? partySheet(rel) : null;
+    return p ? partyBlank(p.pose) : this.sheetClone(rel);
+  }
 
   get(path: string): THREE.Texture {
     const t = this.textures.get(path);
@@ -58,6 +76,12 @@ export class Assets {
       'props/flying_fish_sheet.png',
       'props/flora_atlas.webp',
     ];
+    if (this.partyStream) {
+      // HD-2D party sheets are loaded and released by PartyStream.
+      for (let i = spriteFiles.length - 1; i >= 0; i--) {
+        if (partySheet(spriteFiles[i])) spriteFiles.splice(i, 1);
+      }
+    }
     // game data (quests, items, NPCs, dialogue, places, UI text) is bundled from content/ at build time:
     // src/content/loader.ts. Only textures are fetched here.
     const total = spriteFiles.length;
@@ -78,7 +102,9 @@ export class Assets {
     // NPC walk sheets are NOT loaded here any more: NpcSystem streams the per-village atlases in near the player
     // (acquire / release). The manifest says which atlas + slot each NPC's sheet is in (NPC cast rev, 2026-11-14).
     try {
-      const res = await fetch(assetUrl('assets/sprites/npc_atlas.json'));
+      const url = HD2D ? 'assets/sprites/npc_atlas_hd.json' : 'assets/sprites/npc_atlas.json';
+      let res = await fetch(assetUrl(url));
+      if (!res.ok && HD2D) res = await fetch(assetUrl('assets/sprites/npc_atlas.json'));
       if (res.ok) this.atlas = (await res.json()) as NpcAtlasFile;
     } catch {
       this.atlas = null;
@@ -96,7 +122,7 @@ export class Assets {
     if (a && at && slot) {
       return {
         rel: at.file.replace(/^sprites\//, ''),
-        region: { x: slot.x, y: slot.y, w: a.sheet.w, h: a.sheet.h, atlasW: at.w, atlasH: at.h },
+        region: { x: slot.x, y: slot.y, w: a.sheet.w, h: a.sheet.h, atlasW: at.w, atlasH: at.h, frames: slot.frames },
         group: ref!.atlas,
       };
     }
@@ -104,7 +130,7 @@ export class Assets {
     if (a) {
       for (const [g, at2] of Object.entries(a.atlases)) {
         const sl = at2.sheets[sheet];
-        if (sl) return { rel: at2.file.replace(/^sprites\//, ''), region: { x: sl.x, y: sl.y, w: a.sheet.w, h: a.sheet.h, atlasW: at2.w, atlasH: at2.h }, group: g };
+        if (sl) return { rel: at2.file.replace(/^sprites\//, ''), region: { x: sl.x, y: sl.y, w: a.sheet.w, h: a.sheet.h, atlasW: at2.w, atlasH: at2.h, frames: sl.frames }, group: g };
       }
     }
     return { rel: `characters/${sheet}_sheet.png`, group: null };
@@ -157,15 +183,67 @@ export class Assets {
     }
   }
 
+  /** GPU size (including mipmaps) of any streamed sheet in the manifest, including textures still in flight */
+  streamedSheetBytes(rel: string): number {
+    const mipmaps = rel.startsWith('characters/') || rel.startsWith('npc_atlas');
+    if (this.atlas) {
+      for (const at of Object.values(this.atlas.atlases)) {
+        if (at.file.replace(/^sprites\//, '') === rel) return textureBytes(at.w, at.h, mipmaps);
+      }
+    }
+    const img = this.textures.get(rel)?.image as { width?: number; height?: number } | undefined;
+    return img?.width && img?.height ? textureBytes(img.width, img.height, mipmaps) : textureBytes(256, 768, mipmaps);
+  }
+
+  /** village prefetch helper: returns the atlas file path(s) belonging to a village */
+  atlasFilesForVillage(villageId: string): string[] {
+    if (this.atlas) {
+      const out: string[] = [];
+      for (const [key, at] of Object.entries(this.atlas.atlases)) {
+        if (at.village === villageId || key === villageId || key.startsWith(villageId + '_')) {
+          out.push('assets/' + at.file.replace(/\.png$/, '.webp'));
+        }
+      }
+      if (out.length) return out;
+    }
+    return [`assets/sprites/npc_atlas_${villageId}.webp`];
+  }
+
+  /** live GPU RGBA bytes of all currently resident (non-pinned) streamed NPC textures */
+  streamedGpuBytes(): number {
+    let bytes = 0;
+    for (const [k, tex] of this.textures) {
+      if (this.pinned.has(k)) continue;
+      const img = tex.image as { width?: number; height?: number } | undefined;
+      // the sprite draws a mipmapped clone of the base texture (sheetClone)
+      if (img?.width && img?.height) bytes += textureBytes(img.width, img.height, k.startsWith('characters/') || k.startsWith('npc_atlas'));
+    }
+    return bytes;
+  }
+
   /** streaming stats (debug / perf scripts) */
-  streamStats(): { sheets: number; held: Record<string, number> } {
-    return { sheets: [...this.textures.keys()].filter((k) => !this.pinned.has(k)).length, held: Object.fromEntries(this.refs) };
+  streamStats(): { sheets: number; held: Record<string, number>; gpuBytes: number; gpuMiB: number } {
+    const gpuBytes = this.streamedGpuBytes();
+    return {
+      sheets: [...this.textures.keys()].filter((k) => !this.pinned.has(k)).length,
+      held: Object.fromEntries(this.refs),
+      gpuBytes,
+      gpuMiB: +(gpuBytes / (1024 * 1024)).toFixed(2),
+    };
   }
 
   /** a sprite sheet: the 8dir version first for the playable characters, the base sheet otherwise / as fallback */
   private loadSheetTex(rel: string): Promise<THREE.Texture> {
     const base = (): Promise<THREE.Texture> => this.loadTex(assetUrl(`assets/sprites/${rel.replace(/\.png$/, '.webp')}`), true);
     const e8 = USE_8DIR ? eightDirRel(rel) : null;
+    const HD_KEYS = new Set(['player', 'player_f', 'player_visitor', 'player_visitor_f', 'player_trad', 'player_f_trad', 'player_visitor_acc', 'player_visitor_f_acc']);
+    const hm = /^characters\/((?:ride_|canoe_modern_|canoe_)?)([a-z_]+)_sheet\.png$/.exec(rel);
+    const key = hm?.[2];
+    if (HD2D && e8 && hm && key && HD_KEYS.has(key)) {
+      return this.loadTex(assetUrl(`assets/sprites/characters/${hm[1]}${key}_8dir_hd_sheet.webp`), true)
+        .catch(() => this.loadTex(assetUrl(`assets/sprites/${e8.replace(/\.png$/, '.webp')}`), true))
+        .catch(base);
+    }
     return e8 ? this.loadTex(assetUrl(`assets/sprites/${e8.replace(/\.png$/, '.webp')}`), true).catch(base) : base();
   }
 

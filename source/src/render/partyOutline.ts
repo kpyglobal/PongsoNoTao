@@ -56,6 +56,8 @@ function sync(sp: SpriteBillboard, on: boolean): void {
   const m = g.material as THREE.MeshBasicMaterial;
   const map = (sp.mesh.material as THREE.MeshBasicMaterial).map;
   if (m.map !== map) m.map = map; // outfit / sheet swaps
+  if (sp.streamPending) m.visible = false;
+  else if (sp.tex.userData.partyRel || sp.tex.name === 'party-unloaded') m.visible = true;
   g.visible = on;
   m.opacity = GHOST_OPACITY * level;
 }

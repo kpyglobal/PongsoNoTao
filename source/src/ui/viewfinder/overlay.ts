@@ -33,7 +33,7 @@ import {
   type VfMode,
   type VfShot,
 } from './data';
-import { drawScene, loadLayerSet, prescale, type LayerSet } from './render';
+import { disposeLayerSet, drawScene, loadLayerSet, prescale, releaseLayerSet, type LayerSet } from './render';
 import { BubbleField } from './bubbles';
 import { askGyroPermission, gyroPermission, gyroSupported, trackGyro, type GyroTracker } from './gyro';
 import { readGyroPref, writeGyroPref } from './pref';
@@ -281,6 +281,7 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
     const key = `${set.spot}:${set.mode}:${k.toFixed(4)}`;
     if (key === scaledFor) return;
     scaledFor = key;
+    releaseLayerSet(drawSet);
     drawSet = prescale(set, k);
   }
 
@@ -644,8 +645,11 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
   }
   raf = requestAnimationFrame(tick);
 
-  const ready = loadLayerSet(opts.spot, mode).then((s) => {
-    if (closed) return;
+  const ready = loadLayerSet(opts.spot, mode, { retain: true }).then((s) => {
+    if (closed) {
+      disposeLayerSet(opts.spot, mode);
+      return;
+    }
     set = s;
     rescale();
     dirty = true;
@@ -681,6 +685,12 @@ export function openViewfinder(opts: VfOpenOpts): VfHandle {
     finished = true;
     closed = true;
     teardown();
+    releaseLayerSet(drawSet);
+    drawSet = null;
+    set = null;
+    disposeLayerSet(opts.spot, mode);
+    canvas.width = 0;
+    canvas.height = 0;
     root.remove();
     try {
       prevFocus?.focus?.({ preventScroll: true });

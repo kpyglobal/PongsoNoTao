@@ -1,6 +1,6 @@
 /**
  * S2 2.4: Ground-trail visibility preference ('auto' | 'on' | 'off').
- * Persisted in localStorage['tao-trail-mode'] (default 'auto').
+ * Persisted in localStorage['tao-trail-mode'] (default 'off').
  * Independent from the edge guide arrow, which stays on regardless of trail mode.
  */
 
@@ -24,7 +24,7 @@ export function readTrailMode(): TrailMode {
   } catch {
     /* storage blocked */
   }
-  return cachedMode ?? 'auto';
+  return cachedMode ?? 'off';
 }
 
 export function writeTrailMode(mode: TrailMode): void {

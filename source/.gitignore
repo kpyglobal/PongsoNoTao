@@ -3,3 +3,6 @@ dist
 .DS_Store
 *.log
 screenshots/.tmp
+
+# Local test and review screenshots
+/screenshots-*/

@@ -1,4 +1,5 @@
-import { footpaths, roadPolylines } from '../world/height';
+import { roadPolylines } from '../world/height';
+import { walkablePaths } from '../world/walkablePaths';
 
 /**
  * S2 2.1: route along the baked road / footpath network (no navmesh). The ring road and every door footpath become one
@@ -51,7 +52,7 @@ function build(): Graph {
   };
   let id = 0;
   for (const pl of roadPolylines()) addPoly(pl.map(([x, z]) => ({ x, z })), ROAD_STEP, id++);
-  for (const fp of footpaths().paths) addPoly(fp.pts, PATH_STEP, id++);
+  for (const fp of walkablePaths().paths) addPoly(fp.pts, PATH_STEP, id++);
   // join polylines that touch (road ends, footpath foot on the road, footpath on footpath)
   const cell = 3;
   const hash = new Map<string, number[]>();

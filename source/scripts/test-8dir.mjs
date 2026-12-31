@@ -35,11 +35,13 @@ for (const k of ['player', 'player_f', 'player_visitor', 'player_visitor_f', 'pl
 
 if (!process.argv.includes('--no-browser')) {
   const { startStaticServer, launchBrowser, debugUrl } = await import('./lib/harness.mjs');
+  const { controlledTime, facingAnchor, settledFacing, correctFacing } = await import('./lib/controlled-time.mjs');
   const srv = await startStaticServer({ root: path.resolve('dist'), port: Number(process.env.PORT || 8851) });
   let browser = null;
   try {
     browser = await launchBrowser();
     const page = await browser.newPage();
+    const clock = await controlledTime(page);
     await page.setViewport({ width: 640, height: 400 });
     await page.goto(debugUrl(srv.base), { waitUntil: 'load', timeout: 120000 });
     await page.waitForFunction(() => window.__TAO_RPG__?.ready, { timeout: 240000, polling: 250 });
@@ -48,29 +50,23 @@ if (!process.argv.includes('--no-browser')) {
     await page.select('#sel-origin-m', 'yayo'); await page.select('#sel-origin-f', 'yayo');
     await page.click('#btn-gender-m');
     await page.click('#origin-go');
-    await new Promise((res) => setTimeout(res, 2500));
+    await clock.start();
+    await clock.sleep(2500);
     await ev(() => { const g = window.__TAO_RPG__; for (let i = 0; i < 30 && g.mode() === 'dialogue'; i++) g.advanceDialogue(); g.closeAll(); });
     const f0 = await ev(() => window.__TAO_RPG__.facing());
     ok(f0.eight && f0.rows === 16, `player walk sheet is 8-way (${f0.rows} rows)`);
     // keyboard: the 4 arrows and the 4 diagonals (two keys together)
     const combos = [['KeyS', 's'], ['KeyS+KeyD', 'se'], ['KeyD', 'e'], ['KeyW+KeyD', 'ne'], ['KeyW', 'n'], ['KeyW+KeyA', 'nw'], ['KeyA', 'w'], ['KeyS+KeyA', 'sw']];
+    const anchor = await facingAnchor(page);
+    const cameraYaw = await ev(() => window.__TAO_RPG__.cam().yaw);
     for (const [keys, want] of combos) {
-      const ks = keys.split('+');
-      for (const k of ks) await page.keyboard.down(k);
-      // swiftshader can run at a few frames a second: hold the keys until the facing settles (≤ 8 s)
-      let f = null;
-      for (let t = 0; t < 40; t++) {
-        await new Promise((res) => setTimeout(res, 200));
-        f = await ev(() => window.__TAO_RPG__.facing());
-        if (f.dir === want) break;
-      }
-      for (const k of ks) await page.keyboard.up(k);
-      ok(f.dir === want, `keys ${keys} → facing ${f.dir} (want ${want})`);
-      await new Promise((res) => setTimeout(res, 150));
+      const f = await settledFacing(page, clock, keys.split('+'), anchor, cameraYaw);
+      ok(correctFacing(f, want), `keys ${keys} → facing ${f.dir} (want ${want}), moved ${f.moved.toFixed(2)} m`);
     }
+
     // a party member in Tao clothing keeps 8 ways; the 族女's canoe is the modern hull, 8-way
     await ev(() => window.__TAO_RPG__.switchMember('f'));
-    await new Promise((res) => setTimeout(res, 400));
+    await clock.sleep(400);
     const ff = await ev(() => window.__TAO_RPG__.facing());
     ok(ff.eight, '族女 walk sheet is 8-way');
     await ev(() => window.__TAO_RPG__.setCanoe(true));

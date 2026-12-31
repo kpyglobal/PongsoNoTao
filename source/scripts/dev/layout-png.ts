@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { VILLAGE_DEFS, villageStructures, TARO_FIELDS, fieldLocal, ROADS, facilityBoxes, LANDMARKS, LAKES, FOOTPRINT } from '../../src/world/layout';
 import { coastSdf } from '../../src/world/coast';
-import { footpaths } from '../../src/world/height';
+import { walkablePaths } from '../../src/world/walkablePaths';
 const [file = '/tmp/layout.png', ...nums] = process.argv.slice(2);
 const [x0, z0, x1, z1, ppm] = nums.length ? nums.map(Number) : [-80, -75, 80, 105, 4];
 const W = Math.round((x1 - x0) * ppm), H = Math.round((z1 - z0) * ppm);
@@ -29,7 +29,7 @@ for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
 }
 if (process.env.FOOT) {
   const t0 = Date.now();
-  const fp = footpaths();
+  const fp = walkablePaths();
   console.log('paths', fp.paths.length, 'failed', fp.failed.length, fp.failed.join(' '), (Date.now() - t0) + 'ms');
   for (const p of fp.paths) for (const q of p.pts) { const cx = Math.round((q.x - x0) * ppm), cy = Math.round((q.z - z0) * ppm); const r = Math.max(1, Math.round(0.5 * ppm)); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (a * a + b * b <= r * r) put(cx + a, cy + b, [250, 200, 40]); }
 }

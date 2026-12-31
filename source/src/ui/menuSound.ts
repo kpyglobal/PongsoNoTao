@@ -44,8 +44,14 @@ const CSS = `
 
 const SCREENS = ['#title-screen', '#origin-screen', '#arrival-screen'];
 
-/** the 音樂 / 音效 / 語言 controls on each start screen */
+/**
+ * The 音樂 / 音效 / 語言 controls on each start screen. One-tap start: they are no longer put on the title, party and
+ * arrival screens; the same settings stay reachable in the game (♪ sound panel, 手札 → 設定 for 語言 / 對話).
+ * Set SHOW_START_TOGGLES to true to bring the start-screen bar back.
+ */
+const SHOW_START_TOGGLES = false;
 export function mountMenuSound(): void {
+  if (!SHOW_START_TOGGLES) return;
   if (document.querySelector('.menu-sound')) return;
   const style = document.createElement('style');
   style.textContent = CSS;

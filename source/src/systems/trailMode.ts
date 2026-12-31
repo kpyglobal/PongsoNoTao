@@ -1,5 +1,5 @@
 /**
- * S2 2.4: the ground footprint trail setting and its "auto" triggers. Default is auto: the trail shows after the player
+ * S2 2.4: the ground footprint trail setting and its "auto" triggers. Default is off (one main guide on screen). Auto: the trail shows after the player
  * stands still for 2.5 s, after a wrong turn (walking away from where the guide points), or when the way is blocked
  * (walking into something). The player can also pin it always on or always off. The edge arrow is not affected.
  * Storage is plain localStorage; the settings UI (UI agent) only needs get/setTrailMode.
@@ -28,9 +28,9 @@ export function getTrailMode(): TrailMode {
         localStorage.setItem(KEY, old);
       }
     }
-    cached = v === 'on' || v === 'off' ? v : 'auto';
+    cached = v === 'on' || v === 'off' || v === 'auto' ? v : 'off';
   } catch {
-    cached = 'auto';
+    cached = 'off';
   }
   return cached;
 }

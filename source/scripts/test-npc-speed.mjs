@@ -39,13 +39,30 @@ try {
   const path = await ev(() => {
     const g = window.__TAO_RPG__;
     const p = g.places.ivalino || g.places.yayo;
-    const a = g.roadPointNear(p.x, p.z, 8) || p;
+    let a = g.roadPointNear(p.x, p.z, 8) || p;
     let b = null;
     for (const [dx, dz] of [[16, 0], [0, 16], [-16, 0], [0, -16], [12, 12], [-12, 12]]) {
       const q = g.roadPointNear(a.x + dx, a.z + dz, 10);
       if (q && Math.hypot(q.x - a.x, q.z - a.z) >= 12) { b = q; break; }
     }
     b = b || { x: a.x + 16, z: a.z };
+    // escort walks straight toward the player; the stretch above is blocked around x 37, so the NPC stops
+    // after ~1.9 m and the measured speed is not its walking speed. Use a road stretch that is standable end to end.
+    const straight = (p0, p1) => { for (let t = 0; t <= 1.0001; t += 0.05) if (!g.canStandNpcAt(p0.x + (p1.x - p0.x) * t, p0.z + (p1.z - p0.z) * t)) return false; return true; };
+    if (!straight(a, b)) {
+      let found = null;
+      outer: for (let x = -200; x <= 200 && !found; x += 8) for (let z = -200; z <= 200; z += 8) {
+        const q = g.roadPointNear(x, z, 6);
+        if (!q) continue;
+        for (const [dx, dz] of [[16, 0], [0, 16], [-16, 0], [0, -16], [12, 12], [-12, 12], [12, -12], [-12, -12]]) {
+          const e = g.roadPointNear(q.x + dx, q.z + dz, 8);
+          if (!e) continue;
+          const L = Math.hypot(e.x - q.x, e.z - q.z);
+          if (L >= 12 && L <= 22 && straight(q, e)) { found = { a: q, b: e }; break outer; }
+        }
+      }
+      if (found) { a = found.a; b = found.b; }
+    }
     return { a, b, sep: Math.hypot(b.x - a.x, b.z - a.z) };
   });
   // pick a wanderer (not a clinic staffer)

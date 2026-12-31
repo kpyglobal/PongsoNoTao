@@ -10,6 +10,20 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stoneTex, thatchTex, woodTex, plasterTex, sheetTex, tatalaTex, rng } from './textures';
 import { BUILDING_ALBEDO as A } from '../render/styleConfig';
 import { attachOccluderFade } from '../render/occluderFade';
+import { paintLater } from './sceneTextures';
+
+/** own texture object holding a copy of the plaster fallback */
+function concreteFallback(): THREE.Texture {
+  const src = plasterTex();
+  const c = src.clone();
+  const img = src.image as HTMLCanvasElement | HTMLImageElement;
+  const copy = document.createElement('canvas');
+  copy.width = img instanceof HTMLImageElement ? img.naturalWidth : img.width;
+  copy.height = img instanceof HTMLImageElement ? img.naturalHeight : img.height;
+  copy.getContext('2d')!.drawImage(img, 0, 0);
+  c.source = new THREE.Source(copy);
+  return c;
+}
 
 export type MatKey =
   | 'stone' | 'stoneDark' | 'woodDark' | 'wood' | 'woodPale' | 'thatch' | 'thatchGold'
@@ -41,7 +55,7 @@ export function archMaterials(): Record<MatKey, THREE.Material> {
     roofRed: std({ map: sheetTex(), color: 0xb5463a, roughness: 0.6, metalness: 0.15 }),
     roofGreen: std({ map: sheetTex(), color: 0x3f8a6a, roughness: 0.6, metalness: 0.15 }),
     roofGrey: std({ map: sheetTex(), color: A.roofGrey, roughness: 0.6, metalness: 0.2 }),
-    concrete: std({ map: plasterTex(), color: A.concrete }),
+    concrete: std({ map: paintLater('concrete', concreteFallback()), color: A.concrete }),
     asphalt: std({ color: 0x55575a }),
     red: std({ color: 0xb3332a, roughness: 0.6 }),
     black: std({ color: 0x1b1714, roughness: 0.7 }),

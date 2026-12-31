@@ -17,10 +17,23 @@ await withMobileGame(Number(process.env.PORT || 8923), DESKTOP, async ({ page, e
   await armed();
   await ev(() => window.__TAO_RPG__.pauseSim(true));
   const t0 = (await info()).t0;
-  // a press 200 ms in is far left of the green: miss, panel stays, message + retry label
-  await ev((at) => window.__TAO_RPG__.minigameHit(at), t0 + 200);
+  // a press 200 ms in is far left of the green: miss, panel stays, message + retry label.
+  // Under slow frames the needle can first appear more than 200 ms after t0, and a press before it is drawn is
+  // ignored by design; press no earlier than the frame that drew it, while the needle is still left of the green.
+  // the needle swings back and forth (triangle wave, period 2 / speed s); pick the first moment at or after both
+  // t0 + 200 ms and the frame that drew the needle, when it is clearly outside the green zone
+  const posAt = (i, at) => { const u = (0.08 + (Math.max(0, at - i.t0) / 1000) * i.speed) % 2; return u <= 1 ? u : 2 - u; };
+  const missAt = (i) => {
+    let at = Math.max(i.t0 + 200, i.armedAt ?? i.t0);
+    for (let k = 0; k < 400; k++, at += 10) {
+      const p = posAt(i, at);
+      if (p < i.s0 - 0.05 || p > i.s1 + 0.05) return at;
+    }
+    throw new Error('no moment outside the green zone');
+  };
+  await ev((at) => window.__TAO_RPG__.minigameHit(at), missAt(await info()));
   const miss = await info();
-  t.ok('a miss keeps the panel open and says how far off', miss.open && miss.frozen && /偏左了/.test(miss.msg) && miss.label === '再試一次', JSON.stringify(miss));
+  t.ok('a miss keeps the panel open and says how far off', miss.open && miss.frozen && /偏[左右]了/.test(miss.msg) && miss.label === '再試一次', JSON.stringify(miss));
   await ev(() => window.__TAO_RPG__.minigameHit(performance.now() + 5));
   const retry = await info();
   t.ok('再試一次 restarts the needle', retry.open && !retry.frozen && retry.label === '把握時機', JSON.stringify(retry));
@@ -32,7 +45,12 @@ await withMobileGame(Number(process.env.PORT || 8923), DESKTOP, async ({ page, e
   // (playfix r4 A2: window 0.55-0.85, speed 0.60 => middle 0.70 at 1.033 s; it was 0.62-0.78 at 0.85 => 0.729 s)
   const mi = await info();
   const mid = (mi.s0 + mi.s1) / 2;
-  await ev((at) => window.__TAO_RPG__.minigameHit(at), t1 + Math.round(((mid - 0.08) / mi.speed) * 1000));
+  // same guard: a press stamped before the needle was drawn is ignored; if that frame came after the green
+  // window, use the next sweep of the needle through the middle of the green (period 2 / speed)
+  const period = 2000 / mi.speed;
+  let hitAt = t1 + Math.round(((mid - 0.08) / mi.speed) * 1000);
+  while (hitAt < (mi.armedAt ?? t1)) hitAt += period;
+  await ev((at) => window.__TAO_RPG__.minigameHit(at), hitAt);
   const hit = await info();
   t.ok('a press at the moment the needle is in the green wins', !hit.open, JSON.stringify(hit));
   await sleep(100);
