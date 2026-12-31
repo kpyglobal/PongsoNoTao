@@ -51,7 +51,13 @@ export function qualityPrefToggle(): HTMLElement {
   note.className = 'muted quality-tier-note';
   note.style.cssText = 'display:block;font-size:0.78em;margin-top:3px;';
 
+  let attached = false;
   const paint = (): void => {
+    if (box.isConnected) attached = true;
+    else if (attached) {
+      window.removeEventListener('tao:quality-change', paint);
+      return;
+    }
     const pref = readQualityPref();
     const q = quality();
     for (const b of wrap.querySelectorAll<HTMLButtonElement>('button')) {
