@@ -84,14 +84,19 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-async function fetchSheet(rel: string): Promise<HTMLImageElement> {
+function sheetUrls(rel: string): string[] | null {
   const p = partySheet(rel);
-  if (!p) throw new Error(`Not a party sheet: ${rel}`);
-  const urls = [
-    `assets/sprites/characters/${p.prefix}${p.key}_8dir_hd_sheet.webp`,
-    `assets/sprites/characters/${p.prefix}${p.key}_8dir_sheet.webp`,
-    `assets/sprites/${rel.replace(/\.png$/, '.webp')}`,
+  if (!p) return null;
+  return [
+    'assets/sprites/characters/' + p.prefix + p.key + '_8dir_hd_sheet.webp',
+    'assets/sprites/characters/' + p.prefix + p.key + '_8dir_sheet.webp',
+    'assets/sprites/' + rel.replace(/\.png$/, '.webp'),
   ];
+}
+
+async function fetchSheet(rel: string): Promise<HTMLImageElement> {
+  const urls = sheetUrls(rel);
+  if (!urls) throw new Error('Not a party sheet: ' + rel);
   let error: unknown;
   for (const url of urls) {
     try { return await loadImage(assetUrl(url)); } catch (e) { error = e; }
@@ -121,6 +126,7 @@ export class PartyStream {
   private preloadParty = false;
   private bindings = new Map<SpriteBillboard, Binding>();
   private entries = new Map<string, Entry>();
+  private probes = new Map<string, Promise<boolean>>();
   private generation = 0;
   private signature = '';
   private retrySignature = '';
@@ -175,9 +181,29 @@ export class PartyStream {
   }
 
   /** Availability check only: unlocking or selecting an outfit must not retain other modes. */
-  async probe(rel: string): Promise<boolean> {
-    if (partySheet(rel)) return true;
-    return false;
+  probe(rel: string): Promise<boolean> {
+    const urls = sheetUrls(rel);
+    if (!urls) return Promise.resolve(false);
+    let p = this.probes.get(rel);
+    if (!p) {
+      p = (async () => {
+        let networkError = false;
+        for (const url of urls) {
+          try {
+            const res = await fetch(assetUrl(url), { method: 'HEAD' });
+            const type = res.headers.get('content-type') ?? '';
+            // some static hosts answer missing files with index.html
+            if (res.ok && !type.includes('text/html')) return true;
+          } catch {
+            networkError = true;
+          }
+        }
+        if (networkError) this.probes.delete(rel);
+        return false;
+      })();
+      this.probes.set(rel, p);
+    }
+    return p;
   }
 
   request(): void {
