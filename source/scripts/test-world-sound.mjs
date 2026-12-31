@@ -6,6 +6,44 @@ import path from 'node:path';
 import { startStaticServer, launchBrowser, debugUrl } from './lib/harness.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Drive animation frames at a fixed 50 ms step from inside the page.
+// performance.now stays real, so world-sound ticks still see elapsed time.
+function installFrameClock() {
+  const raf = window.requestAnimationFrame.bind(window);
+  const caf = window.cancelAnimationFrame.bind(window);
+  const pending = new Map();
+  const ids = new Map();
+  let manual = false;
+  let nid = 0;
+  let timer = 0;
+  window.requestAnimationFrame = (cb) => {
+    const id = ++nid;
+    if (manual) pending.set(id, cb);
+    else ids.set(id, raf((t) => {
+      ids.delete(id);
+      if (manual) pending.set(id, cb);
+      else cb(t);
+    }));
+    return id;
+  };
+  window.cancelAnimationFrame = (id) => {
+    pending.delete(id);
+    if (ids.has(id)) { caf(ids.get(id)); ids.delete(id); }
+  };
+  window.__frameClock = {
+    start() {
+      manual = true;
+      if (timer) return;
+      timer = window.setInterval(() => {
+        const cbs = [...pending.values()];
+        pending.clear();
+        const t = performance.now();
+        for (const cb of cbs) cb(t);
+      }, 50);
+    },
+  };
+}
 const srv = await startStaticServer({ root: path.resolve(process.env.DIST_DIR || 'dist'), port: Number(process.env.PORT || 9212) });
 const fails = [];
 const ok = (c, m, extra = '') => {
@@ -26,6 +64,7 @@ const errors = [];
 
 async function open(mobile, unsupported = false, extra = '') {
   const p = await browser.newPage();
+  await p.evaluateOnNewDocument(installFrameClock);
   p.on('pageerror', (e) => errors.push(String(e)));
   p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await p.setViewport(mobile ? { width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { width: 1440, height: 900 });
@@ -76,6 +115,7 @@ async function begin(t, mobile) {
     await ev(() => document.getElementById('test-unlock')?.remove());
   } else await p.keyboard.press('Shift');
   await p.waitForFunction(() => window.__worldSound?.running, { timeout: 60000, polling: 200 });
+  await p.evaluate(() => window.__frameClock.start());
   t.spawn = await ev(() => {
     const g = window.__TAO_RPG__;
     const E = g.questEngine; E.active = new Map(); E.tracked = null;
@@ -117,58 +157,69 @@ async function place(t, at) {
 // Walk back and forth until the requested distance is covered (software rendering can be very slow).
 async function move(t, at, ms, distance = 0) {
   const start = await state(t);
-  let last = [];
-  let maxHz = 0;
-  let travelled = 0;
-  let previous = start.pos;
-  let direction = 1;
-  const deadline = performance.now() + (distance ? Math.max(ms, 20000) : ms);
-  try {
-    while (performance.now() < deadline) {
-      await t.ev(() => {
-        const g = window.__TAO_RPG__;
-        if (g.playerMode() === 'scooter') g.v016?.roadFollow?.(false);
-        if (g.mode() !== 'explore') g.closeAll();
-        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-      });
-      const keys = await t.ev(([dx, dz, ax, az, dir]) => {
-        const { yaw } = window.__TAO_RPG__.cam();
-        if (dir) {
-          // correct sideways drift from eight-way movement
-          const pos = window.__TAO_RPG__.playerPos();
-          const ux = dx * dir, uz = dz * dir;
-          const along = (pos.x - ax) * ux + (pos.z - az) * uz;
-          const tx = ax + ux * (along + 2 * dir) - pos.x;
-          const tz = az + uz * (along + 2 * dir) - pos.z;
-          const len = Math.hypot(tx, tz) || 1;
-          dx = tx / len; dz = tz / len;
-        }
-        const forward = -Math.sin(yaw) * dx - Math.cos(yaw) * dz;
-        const right = Math.cos(yaw) * dx - Math.sin(yaw) * dz;
-        const out = [];
-        if (forward > 0.38) out.push('ArrowUp');
-        if (forward < -0.38) out.push('ArrowDown');
-        if (right > 0.38) out.push('ArrowRight');
-        if (right < -0.38) out.push('ArrowLeft');
-        return out;
-      }, [(at.dx ?? 0) * direction, (at.dz ?? -1) * direction, at.x, at.z, direction]);
-      for (const k of last) if (!keys.includes(k)) await t.p.keyboard.up(k);
-      for (const k of keys) if (!last.includes(k)) await t.p.keyboard.down(k);
-      last = keys;
-      await sleep(150);
-      const s = await state(t);
-      maxHz = Math.max(maxHz, s.engineHz);
-      travelled += Math.hypot(s.pos.x - previous.x, s.pos.z - previous.z);
-      previous = s.pos;
-      const along = (s.pos.x - at.x) * (at.dx ?? 0) + (s.pos.z - at.z) * (at.dz ?? -1);
-      if (along > 10) direction = -1;
-      if (along < -4) direction = 1;
-      if (distance && travelled >= distance) break;
-    }
-  } finally {
-    for (const k of last) await t.p.keyboard.up(k);
-  }
-  return { start, end: await state(t), maxHz, travelled: +travelled.toFixed(2) };
+  // Steer every animation frame inside the page. Under parallel load the Node loop
+  // can lag, and held keys then drift the walker off the narrow road.
+  await t.ev(([spec, ms, distance]) => {
+    const held = new Set();
+    const setKeys = (want) => {
+      for (const k of [...held]) if (!want.includes(k)) {
+        window.dispatchEvent(new KeyboardEvent('keyup', { code: k, key: k, bubbles: true }));
+        held.delete(k);
+      }
+      for (const k of want) if (!held.has(k)) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: k, key: k, bubbles: true }));
+        held.add(k);
+      }
+    };
+    let direction = 1;
+    let travelled = 0;
+    let previous = window.__TAO_RPG__.playerPos();
+    let maxHz = 0;
+    const deadline = performance.now() + (distance ? Math.max(ms, 20000) : ms);
+    window.__worldMove = { done: false, maxHz: 0, travelled: 0 };
+    const tick = () => {
+      const g = window.__TAO_RPG__;
+      if (g.playerMode() === 'scooter') g.v016?.roadFollow?.(false);
+      if (g.mode() !== 'explore') g.closeAll();
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      let dx = (spec.dx ?? 0) * direction;
+      let dz = (spec.dz ?? -1) * direction;
+      const pos = g.playerPos();
+      const ux = dx, uz = dz;
+      const along = (pos.x - spec.x) * ux + (pos.z - spec.z) * uz;
+      const tx = spec.x + ux * (along + 0.7 * direction) - pos.x;
+      const tz = spec.z + uz * (along + 0.7 * direction) - pos.z;
+      const len = Math.hypot(tx, tz) || 1;
+      dx = tx / len; dz = tz / len;
+      const { yaw } = g.cam();
+      const forward = -Math.sin(yaw) * dx - Math.cos(yaw) * dz;
+      const right = Math.cos(yaw) * dx - Math.sin(yaw) * dz;
+      const keys = [];
+      if (forward > 0.38) keys.push('ArrowUp');
+      if (forward < -0.38) keys.push('ArrowDown');
+      if (right > 0.38) keys.push('ArrowRight');
+      if (right < -0.38) keys.push('ArrowLeft');
+      setKeys(keys);
+      travelled += Math.hypot(pos.x - previous.x, pos.z - previous.z);
+      previous = pos;
+      maxHz = Math.max(maxHz, window.__worldSound?.engineHz || 0);
+      const alongNow = (pos.x - spec.x) * (spec.dx ?? 0) + (pos.z - spec.z) * (spec.dz ?? -1);
+      if (alongNow > 10) direction = -1;
+      if (alongNow < -4) direction = 1;
+      const finished = (distance && travelled >= distance) || performance.now() >= deadline;
+      if (finished) {
+        setKeys([]);
+        window.__worldMove = { done: true, maxHz, travelled };
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }, [at, ms, distance]);
+  const limit = distance ? Math.max(ms, 20000) : ms;
+  await t.p.waitForFunction(() => window.__worldMove?.done, { timeout: limit + 30000, polling: 100 });
+  const moved = await t.ev(() => window.__worldMove);
+  return { start, end: await state(t), maxHz: moved.maxHz, travelled: +moved.travelled.toFixed(2) };
 }
 async function walk(t, ms = 1800, at = t.at || L.road) {
   const r = await move(t, at, ms, 5);
@@ -185,6 +236,7 @@ async function level(t, ms = 800) {
       window.__meters = { world: make(window.__audio.gains[1]), music: make(window.__audio.gains[0]), dry: make(world) };
     }
     const m = window.__meters;
+    if (ms === 0) return null;
     const acc = { world: 0, music: 0, dry: 0 };
     const data = new Float32Array(2048);
     let n = 0;
@@ -241,6 +293,8 @@ try {
 
   await t.ev(() => window.__TAO_RPG__.teleport(-26, -34));
   await sleep(300);
+  // coast is sampled on world-sound ticks; under load a short wall wait can read the previous place
+  await t.p.waitForFunction(() => window.__worldSound.coast > 40, { timeout: 8000, polling: 100 }).catch(() => {});
   b = await state(t);
   ok(count(a) === count(b), 'teleporting does not trigger footsteps');
   ok(b.coast > 40, 'inland position detected', { coast: +b.coast.toFixed(1), sea: b.sea, wind: b.wind });
@@ -282,6 +336,8 @@ try {
   await t.ev(() => window.__TAO_RPG__.setCanoe(false));
 
   await place(t, L.coast);
+  // connect the analysers before settling; a newly connected analyser can read silence at first
+  await level(t, 0);
   await sleep(1200);
   const normal = await level(t, 1500);
   ok(normal.dry > 0.0005, 'ambience produces an audio signal', normal);
